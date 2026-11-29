@@ -7,7 +7,8 @@ export const MAX_BATCH = 20;
 /** Produits analysés par client et par minute (le quota global de la clé est de 100). */
 export const USER_LIMIT_PER_MIN = 40;
 const CACHE_TTL_FOUND = 3 * 24 * 3600 * 1000;
-const CACHE_TTL_NOT_FOUND = 24 * 3600 * 1000;
+/** Court : un produit absent peut être ajouté à Open Food Facts entre-temps. */
+const CACHE_TTL_NOT_FOUND = 3600 * 1000;
 
 export interface LimpideProfile {
   lang: 'fr' | 'en' | 'dar';
@@ -108,7 +109,11 @@ async function callLimpide(env: ScanEnv, key: string, path: string, init: Reques
     headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${key}`, Accept: 'application/json' },
   });
   const body: any = await res.json().catch(() => null);
-  if (!res.ok) throw toAppError(res.status, body?.error?.code);
+  if (!res.ok) {
+    // Visible avec « wrangler tail » (jamais la clé).
+    console.warn(`Limpide ${res.status} ${path.split('?')[0]} : ${body?.error?.code ?? ''} ${body?.error?.message ?? ''}`);
+    throw toAppError(res.status, body?.error?.code);
+  }
   return body;
 }
 
@@ -164,11 +169,12 @@ function requireKey(env: ScanEnv) {
 }
 
 /** Analyse un produit pour un client (avec cache). */
-export async function scanOne(env: ScanEnv, userId: string, code: string, profile: LimpideProfile, f: Fetch = fetch, now = Date.now()) {
+export async function scanOne(env: ScanEnv, userId: string, code: string, profile: LimpideProfile, f: Fetch = fetch, now = Date.now(), refresh = false) {
   if (!BARCODE_RE.test(code)) throw new LimpideError(400, 'invalid_barcode', 'Code-barres invalide (8 à 14 chiffres).');
   const key = requireKey(env);
   const cacheKey = `${code}|${profileKey(profile)}`;
-  const cached = (await cacheGet(env.DB, [cacheKey], now)).get(cacheKey);
+  // « Réessayer » ignore le cache pour redemander à Limpide.
+  const cached = refresh ? undefined : (await cacheGet(env.DB, [cacheKey], now)).get(cacheKey);
   if (cached) {
     if (cached.found === false) throw toAppError(404, 'not_found');
     return cached;

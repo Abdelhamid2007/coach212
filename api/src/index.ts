@@ -650,7 +650,7 @@ app.get('/users/:uid/scan/:code', async (c) => {
   if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
   const profile = await scanProfile(c, uid);
   try {
-    const product = await scanOne(c.env, c.get('user').sub, code, profile);
+    const product = await scanOne(c.env, c.get('user').sub, code, profile, fetch, Date.now(), c.req.query('refresh') === '1');
     return c.json({ product, alert: productAlert(product), approximations: profile.approximations });
   } catch (e) {
     return scanError(c, e);

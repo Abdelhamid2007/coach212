@@ -217,13 +217,13 @@ class _ProductSheetState extends State<ProductSheet> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refresh = false}) async {
     setState(() {
       _error = null;
       _result = null;
     });
     try {
-      final r = await widget.client.api.scanProduct(widget.client.uid, widget.code);
+      final r = await widget.client.api.scanProduct(widget.client.uid, widget.code, refresh: refresh);
       final g = defaultGrams(r['product'] as Map<String, dynamic>);
       _grams.text = g == g.roundToDouble() ? '${g.round()}' : '$g';
       if (mounted) setState(() => _result = r);
@@ -281,7 +281,7 @@ class _ProductSheetState extends State<ProductSheet> {
               Text('Code ${widget.code}', textAlign: TextAlign.center, style: t.bodySmall),
               const SizedBox(height: 16),
               Center(
-                child: FilledButton.tonalIcon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
+                child: FilledButton.tonalIcon(onPressed: () => _load(refresh: true), icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
               ),
             ],
           );
