@@ -7,6 +7,7 @@ import '../../core/daily.dart';
 import '../../core/training.dart';
 import '../../services/session.dart';
 import '../common.dart';
+import '../exercise_video.dart';
 
 class TrainingTab extends StatelessWidget {
   const TrainingTab({super.key, required this.client, required this.date});
@@ -45,6 +46,7 @@ class TrainingTab extends StatelessWidget {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text(e.exercise.name),
+                  trailing: ExerciseVideoButton(exercise: e),
                   subtitle: Text([
                     '${e.sets} × ${e.reps}',
                     if (e.restSec > 0) 'repos ${e.restSec} s',
@@ -162,7 +164,10 @@ class _LiveSessionState extends State<LiveSession> {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(w.exercises[i].exercise.name, style: Theme.of(context).textTheme.titleMedium),
+                Row(children: [
+                  Expanded(child: Text(w.exercises[i].exercise.name, style: Theme.of(context).textTheme.titleMedium)),
+                  ExerciseVideoButton(exercise: w.exercises[i]),
+                ]),
                 Text('Objectif : ${w.exercises[i].sets} × ${w.exercises[i].reps}${w.exercises[i].exercise.howTo.isNotEmpty ? ' · ${w.exercises[i].exercise.howTo}' : ''}'),
                 for (var j = 0; j < sets[i].length; j++)
                   Row(children: [

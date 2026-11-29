@@ -77,18 +77,38 @@ const exercises = <Exercise>[
 final exerciseById = {for (final e in exercises) e.id: e};
 
 class ProgramExercise {
-  ProgramExercise(this.exerciseId, this.sets, this.reps, this.restSec, {this.note = ''});
+  ProgramExercise(this.exerciseId, this.sets, this.reps, this.restSec, {this.note = '', this.videoUrl = ''});
   final String exerciseId;
   int sets;
   String reps; // "8-12", "30 s", "20 min"
   int restSec;
   String note;
+  /// Vidéo choisie par le coach (lien YouTube). Vide = recherche YouTube automatique.
+  String videoUrl;
   Exercise get exercise => exerciseById[exerciseId]!;
 
-  Map<String, dynamic> toJson() => {'exerciseId': exerciseId, 'sets': sets, 'reps': reps, 'restSec': restSec, 'note': note};
+  /// Lien à ouvrir pour voir l'exécution : la vidéo du coach, sinon une recherche YouTube.
+  Uri get videoUri => parseVideoUrl(videoUrl) ?? youtubeSearchUri(exercise);
+
+  Map<String, dynamic> toJson() =>
+      {'exerciseId': exerciseId, 'sets': sets, 'reps': reps, 'restSec': restSec, 'note': note, if (videoUrl.isNotEmpty) 'videoUrl': videoUrl};
   factory ProgramExercise.fromJson(Map<String, dynamic> j) => ProgramExercise(
         j['exerciseId'] as String, (j['sets'] as num).toInt(), j['reps'] as String, (j['restSec'] as num).toInt(),
-        note: j['note'] as String? ?? '');
+        note: j['note'] as String? ?? '', videoUrl: j['videoUrl'] as String? ?? '');
+}
+
+/// Recherche YouTube de l'exercice (en français, centrée sur la technique).
+Uri youtubeSearchUri(Exercise e) =>
+    Uri.https('www.youtube.com', '/results', {'search_query': '${e.name} exercice bonne exécution'});
+
+/// Lien vidéo valide (http/https avec un domaine), ou null. Ajoute https:// s'il manque.
+Uri? parseVideoUrl(String raw) {
+  var s = raw.trim();
+  if (s.isEmpty) return null;
+  if (!s.contains('://')) s = 'https://$s';
+  final u = Uri.tryParse(s);
+  if (u == null || (u.scheme != 'https' && u.scheme != 'http') || !u.host.contains('.')) return null;
+  return u;
 }
 
 class Workout {
@@ -195,7 +215,7 @@ Workout adaptWorkoutForDay(Workout w, DayContext day) {
   return Workout('${w.name} (adaptée jeûne)', [
     for (final e in w.exercises)
       ProgramExercise(e.exerciseId, e.sets > 2 ? e.sets - 1 : e.sets, e.reps == '3-5' ? '6-8' : e.reps, e.restSec + 30,
-          note: 'Jeûne : intensité modérée${e.note.isEmpty ? '' : ' · ${e.note}'}'),
+          note: 'Jeûne : intensité modérée${e.note.isEmpty ? '' : ' · ${e.note}'}', videoUrl: e.videoUrl),
   ]);
 }
 

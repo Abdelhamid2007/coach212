@@ -10,6 +10,7 @@ import '../../services/session.dart';
 import '../client/progress_tab.dart';
 import '../client/scan.dart';
 import '../common.dart';
+import '../exercise_video.dart';
 import '../messages_screen.dart';
 import '../onboarding.dart';
 import '../settings_screen.dart' show pickFacePhoto;
@@ -554,6 +555,14 @@ class _TrainingEditorState extends State<_TrainingEditor> {
                   SizedBox(
                     width: 60,
                     child: TextFormField(key: ValueKey('${w.name}${e.exerciseId}p${program.hashCode}'), initialValue: '${e.restSec}', decoration: const InputDecoration(labelText: 'Repos s'), onChanged: (v) => e.restSec = int.tryParse(v) ?? e.restSec),
+                  ),
+                  IconButton(
+                    icon: Icon(e.videoUrl.isEmpty ? Icons.smart_display_outlined : Icons.smart_display, size: 20, color: e.videoUrl.isEmpty ? null : Colors.red),
+                    tooltip: e.videoUrl.isEmpty ? 'Choisir une vidéo (recherche YouTube par défaut)' : 'Vidéo choisie : modifier',
+                    onPressed: () async {
+                      final url = await pickExerciseVideo(context, e);
+                      if (url != null) setState(() => e.videoUrl = url);
+                    },
                   ),
                   IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => setState(() => w.exercises.remove(e))),
                 ]),
