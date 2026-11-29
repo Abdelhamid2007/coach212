@@ -161,7 +161,7 @@ class _MealCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(meal.slot.label.toUpperCase(), style: t.labelSmall?.copyWith(color: brand, fontWeight: FontWeight.bold)),
+                Text(meal.slot.label.toUpperCase(), style: t.labelSmall?.copyWith(color: stepsColor, fontWeight: FontWeight.bold)),
                 Text(meal.dish.name, style: t.titleSmall),
                 Text('${m.kcal.round()} kcal · P ${m.protein.round()} g · G ${m.carbs.round()} g · L ${m.fat.round()} g', style: t.bodySmall),
               ]),

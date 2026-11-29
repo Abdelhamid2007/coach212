@@ -253,6 +253,14 @@ class AppSession extends ChangeNotifier {
   /// Source des données d'activité : 'telephone' ou une marque de montre (voir healthSources).
   String healthSource = 'telephone';
 
+  /// Dernier compte connecté sur cet appareil (écran « Bon retour »).
+  RememberedUser? remembered;
+  /// Un jeton est gardé dans le coffre du téléphone : connexion par empreinte possible.
+  bool hasBioToken = false;
+
+  bool get canBiometricLogin => remembered != null && biometricLock && hasBioToken && biometric.platformSupported;
+  bool get canPasskeyLogin => passkeys.supported;
+
   /// Vrai tant que l'utilisateur n'a pas déverrouillé l'app avec empreinte / visage.
   bool locked = false;
   DateTime? _pausedAt;
@@ -261,6 +269,7 @@ class AppSession extends ChangeNotifier {
   static const _kBio = 'coach212_biometric_lock';
   static const _kHealth = 'coach212_health_auto';
   static const _kSource = 'coach212_health_source';
+  static const _kRemembered = 'coach212_remembered';
 
   Future<void> start() async {
     final prefs = await SharedPreferences.getInstance();
@@ -268,11 +277,19 @@ class AppSession extends ChangeNotifier {
     biometricLock = prefs.getBool(_kBio) ?? false;
     autoHealthSync = prefs.getBool(_kHealth) ?? false;
     healthSource = prefs.getString(_kSource) ?? 'telephone';
+    final r = prefs.getString(_kRemembered);
+    if (r != null) {
+      try {
+        remembered = RememberedUser.fromJson(jsonDecode(r) as Map<String, dynamic>);
+      } catch (_) {}
+    }
+    hasBioToken = biometricLock && await biometric.readToken() != null;
     await api.loadToken();
     if (api.token != null) {
       locked = biometricLock && biometric.platformSupported;
       try {
         user = await api.me();
+        await _remember();
         await _afterLogin();
       } catch (_) {
         await api.logout();
@@ -292,20 +309,79 @@ class AppSession extends ChangeNotifier {
   }
 
   Future<void> signedIn(AppUser u) async {
+    // Autre compte que celui mémorisé : on oublie l'empreinte de l'ancien.
+    if (remembered != null && remembered!.id != u.id) await _forgetBiometric();
     user = u;
     locked = false;
     try {
       user = await api.me();
     } catch (_) {}
+    await _remember();
     await _afterLogin();
   }
 
+  /// Garde le compte (nom, photo, email) pour l'écran « Bon retour », et renouvelle le jeton.
+  Future<void> _remember() async {
+    final u = user;
+    if (u == null) return;
+    try {
+      await api.refreshToken();
+    } catch (_) {}
+    remembered = RememberedUser(id: u.id, name: u.name, email: u.email, avatarUrl: u.avatarUrl, isCoach: u.isCoach);
+    await (await SharedPreferences.getInstance()).setString(_kRemembered, jsonEncode(remembered!.toJson()));
+    if (biometricLock && api.token != null) {
+      await biometric.saveToken(api.token!);
+      hasBioToken = true;
+    }
+  }
+
+  /// Déconnexion « douce » : le compte reste mémorisé et l'empreinte reste proposée.
   Future<void> logout() async {
+    stopHealthAutoSync();
     await api.logout();
     user = null;
     client = null;
     locked = false;
     notifyListeners();
+  }
+
+  /// « Changer de compte » : on oublie ce compte sur cet appareil.
+  Future<void> forgetAccount() async {
+    await _forgetBiometric();
+    remembered = null;
+    await (await SharedPreferences.getInstance()).remove(_kRemembered);
+    notifyListeners();
+  }
+
+  Future<void> _forgetBiometric() async {
+    await biometric.deleteToken();
+    hasBioToken = false;
+    biometricLock = false;
+    await (await SharedPreferences.getInstance()).setBool(_kBio, false);
+  }
+
+  /// Connexion par empreinte / visage dans l'app Android, sans mot de passe.
+  Future<void> loginWithBiometric() async {
+    if (!await biometric.authenticate('Connecte-toi à Coach212')) throw Exception('Vérification annulée.');
+    final t = await biometric.readToken();
+    if (t == null) {
+      hasBioToken = false;
+      notifyListeners();
+      throw Exception('Empreinte non configurée : connecte-toi avec ton mot de passe.');
+    }
+    await api.useToken(t);
+    try {
+      user = await api.me();
+    } catch (_) {
+      await api.logout();
+      await biometric.deleteToken();
+      hasBioToken = false;
+      notifyListeners();
+      throw Exception('Ta session a expiré : connecte-toi une fois avec ton mot de passe.');
+    }
+    locked = false;
+    await _remember();
+    await _afterLogin();
   }
 
   // ----- Réglages -----
@@ -319,6 +395,13 @@ class AppSession extends ChangeNotifier {
   Future<bool> setBiometricLock(bool on) async {
     if (on && !await biometric.authenticate('Confirme avec ton empreinte ou ton visage')) return false;
     biometricLock = on;
+    if (on && api.token != null) {
+      await biometric.saveToken(api.token!);
+      hasBioToken = true;
+    } else if (!on) {
+      await biometric.deleteToken();
+      hasBioToken = false;
+    }
     notifyListeners();
     await (await SharedPreferences.getInstance()).setBool(_kBio, on);
     return true;
@@ -394,7 +477,7 @@ class AppSession extends ChangeNotifier {
     _healthTimer?.cancel();
     if (!health.supported || !autoHealthSync || client == null) return;
     syncHealthNow();
-    _healthTimer = Timer.periodic(const Duration(minutes: 5), (_) => syncHealthNow());
+    _healthTimer = Timer.periodic(const Duration(seconds: 30), (_) => syncHealthNow());
   }
 
   void stopHealthAutoSync() {
@@ -425,4 +508,32 @@ class AppSession extends ChangeNotifier {
       _syncing = false;
     }
   }
+}
+
+/// Compte mémorisé sur l'appareil pour l'écran de connexion rapide.
+class RememberedUser {
+  RememberedUser({required this.id, required this.name, required this.email, this.avatarUrl, this.isCoach = false});
+  final String id;
+  final String name;
+  final String email;
+  final String? avatarUrl;
+  final bool isCoach;
+
+  String get firstName => name.trim().split(RegExp(r'\s+')).first;
+
+  /// « k•••@gmail.com » : on n'affiche pas l'email en entier.
+  String get maskedEmail {
+    final at = email.indexOf('@');
+    if (at <= 1) return email;
+    return '${email[0]}•••${email.substring(at)}';
+  }
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'email': email, 'avatarUrl': avatarUrl, 'isCoach': isCoach};
+  factory RememberedUser.fromJson(Map<String, dynamic> j) => RememberedUser(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        email: j['email'] as String,
+        avatarUrl: j['avatarUrl'] as String?,
+        isCoach: j['isCoach'] as bool? ?? false,
+      );
 }

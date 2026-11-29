@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/session.dart';
 import 'common.dart';
 import 'onboarding.dart';
+import 'guides.dart';
 import 'watch_widgets.dart';
 
 /// Choisit une photo de visage (caméra frontale ou galerie), réduite pour rester légère.
@@ -106,7 +107,7 @@ class SettingsScreen extends StatelessWidget {
             child: SwitchListTile(
               secondary: const IconBadge(Icons.directions_walk, color: stepsColor),
               title: const Text('Synchro automatique des pas'),
-              subtitle: const Text('À l\'ouverture de l\'app puis toutes les 5 minutes'),
+              subtitle: const Text('Toutes les 30 secondes quand l\'app est ouverte. Astuce : ouvre Samsung Health pour que ta montre envoie ses données tout de suite.'),
               value: s.autoHealthSync,
               onChanged: (on) => guard(context, () async {
                 if (on && !await s.health.connect()) throw Exception('Autorise Coach212 dans Health Connect.');
@@ -118,6 +119,16 @@ class SettingsScreen extends StatelessWidget {
         ],
 
         const SizedBox(height: 16),
+        if (client != null)
+          Card(
+            child: ListTile(
+              leading: const IconBadge(Icons.menu_book, color: stepsColor),
+              title: const Text('Guides illustrés'),
+              subtitle: const Text('Se peser, mensurations, photos, matériel'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuidesScreen(profile: client!.profile))),
+            ),
+          ),
         if (client != null)
           Card(
             child: ListTile(

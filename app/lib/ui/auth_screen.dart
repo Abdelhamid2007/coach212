@@ -1,8 +1,17 @@
+// Connexion, style néobanque : fond sombre, grand bouton empreinte, compte mémorisé.
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
+import '../services/session.dart';
 import 'common.dart';
 
 enum _Mode { login, client, coach }
+
+const _ink = navyDeep;
+const _glass = Color(0x14FFFFFF);
+const _glassBorder = Color(0x1FFFFFFF);
+const _mint = electric;
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -18,6 +27,18 @@ class _AuthScreenState extends State<AuthScreen> {
   final code = TextEditingController();
   bool consent = false;
   bool busy = false;
+  bool hidePassword = true;
+
+  /// Sur l'écran « Bon retour » : afficher le champ mot de passe.
+  bool usePassword = false;
+  /// Afficher le formulaire complet même si un compte est mémorisé.
+  bool fullForm = false;
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => busy = true);
+    await guard(context, action);
+    if (mounted) setState(() => busy = false);
+  }
 
   Future<void> submit() async {
     final s = AppScope.of(context);
@@ -25,8 +46,7 @@ class _AuthScreenState extends State<AuthScreen> {
       toast(context, 'Merci d\'accepter le traitement de tes données de santé.');
       return;
     }
-    setState(() => busy = true);
-    await guard(context, () async {
+    await _run(() async {
       final u = switch (mode) {
         _Mode.login => await s.api.login(email.text, password.text),
         _Mode.client => await s.api.registerClient(name: name.text, email: email.text, password: password.text, invite: code.text),
@@ -34,66 +54,202 @@ class _AuthScreenState extends State<AuthScreen> {
       };
       await s.signedIn(u);
     });
-    if (mounted) setState(() => busy = false);
   }
 
-  Future<void> passkeyLogin() async {
+  Future<void> quickLogin() async {
     final s = AppScope.of(context);
-    setState(() => busy = true);
-    await guard(context, s.loginWithPasskey);
-    if (mounted) setState(() => busy = false);
+    await _run(() => s.canBiometricLogin ? s.loginWithBiometric() : s.loginWithPasskey());
   }
 
-  Widget _brandPanel(BuildContext context, {required bool wide}) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(gradient: brandGradient),
-      padding: EdgeInsets.fromLTRB(28, wide ? 48 : 64, 28, wide ? 48 : 56),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: wide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
-            child: const Icon(Icons.fitness_center, size: 34, color: Colors.white),
+  Future<void> rememberedPasswordLogin(RememberedUser r) async {
+    final s = AppScope.of(context);
+    await _run(() async => s.signedIn(await s.api.login(r.email, password.text)));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Empreinte proposée tout de suite, comme dans une app bancaire.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final s = AppScope.of(context);
+      if (s.remembered != null && s.canBiometricLogin) quickLogin();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final r = s.remembered;
+    final welcomeBack = r != null && !fullForm;
+    return Theme(
+      data: buildTheme(Brightness.dark),
+      child: Scaffold(
+        backgroundColor: _ink,
+        body: Stack(children: [
+          const Positioned.fill(child: _Glow()),
+          SafeArea(
+            child: LayoutBuilder(builder: (context, c) {
+              final wide = c.maxWidth >= 900;
+              final panel = welcomeBack ? _welcomeBack(context, r) : _form(context);
+              if (wide) {
+                return Row(children: [
+                  Expanded(child: Padding(padding: const EdgeInsets.all(56), child: _pitch(context, wide: true))),
+                  SizedBox(
+                    width: 480,
+                    child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(32), child: _GlassCard(child: panel))),
+                  ),
+                  const SizedBox(width: 48),
+                ]);
+              }
+              return Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      _logoRow(),
+                      SizedBox(height: welcomeBack ? 36 : 28),
+                      if (!welcomeBack) ...[_pitch(context, wide: false), const SizedBox(height: 24)],
+                      welcomeBack ? panel : _GlassCard(child: panel),
+                    ]),
+                  ),
+                ),
+              );
+            }),
           ),
-          const SizedBox(height: 16),
-          const Text('Coach212', style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
-          const SizedBox(height: 6),
-          Text('Coaching sportif et nutrition, à la marocaine',
-              textAlign: wide ? TextAlign.start : TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 15)),
-          if (wide) ...[
-            const SizedBox(height: 36),
-            for (final (icon, text) in const [
-              (Icons.restaurant_menu, 'Repas marocains et halal, adaptés à ta santé'),
-              (Icons.monitor_weight, 'Poids, mensurations, % de gras et photos'),
-              (Icons.nightlight_round, 'Mode Ramadan, télétravail, salle ou maison'),
-              (Icons.fingerprint, 'Connexion par empreinte ou visage'),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Row(children: [
-                  Icon(icon, color: Colors.white, size: 22),
-                  const SizedBox(width: 12),
-                  Flexible(child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 15))),
-                ]),
-              ),
-          ],
-        ],
+        ]),
       ),
     );
   }
 
+  Widget _logoRow() => Row(children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(color: electric, borderRadius: BorderRadius.circular(11)),
+          child: const Icon(Icons.bolt, size: 22, color: navyDeep),
+        ),
+        const SizedBox(width: 10),
+        const Text('Coach212', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+      ]);
+
+  Widget _pitch(BuildContext context, {required bool wide}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (wide) ...[_logoRow(), const SizedBox(height: 48)],
+        Text(
+          'Ton coaching.\nTa nutrition.\nTes progrès.',
+          style: TextStyle(color: Colors.white, fontSize: wide ? 54 : 34, height: 1.08, fontWeight: FontWeight.w800, letterSpacing: -1.2),
+        ),
+        const SizedBox(height: 12),
+        Text('Au même endroit, avec ton coach.', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: wide ? 18 : 15)),
+        if (wide) ...[
+          const SizedBox(height: 40),
+          Wrap(spacing: 10, runSpacing: 10, children: const [
+            _Feature(Icons.restaurant_menu, 'Repas marocains et halal'),
+            _Feature(Icons.monitor_weight, 'Poids et % de gras'),
+            _Feature(Icons.watch, 'Montre connectée'),
+            _Feature(Icons.fingerprint, 'Empreinte ou visage'),
+          ]),
+        ],
+      ],
+    );
+  }
+
+  // ---------------- Compte mémorisé : « Bon retour » ----------------
+  Widget _welcomeBack(BuildContext context, RememberedUser r) {
+    final s = AppScope.of(context);
+    final quick = s.canBiometricLogin || s.canPasskeyLogin;
+    final showPassword = usePassword || !quick;
+    final muted = Colors.white.withValues(alpha: 0.6);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Center(
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [_mint, Color(0xFF2F80ED), _mint])),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: _ink),
+            child: UserAvatar(name: r.name, url: r.avatarUrl, size: 104),
+          ),
+        ),
+      ),
+      const SizedBox(height: 20),
+      Text('Bon retour,', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 16)),
+      Text(r.firstName, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -1)),
+      const SizedBox(height: 8),
+      Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(color: _glass, borderRadius: BorderRadius.circular(99), border: Border.all(color: _glassBorder)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(r.isCoach ? Icons.verified : Icons.person, size: 14, color: _mint),
+            const SizedBox(width: 6),
+            Text(r.maskedEmail, style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13)),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 40),
+      if (quick && !showPassword) ...[
+        Center(child: _PulseButton(onTap: busy ? null : quickLogin, busy: busy)),
+        const SizedBox(height: 16),
+        Text(
+          s.canBiometricLogin ? 'Touche pour te connecter avec ton empreinte ou ton visage' : 'Connexion avec Windows Hello, Touch ID ou ton empreinte',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: muted),
+        ),
+        const SizedBox(height: 28),
+        _GhostButton(label: 'Utiliser mon mot de passe', icon: Icons.password, onTap: () => setState(() => usePassword = true)),
+      ] else ...[
+        _GlassField(
+          controller: password,
+          label: 'Mot de passe',
+          icon: Icons.lock_outline,
+          obscure: hidePassword,
+          onToggleObscure: () => setState(() => hidePassword = !hidePassword),
+          onSubmitted: (_) => rememberedPasswordLogin(r),
+          autofocus: usePassword,
+        ),
+        const SizedBox(height: 16),
+        _PrimaryButton(label: 'Se connecter', busy: busy, onTap: () => rememberedPasswordLogin(r)),
+        if (quick) ...[
+          const SizedBox(height: 12),
+          _GhostButton(label: 'Empreinte ou visage', icon: Icons.fingerprint, onTap: busy ? null : () => setState(() => usePassword = false)),
+        ],
+      ],
+      const SizedBox(height: 28),
+      Center(
+        child: TextButton(
+          onPressed: () async {
+            await s.forgetAccount();
+            if (mounted) setState(() => fullForm = true);
+          },
+          child: Text.rich(TextSpan(children: [
+            TextSpan(text: 'Ce n\'est pas toi ? ', style: TextStyle(color: muted)),
+            const TextSpan(text: 'Changer de compte', style: TextStyle(color: _mint, fontWeight: FontWeight.w700)),
+          ])),
+        ),
+      ),
+    ]);
+  }
+
+  // ---------------- Formulaire complet ----------------
   Widget _form(BuildContext context) {
     final s = AppScope.of(context);
-    final t = Theme.of(context).textTheme;
-    final canPasskey = mode == _Mode.login && s.passkeys.supported;
+    final muted = Colors.white.withValues(alpha: 0.6);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _Tabs(
+        value: mode.index,
+        labels: const ['Connexion', 'Je suis client', 'Coach'],
+        onChanged: (i) => setState(() => mode = _Mode.values[i]),
+      ),
+      const SizedBox(height: 20),
       Text(
-        switch (mode) { _Mode.login => 'Bon retour 👋', _Mode.client => 'Rejoins ton coach', _Mode.coach => 'Espace coach' },
-        style: t.headlineSmall,
+        switch (mode) { _Mode.login => 'Content de te revoir', _Mode.client => 'Rejoins ton coach', _Mode.coach => 'Espace coach' },
+        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4),
       ),
       const SizedBox(height: 4),
       Text(
@@ -102,118 +258,329 @@ class _AuthScreenState extends State<AuthScreen> {
           _Mode.client => 'Ton coach t\'a donné un code d\'invitation.',
           _Mode.coach => 'Crée ton compte avec le code d\'inscription coach.',
         },
-        style: t.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-      ),
-      const SizedBox(height: 20),
-      SegmentedButton<_Mode>(
-        showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: _Mode.login, label: Text('Connexion')),
-          ButtonSegment(value: _Mode.client, label: Text('Je suis client')),
-          ButtonSegment(value: _Mode.coach, label: Text('Coach')),
-        ],
-        selected: {mode},
-        onSelectionChanged: (v) => setState(() => mode = v.first),
+        style: TextStyle(color: muted),
       ),
       const SizedBox(height: 20),
       if (mode != _Mode.login) ...[
-        TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom complet', prefixIcon: Icon(Icons.person_outline))),
+        _GlassField(controller: name, label: 'Nom complet', icon: Icons.person_outline),
         const SizedBox(height: 12),
       ],
-      TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.alternate_email))),
+      _GlassField(controller: email, label: 'Email', icon: Icons.alternate_email, keyboard: TextInputType.emailAddress),
       const SizedBox(height: 12),
-      TextField(
+      _GlassField(
         controller: password,
-        obscureText: true,
-        decoration: const InputDecoration(labelText: 'Mot de passe (8 caractères min.)', prefixIcon: Icon(Icons.lock_outline)),
+        label: 'Mot de passe (8 caractères min.)',
+        icon: Icons.lock_outline,
+        obscure: hidePassword,
+        onToggleObscure: () => setState(() => hidePassword = !hidePassword),
         onSubmitted: (_) => submit(),
       ),
       if (mode != _Mode.login) ...[
         const SizedBox(height: 12),
-        TextField(
+        _GlassField(
           controller: code,
-          textCapitalization: TextCapitalization.characters,
-          decoration: InputDecoration(
-            labelText: mode == _Mode.client ? 'Code d\'invitation de ton coach' : 'Code d\'inscription coach',
-            prefixIcon: const Icon(Icons.key_outlined),
-          ),
+          label: mode == _Mode.client ? 'Code d\'invitation de ton coach' : 'Code d\'inscription coach',
+          icon: Icons.key_outlined,
+          caps: true,
         ),
       ],
-      if (mode == _Mode.client)
+      if (mode == _Mode.client) ...[
+        const SizedBox(height: 8),
         CheckboxListTile(
           value: consent,
           onChanged: (v) => setState(() => consent = v ?? false),
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
-          title: const Text(
+          activeColor: _mint,
+          checkColor: _ink,
+          title: Text(
             'J\'accepte que mes données de santé (poids, mesures, photos, maladies, allergies) soient enregistrées '
             'et visibles uniquement par moi et mon coach.',
-            style: TextStyle(fontSize: 13),
+            style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.75)),
           ),
         ),
-      const SizedBox(height: 20),
-      FilledButton(
-        onPressed: busy ? null : submit,
-        child: busy
-            ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : Text(mode == _Mode.login ? 'Se connecter' : 'Créer mon compte'),
-      ),
-      if (canPasskey) ...[
-        const SizedBox(height: 16),
-        Row(children: [
-          const Expanded(child: Divider()),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('ou', style: t.bodySmall)),
-          const Expanded(child: Divider()),
-        ]),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: busy ? null : passkeyLogin,
-          icon: const Icon(Icons.fingerprint),
-          label: const Text('Empreinte ou visage'),
-        ),
       ],
+      const SizedBox(height: 20),
+      _PrimaryButton(label: mode == _Mode.login ? 'Se connecter' : 'Créer mon compte', busy: busy, onTap: submit),
+      if (mode == _Mode.login && s.canPasskeyLogin) ...[
+        const SizedBox(height: 12),
+        _GhostButton(label: 'Empreinte ou visage', icon: Icons.fingerprint, onTap: busy ? null : quickLogin),
+      ],
+      const SizedBox(height: 16),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(Icons.lock, size: 13, color: muted),
+        const SizedBox(width: 6),
+        Flexible(child: Text('Données chiffrées, visibles par toi et ton coach', style: TextStyle(color: muted, fontSize: 12), textAlign: TextAlign.center)),
+      ]),
     ]);
+  }
+}
+
+// ---------------- Petits composants du style « néobanque » ----------------
+
+/// Halo de couleurs flou derrière l'écran.
+class _Glow extends StatelessWidget {
+  const _Glow();
+  @override
+  Widget build(BuildContext context) {
+    Widget blob(Color c, double size) => Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [c.withValues(alpha: 0.55), c.withValues(alpha: 0)])),
+        );
+    return IgnorePointer(
+      child: Stack(clipBehavior: Clip.hardEdge, children: [
+        Positioned(top: -160, right: -120, child: blob(const Color(0xFF1E4DB7), 520)),
+        Positioned(top: 160, left: -220, child: blob(const Color(0xFF16386E), 420)),
+        Positioned(bottom: -220, right: -100, child: blob(electric.withValues(alpha: 0.5), 380)),
+      ]),
+    );
+  }
+}
+
+class _GlassCard extends StatelessWidget {
+  const _GlassCard({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: const Color(0xCC0B1730),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: _glassBorder),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 40, offset: const Offset(0, 20))],
+        ),
+        child: child,
+      );
+}
+
+class _Feature extends StatelessWidget {
+  const _Feature(this.icon, this.text);
+  final IconData icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(color: _glass, borderRadius: BorderRadius.circular(99), border: Border.all(color: _glassBorder)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, color: _mint, size: 18),
+          const SizedBox(width: 8),
+          Text(text, style: const TextStyle(color: Colors.white)),
+        ]),
+      );
+}
+
+/// Onglets en pilule (Connexion / Client / Coach).
+class _Tabs extends StatelessWidget {
+  const _Tabs({required this.value, required this.labels, required this.onChanged});
+  final int value;
+  final List<String> labels;
+  final ValueChanged<int> onChanged;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(color: _glass, borderRadius: BorderRadius.circular(99)),
+        child: Row(children: [
+          for (final (i, l) in labels.indexed)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onChanged(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(color: i == value ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+                  child: Text(
+                    l,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: i == value ? _ink : Colors.white70, fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      );
+}
+
+class _GlassField extends StatelessWidget {
+  const _GlassField({
+    required this.controller,
+    required this.label,
+    required this.icon,
+    this.obscure = false,
+    this.onToggleObscure,
+    this.onSubmitted,
+    this.keyboard,
+    this.caps = false,
+    this.autofocus = false,
+  });
+  final TextEditingController controller;
+  final String label;
+  final IconData icon;
+  final bool obscure;
+  final VoidCallback? onToggleObscure;
+  final ValueChanged<String>? onSubmitted;
+  final TextInputType? keyboard;
+  final bool caps;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: _glassBorder));
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      autofocus: autofocus,
+      keyboardType: keyboard,
+      textCapitalization: caps ? TextCapitalization.characters : TextCapitalization.none,
+      onSubmitted: onSubmitted,
+      style: const TextStyle(color: Colors.white, fontSize: 16),
+      cursorColor: _mint,
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.55)),
+        floatingLabelStyle: const TextStyle(color: _mint),
+        prefixIcon: Icon(icon, color: Colors.white.withValues(alpha: 0.6)),
+        suffixIcon: onToggleObscure == null
+            ? null
+            : IconButton(
+                tooltip: obscure ? 'Afficher' : 'Masquer',
+                icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Colors.white54),
+                onPressed: onToggleObscure,
+              ),
+        filled: true,
+        fillColor: _glass,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        border: border,
+        enabledBorder: border,
+        focusedBorder: border.copyWith(borderSide: const BorderSide(color: _mint, width: 1.5)),
+      ),
+    );
+  }
+}
+
+class _PrimaryButton extends StatelessWidget {
+  const _PrimaryButton({required this.label, required this.onTap, this.busy = false});
+  final String label;
+  final VoidCallback onTap;
+  final bool busy;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 56,
+        child: FilledButton(
+          onPressed: busy ? null : onTap,
+          style: FilledButton.styleFrom(
+            backgroundColor: _mint,
+            foregroundColor: _ink,
+            disabledBackgroundColor: _mint.withValues(alpha: 0.5),
+            shape: const StadiumBorder(),
+            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+          child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: _ink)) : Text(label),
+        ),
+      );
+}
+
+class _GhostButton extends StatelessWidget {
+  const _GhostButton({required this.label, required this.icon, this.onTap});
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 52,
+        child: OutlinedButton.icon(
+          onPressed: onTap,
+          icon: Icon(icon),
+          label: Text(label),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: _glassBorder),
+            backgroundColor: _glass,
+            shape: const StadiumBorder(),
+            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      );
+}
+
+/// Grand bouton empreinte avec des ondes qui pulsent.
+class _PulseButton extends StatefulWidget {
+  const _PulseButton({required this.onTap, this.busy = false});
+  final VoidCallback? onTap;
+  final bool busy;
+  @override
+  State<_PulseButton> createState() => _PulseButtonState();
+}
+
+class _PulseButtonState extends State<_PulseButton> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: LayoutBuilder(builder: (context, c) {
-        final wide = c.maxWidth >= 860;
-        if (wide) {
-          return Row(children: [
-            Expanded(flex: 5, child: _brandPanel(context, wide: true)),
-            Expanded(
-              flex: 6,
+    return Semantics(
+      button: true,
+      label: 'Empreinte ou visage',
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: SizedBox(
+          width: 170,
+          height: 170,
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (_, _) => CustomPaint(
+              painter: _WavesPainter(_c.value),
               child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(32),
-                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: _form(context)),
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(colors: [_mint, Color(0xFF0FB862)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    boxShadow: [BoxShadow(color: _mint.withValues(alpha: 0.45), blurRadius: 30)],
+                  ),
+                  child: widget.busy
+                      ? const Padding(padding: EdgeInsets.all(34), child: CircularProgressIndicator(strokeWidth: 3, color: _ink))
+                      : const Icon(Icons.fingerprint, size: 56, color: _ink),
                 ),
               ),
             ),
-          ]);
-        }
-        return SingleChildScrollView(
-          child: Column(children: [
-            _brandPanel(context, wide: false),
-            Transform.translate(
-              offset: const Offset(0, -28),
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 480),
-                margin: const EdgeInsets.symmetric(horizontal: 12),
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardTheme.color,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 8))],
-                ),
-                child: _form(context),
-              ),
-            ),
-          ]),
-        );
-      }),
+          ),
+        ),
+      ),
     );
   }
+}
+
+class _WavesPainter extends CustomPainter {
+  _WavesPainter(this.t);
+  final double t;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    for (var i = 0; i < 3; i++) {
+      final p = (t + i / 3) % 1;
+      final radius = 48 + p * (size.width / 2 - 48);
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = _mint.withValues(alpha: (1 - p) * 0.5);
+      canvas.drawCircle(center, radius, paint);
+    }
+    // Petit repère décoratif.
+    final dot = Paint()..color = _mint.withValues(alpha: 0.8);
+    final a = t * 2 * math.pi;
+    canvas.drawCircle(center + Offset(math.cos(a), math.sin(a)) * (size.width / 2 - 6), 3, dot);
+  }
+
+  @override
+  bool shouldRepaint(_WavesPainter old) => old.t != t;
 }

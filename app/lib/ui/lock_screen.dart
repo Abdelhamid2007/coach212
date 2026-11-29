@@ -19,13 +19,14 @@ class _LockScreenState extends State<LockScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final s = AppScope.of(context);
       final l = await s.biometric.label();
-      if (mounted) setState(() => label = l);
+      if (!mounted) return;
+      setState(() => label = l);
       _unlock();
     });
   }
 
   Future<void> _unlock() async {
-    if (busy) return;
+    if (busy || !mounted) return;
     setState(() => busy = true);
     final ok = await AppScope.of(context).unlock();
     if (!ok && mounted) setState(() => busy = false);

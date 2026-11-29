@@ -106,7 +106,7 @@ class _Splash extends StatelessWidget {
           decoration: BoxDecoration(gradient: brandGradient),
           child: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.fitness_center, size: 56, color: Colors.white),
+              Icon(Icons.bolt, size: 64, color: electric),
               SizedBox(height: 12),
               Text('Coach212', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
               SizedBox(height: 24),

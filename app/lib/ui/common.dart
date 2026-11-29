@@ -15,29 +15,51 @@ class AppScope extends InheritedNotifier<AppSession> {
   static AppSession of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }
 
-const brand = Color(0xFF0F7B6C); // vert menthe
-const brandDark = Color(0xFF0A4F46);
-const accent = Color(0xFFE07A2E); // orange épice
+// Couleurs : vert électrique (énergie) et bleu marine (sérieux), look sportif.
+const electric = Color(0xFF1FE27A);
+const navy = Color(0xFF0B1E3F);
+const navyDeep = Color(0xFF050E22);
+const brand = electric;
+const accent = Color(0xFFFF8A3D); // orange, pour les alertes et les calories
 const waterColor = Color(0xFF2F80ED);
-const stepsColor = Color(0xFF27AE60);
+const stepsColor = Color(0xFF12C96A);
 const sleepColor = Color(0xFF7B61FF);
 
-/// Dégradé de marque, utilisé pour les en-têtes et les cartes « héros ».
+/// Dégradé marine, utilisé pour les en-têtes et les cartes « héros ».
 const brandGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF14A08C), brand, brandDark],
+  colors: [Color(0xFF16386E), navy, navyDeep],
 );
 
 ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
-  final scheme = ColorScheme.fromSeed(
-    seedColor: brand,
-    brightness: b,
-    secondary: accent,
-    surface: dark ? const Color(0xFF0D1412) : const Color(0xFFF4F7F6),
-  );
-  final cardColor = dark ? const Color(0xFF16201D) : Colors.white;
+  final scheme = dark
+      ? ColorScheme.fromSeed(
+          seedColor: navy,
+          brightness: b,
+          primary: electric,
+          onPrimary: navyDeep,
+          secondary: electric,
+          onSecondary: navyDeep,
+          secondaryContainer: const Color(0xFF123A2A),
+          onSecondaryContainer: electric,
+          tertiary: accent,
+          surface: const Color(0xFF070F1E),
+        )
+      : ColorScheme.fromSeed(
+          seedColor: navy,
+          brightness: b,
+          primary: navy,
+          onPrimary: Colors.white,
+          secondary: const Color(0xFF0FA65A),
+          onSecondary: Colors.white,
+          secondaryContainer: const Color(0xFFC9F7DC),
+          onSecondaryContainer: navy,
+          tertiary: accent,
+          surface: const Color(0xFFF2F5FA),
+        );
+  final cardColor = dark ? const Color(0xFF0F1B2F) : Colors.white;
   final base = ThemeData(colorScheme: scheme, useMaterial3: true);
   final t = base.textTheme;
   final radius14 = BorderRadius.circular(14);
@@ -71,7 +93,7 @@ ThemeData buildTheme(Brightness b) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? const Color(0xFF1C2724) : const Color(0xFFEFF3F2),
+      fillColor: dark ? const Color(0xFF15233A) : const Color(0xFFEAEFF6),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide.none),
       enabledBorder: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide.none),
@@ -79,7 +101,13 @@ ThemeData buildTheme(Brightness b) {
       errorBorder: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide(color: scheme.error, width: 2)),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: const Size(0, 48), shape: RoundedRectangleBorder(borderRadius: radius14), textStyle: const TextStyle(fontWeight: FontWeight.w700)),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        backgroundColor: electric,
+        foregroundColor: navyDeep,
+        shape: RoundedRectangleBorder(borderRadius: radius14),
+        textStyle: const TextStyle(fontWeight: FontWeight.w800),
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44), shape: RoundedRectangleBorder(borderRadius: radius14)),
@@ -88,10 +116,20 @@ ThemeData buildTheme(Brightness b) {
       height: 66,
       backgroundColor: cardColor,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: brand.withValues(alpha: dark ? 0.35 : 0.14),
+      indicatorColor: electric.withValues(alpha: dark ? 0.25 : 0.35),
       labelTextStyle: WidgetStatePropertyAll(t.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
     ),
-    chipTheme: ChipThemeData(shape: const StadiumBorder(), side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5))),
+    chipTheme: ChipThemeData(
+      shape: const StadiumBorder(),
+      side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+      selectedColor: electric.withValues(alpha: dark ? 0.25 : 0.35),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? electric.withValues(alpha: dark ? 0.25 : 0.35) : null),
+      ),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: dark ? electric : navy),
     listTileTheme: ListTileThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: radius14)),
     dialogTheme: DialogThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),

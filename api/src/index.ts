@@ -53,7 +53,8 @@ function validPassword(p: unknown): p is string {
 type UserRow = { id: string; role: 'coach' | 'client'; coach_id: string | null; name: string; email: string; avatar_key?: string | null };
 
 async function avatarUrl(c: { env: Env; req: { url: string } }, key: string | null | undefined) {
-  return key ? await signedPhotoUrl(c, key) : null;
+  // Lien long (30 j) : la photo s'affiche aussi sur l'écran « Bon retour », avant la connexion.
+  return key ? await signedPhotoUrl(c, key, 30 * 24 * 3600) : null;
 }
 
 async function issue(c: { env: Env; req: { url: string } }, u: UserRow) {
@@ -196,8 +197,8 @@ app.get('/photos/:key{.+}', async (c) => {
   return new Response(new Uint8Array(row.data as ArrayBuffer | number[]), { headers: headers(row.content_type) });
 });
 
-async function signedPhotoUrl(c: { env: Env; req: { url: string } }, key: string) {
-  const exp = Math.floor(Date.now() / 1000) + 6 * 3600;
+async function signedPhotoUrl(c: { env: Env; req: { url: string } }, key: string, ttlSeconds = 6 * 3600) {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
   const sig = await hmac(c.env.JWT_SECRET, `${key}:${exp}`);
   const base = new URL(c.req.url).origin;
   return `${base}/photos/${key}?exp=${exp}&sig=${sig}`;
@@ -235,6 +236,14 @@ app.get('/me', async (c) => {
     id: u.id, email: u.email, name: u.name, role: u.role, coachId: u.coach_id, coach,
     avatarUrl: await avatarUrl(c, u.avatar_key), passkeys: keys[0]?.n ?? 0,
   });
+});
+
+// Renouvelle le jeton (30 jours) : l'app l'appelle à l'ouverture pour rester connectée.
+app.post('/auth/refresh', async (c) => {
+  const me = c.get('user');
+  const u = await c.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(me.sub).first<any>();
+  if (!u) return c.json({ error: 'Compte introuvable' }, 404);
+  return c.json(await issue(c, u));
 });
 
 // ---------- Photo de profil (visage) ----------
@@ -418,7 +427,7 @@ app.delete('/users/:uid/records/:kind/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-// Envoi d'une photo de progression (corps entier : face / profil / dos)
+// Envoi d'une photo de progression (corps entier : face / dos / côté gauche / côté droit)
 app.post('/users/:uid/photos', async (c) => {
   const uid = c.req.param('uid');
   if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
@@ -439,7 +448,7 @@ app.post('/users/:uid/photos', async (c) => {
     // Sans R2 : la photo est gardée dans la base D1.
     await c.env.DB.prepare('INSERT INTO photo_blobs (key, content_type, data) VALUES (?,?,?)').bind(key, type, bytes).run();
   }
-  const data = { key, pose: ['face', 'profil', 'dos'].includes(pose) ? pose : 'face' };
+  const data = { key, pose: ['face', 'dos', 'gauche', 'droite', 'profil'].includes(pose) ? pose : 'face' };
   await c.env.DB.prepare("INSERT INTO records (user_id,kind,id,date,data) VALUES (?, 'photo', ?, ?, ?)").bind(uid, id, date, JSON.stringify(data)).run();
   return c.json({ id, date, data: { ...data, url: await signedPhotoUrl(c, key) } });
 });

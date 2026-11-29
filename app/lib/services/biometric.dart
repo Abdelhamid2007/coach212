@@ -1,5 +1,6 @@
 // Déverrouillage de l'app Android par empreinte ou reconnaissance faciale du téléphone.
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 
 class Biometric {
@@ -37,5 +38,32 @@ class Biometric {
     } catch (_) {
       return false;
     }
+  }
+
+  // ----- Jeton gardé pour la connexion par empreinte (coffre chiffré Android Keystore) -----
+  static const _kToken = 'coach212_bio_token';
+  final _vault = const FlutterSecureStorage();
+
+  Future<void> saveToken(String token) async {
+    if (!platformSupported) return;
+    try {
+      await _vault.write(key: _kToken, value: token);
+    } catch (_) {}
+  }
+
+  Future<String?> readToken() async {
+    if (!platformSupported) return null;
+    try {
+      return await _vault.read(key: _kToken);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> deleteToken() async {
+    if (!platformSupported) return;
+    try {
+      await _vault.delete(key: _kToken);
+    } catch (_) {}
   }
 }

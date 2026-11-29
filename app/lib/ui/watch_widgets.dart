@@ -65,7 +65,7 @@ class HealthSourceTile extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  CircleAvatar(radius: 12, backgroundColor: brand, child: Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 12))),
+                  CircleAvatar(radius: 12, backgroundColor: electric, child: Text('${i + 1}', style: const TextStyle(color: navyDeep, fontSize: 12))),
                   const SizedBox(width: 10),
                   Expanded(child: Text(step)),
                 ]),
@@ -80,7 +80,7 @@ class HealthSourceTile extends StatelessWidget {
                   await s.setAutoHealthSync(true);
                   s.startHealthAutoSync();
                   if (ctx.mounted) Navigator.pop(ctx);
-                }, success: 'Connecté : synchro toutes les 5 minutes'),
+                }, success: 'Connecté : synchro toutes les 30 secondes'),
               ),
             ],
           ]),
@@ -118,6 +118,11 @@ class WatchActivityCard extends StatelessWidget {
             if (log['maxHr'] != null) Pill('Max ${log['maxHr']} bpm', icon: Icons.trending_up, color: accent),
           ]),
           for (final w in workouts) _WorkoutRow(w),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text('Tire l\'écran vers le bas pour actualiser. Ouvre Samsung Health pour que la montre envoie ses données tout de suite.',
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
           if (workouts.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),

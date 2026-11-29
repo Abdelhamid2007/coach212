@@ -143,8 +143,25 @@ void main() {
     await startAs(tester, fake, 'coach1', prefs: {'coach212_biometric_lock': true});
     expect(find.text('Bonjour Coach'), findsOneWidget);
     expect(find.text('Mes clients'), findsNothing);
-    await tapText(tester, 'Utiliser mon mot de passe');
-    expect(find.text('Se connecter'), findsOneWidget);
+    // Déconnexion douce : le compte reste mémorisé (écran « Bon retour »).
+    await tester.tap(find.text('Utiliser mon mot de passe'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Bon retour,'), findsOneWidget);
+    expect(find.text('Coach'), findsOneWidget);
+    if (find.text('Mot de passe').evaluate().isEmpty) {
+      await tester.tap(find.text('Utiliser mon mot de passe'));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(find.text('Mot de passe'), findsOneWidget);
+    // « Changer de compte » oublie le compte et ramène au formulaire complet.
+    final change = find.textContaining('Changer de compte', findRichText: true);
+    await tester.ensureVisible(change);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(change);
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 200)));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Email'), findsOneWidget);
   });
 
   FakeBackend watchFake() {
@@ -181,5 +198,26 @@ void main() {
     expect(find.text('Samsung Galaxy Watch'), findsOneWidget);
     await tester.scrollUntilVisible(find.textContaining('410 kcal'), 300, scrollable: _vertical());
     expect(find.textContaining('moy. 132 bpm'), findsOneWidget);
+  });
+
+  testWidgets('guides et photos de la semaine (4 vues)', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    await startAs(tester, fake, 'client1');
+    await tapText(tester, 'Progrès');
+    await tapText(tester, 'Guides illustrés');
+    expect(find.text('Bien se peser'), findsOneWidget);
+    await tapText(tester, 'Mensurations');
+    expect(find.text('Prendre ses mensurations'), findsOneWidget);
+    await tapText(tester, 'Matériel');
+    expect(find.text('Mètre ruban souple'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Semaine 0/4'), 300, scrollable: _vertical());
+    await tapText(tester, 'Semaine 0/4');
+    expect(find.text('Côté gauche'), findsOneWidget);
+    expect(find.text('Côté droit'), findsOneWidget);
+    expect(find.text('Dos'), findsOneWidget);
   });
 }

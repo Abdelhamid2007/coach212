@@ -1,12 +1,12 @@
 // Onglet « Progrès » : poids, mensurations, % de masse grasse, photos, bilans hebdomadaires.
 import 'package:fl_chart/fl_chart.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/daily.dart';
 import '../../core/nutrition.dart';
 import '../../services/session.dart';
 import '../common.dart';
+import '../guides.dart';
 
 class ProgressTab extends StatelessWidget {
   const ProgressTab({super.key, required this.client, this.coachView = false});
@@ -31,7 +31,18 @@ class ProgressTab extends StatelessWidget {
     final last = client.measurements.isEmpty ? null : client.measurements.last['data'] as Map<String, dynamic>;
     final first = client.measurements.isEmpty ? null : client.measurements.first['data'] as Map<String, dynamic>;
 
+    final weekPhotos = photosThisWeek(client);
     return ListView(padding: const EdgeInsets.all(16), children: [
+      if (!coachView)
+        Card(
+          child: ListTile(
+            leading: const IconBadge(Icons.menu_book, color: stepsColor),
+            title: const Text('Guides illustrés'),
+            subtitle: const Text('Se peser, mensurations, photos, matériel'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuidesScreen(profile: client.profile))),
+          ),
+        ),
       Wrap(spacing: 8, runSpacing: 8, children: [
         if (client.currentWeight != null) InfoChip(Icons.monitor_weight, '${client.currentWeight!.toStringAsFixed(1)} kg'),
         if (rate != null) InfoChip(Icons.trending_flat, '${rate >= 0 ? '+' : ''}${rate.toStringAsFixed(2)} kg/sem.'),
@@ -72,7 +83,7 @@ class ProgressTab extends StatelessWidget {
             ],
           ),
         ),
-      SectionTitle('Photos', trailing: FilledButton.tonalIcon(icon: const Icon(Icons.add_a_photo), label: const Text('Ajouter'), onPressed: () => _addPhoto(context))),
+      SectionTitle('Photos', trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.add_a_photo), label: Text('Semaine ${weekPhotos.length}/4'), onPressed: () => _addPhoto(context))),
       _PhotoCompare(client: client),
       SectionTitle('Bilans hebdomadaires', trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.edit_note), label: const Text('Faire mon bilan'), onPressed: () => _checkin(context))),
       if (client.checkins.isEmpty) const Text('Aucun bilan pour le moment.'),
@@ -110,6 +121,11 @@ class ProgressTab extends StatelessWidget {
                   child: TextField(controller: ctrls[e.key], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: e.value)),
                 ),
               const Text('Taille + cou (+ hanches pour les femmes) donnent le % de masse grasse.', style: TextStyle(fontSize: 12)),
+              TextButton.icon(
+                icon: const Icon(Icons.help_outline, size: 18),
+                label: const Text('Comment bien mesurer ?'),
+                onPressed: () => Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => const GuidesScreen(initialTab: 1))),
+              ),
             ]),
           ),
         ),
@@ -128,25 +144,22 @@ class ProgressTab extends StatelessWidget {
     await guard(context, () => client.saveMeasurement(DateTime.now(), data), success: 'Mesures enregistrées');
   }
 
-  Future<void> _addPhoto(BuildContext context) async {
-    final pose = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(title: const Text('Quelle vue ?'), children: [
-        for (final p in const ['face', 'profil', 'dos'])
-          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, p), child: Text(p[0].toUpperCase() + p.substring(1))),
-      ]),
-    );
-    if (pose == null) return;
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1080, maxHeight: 1440, imageQuality: 75);
-    if (file == null || !context.mounted) return;
-    await guard(context, () async {
-      final r = await client.api.uploadPhoto(client.uid, await file.readAsBytes(), file.name, isoDate(DateTime.now()), pose);
-      client.photos.add(r);
-      await client.load();
-    }, success: 'Photo envoyée');
+  Future<bool?> _addPhoto(BuildContext context) async {
+    final r = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => WeeklyPhotosScreen(client: client)));
+    await client.load();
+    return r;
   }
 
   Future<void> _checkin(BuildContext context) async {
+    // Le bilan demande les 4 photos de la semaine : face, dos, côté gauche, côté droit.
+    if (photosThisWeek(client).length < 4) {
+      await _addPhoto(context);
+      if (!context.mounted) return;
+      if (photosThisWeek(client).length < 4) {
+        toast(context, 'Ajoute les 4 photos (face, dos, côté gauche, côté droit) pour envoyer ton bilan.');
+        return;
+      }
+    }
     final scores = {'energy': 3, 'sleep': 3, 'hunger': 3, 'stress': 3, 'adherence': 3};
     const labels = {'energy': 'Énergie', 'sleep': 'Qualité du sommeil', 'hunger': 'Faim', 'stress': 'Stress', 'adherence': 'Respect du plan'};
     final notes = TextEditingController();
@@ -198,6 +211,39 @@ class CheckinCard extends StatelessWidget {
           Text('Semaine du ${frDate(DateTime.parse(checkin['date'] as String))}', style: Theme.of(context).textTheme.titleSmall),
           Text('Énergie ${d['energy']}/5 · Sommeil ${d['sleep']}/5 · Faim ${d['hunger']}/5 · Stress ${d['stress']}/5 · Plan ${d['adherence']}/5${d['weight'] != null ? ' · ${(d['weight'] as num).toStringAsFixed(1)} kg' : ''}'),
           if ((d['notes'] as String?)?.isNotEmpty ?? false) Padding(padding: const EdgeInsets.only(top: 6), child: Text('« ${d['notes']} »')),
+          () {
+            // Photos de la semaine du bilan (les 7 jours qui précèdent).
+            final end = checkin['date'] as String;
+            final start = isoDate(DateTime.parse(end).subtract(const Duration(days: 6)));
+            final byView = <BodyView, String>{};
+            for (final p in client.photos) {
+              final dt = p['date'] as String;
+              if (dt.compareTo(start) < 0 || dt.compareTo(end) > 0) continue;
+              final v = BodyView.fromPose((p['data'] as Map)['pose'] as String?);
+              if (v != null) byView[v] = (p['data'] as Map)['url'] as String;
+            }
+            if (byView.isEmpty) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(children: [
+                for (final v in BodyView.values)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: AspectRatio(
+                        aspectRatio: 3 / 4,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: byView[v] == null
+                              ? ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest, child: Center(child: BodyFigure(view: v, height: 60)))
+                              : Image.network(byView[v]!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.broken_image)),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+            );
+          }(),
           if (comment != null && comment.isNotEmpty)
             Container(
               margin: const EdgeInsets.only(top: 8),
@@ -293,21 +339,30 @@ class _PhotoCompare extends StatefulWidget {
 }
 
 class _PhotoCompareState extends State<_PhotoCompare> {
-  String pose = 'face';
+  BodyView view = BodyView.face;
 
   @override
   Widget build(BuildContext context) {
-    final photos = widget.client.photos.where((p) => (p['data'] as Map)['pose'] == pose).toList()
+    final photos = widget.client.photos.where((p) => BodyView.fromPose((p['data'] as Map)['pose'] as String?) == view).toList()
       ..sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SegmentedButton<String>(
-        segments: const [ButtonSegment(value: 'face', label: Text('Face')), ButtonSegment(value: 'profil', label: Text('Profil')), ButtonSegment(value: 'dos', label: Text('Dos'))],
-        selected: {pose},
-        onSelectionChanged: (v) => setState(() => pose = v.first),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (final v in BodyView.values)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(label: Text(v.label), selected: view == v, onSelected: (_) => setState(() => view = v)),
+            ),
+        ]),
       ),
       const SizedBox(height: 8),
       if (photos.isEmpty)
-        const Text('Aucune photo. Ajoute des photos de face, de profil et de dos, avec la même lumière chaque fois.')
+        Row(children: [
+          BodyFigure(view: view, height: 90),
+          const SizedBox(width: 12),
+          const Expanded(child: Text('Aucune photo pour cette vue. Chaque semaine : face, dos, côté gauche et côté droit, avec la même lumière.')),
+        ])
       else
         Row(children: [
           for (final p in {photos.first, photos.last})
@@ -318,11 +373,12 @@ class _PhotoCompareState extends State<_PhotoCompare> {
                   AspectRatio(
                     aspectRatio: 3 / 4,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       child: Image.network((p['data'] as Map)['url'] as String, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: Icon(Icons.broken_image))),
                     ),
                   ),
-                  Text(p == photos.first && photos.length > 1 ? 'Avant · ${p['date']}' : '${p['date']}'),
+                  const SizedBox(height: 4),
+                  Text(p == photos.first && photos.length > 1 ? 'Avant · ${frDate(DateTime.parse(p['date'] as String), weekday: false)}' : frDate(DateTime.parse(p['date'] as String), weekday: false)),
                 ]),
               ),
             ),

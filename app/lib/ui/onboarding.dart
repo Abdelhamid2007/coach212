@@ -6,6 +6,7 @@ import '../core/models.dart';
 import '../core/nutrition.dart';
 import '../services/session.dart';
 import 'common.dart';
+import 'guides.dart';
 import 'settings_screen.dart' show pickFacePhoto;
 
 class OnboardingScreen extends StatefulWidget {
@@ -129,7 +130,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           if (!widget.editing) ...[
             const SizedBox(height: 12),
-            Text('Mensurations de départ (facultatif, pour le % de masse grasse)', style: t.bodySmall),
+            Row(children: [
+              Expanded(child: Text('Mensurations de départ (facultatif, pour le % de masse grasse)', style: t.bodySmall)),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GuidesScreen(initialTab: 1))),
+                child: const Text('Comment mesurer ?'),
+              ),
+            ]),
             Row(children: [
               Expanded(child: TextField(controller: waist, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Tour de taille', suffixText: 'cm'))),
               const SizedBox(width: 8),

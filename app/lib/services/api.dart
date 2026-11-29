@@ -130,6 +130,13 @@ class Api {
   Future<AppUser> me() async => AppUser.fromJson(await get('/me') as Map<String, dynamic>);
   Future<void> logout() => _saveToken(null);
 
+  /// Reprend un jeton gardé (connexion par empreinte), puis le renouvelle.
+  Future<void> useToken(String t) => _saveToken(t);
+  Future<void> refreshToken() async {
+    final r = await post('/auth/refresh');
+    await _saveToken(r['token'] as String);
+  }
+
   // ----- Données -----
   Future<Map<String, dynamic>?> profile(String uid) async => (await get('/users/$uid/profile'))['data'] as Map<String, dynamic>?;
   Future<void> saveProfile(String uid, Map<String, dynamic> data) => put('/users/$uid/profile', data);
