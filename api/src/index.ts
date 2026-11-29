@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { hashPassword, verifyPassword, signJwt, verifyJwt, randomCode, hmac, type Claims } from './crypto';
 import { searchImages } from './images';
+import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -17,6 +18,8 @@ export interface Env {
   JWT_SECRET: string;
   COACH_SIGNUP_CODE: string;
   PEXELS_KEY?: string;
+  /** Clé de l'API Limpide (analyse de produits par code-barres). */
+  LIMPIDE_API_KEY?: string;
   ALLOWED_ORIGIN?: string;
   /** Domaine du site pour les passkeys (ex. coach212.pages.dev). */
   RP_ID?: string;
@@ -25,7 +28,7 @@ export interface Env {
 type Vars = { user: Claims };
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
-const RECORD_KINDS = new Set(['measurement', 'daylog', 'food', 'checkin', 'session', 'photo']);
+const RECORD_KINDS = new Set(['measurement', 'daylog', 'food', 'checkin', 'session', 'photo', 'basket']);
 const PLAN_KINDS = new Set(['nutrition', 'training', 'targets']);
 const ID_RE = /^[A-Za-z0-9_\-:.]{1,80}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -625,6 +628,51 @@ app.post('/coach/alerts/:id/handled', async (c) => {
   const reply = String(b?.reply || '').trim().slice(0, 4000);
   if (reply) await c.env.DB.prepare('INSERT INTO messages (from_id,to_id,body) VALUES (?,?,?)').bind(me.sub, row.client_id, reply).run();
   return c.json({ ok: true });
+});
+
+// ---------- Produits scannés (API Limpide, clé gardée ici) ----------
+async function scanProfile(c: any, uid: string) {
+  const row = await c.env.DB.prepare('SELECT data FROM profiles WHERE user_id=?').bind(uid).first();
+  return profileToLimpide(row ? JSON.parse(row.data) : null, c.req.query('lang'));
+}
+
+function scanError(c: any, e: unknown) {
+  if (e instanceof LimpideError) {
+    if (e.status === 429) c.header('Retry-After', '60');
+    return c.json({ error: e.message, code: e.code }, e.status as any);
+  }
+  throw e;
+}
+
+app.get('/users/:uid/scan/:code', async (c) => {
+  const { uid, code } = c.req.param();
+  if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  const profile = await scanProfile(c, uid);
+  try {
+    const product = await scanOne(c.env, c.get('user').sub, code, profile);
+    return c.json({ product, alert: productAlert(product), approximations: profile.approximations });
+  } catch (e) {
+    return scanError(c, e);
+  }
+});
+
+app.post('/users/:uid/scan/batch', async (c) => {
+  const uid = c.req.param('uid');
+  if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  const b = await c.req.json<any>().catch(() => null);
+  const codes = Array.isArray(b?.barcodes) ? b.barcodes.map((x: unknown) => String(x).trim()) : null;
+  if (!codes || !codes.length || codes.length > MAX_BATCH) return bad(`Entre 1 et ${MAX_BATCH} codes-barres`);
+  const profile = await scanProfile(c, uid);
+  try {
+    const products = await scanBatch(c.env, c.get('user').sub, codes, profile);
+    return c.json({
+      products: products.map((p) => ({ product: p, alert: productAlert(p) })),
+      summary: summarizeBasket(products),
+      approximations: profile.approximations,
+    });
+  } catch (e) {
+    return scanError(c, e);
+  }
 });
 
 // ---------- Recherche de photos de plats ----------
