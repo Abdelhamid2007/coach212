@@ -1,0 +1,136 @@
+// Client HTTP de l'API Coach212 (Cloudflare Worker).
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8787');
+
+class ApiException implements Exception {
+  ApiException(this.message, [this.status]);
+  final String message;
+  final int? status;
+  @override
+  String toString() => message;
+}
+
+class AppUser {
+  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName});
+  final String id;
+  final String role;
+  final String name;
+  final String email;
+  final String? coachId;
+  final String? coachName;
+  bool get isCoach => role == 'coach';
+
+  factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
+        id: j['id'] as String,
+        role: j['role'] as String,
+        name: j['name'] as String,
+        email: j['email'] as String? ?? '',
+        coachId: j['coachId'] as String?,
+        coachName: (j['coach'] as Map?)?['name'] as String?,
+      );
+}
+
+class Api {
+  Api({http.Client? client, String? baseUrl}) : _http = client ?? http.Client(), base = baseUrl ?? apiUrl;
+  final http.Client _http;
+  final String base;
+  String? token;
+
+  static const _tokenKey = 'coach212_token';
+
+  Future<void> loadToken() async {
+    token = (await SharedPreferences.getInstance()).getString(_tokenKey);
+  }
+
+  Future<void> _saveToken(String? t) async {
+    token = t;
+    final prefs = await SharedPreferences.getInstance();
+    if (t == null) {
+      await prefs.remove(_tokenKey);
+    } else {
+      await prefs.setString(_tokenKey, t);
+    }
+  }
+
+  Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      };
+
+  dynamic _decode(http.Response r) {
+    final body = r.body.isEmpty ? null : jsonDecode(utf8.decode(r.bodyBytes));
+    if (r.statusCode >= 400) {
+      throw ApiException(body is Map && body['error'] is String ? body['error'] as String : 'Erreur ${r.statusCode}', r.statusCode);
+    }
+    return body;
+  }
+
+  Future<dynamic> get(String path) async => _decode(await _http.get(Uri.parse('$base$path'), headers: _headers));
+  Future<dynamic> put(String path, Object body) async =>
+      _decode(await _http.put(Uri.parse('$base$path'), headers: _headers, body: jsonEncode(body)));
+  Future<dynamic> post(String path, [Object? body]) async =>
+      _decode(await _http.post(Uri.parse('$base$path'), headers: _headers, body: jsonEncode(body ?? {})));
+  Future<dynamic> delete(String path) async => _decode(await _http.delete(Uri.parse('$base$path'), headers: _headers));
+
+  // ----- Auth -----
+  Future<AppUser> _auth(String path, Map<String, dynamic> body) async {
+    final r = await post(path, body);
+    await _saveToken(r['token'] as String);
+    return AppUser.fromJson(r['user'] as Map<String, dynamic>);
+  }
+
+  Future<AppUser> login(String email, String password) => _auth('/auth/login', {'email': email, 'password': password});
+  Future<AppUser> registerClient({required String name, required String email, required String password, required String invite}) =>
+      _auth('/auth/register-client', {'name': name, 'email': email, 'password': password, 'invite': invite, 'healthConsent': true});
+  Future<AppUser> registerCoach({required String name, required String email, required String password, required String code}) =>
+      _auth('/auth/register-coach', {'name': name, 'email': email, 'password': password, 'signupCode': code});
+  Future<AppUser> me() async => AppUser.fromJson(await get('/me') as Map<String, dynamic>);
+  Future<void> logout() => _saveToken(null);
+
+  // ----- Données -----
+  Future<Map<String, dynamic>?> profile(String uid) async => (await get('/users/$uid/profile'))['data'] as Map<String, dynamic>?;
+  Future<void> saveProfile(String uid, Map<String, dynamic> data) => put('/users/$uid/profile', data);
+
+  Future<List<Map<String, dynamic>>> records(String uid, String kind, {String? from, String? to}) async {
+    final q = [if (from != null) 'from=$from', if (to != null) 'to=$to'].join('&');
+    final list = await get('/users/$uid/records/$kind${q.isEmpty ? '' : '?$q'}') as List;
+    return list.cast<Map<String, dynamic>>();
+  }
+
+  Future<void> saveRecord(String uid, String kind, String id, String date, Map<String, dynamic> data) =>
+      put('/users/$uid/records/$kind/${Uri.encodeComponent(id)}', {'date': date, 'data': data});
+  Future<void> deleteRecord(String uid, String kind, String id) => delete('/users/$uid/records/$kind/${Uri.encodeComponent(id)}');
+
+  Future<Map<String, dynamic>> uploadPhoto(String uid, Uint8List bytes, String filename, String date, String pose) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$base/users/$uid/photos'))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..fields['date'] = date
+      ..fields['pose'] = pose
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    final res = await http.Response.fromStream(await _http.send(req));
+    return _decode(res) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>?> plan(String uid, String kind) async => (await get('/users/$uid/plans/$kind'))['data'] as Map<String, dynamic>?;
+  Future<void> savePlan(String uid, String kind, Map<String, dynamic> data) => put('/users/$uid/plans/$kind', data);
+
+  Future<List<Map<String, dynamic>>> dishes() async => (await get('/dishes') as List).cast<Map<String, dynamic>>();
+  Future<void> saveDish(String id, Map<String, dynamic> data) => put('/dishes/$id', data);
+  Future<void> deleteDish(String id) => delete('/dishes/$id');
+
+  Future<List<Map<String, dynamic>>> clients() async => (await get('/coach/clients') as List).cast<Map<String, dynamic>>();
+  Future<String> newInvite() async => (await post('/coach/invites'))['code'] as String;
+
+  Future<List<Map<String, dynamic>>> messages(String other, {int after = 0}) async =>
+      (await get('/messages/$other?after=$after') as List).cast<Map<String, dynamic>>();
+  Future<void> sendMessage(String other, String body) => post('/messages/$other', {'body': body});
+  Future<int> unread() async => ((await get('/messages-unread'))['unread'] as num).toInt();
+
+  Future<List<Map<String, dynamic>>> searchImages(String q) async =>
+      (await get('/images/search?q=${Uri.encodeQueryComponent(q)}') as List).cast<Map<String, dynamic>>();
+}

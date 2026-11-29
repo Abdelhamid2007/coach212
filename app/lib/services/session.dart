@@ -1,0 +1,276 @@
+// État de l'application : utilisateur connecté et données du client chargées.
+import 'package:flutter/foundation.dart';
+
+import '../core/daily.dart';
+import '../core/dishes.dart';
+import '../core/models.dart';
+import '../core/nutrition.dart';
+import '../core/planner.dart';
+import '../core/training.dart';
+import 'api.dart';
+import 'health_sync.dart';
+import 'notifications.dart';
+
+/// Données d'un client, utilisées par l'espace client et par le coach qui consulte un client.
+class ClientData extends ChangeNotifier {
+  ClientData(this.api, this.uid);
+  final Api api;
+  final String uid;
+
+  Profile? profile;
+  TargetOverrides overrides = TargetOverrides();
+  Map<String, dynamic> coachRules = {};
+  Map<Slot, List<String>> pinned = {};
+  String nutritionNotes = '';
+  Program? program;
+  List<Dish> coachDishes = [];
+  List<Map<String, dynamic>> measurements = [];
+  Map<String, Map<String, dynamic>> dayLogs = {};
+  List<Map<String, dynamic>> foodEntries = [];
+  List<Map<String, dynamic>> checkins = [];
+  List<Map<String, dynamic>> sessions = [];
+  List<Map<String, dynamic>> photos = [];
+  bool loading = true;
+  String? error;
+
+  List<Dish> get allDishes => [...coachDishes, ...starterDishes];
+
+  Future<void> load() async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final from = isoDate(DateTime.now().subtract(const Duration(days: 120)));
+      final results = await Future.wait([
+        api.profile(uid),
+        api.plan(uid, 'targets'),
+        api.plan(uid, 'nutrition'),
+        api.plan(uid, 'training'),
+        api.dishes(),
+        api.records(uid, 'measurement'),
+        api.records(uid, 'daylog', from: from),
+        api.records(uid, 'food', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))),
+        api.records(uid, 'checkin'),
+        api.records(uid, 'session', from: from),
+        api.records(uid, 'photo'),
+      ]);
+      final p = results[0] as Map<String, dynamic>?;
+      profile = p == null ? null : Profile.fromJson(p);
+      final t = results[1] as Map<String, dynamic>?;
+      overrides = TargetOverrides.fromJson(t?['overrides'] as Map<String, dynamic>?);
+      coachRules = (t?['rules'] as Map<String, dynamic>?) ?? {};
+      final n = results[2] as Map<String, dynamic>?;
+      pinned = {
+        for (final e in ((n?['pinned'] as Map<String, dynamic>?) ?? {}).entries)
+          if (Slot.values.any((s) => s.name == e.key)) Slot.values.byName(e.key): (e.value as List).cast<String>(),
+      };
+      nutritionNotes = n?['notes'] as String? ?? '';
+      final tr = results[3] as Map<String, dynamic>?;
+      program = tr == null ? null : Program.fromJson(tr);
+      coachDishes = (results[4] as List<Map<String, dynamic>>).map(Dish.fromJson).toList();
+      measurements = results[5] as List<Map<String, dynamic>>;
+      dayLogs = {for (final r in results[6] as List<Map<String, dynamic>>) r['date'] as String: (r['data'] as Map<String, dynamic>)};
+      foodEntries = results[7] as List<Map<String, dynamic>>;
+      checkins = results[8] as List<Map<String, dynamic>>;
+      sessions = results[9] as List<Map<String, dynamic>>;
+      photos = results[10] as List<Map<String, dynamic>>;
+    } catch (e) {
+      error = e.toString();
+    }
+    loading = false;
+    notifyListeners();
+  }
+
+  // ----- Journée -----
+
+  Map<String, dynamic> dayLog(String date) => dayLogs[date] ?? {};
+
+  DayContext dayContext(DateTime date) {
+    final saved = dayLogs[isoDate(date)]?['context'];
+    if (saved is Map<String, dynamic>) return DayContext.fromJson(saved);
+    return defaultDayContext(profile!, date, ramadan: profile!.ramadanActive);
+  }
+
+  Future<void> updateDayLog(DateTime date, Map<String, dynamic> changes) async {
+    final key = isoDate(date);
+    final data = {...dayLog(key), ...changes};
+    dayLogs[key] = data;
+    notifyListeners();
+    await api.saveRecord(uid, 'daylog', key, key, data);
+  }
+
+  Targets targets(DateTime date) => computeTargets(profile!, day: dayContext(date), overrides: overrides);
+
+  DayPlan dayPlan(DateTime date) {
+    final ctx = dayContext(date);
+    return buildDayPlan(
+      profile: profile!,
+      targets: targets(date),
+      day: ctx,
+      dishes: allDishes,
+      dayIndex: date.difference(DateTime(2024)).inDays,
+      forcedStructure: ctx.fasting ? null : overrides.mealStructure,
+      pinned: pinned,
+    );
+  }
+
+  Workout? workoutFor(DateTime date) {
+    final ctx = dayContext(date);
+    if (!ctx.training) return null;
+    final prog = program ?? generateProgram(profile!);
+    if (prog.workouts.isEmpty) return null;
+    // Séance suivante dans la rotation : nombre de séances déjà faites.
+    final done = sessions.where((s) => (s['date'] as String).compareTo(isoDate(date)) < 0).length;
+    final w = prog.workouts[done % prog.workouts.length];
+    final lighten = ctx.fasting && (coachRules['fastingLight'] ?? true) == true;
+    return lighten ? adaptWorkoutForDay(w, ctx) : w;
+  }
+
+  List<Map<String, dynamic>> foodsOn(String date) => foodEntries.where((f) => f['date'] == date).toList();
+
+  Macros eatenOn(String date) => foodsOn(date).fold(Macros.zero, (m, f) {
+        final d = f['data'] as Map<String, dynamic>;
+        num v(String k) => (d[k] as num?) ?? 0;
+        return m + Macros(v('kcal').toDouble(), v('protein').toDouble(), v('carbs').toDouble(), v('fat').toDouble(), 0, v('sodiumMg').toDouble());
+      });
+
+  Future<void> logFood(DateTime date, {required String name, required Macros macros, String? slot, String? dishId, double? grams}) async {
+    final id = '${isoDate(date)}_${DateTime.now().microsecondsSinceEpoch}';
+    final data = {
+      'name': name, 'slot': slot, 'dishId': dishId, 'grams': grams,
+      'kcal': macros.kcal.round(), 'protein': macros.protein.round(), 'carbs': macros.carbs.round(),
+      'fat': macros.fat.round(), 'sodiumMg': macros.sodiumMg.round(),
+    };
+    foodEntries.add({'id': id, 'date': isoDate(date), 'data': data});
+    notifyListeners();
+    await api.saveRecord(uid, 'food', id, isoDate(date), data);
+  }
+
+  Future<void> deleteFood(String id) async {
+    foodEntries.removeWhere((f) => f['id'] == id);
+    notifyListeners();
+    await api.deleteRecord(uid, 'food', id);
+  }
+
+  // ----- Progression -----
+
+  List<WeightPoint> get weightPoints => [
+        for (final m in measurements)
+          if ((m['data'] as Map)['weight'] is num) WeightPoint(DateTime.parse(m['date'] as String), ((m['data'] as Map)['weight'] as num).toDouble()),
+      ];
+
+  double? get currentWeight => weightPoints.isEmpty ? profile?.weightKg : weightPoints.last.kg;
+
+  Future<void> saveMeasurement(DateTime date, Map<String, dynamic> data) async {
+    final key = isoDate(date);
+    final i = measurements.indexWhere((m) => m['date'] == key);
+    final merged = {...(i >= 0 ? measurements[i]['data'] as Map<String, dynamic> : <String, dynamic>{}), ...data};
+    final p = profile!;
+    if (merged['waist'] is num && merged['neck'] is num) {
+      merged['bodyFatNavy'] = navyBodyFat(
+        sex: p.sex, heightCm: p.heightCm, waistCm: (merged['waist'] as num).toDouble(),
+        neckCm: (merged['neck'] as num).toDouble(), hipCm: (merged['hips'] as num?)?.toDouble(),
+      );
+    }
+    final rec = {'id': key, 'date': key, 'data': merged};
+    if (i >= 0) {
+      measurements[i] = rec;
+    } else {
+      measurements.add(rec);
+      measurements.sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
+    }
+    notifyListeners();
+    await api.saveRecord(uid, 'measurement', key, key, merged);
+  }
+
+  Future<void> saveCheckin(DateTime date, Map<String, dynamic> data) async {
+    final key = isoDate(date);
+    checkins.removeWhere((c) => c['id'] == key);
+    checkins.add({'id': key, 'date': key, 'data': data});
+    notifyListeners();
+    await api.saveRecord(uid, 'checkin', key, key, data);
+  }
+
+  Future<void> saveSession(DateTime date, Map<String, dynamic> data) async {
+    final id = '${isoDate(date)}_${DateTime.now().millisecondsSinceEpoch}';
+    sessions.add({'id': id, 'date': isoDate(date), 'data': data});
+    await updateDayLog(date, {'workoutDone': true});
+    await api.saveRecord(uid, 'session', id, isoDate(date), data);
+  }
+
+  Future<void> saveProfile(Profile p) async {
+    profile = p;
+    notifyListeners();
+    await api.saveProfile(uid, p.toJson());
+  }
+
+  /// Meilleures performances par exercice (1RM estimé).
+  Map<String, double> personalRecords() {
+    final out = <String, double>{};
+    for (final s in sessions) {
+      for (final set in ((s['data'] as Map)['sets'] as List? ?? [])) {
+        final w = (set['weight'] as num?)?.toDouble() ?? 0;
+        final r = (set['reps'] as num?)?.toInt() ?? 0;
+        if (w <= 0 || r <= 0) continue;
+        final orm = estimated1RM(w, r);
+        final id = set['exerciseId'] as String;
+        if (orm > (out[id] ?? 0)) out[id] = orm;
+      }
+    }
+    return out;
+  }
+
+  int get currentStreak => streak({
+        for (final e in dayLogs.entries)
+          if (e.value['waterMl'] != null || e.value['workoutDone'] == true || e.value['weight'] != null) e.key,
+        ...foodEntries.map((f) => f['date'] as String),
+      }, DateTime.now());
+}
+
+/// Session globale : utilisateur connecté + services du téléphone.
+class AppSession extends ChangeNotifier {
+  AppSession(this.api);
+  final Api api;
+  final health = HealthSync();
+  final notifications = Notifications();
+  AppUser? user;
+  ClientData? client;
+  bool starting = true;
+
+  Future<void> start() async {
+    await api.loadToken();
+    if (api.token != null) {
+      try {
+        user = await api.me();
+        await _afterLogin();
+      } catch (_) {
+        await api.logout();
+      }
+    }
+    starting = false;
+    notifyListeners();
+  }
+
+  Future<void> _afterLogin() async {
+    if (user != null && !user!.isCoach) {
+      client = ClientData(api, user!.id);
+      await client!.load();
+    }
+    notifyListeners();
+  }
+
+  Future<void> signedIn(AppUser u) async {
+    user = u;
+    try {
+      user = await api.me();
+    } catch (_) {}
+    await _afterLogin();
+  }
+
+  Future<void> logout() async {
+    await api.logout();
+    user = null;
+    client = null;
+    notifyListeners();
+  }
+}

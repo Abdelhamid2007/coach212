@@ -1,0 +1,78 @@
+# Coach212
+
+Application de coaching sportif et de nutrition (web + Android) pour un coach qui est aussi nutritionniste.
+Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gratuit.
+
+## Ce que fait l'app (phase 1)
+
+**Client**
+- Formulaire d'accueil en 7 étapes : identité, objectif (10 objectifs), santé (maladies, allergies, blessures, médicaments), quotidien (travail, bureau/télétravail, sommeil, Ramadan), sport (niveau, salle/maison, matériel), alimentation (nombre de repas, aliments refusés), résumé.
+- **Mode du jour** : bureau, télétravail, jeûne/Ramadan, repos, voyage, avec séance salle/maison/aucune. Tout le reste s'adapte.
+- Objectifs du jour : calories (Mifflin-St Jeor), protéines, glucides, lipides, **sel**, **eau**, **pas**, heure de coucher.
+- **Plan de repas marocain et halal** : produits vendus au Maroc, grammages ajustés à l'objectif, structure de repas adaptée (jeûne = ftour/snack/shour, reflux = petits repas…), filtres santé (allergies, low-FODMAP, reflux, diabète, hypertension, aliments refusés), remplacement d'un plat, liste de courses (quantités sur 7 jours), photos des plats cherchées sur internet (banques d'images libres).
+- Journal alimentaire (base de ~90 aliments marocains).
+- Séance du jour (programme du coach ou généré automatiquement), allégée les jours de jeûne, suivi en direct avec minuteur de repos, records (1RM estimé).
+- Progrès : courbe du poids + moyenne 7 jours, mensurations, **% de masse grasse US Navy**, photos face/profil/dos avec comparaison avant/après, bilans hebdomadaires.
+- Ajustement automatique des calories en cas de plateau, date d'atteinte de l'objectif estimée, série de jours, badges.
+- **Rappels** eau (concentrés entre ftour et shour pendant le jeûne), entraînement, pesée, coucher : notifications sur Android.
+- **Samsung Health via Health Connect** (Android) : pas, calories dépensées, sommeil, poids, séances → bilan du jour avec le vrai déficit.
+- Messagerie avec le coach.
+
+**Coach**
+- Tableau de bord des clients avec alertes (journal ou bilan en retard, messages non lus), codes d'invitation.
+- Fiche client : profil et santé, journal des 14 derniers jours avec score de régularité, progrès, bilans à commenter.
+- Nutrition : objectifs personnalisés (ou calcul automatique), ajustement suggéré à appliquer, structure de repas, plats imposés par créneau (avec alerte si incompatible avec la santé du client), note pour le client, aperçu du plan.
+- Entraînement : programme généré depuis le profil, modifiable (séries, reps, repos, exercices), historique des séances.
+- Bibliothèque de plats : création de recettes avec ingrédients en grammes, macros/allergènes/FODMAP calculés, recherche de photo.
+
+> Les adaptations santé ne remplacent pas l'avis d'un médecin. Les horaires du jeûne sont estimés (fajr 19°, maghrib + 5 min) : à vérifier avec le calendrier officiel.
+
+## Structure
+
+```
+api/   Cloudflare Worker (Hono) + D1 (base de données) + R2 (photos)
+app/   Application Flutter (web + Android)
+  lib/core/      calculs, aliments, plats, planificateur, entraînement (testés)
+  lib/services/  API, Health Connect, notifications
+  lib/ui/        écrans client et coach
+```
+
+## Mise en ligne gratuite sur Cloudflare (une seule fois)
+
+1. Créer un compte sur https://dash.cloudflare.com (gratuit).
+2. Sur ton ordinateur, dans `api/` :
+   ```bash
+   npm install
+   npx wrangler login
+   npx wrangler d1 create coach212          # copier l'id affiché dans api/wrangler.toml (database_id)
+   npx wrangler r2 bucket create coach212-photos
+   npx wrangler secret put JWT_SECRET         # une longue chaîne aléatoire
+   npx wrangler secret put COACH_SIGNUP_CODE  # le code secret pour créer le compte coach
+   ```
+   (R2 demande d'activer l'offre gratuite dans le tableau de bord Cloudflare.)
+3. Dans GitHub, **Settings > Secrets and variables > Actions** :
+   - secrets `CLOUDFLARE_API_TOKEN` (jeton avec droits Workers, D1, R2, Pages) et `CLOUDFLARE_ACCOUNT_ID` ;
+   - variable `API_URL` = l'adresse du Worker (ex. `https://coach212-api.<sous-domaine>.workers.dev`).
+4. Chaque push sur `main` lance les tests, déploie l'API, publie le site sur Cloudflare Pages (`https://coach212.pages.dev`) et produit l'APK Android (onglet **Actions**, artefact `coach212-android`).
+5. Optionnel : `npx wrangler secret put PEXELS_KEY` (clé gratuite sur pexels.com) pour plus de photos de plats.
+
+## Développement local
+
+```bash
+# API
+cd api && npm install
+printf 'JWT_SECRET=dev\nCOACH_SIGNUP_CODE=COACH212\n' > .dev.vars
+npm run db:migrate:local && npm run dev        # http://localhost:8787
+npm test
+
+# App
+cd app && flutter pub get
+flutter run -d chrome --dart-define=API_URL=http://localhost:8787
+flutter test
+```
+
+Premier lancement : créer le compte coach (onglet « Coach », code `COACH_SIGNUP_CODE`), générer un code d'invitation, puis créer un compte client avec ce code.
+
+## Prochaines étapes prévues
+- Fonctions IA (clé API Anthropic) : % de masse grasse depuis les photos, calories depuis une photo d'assiette, plans générés, résumés des bilans, assistant client.
+- Paiements des abonnements (Stripe), rapport PDF mensuel, mode hors ligne, arabe et anglais.

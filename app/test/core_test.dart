@@ -1,0 +1,220 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:coach212/core/models.dart';
+import 'package:coach212/core/nutrition.dart';
+import 'package:coach212/core/foods.dart';
+import 'package:coach212/core/dishes.dart';
+import 'package:coach212/core/planner.dart';
+import 'package:coach212/core/daily.dart';
+import 'package:coach212/core/training.dart';
+
+Profile homme() => Profile(sex: Sex.homme, age: 30, heightCm: 180, weightKg: 85, activity: ActivityLevel.modere, goal: Goal.perteGras);
+
+void main() {
+  group('Nutrition', () {
+    test('Mifflin-St Jeor', () {
+      expect(bmr(homme()), closeTo(10 * 85 + 6.25 * 180 - 150 + 5, 0.01));
+      final f = Profile(sex: Sex.femme, age: 25, heightCm: 165, weightKg: 60);
+      expect(bmr(f), closeTo(600 + 1031.25 - 125 - 161, 0.01));
+    });
+    test('déficit perte de gras et macros cohérentes', () {
+      final p = homme();
+      final t = computeTargets(p);
+      expect(t.kcal, closeTo(tdee(p) * 0.8, 1));
+      expect(t.proteinG, 170);
+      final sum = t.proteinG * 4 + t.fatG * 9 + t.carbsG * 4;
+      expect(sum, closeTo(t.kcal, 15));
+    });
+    test('plancher de calories', () {
+      final p = Profile(sex: Sex.femme, age: 60, heightCm: 150, weightKg: 45, activity: ActivityLevel.sedentaire, goal: Goal.seche);
+      expect(computeTargets(p).kcal, 1200);
+    });
+    test('diabète : glucides limités à 40 %', () {
+      final p = homme()..conditions = [Condition.diabete]..goal = Goal.maintien;
+      final t = computeTargets(p);
+      expect(t.carbsG * 4 / t.kcal, lessThanOrEqualTo(0.41));
+    });
+    test('eau, sel, pas selon le jour', () {
+      final p = homme()..conditions = [Condition.hypertension];
+      final train = computeTargets(p, day: DayContext(mode: DayMode.teletravail, place: TrainingPlace.maison));
+      final rest = computeTargets(p, day: DayContext(mode: DayMode.bureau));
+      expect(train.waterMl - rest.waterMl, 500);
+      expect(train.saltG, 3.75);
+      expect(train.steps, 12000);
+      expect(rest.steps, 10000);
+      final fast = computeTargets(p, day: DayContext(mode: DayMode.jeune, fasting: true));
+      expect(fast.steps, 8000);
+    });
+    test('ajustements du coach', () {
+      final t = computeTargets(homme(), overrides: TargetOverrides(kcal: 2000, steps: 7000));
+      expect(t.kcal, 2000);
+      expect(t.steps, 7000);
+      expect(t.proteinG * 4 + t.fatG * 9 + t.carbsG * 4, closeTo(2000, 10));
+    });
+    test('US Navy', () {
+      final bf = navyBodyFat(sex: Sex.homme, heightCm: 180, waistCm: 90, neckCm: 38);
+      expect(bf, closeTo(19.0, 1.5));
+      final bfF = navyBodyFat(sex: Sex.femme, heightCm: 165, waistCm: 75, neckCm: 33, hipCm: 100);
+      expect(bfF, closeTo(29.5, 2));
+      expect(navyBodyFat(sex: Sex.homme, heightCm: 180, waistCm: 30, neckCm: 38), isNull);
+    });
+    test('structure des repas', () {
+      final p = homme();
+      expect(suggestMealStructure(p, DayContext(mode: DayMode.jeune, fasting: true)).structure, MealStructure.deuxPlusSnack);
+      expect(suggestMealStructure(p..conditions = [Condition.reflux], null).structure, MealStructure.cinqPetits);
+      for (final s in MealStructure.values) {
+        for (final f in [false, true]) {
+          final total = slotsFor(s, fasting: f).fold(0.0, (a, b) => a + b.$2);
+          expect(total, closeTo(1, 0.001), reason: '$s $f');
+        }
+      }
+    });
+  });
+
+  group('Aliments et plats', () {
+    test('tous les ingrédients existent et les plats ont des calories raisonnables', () {
+      final ids = <String>{};
+      for (final d in starterDishes) {
+        expect(ids.add(d.id), isTrue, reason: 'id dupliqué ${d.id}');
+        for (final i in d.ingredients) {
+          expect(foodById.containsKey(i.foodId), isTrue, reason: '${d.id}: ${i.foodId}');
+        }
+        final k = d.macros.kcal;
+        if (d.slots.contains(Slot.snack)) {
+          expect(k, inInclusiveRange(80, 450), reason: d.name);
+        } else {
+          expect(k, inInclusiveRange(250, 900), reason: '${d.name} = $k');
+        }
+      }
+    });
+    test('macros des aliments cohérentes avec les calories', () {
+      for (final f in foods) {
+        if (f.kcal < 30) continue;
+        final est = f.protein * 4 + f.carbs * 4 + f.fat * 9;
+        expect((est - f.kcal).abs() / f.kcal, lessThan(0.25), reason: '${f.name}: $est vs ${f.kcal}');
+      }
+    });
+  });
+
+  group('Planificateur', () {
+    test('respecte allergies et maladies', () {
+      final p = homme()
+        ..allergies = [Allergen.lactose, Allergen.fruitsCoque]
+        ..conditions = [Condition.sii, Condition.reflux];
+      for (var day = 0; day < 7; day++) {
+        final plan = buildDayPlan(profile: p, targets: computeTargets(p), day: DayContext(mode: DayMode.bureau), dishes: starterDishes, dayIndex: day);
+        for (final m in plan.meals) {
+          expect(m.dish.allergens.intersection({Allergen.lactose, Allergen.fruitsCoque}), isEmpty);
+          expect(m.dish.highFodmap, isFalse, reason: m.dish.name);
+          expect(m.dish.refluxTrigger, isFalse, reason: m.dish.name);
+        }
+      }
+    });
+    test('calories du plan proches de l\'objectif', () {
+      final p = homme();
+      final t = computeTargets(p);
+      for (var day = 0; day < 7; day++) {
+        final plan = buildDayPlan(profile: p, targets: t, day: DayContext(mode: DayMode.bureau), dishes: starterDishes, dayIndex: day);
+        expect(plan.meals.length, 4);
+        expect(plan.total.kcal, closeTo(t.kcal, t.kcal * 0.08), reason: 'jour $day');
+      }
+    });
+    test('snacks raisonnables, total conservé', () {
+      final p = homme()..conditions = [Condition.reflux];
+      final t = computeTargets(p);
+      for (var day = 0; day < 7; day++) {
+        final plan = buildDayPlan(profile: p, targets: t, day: DayContext(mode: DayMode.bureau), dishes: starterDishes, dayIndex: day);
+        for (final m in plan.meals.where((m) => m.slot == Slot.snack)) {
+          expect(m.macros.kcal, lessThanOrEqualTo(m.dish.macros.kcal * 1.65), reason: m.dish.name);
+        }
+        expect(plan.total.kcal, closeTo(t.kcal, t.kcal * 0.1));
+      }
+    });
+    test('jeûne : ftour, snack, shour', () {
+      final p = homme();
+      final day = DayContext(mode: DayMode.jeune, fasting: true);
+      final plan = buildDayPlan(profile: p, targets: computeTargets(p, day: day), day: day, dishes: starterDishes);
+      expect(plan.meals.map((m) => m.slot), [Slot.ftour, Slot.snack, Slot.shour]);
+    });
+    test('aliment refusé exclu', () {
+      final p = homme()..refusedFoods = ['sardine'];
+      expect(isCompatible(starterDishes.firstWhere((d) => d.id == 'sardines_pdt'), p), isFalse);
+    });
+  });
+
+  group('Journée', () {
+    test('heure de coucher', () {
+      expect(bedtime('07:00', 7.5), '23:15');
+      expect(bedtime('08:00', 7), '00:45');
+    });
+    test('horaires du jeûne à Casablanca (ordre de grandeur)', () {
+      final t = fastingTimes(DateTime(2027, 2, 15), 'Casablanca')!;
+      final fajrUtc = t.fajr.toUtc();
+      final maghribUtc = t.maghrib.toUtc();
+      // Mi-février à Casablanca : fajr ≈ 06:00 UTC, maghrib ≈ 18:30 UTC
+      expect(fajrUtc.hour * 60 + fajrUtc.minute, closeTo(6 * 60, 25));
+      expect(maghribUtc.hour * 60 + maghribUtc.minute, closeTo(18 * 60 + 30, 25));
+    });
+    test('rappels d\'eau répartis et séance', () {
+      final p = homme();
+      final r = remindersForDay(p, DayContext(mode: DayMode.bureau, place: TrainingPlace.salle), 3000);
+      expect(r.where((e) => e.kind == 'eau').length, 12);
+      expect(r.where((e) => e.kind == 'seance').length, 2);
+      expect(r.firstWhere((e) => e.kind == 'seance').time, '17:00');
+    });
+    test('mode du jour par défaut', () {
+      final p = homme()..officeDays = [1, 2, 3]..trainingDaysPerWeek = 3;
+      expect(defaultDayContext(p, DateTime(2026, 11, 30)).mode, DayMode.bureau); // lundi
+      expect(defaultDayContext(p, DateTime(2026, 12, 3)).mode, DayMode.teletravail); // jeudi
+      expect(defaultDayContext(p, DateTime(2026, 12, 5)).mode, DayMode.repos); // samedi
+      expect(defaultDayContext(p, DateTime(2026, 11, 30), ramadan: true).fasting, isTrue);
+    });
+    test('ajustement automatique en cas de plateau', () {
+      final start = DateTime(2026, 11, 1);
+      final flat = [for (var i = 0; i < 18; i++) WeightPoint(start.add(Duration(days: i)), 80 + (i.isEven ? 0.2 : -0.2))];
+      final adj = adaptiveAdjustment(Goal.perteGras, flat, 2000);
+      expect(adj?.deltaKcal, -100);
+      final losing = [for (var i = 0; i < 18; i++) WeightPoint(start.add(Duration(days: i)), 80 - i * 0.07)];
+      expect(adaptiveAdjustment(Goal.perteGras, losing, 2000), isNull);
+    });
+    test('prédiction de la date d\'objectif', () {
+      final start = DateTime(2026, 11, 1);
+      final pts = [for (var i = 0; i < 21; i++) WeightPoint(start.add(Duration(days: i)), 80 - i * 0.1)];
+      final d = predictGoalDate(pts, 75)!;
+      expect(d.difference(start.add(const Duration(days: 20))).inDays, closeTo(30, 5));
+      expect(predictGoalDate(pts, 85), isNull);
+    });
+    test('série de jours', () {
+      final today = DateTime(2026, 11, 28);
+      expect(streak({'2026-11-28', '2026-11-27', '2026-11-26', '2026-11-24'}, today), 3);
+      expect(streak({'2026-11-27', '2026-11-26'}, today), 2);
+    });
+  });
+
+  group('Entraînement', () {
+    test('programme maison sans matériel', () {
+      final p = homme()..place = TrainingPlace.maison..equipment = [Equipment.aucun]..trainingDaysPerWeek = 3;
+      final prog = generateProgram(p);
+      expect(prog.workouts.length, 3);
+      for (final w in prog.workouts) {
+        expect(w.exercises, isNotEmpty);
+        for (final e in w.exercises) {
+          expect(e.exercise.equipment, isEmpty, reason: e.exercise.name);
+        }
+      }
+    });
+    test('programme salle 4 jours, force', () {
+      final p = homme()..place = TrainingPlace.salle..trainingDaysPerWeek = 4..goal = Goal.force;
+      final prog = generateProgram(p);
+      expect(prog.workouts.length, 4);
+      expect(prog.workouts.first.exercises.first.reps, '3-5');
+    });
+    test('séance adaptée au jeûne', () {
+      final p = homme()..place = TrainingPlace.salle..goal = Goal.force;
+      final w = generateProgram(p).workouts.first;
+      final a = adaptWorkoutForDay(w, DayContext(mode: DayMode.jeune, fasting: true));
+      expect(a.exercises.first.sets, w.exercises.first.sets - 1);
+      expect(a.exercises.first.reps, '6-8');
+    });
+    test('1RM', () => expect(estimated1RM(100, 5), closeTo(116.7, 0.1)));
+  });
+}

@@ -1,0 +1,9 @@
+import 'health_sync_types.dart';
+export 'health_sync_types.dart';
+
+/// Version web : le navigateur ne peut pas lire les données santé du téléphone.
+class HealthSync {
+  bool get supported => false;
+  Future<bool> connect() async => false;
+  Future<HealthDay?> readDay(DateTime day) async => null;
+}

@@ -1,0 +1,18 @@
+name = "coach212-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "coach212"
+database_id = "REMPLACER_PAR_ID_D1"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "coach212-photos"
+
+# Secrets (wrangler secret put …) :
+#   JWT_SECRET           : chaîne aléatoire longue
+#   COACH_SIGNUP_CODE    : code demandé pour créer un compte coach
+#   PEXELS_KEY           : optionnel, recherche de photos Pexels

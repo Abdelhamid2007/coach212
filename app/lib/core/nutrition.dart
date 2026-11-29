@@ -1,0 +1,229 @@
+// Calculs nutritionnels : métabolisme, calories selon l'objectif, macros,
+// eau, sel, pas, % de masse grasse (US Navy), structure des repas.
+import 'dart:math' as math;
+
+import 'models.dart';
+
+/// Métabolisme de base (Mifflin-St Jeor), en kcal.
+double bmr(Profile p) {
+  final base = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age;
+  return p.sex == Sex.homme ? base + 5 : base - 161;
+}
+
+/// Dépense énergétique totale estimée (kcal/jour).
+double tdee(Profile p) => bmr(p) * p.activity.factor;
+
+class GoalRule {
+  const GoalRule(this.kcalAdjust, this.proteinPerKg, this.fatPerKg);
+  /// Ajustement des calories par rapport à la dépense (-0.20 = déficit de 20 %).
+  final double kcalAdjust;
+  final double proteinPerKg;
+  final double fatPerKg;
+}
+
+const goalRules = <Goal, GoalRule>{
+  Goal.perteGras: GoalRule(-0.20, 2.0, 0.8),
+  Goal.priseMuscle: GoalRule(0.08, 1.8, 1.0),
+  Goal.recomposition: GoalRule(-0.05, 2.2, 0.9),
+  Goal.maintien: GoalRule(0, 1.6, 1.0),
+  Goal.force: GoalRule(0.05, 1.8, 1.0),
+  Goal.endurance: GoalRule(0, 1.5, 0.9),
+  Goal.sante: GoalRule(0, 1.4, 1.0),
+  Goal.seche: GoalRule(-0.25, 2.3, 0.7),
+  Goal.reprise: GoalRule(0, 1.6, 1.0),
+  Goal.prisePoids: GoalRule(0.12, 1.6, 1.1),
+};
+
+class Targets {
+  Targets({
+    required this.kcal,
+    required this.proteinG,
+    required this.fatG,
+    required this.carbsG,
+    required this.waterMl,
+    required this.saltG,
+    required this.steps,
+    required this.tdee,
+    required this.notes,
+  });
+  final int kcal;
+  final int proteinG;
+  final int fatG;
+  final int carbsG;
+  final int waterMl;
+  final double saltG;
+  final int steps;
+  final int tdee;
+  final List<String> notes;
+
+  /// Sodium maximum en mg (1 g de sel ≈ 400 mg de sodium).
+  int get sodiumMg => (saltG * 400).round();
+}
+
+double bmi(Profile p) => p.weightKg / math.pow(p.heightCm / 100, 2);
+
+/// Poids de référence pour les protéines : en cas d'obésité, on utilise le poids à IMC 25.
+double proteinRefWeight(Profile p) {
+  if (bmi(p) <= 30) return p.weightKg;
+  return 25 * math.pow(p.heightCm / 100, 2).toDouble();
+}
+
+Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides}) {
+  final notes = <String>[];
+  final rule = goalRules[p.goal]!;
+  final expenditure = tdee(p);
+  var adjust = rule.kcalAdjust;
+  if (p.goal == Goal.sante && bmi(p) > 27) {
+    adjust = -0.10;
+    notes.add('Léger déficit car IMC supérieur à 27.');
+  }
+  var kcal = expenditure * (1 + adjust);
+  final floor = p.sex == Sex.homme ? 1500.0 : 1200.0;
+  if (kcal < floor) {
+    kcal = floor;
+    notes.add('Calories relevées au minimum de sécurité ($floor kcal).');
+  }
+
+  final ref = proteinRefWeight(p);
+  var protein = ref * rule.proteinPerKg;
+  var fat = math.max(ref * rule.fatPerKg, kcal * 0.20 / 9);
+  var carbs = (kcal - protein * 4 - fat * 9) / 4;
+
+  if (p.has(Condition.diabete) || p.has(Condition.sopk)) {
+    final maxCarbs = kcal * 0.40 / 4;
+    if (carbs > maxCarbs) {
+      fat += (carbs - maxCarbs) * 4 / 9;
+      carbs = maxCarbs;
+      notes.add('Glucides limités à 40 % des calories (glycémie).');
+    }
+  }
+  if (p.goal == Goal.endurance) notes.add('Glucides prioritaires autour des séances de cardio.');
+  if (carbs < 50) {
+    carbs = 50;
+    notes.add('Minimum de 50 g de glucides conservé.');
+  }
+
+  // Eau : 35 ml/kg + 500 ml les jours d'entraînement, entre 1,5 et 4,5 L.
+  var water = p.weightKg * 35;
+  if (day?.training ?? false) water += 500;
+  water = water.clamp(1500, 4500).toDouble();
+
+  // Sel : 5 g/jour max (OMS), 3,75 g en cas d'hypertension ou de rétention d'eau.
+  var salt = 5.0;
+  if (p.has(Condition.hypertension) || p.has(Condition.retentionEau)) {
+    salt = 3.75;
+    notes.add('Sel limité à 3,75 g/jour.');
+  }
+
+  final steps = stepsTarget(p, day);
+
+  // Ajustements du coach.
+  final o = overrides;
+  final finalKcal = o?.kcal ?? kcal.round();
+  int finalCarbs = o?.carbsG ?? carbs.round();
+  if (o?.kcal != null && o?.carbsG == null) {
+    finalCarbs = ((finalKcal - (o?.proteinG ?? protein.round()) * 4 - (o?.fatG ?? fat.round()) * 9) / 4).round().clamp(50, 1000);
+  }
+
+  return Targets(
+    kcal: finalKcal,
+    proteinG: o?.proteinG ?? protein.round(),
+    fatG: o?.fatG ?? fat.round(),
+    carbsG: finalCarbs,
+    waterMl: o?.waterMl ?? (water / 50).round() * 50,
+    saltG: o?.saltG ?? salt,
+    steps: o?.steps ?? steps,
+    tdee: expenditure.round(),
+    notes: notes,
+  );
+}
+
+/// Objectif de pas selon l'objectif et le mode du jour.
+int stepsTarget(Profile p, DayContext? day) {
+  var base = switch (p.goal) {
+    Goal.perteGras || Goal.seche => 10000,
+    Goal.reprise => 6000,
+    _ => 8000,
+  };
+  switch (day?.mode) {
+    case DayMode.teletravail:
+      base += 2000; // à la maison, on bouge moins naturellement : objectif plus haut
+    case DayMode.repos:
+      base -= 1000;
+    case DayMode.voyage:
+      base -= 2000;
+    default:
+      break;
+  }
+  if (day?.fasting ?? false) base -= 2000;
+  return math.max(base, 5000);
+}
+
+/// % de masse grasse, méthode US Navy (mesures en cm). Null si mesures incohérentes.
+double? navyBodyFat({required Sex sex, required double heightCm, required double waistCm, required double neckCm, double? hipCm}) {
+  double log10(num x) => math.log(x) / math.ln10;
+  double bf;
+  if (sex == Sex.homme) {
+    if (waistCm - neckCm <= 0) return null;
+    bf = 495 / (1.0324 - 0.19077 * log10(waistCm - neckCm) + 0.15456 * log10(heightCm)) - 450;
+  } else {
+    if (hipCm == null || waistCm + hipCm - neckCm <= 0) return null;
+    bf = 495 / (1.29579 - 0.35004 * log10(waistCm + hipCm - neckCm) + 0.22100 * log10(heightCm)) - 450;
+  }
+  if (bf.isNaN || bf < 2 || bf > 70) return null;
+  return double.parse(bf.toStringAsFixed(1));
+}
+
+/// Structure de repas conseillée selon le profil et la journée.
+class MealStructureAdvice {
+  MealStructureAdvice(this.structure, this.reason);
+  final MealStructure structure;
+  final String reason;
+}
+
+MealStructureAdvice suggestMealStructure(Profile p, DayContext? day) {
+  if (day?.fasting ?? false) {
+    return MealStructureAdvice(MealStructure.deuxPlusSnack, 'Jeûne : ftour, un snack dans la soirée, puis shour.');
+  }
+  if (p.has(Condition.reflux) || p.has(Condition.gastrite)) {
+    return MealStructureAdvice(MealStructure.cinqPetits, 'Estomac sensible : petites portions plus fréquentes.');
+  }
+  if (p.has(Condition.diabete)) {
+    return MealStructureAdvice(MealStructure.troisPlusDeuxSnacks, 'Glycémie : repas répartis sur la journée.');
+  }
+  if (p.mealStructure != null) {
+    return MealStructureAdvice(p.mealStructure!, 'Ton choix dans le profil.');
+  }
+  if (p.goal == Goal.priseMuscle || p.goal == Goal.prisePoids) {
+    return MealStructureAdvice(MealStructure.troisPlusDeuxSnacks, 'Plus de repas pour atteindre les calories facilement.');
+  }
+  if (day?.training ?? false) {
+    return MealStructureAdvice(MealStructure.troisPlusSnack, 'Un snack autour de la séance.');
+  }
+  if (day?.mode == DayMode.bureau) {
+    return MealStructureAdvice(MealStructure.troisPlusSnack, 'Bureau : 3 repas et un snack facile à emporter.');
+  }
+  return MealStructureAdvice(MealStructure.trois, '3 repas équilibrés.');
+}
+
+/// Créneaux et part des calories pour chaque structure.
+List<(Slot, double)> slotsFor(MealStructure s, {bool fasting = false}) {
+  if (fasting) {
+    return switch (s) {
+      MealStructure.deux || MealStructure.trois => [(Slot.ftour, 0.55), (Slot.shour, 0.45)],
+      _ => [(Slot.ftour, 0.45), (Slot.snack, 0.15), (Slot.shour, 0.40)],
+    };
+  }
+  return switch (s) {
+    MealStructure.deux => [(Slot.dejeuner, 0.5), (Slot.diner, 0.5)],
+    MealStructure.deuxPlusSnack => [(Slot.dejeuner, 0.4), (Slot.snack, 0.2), (Slot.diner, 0.4)],
+    MealStructure.trois => [(Slot.petitDej, 0.3), (Slot.dejeuner, 0.4), (Slot.diner, 0.3)],
+    MealStructure.troisPlusSnack => [(Slot.petitDej, 0.25), (Slot.dejeuner, 0.35), (Slot.snack, 0.15), (Slot.diner, 0.25)],
+    MealStructure.troisPlusDeuxSnacks => [
+        (Slot.petitDej, 0.2), (Slot.snack, 0.1), (Slot.dejeuner, 0.35), (Slot.snack, 0.1), (Slot.diner, 0.25),
+      ],
+    MealStructure.cinqPetits => [
+        (Slot.petitDej, 0.2), (Slot.snack, 0.2), (Slot.dejeuner, 0.2), (Slot.snack, 0.2), (Slot.diner, 0.2),
+      ],
+  };
+}

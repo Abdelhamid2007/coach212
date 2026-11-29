@@ -1,0 +1,471 @@
+// Fiche client côté coach : profil, suivi, nutrition, entraînement, messages.
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/daily.dart';
+import '../../core/models.dart';
+import '../../core/nutrition.dart';
+import '../../core/planner.dart';
+import '../../core/training.dart';
+import '../../services/session.dart';
+import '../client/progress_tab.dart';
+import '../common.dart';
+import '../messages_screen.dart';
+import '../onboarding.dart';
+
+class ClientDetail extends StatefulWidget {
+  const ClientDetail({super.key, required this.clientId, required this.name});
+  final String clientId;
+  final String name;
+  @override
+  State<ClientDetail> createState() => _ClientDetailState();
+}
+
+class _ClientDetailState extends State<ClientDetail> {
+  late final ClientData client;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    client = ClientData(AppScope.of(context).api, widget.clientId)..load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 6,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.name),
+          actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: client.load)],
+          bottom: const TabBar(isScrollable: true, tabs: [
+            Tab(text: 'Profil'),
+            Tab(text: 'Journal'),
+            Tab(text: 'Progrès'),
+            Tab(text: 'Nutrition'),
+            Tab(text: 'Entraînement'),
+            Tab(text: 'Messages'),
+          ]),
+        ),
+        body: ListenableBuilder(
+          listenable: client,
+          builder: (context, _) {
+            if (client.loading && client.profile == null) return const Center(child: CircularProgressIndicator());
+            if (client.profile == null) {
+              return TabBarView(children: [
+                for (var i = 0; i < 5; i++) const Center(child: Text('Le client n\'a pas encore rempli son formulaire d\'accueil.')),
+                MessagesScreen(otherId: widget.clientId, otherName: widget.name, embedded: true),
+              ]);
+            }
+            return TabBarView(children: [
+              _ProfileTab(client: client),
+              _JournalTab(client: client),
+              ProgressTab(client: client, coachView: true),
+              _NutritionTab(client: client),
+              _TrainingEditor(client: client),
+              MessagesScreen(otherId: widget.clientId, otherName: widget.name, embedded: true),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------- Profil ----------------
+class _ProfileTab extends StatelessWidget {
+  const _ProfileTab({required this.client});
+  final ClientData client;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = client.profile!;
+    final t = computeTargets(p, overrides: client.overrides);
+    Widget row(String k, String v) => ListTile(dense: true, title: Text(k), trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 360), child: Text(v, textAlign: TextAlign.right)));
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Align(
+        alignment: Alignment.centerRight,
+        child: FilledButton.tonalIcon(
+          icon: const Icon(Icons.edit),
+          label: const Text('Modifier le profil'),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client, editing: true))),
+        ),
+      ),
+      const SectionTitle('Identité et objectif'),
+      Card(child: Column(children: [
+        row('Sexe, âge', '${p.sex.name}, ${p.age} ans'),
+        row('Taille, poids de départ', '${p.heightCm} cm, ${p.weightKg} kg (IMC ${bmi(p).toStringAsFixed(1)})'),
+        row('Objectif', p.goal.label + (p.secondaryGoal != null ? ' + ${p.secondaryGoal!.label}' : '')),
+        if (p.targetWeightKg != null) row('Poids cible', '${p.targetWeightKg} kg${p.targetDate != null ? ' pour le ${p.targetDate}' : ''}'),
+        row('Ville', p.city),
+      ])),
+      const SectionTitle('Santé'),
+      Card(child: Column(children: [
+        row('Maladies', p.conditions.isEmpty ? 'Aucune' : p.conditions.map((c) => c.label).join(', ')),
+        row('Allergies', p.allergies.isEmpty ? 'Aucune' : p.allergies.map((c) => c.label).join(', ')),
+        if (p.otherConditions.isNotEmpty) row('Autres', p.otherConditions),
+        if (p.injuries.isNotEmpty) row('Blessures', p.injuries),
+        if (p.medications.isNotEmpty) row('Médicaments', p.medications),
+        if (p.refusedFoods.isNotEmpty) row('Aliments refusés', p.refusedFoods.join(', ')),
+      ])),
+      const SectionTitle('Quotidien et sport'),
+      Card(child: Column(children: [
+        row('Activité', p.activity.label),
+        row('Travail', '${p.workStart}–${p.workEnd}, bureau : ${p.officeDays.map((d) => weekdaysFr[d - 1].substring(0, 3)).join(', ')}'),
+        row('Sommeil', 'réveil ${p.wakeTime}, ${p.sleepHours} h → coucher ${bedtime(p.wakeTime, p.sleepHours)}'),
+        row('Ramadan', p.fastsRamadan ? (p.ramadanActive ? 'Jeûne, en cours' : 'Jeûne') : 'Ne jeûne pas'),
+        row('Niveau', '${p.level.label}, ${p.trainingDaysPerWeek} séances/sem., ${p.place.label}'),
+        row('Matériel', p.equipment.map((e) => e.label).join(', ')),
+        row('Repas', p.mealStructure?.label ?? 'Choix automatique'),
+      ])),
+      const SectionTitle('Objectifs actuels'),
+      Card(child: Column(children: [
+        row('Calories', '${t.kcal} kcal (dépense ~${t.tdee})'),
+        row('Macros', 'P ${t.proteinG} g · G ${t.carbsG} g · L ${t.fatG} g'),
+        row('Eau, sel, pas', '${t.waterMl} ml · ${t.saltG} g · ${t.steps}'),
+      ])),
+    ]);
+  }
+}
+
+// ---------------- Journal (14 derniers jours) ----------------
+class _JournalTab extends StatelessWidget {
+  const _JournalTab({required this.client});
+  final ClientData client;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final days = [for (var i = 0; i < 14; i++) today.subtract(Duration(days: i))];
+    final rows = [
+      for (final d in days)
+        () {
+          final key = isoDate(d);
+          final log = client.dayLog(key);
+          final ctx = client.dayContext(d);
+          final t = client.targets(d);
+          final eaten = client.eatenOn(key);
+          return DataRow(cells: [
+            DataCell(Text(frDate(d))),
+            DataCell(Text(ctx.mode.label + (ctx.training ? ' · ${ctx.place.label}' : ''))),
+            DataCell(Text('${eaten.kcal.round()} / ${t.kcal}')),
+            DataCell(Text('${eaten.protein.round()} / ${t.proteinG}')),
+            DataCell(Text('${eaten.saltG.toStringAsFixed(1)} / ${t.saltG}', style: TextStyle(color: eaten.saltG > t.saltG ? Colors.red : null))),
+            DataCell(Text('${(((log['waterMl'] as num?) ?? 0) / 1000).toStringAsFixed(1)} / ${(t.waterMl / 1000).toStringAsFixed(1)} L')),
+            DataCell(Text('${log['steps'] ?? '–'} / ${t.steps}')),
+            DataCell(Text(log['sleepHours'] != null ? '${log['sleepHours']} h' : '–')),
+            DataCell(Text(log['totalKcal'] != null ? '${log['totalKcal']}' : (log['activeKcal'] != null ? '${log['activeKcal']} actif' : '–'))),
+            DataCell(ctx.training ? Icon(log['workoutDone'] == true ? Icons.check_circle : Icons.cancel, color: log['workoutDone'] == true ? Colors.green : Colors.red, size: 18) : const Text('repos')),
+          ]);
+        }(),
+    ];
+    final last7 = days.take(7);
+    int count(bool Function(String) f) => last7.where((d) => f(isoDate(d))).length;
+    final score = adherenceScore(
+      daysLogged: count((k) => client.foodsOn(k).isNotEmpty),
+      sessionsDone: count((k) => client.dayLog(k)['workoutDone'] == true),
+      sessionsPlanned: last7.where((d) => client.dayContext(d).training).length,
+      waterDaysOk: last7.where((d) => ((client.dayLog(isoDate(d))['waterMl'] as num?) ?? 0) >= client.targets(d).waterMl * 0.8).length,
+      stepsDaysOk: last7.where((d) => ((client.dayLog(isoDate(d))['steps'] as num?) ?? 0) >= client.targets(d).steps * 0.8).length,
+    );
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Wrap(spacing: 8, children: [
+        InfoChip(Icons.verified, 'Régularité 7 j : $score/100'),
+        InfoChip(Icons.local_fire_department, '${client.currentStreak} j d\'affilée'),
+        InfoChip(Icons.fitness_center, '${client.sessions.length} séances au total'),
+      ]),
+      const SizedBox(height: 12),
+      Card(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(columnSpacing: 18, columns: const [
+            DataColumn(label: Text('Jour')),
+            DataColumn(label: Text('Mode')),
+            DataColumn(label: Text('kcal')),
+            DataColumn(label: Text('Prot. g')),
+            DataColumn(label: Text('Sel g')),
+            DataColumn(label: Text('Eau')),
+            DataColumn(label: Text('Pas')),
+            DataColumn(label: Text('Sommeil')),
+            DataColumn(label: Text('Dépense')),
+            DataColumn(label: Text('Séance')),
+          ], rows: rows),
+        ),
+      ),
+    ]);
+  }
+}
+
+// ---------------- Nutrition ----------------
+class _NutritionTab extends StatefulWidget {
+  const _NutritionTab({required this.client});
+  final ClientData client;
+  @override
+  State<_NutritionTab> createState() => _NutritionTabState();
+}
+
+class _NutritionTabState extends State<_NutritionTab> {
+  late TargetOverrides o = TargetOverrides.fromJson(widget.client.overrides.toJson());
+  late Map<Slot, List<String>> pinned = {for (final e in widget.client.pinned.entries) e.key: [...e.value]};
+  late final notes = TextEditingController(text: widget.client.nutritionNotes);
+  late bool fastingLight = (widget.client.coachRules['fastingLight'] ?? true) == true;
+  bool saving = false;
+
+  Future<void> save() async {
+    final c = widget.client;
+    setState(() => saving = true);
+    await guard(context, () async {
+      await c.api.savePlan(c.uid, 'targets', {'overrides': o.toJson(), 'rules': {'fastingLight': fastingLight}});
+      await c.api.savePlan(c.uid, 'nutrition', {'pinned': {for (final e in pinned.entries) e.key.name: e.value}, 'notes': notes.text});
+      await c.load();
+    }, success: 'Plan nutrition enregistré');
+    if (mounted) setState(() => saving = false);
+  }
+
+  Widget _override(String label, num? value, num computed, void Function(num?) set, {String suffix = ''}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: TextFormField(
+          initialValue: value?.toString() ?? '',
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: label, hintText: 'Auto : $computed', suffixText: suffix, helperText: value == null ? 'Calcul automatique ($computed)' : null),
+          onChanged: (v) => setState(() => set(num.tryParse(v.replaceAll(',', '.')))),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.client;
+    final p = c.profile!;
+    final auto = computeTargets(p);
+    final now = computeTargets(p, overrides: o);
+    final adj = adaptiveAdjustment(p.goal, c.weightPoints, now.kcal);
+    final preview = buildDayPlan(profile: p, targets: now, day: c.dayContext(DateTime.now()), dishes: c.allDishes, forcedStructure: o.mealStructure, pinned: pinned);
+    final compatibleCount = c.allDishes.where((d) => isCompatible(d, p)).length;
+
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      if (adj != null)
+        Card(
+          color: Colors.amber.withValues(alpha: 0.15),
+          child: ListTile(
+            leading: const Icon(Icons.auto_graph),
+            title: Text('Ajustement suggéré : ${adj.deltaKcal > 0 ? '+' : ''}${adj.deltaKcal} kcal'),
+            subtitle: Text(adj.reason),
+            trailing: FilledButton(onPressed: () => setState(() => o.kcal = now.kcal + adj.deltaKcal), child: const Text('Appliquer')),
+          ),
+        ),
+      const SectionTitle('Objectifs (laisser vide = calcul automatique)'),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(children: [
+            _override('Calories', o.kcal, auto.kcal, (v) => o.kcal = v?.round(), suffix: 'kcal'),
+            _override('Protéines', o.proteinG, auto.proteinG, (v) => o.proteinG = v?.round(), suffix: 'g'),
+            _override('Lipides', o.fatG, auto.fatG, (v) => o.fatG = v?.round(), suffix: 'g'),
+            _override('Glucides', o.carbsG, auto.carbsG, (v) => o.carbsG = v?.round(), suffix: 'g'),
+            _override('Eau', o.waterMl, auto.waterMl, (v) => o.waterMl = v?.round(), suffix: 'ml'),
+            _override('Sel max.', o.saltG, auto.saltG, (v) => o.saltG = v?.toDouble(), suffix: 'g'),
+            _override('Pas', o.steps, auto.steps, (v) => o.steps = v?.round()),
+            DropdownButtonFormField<MealStructure?>(
+              isExpanded: true,
+              initialValue: o.mealStructure,
+              decoration: const InputDecoration(labelText: 'Structure des repas'),
+              items: [
+                const DropdownMenuItem(value: null, child: Text('Automatique (selon le jour)')),
+                for (final s in MealStructure.values) DropdownMenuItem(value: s, child: Text(s.label)),
+              ],
+              onChanged: (v) => setState(() => o.mealStructure = v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Règle : jour de jeûne = séance allégée'),
+              subtitle: const Text('Une série de moins, pas de charges très lourdes'),
+              value: fastingLight,
+              onChanged: (v) => setState(() => fastingLight = v),
+            ),
+          ]),
+        ),
+      ),
+      SectionTitle('Plats imposés par créneau ($compatibleCount plats compatibles)'),
+      Card(
+        child: Column(children: [
+          for (final slot in Slot.values)
+            ListTile(
+              title: Text(slot.label),
+              subtitle: Text((pinned[slot] ?? []).isEmpty
+                  ? 'Rotation automatique'
+                  : pinned[slot]!.map((id) => c.allDishes.where((d) => d.id == id).firstOrNull?.name ?? id).join(' · ')),
+              trailing: const Icon(Icons.edit),
+              onTap: () => _pickDishes(slot),
+            ),
+        ]),
+      ),
+      const SectionTitle('Note pour le client'),
+      TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(hintText: 'ex. Évite la friture, privilégie le poisson 2 fois par semaine')),
+      SectionTitle('Aperçu du jour (${preview.structure.label})'),
+      for (final m in preview.meals)
+        Card(
+          child: ListTile(
+            leading: DishPhoto(dish: m.dish, size: 44),
+            title: Text('${m.slot.label} : ${m.dish.name}'),
+            subtitle: Text(m.ingredients.map((i) => '${i.grams.round()} g ${i.food.name}').join(', ')),
+            trailing: Text('${m.macros.kcal.round()} kcal'),
+          ),
+        ),
+      for (final n in preview.notes) Text('• $n', style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 16),
+      FilledButton.icon(onPressed: saving ? null : save, icon: const Icon(Icons.save), label: const Text('Enregistrer pour le client')),
+      const SizedBox(height: 24),
+    ]);
+  }
+
+  Future<void> _pickDishes(Slot slot) async {
+    final p = widget.client.profile!;
+    final selected = {...?pinned[slot]};
+    final dishes = widget.client.allDishes.where((d) => d.slots.contains(slot) || (slot == Slot.shour && d.slots.contains(Slot.petitDej))).toList();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text('Plats pour : ${slot.label}'),
+          content: SizedBox(
+            width: 480,
+            child: ListView(shrinkWrap: true, children: [
+              for (final d in dishes)
+                () {
+                  final issues = incompatibilities(d, p);
+                  return CheckboxListTile(
+                    value: selected.contains(d.id),
+                    onChanged: (v) => set(() => v == true ? selected.add(d.id) : selected.remove(d.id)),
+                    title: Text(d.name),
+                    subtitle: issues.isEmpty ? Text('${d.macros.kcal.round()} kcal (portion de base)') : Text('⚠️ ${issues.join(', ')}', style: const TextStyle(color: Colors.red)),
+                  );
+                }(),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => set(selected.clear), child: const Text('Tout retirer')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('OK')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      final blocked = selected.where((id) => dishes.any((d) => d.id == id && !isCompatible(d, p))).length;
+      setState(() => pinned[slot] = selected.toList());
+      if (blocked > 0 && mounted) toast(context, '$blocked plat(s) incompatible(s) avec la santé du client ne seront pas proposés.');
+    }
+  }
+}
+
+// ---------------- Entraînement ----------------
+class _TrainingEditor extends StatefulWidget {
+  const _TrainingEditor({required this.client});
+  final ClientData client;
+  @override
+  State<_TrainingEditor> createState() => _TrainingEditorState();
+}
+
+class _TrainingEditorState extends State<_TrainingEditor> {
+  late Program program = widget.client.program != null
+      ? Program.fromJson(widget.client.program!.toJson())
+      : generateProgram(widget.client.profile!);
+  late bool assigned = widget.client.program != null;
+
+  Future<void> save() async {
+    final c = widget.client;
+    await guard(context, () async {
+      await c.api.savePlan(c.uid, 'training', program.toJson());
+      await c.load();
+      setState(() => assigned = true);
+    }, success: 'Programme envoyé au client');
+  }
+
+  Future<void> addExercise(Workout w) async {
+    final ex = await showDialog<Exercise>(
+      context: context,
+      builder: (ctx) => SimpleDialog(title: const Text('Ajouter un exercice'), children: [
+        for (final e in exercises) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, e), child: Text('${e.name} (${e.muscle.name})')),
+      ]),
+    );
+    if (ex != null) setState(() => w.exercises.add(ProgramExercise(ex.id, 3, '10-12', 90)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sessions = widget.client.sessions.reversed.take(10).toList();
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        if (!assigned) const Chip(label: Text('Programme proposé automatiquement, pas encore envoyé')),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.auto_fix_high),
+          label: const Text('Regénérer depuis le profil'),
+          onPressed: () => setState(() => program = generateProgram(widget.client.profile!)),
+        ),
+        FilledButton.icon(onPressed: save, icon: const Icon(Icons.send), label: const Text('Envoyer au client')),
+      ]),
+      const SizedBox(height: 8),
+      TextFormField(
+        key: ValueKey(program.name),
+        initialValue: program.name,
+        decoration: const InputDecoration(labelText: 'Nom du programme'),
+        onChanged: (v) => program.name = v,
+      ),
+      const SizedBox(height: 8),
+      TextFormField(
+        key: ValueKey('notes${program.notes.hashCode}${program.name}'),
+        initialValue: program.notes,
+        maxLines: 3,
+        decoration: const InputDecoration(labelText: 'Consignes'),
+        onChanged: (v) => program.notes = v,
+      ),
+      for (final w in program.workouts)
+        Card(
+          margin: const EdgeInsets.only(top: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(w.name, style: Theme.of(context).textTheme.titleMedium)),
+                IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Supprimer la séance', onPressed: () => setState(() => program.workouts.remove(w))),
+              ]),
+              for (final e in w.exercises)
+                Row(children: [
+                  Expanded(flex: 3, child: Text(e.exercise.name)),
+                  SizedBox(
+                    width: 50,
+                    child: TextFormField(key: ValueKey('${w.name}${e.exerciseId}s${program.hashCode}'), initialValue: '${e.sets}', decoration: const InputDecoration(labelText: 'Séries'), onChanged: (v) => e.sets = int.tryParse(v) ?? e.sets),
+                  ),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 80,
+                    child: TextFormField(key: ValueKey('${w.name}${e.exerciseId}r${program.hashCode}'), initialValue: e.reps, decoration: const InputDecoration(labelText: 'Reps'), onChanged: (v) => e.reps = v),
+                  ),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    width: 60,
+                    child: TextFormField(key: ValueKey('${w.name}${e.exerciseId}p${program.hashCode}'), initialValue: '${e.restSec}', decoration: const InputDecoration(labelText: 'Repos s'), onChanged: (v) => e.restSec = int.tryParse(v) ?? e.restSec),
+                  ),
+                  IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => setState(() => w.exercises.remove(e))),
+                ]),
+              TextButton.icon(onPressed: () => addExercise(w), icon: const Icon(Icons.add), label: const Text('Exercice')),
+            ]),
+          ),
+        ),
+      TextButton.icon(
+        onPressed: () => setState(() => program.workouts.add(Workout('Séance ${program.workouts.length + 1}', []))),
+        icon: const Icon(Icons.add),
+        label: const Text('Ajouter une séance'),
+      ),
+      if (sessions.isNotEmpty) ...[
+        const SectionTitle('Dernières séances du client'),
+        for (final s in sessions)
+          Card(
+            child: ListTile(
+              dense: true,
+              title: Text('${frDate(DateTime.parse(s['date'] as String))} · ${s['data']['workout']}'),
+              subtitle: Text('${s['data']['durationMin']} min · ${(s['data']['sets'] as List).length} séries validées'),
+            ),
+          ),
+      ],
+    ]);
+  }
+}

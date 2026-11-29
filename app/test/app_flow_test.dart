@@ -1,0 +1,123 @@
+import 'package:coach212/core/models.dart';
+import 'package:coach212/main.dart';
+import 'package:coach212/services/api.dart';
+import 'package:coach212/services/session.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_backend.dart';
+
+Future<AppSession> startAs(WidgetTester tester, FakeBackend fake, String uid, {Size size = const Size(412, 915)}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({'coach212_token': 'jeton'});
+  fake.currentUser = uid;
+  final session = AppSession(Api(client: fake.client, baseUrl: 'http://api'));
+  await tester.runAsync(session.start);
+  await tester.pumpWidget(Coach212App(session: session));
+  await tester.pumpAndSettle();
+  return session;
+}
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  var f = find.text(text);
+  if (f.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(f, 300, scrollable: _vertical());
+  }
+  await tester.ensureVisible(f.last);
+  await tester.pumpAndSettle();
+  final visible = f.hitTestable();
+  if (visible.evaluate().isNotEmpty) f = visible;
+  await tester.tap(f.first);
+  await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 20)));
+  await tester.pumpAndSettle();
+}
+
+Finder _vertical() =>
+    find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable().first;
+
+void main() {
+  testWidgets('client : formulaire d\'accueil puis tous les onglets', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    await startAs(tester, fake, 'client1');
+
+    expect(find.text('Bienvenue sur Coach212'), findsOneWidget);
+    for (var i = 0; i < 6; i++) {
+      await tapText(tester, 'Continuer');
+    }
+    expect(find.textContaining('kcal/jour'), findsWidgets);
+    await tapText(tester, 'Enregistrer');
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(fake.profiles['client1'], isNotNull);
+    expect(fake.records['client1/measurement'], isNotEmpty);
+    expect(find.text('Mode du jour'), findsOneWidget);
+
+    // Eau +1 verre
+    await tester.scrollUntilVisible(find.byTooltip('+1 verre (250 ml)'), 300, scrollable: _vertical());
+    await tester.tap(find.byTooltip('+1 verre (250 ml)'));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 20)));
+    await tester.pumpAndSettle();
+    final today = isoDate(DateTime.now());
+    expect(fake.records['client1/daylog']![today]!['data']['waterMl'], 250);
+
+    // Repas
+    await tapText(tester, 'Repas');
+    expect(find.text('J\'ai mangé ça'), findsWidgets);
+    await tapText(tester, 'J\'ai mangé ça');
+    expect(fake.records['client1/food'], hasLength(1));
+
+    // Séance, Progrès, Coach
+    await tapText(tester, 'Séance');
+    expect(find.textContaining('Programme'), findsWidgets);
+    await tapText(tester, 'Progrès');
+    expect(find.text('Poids'), findsOneWidget);
+    await tapText(tester, 'Coach');
+    expect(find.textContaining('premier message'), findsOneWidget);
+  });
+
+  testWidgets('client : jour de jeûne', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = (Profile()..ramadanActive = true..conditions = [Condition.sii]..allergies = [Allergen.lactose]).toJson();
+    await startAs(tester, fake, 'client1');
+    expect(find.textContaining('Ftour à'), findsOneWidget);
+    await tapText(tester, 'Repas');
+    expect(find.text('FTOUR'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('SHOUR'), 300, scrollable: _vertical());
+    expect(find.text('SHOUR'), findsOneWidget);
+  });
+
+  testWidgets('coach : liste, fiche client et onglets', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = (Profile()..conditions = [Condition.diabete]).toJson();
+    await startAs(tester, fake, 'coach1', size: const Size(1280, 900));
+    expect(find.text('Mes clients'), findsOneWidget);
+    expect(find.text('Client Test'), findsOneWidget);
+    await tapText(tester, 'Client Test');
+    expect(find.text('Identité et objectif'), findsOneWidget);
+    for (final tab in ['Journal', 'Progrès', 'Nutrition', 'Entraînement', 'Messages']) {
+      await tapText(tester, tab);
+    }
+    await tapText(tester, 'Entraînement');
+    await tapText(tester, 'Envoyer au client');
+    expect(fake.plans['client1/training'], isNotNull);
+    await tapText(tester, 'Nutrition');
+    await tapText(tester, 'Enregistrer pour le client');
+    expect(fake.plans['client1/targets'], isNotNull);
+  });
+
+  testWidgets('coach : bibliothèque de plats', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    await startAs(tester, fake, 'coach1', size: const Size(412, 915));
+    await tapText(tester, 'Plats');
+    expect(find.textContaining('Plats marocains de départ'), findsOneWidget);
+    await tapText(tester, 'Nouveau plat');
+    expect(find.text('Créneaux'), findsOneWidget);
+  });
+}

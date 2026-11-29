@@ -1,0 +1,320 @@
+// Modèles de données partagés par l'espace client et l'espace coach.
+
+enum Sex { homme, femme }
+
+enum Goal {
+  perteGras('Perte de gras'),
+  priseMuscle('Prise de muscle'),
+  recomposition('Recomposition corporelle'),
+  maintien('Maintien'),
+  force('Force et performance'),
+  endurance('Endurance (course, cardio)'),
+  sante('Santé et bien-être'),
+  seche('Sèche / préparation compétition'),
+  reprise('Reprise (grossesse, blessure, arrêt)'),
+  prisePoids('Prise de poids saine');
+
+  const Goal(this.label);
+  final String label;
+}
+
+enum ActivityLevel {
+  sedentaire('Sédentaire (bureau, peu de marche)', 1.2),
+  leger('Légèrement actif (1-3 séances/sem.)', 1.375),
+  modere('Modérément actif (3-5 séances/sem.)', 1.55),
+  actif('Très actif (6-7 séances/sem.)', 1.725),
+  extreme('Extrêmement actif (travail physique + sport)', 1.9);
+
+  const ActivityLevel(this.label, this.factor);
+  final String label;
+  final double factor;
+}
+
+enum Level { debutant('Débutant'), intermediaire('Intermédiaire'), avance('Avancé');
+  const Level(this.label);
+  final String label;
+}
+
+/// Situation du jour choisie par le client (« mode du jour »).
+enum DayMode {
+  bureau('Bureau'),
+  teletravail('Télétravail'),
+  jeune('Jeûne / Ramadan'),
+  repos('Repos'),
+  voyage('Voyage');
+
+  const DayMode(this.label);
+  final String label;
+}
+
+enum TrainingPlace { salle('Salle'), maison('Maison'), aucun('Pas de séance');
+  const TrainingPlace(this.label);
+  final String label;
+}
+
+enum MealStructure {
+  deux('2 repas'),
+  deuxPlusSnack('2 repas + 1 snack'),
+  trois('3 repas'),
+  troisPlusSnack('3 repas + 1 snack'),
+  troisPlusDeuxSnacks('3 repas + 2 snacks'),
+  cinqPetits('4 à 5 petits repas');
+
+  const MealStructure(this.label);
+  final String label;
+}
+
+/// Créneaux de repas.
+enum Slot {
+  petitDej('Petit-déjeuner'),
+  dejeuner('Déjeuner'),
+  diner('Dîner'),
+  snack('Snack'),
+  ftour('Ftour'),
+  shour('Shour');
+
+  const Slot(this.label);
+  final String label;
+}
+
+enum Allergen {
+  gluten('Gluten'),
+  lactose('Lactose / lait'),
+  oeuf('Œuf'),
+  arachide('Arachide'),
+  fruitsCoque('Fruits à coque (amandes, noix…)'),
+  poisson('Poisson'),
+  fruitsMer('Fruits de mer'),
+  sesame('Sésame'),
+  soja('Soja');
+
+  const Allergen(this.label);
+  final String label;
+}
+
+enum Condition {
+  sii('Syndrome de l\'intestin irritable (low-FODMAP)'),
+  reflux('Reflux gastro-œsophagien'),
+  gastrite('Gastrite / estomac sensible'),
+  diabete('Diabète / résistance à l\'insuline'),
+  hypertension('Hypertension'),
+  cholesterol('Cholestérol'),
+  sopk('SOPK'),
+  thyroide('Hypothyroïdie'),
+  coeliaque('Maladie cœliaque'),
+  retentionEau('Rétention d\'eau');
+
+  const Condition(this.label);
+  final String label;
+}
+
+enum Equipment {
+  aucun('Aucun (poids du corps)'),
+  halteres('Haltères'),
+  elastiques('Élastiques'),
+  barreTraction('Barre de traction'),
+  banc('Banc'),
+  kettlebell('Kettlebell'),
+  salleComplete('Salle complète (barres, machines)');
+
+  const Equipment(this.label);
+  final String label;
+}
+
+T? _enumByName<T extends Enum>(List<T> values, Object? name) {
+  for (final v in values) {
+    if (v.name == name) return v;
+  }
+  return null;
+}
+
+List<T> _enumList<T extends Enum>(List<T> values, Object? raw) =>
+    (raw is List ? raw : const []).map((e) => _enumByName(values, e)).whereType<T>().toList();
+
+/// Profil complet rempli par le client dans le formulaire d'accueil.
+class Profile {
+  Profile({
+    this.sex = Sex.homme,
+    this.age = 30,
+    this.heightCm = 175,
+    this.weightKg = 75,
+    this.targetWeightKg,
+    this.targetDate,
+    this.goal = Goal.perteGras,
+    this.secondaryGoal,
+    this.activity = ActivityLevel.leger,
+    this.level = Level.debutant,
+    this.trainingDaysPerWeek = 3,
+    this.place = TrainingPlace.salle,
+    List<Equipment>? equipment,
+    List<Allergen>? allergies,
+    List<Condition>? conditions,
+    this.injuries = '',
+    this.medications = '',
+    this.otherConditions = '',
+    List<String>? refusedFoods,
+    this.mealStructure,
+    this.wakeTime = '07:00',
+    this.sleepHours = 7.5,
+    this.workStart = '09:00',
+    this.workEnd = '17:00',
+    List<int>? officeDays,
+    this.preferredTrainingTime = '18:30',
+    this.city = 'Casablanca',
+    this.fastsRamadan = true,
+    this.ramadanActive = false,
+  })  : equipment = equipment ?? [Equipment.aucun],
+        allergies = allergies ?? [],
+        conditions = conditions ?? [],
+        refusedFoods = refusedFoods ?? [],
+        officeDays = officeDays ?? [1, 2, 3, 4, 5];
+
+  Sex sex;
+  int age;
+  double heightCm;
+  double weightKg;
+  double? targetWeightKg;
+  String? targetDate;
+  Goal goal;
+  Goal? secondaryGoal;
+  ActivityLevel activity;
+  Level level;
+  int trainingDaysPerWeek;
+  TrainingPlace place;
+  List<Equipment> equipment;
+  List<Allergen> allergies;
+  List<Condition> conditions;
+  String injuries;
+  String medications;
+  String otherConditions;
+  List<String> refusedFoods;
+  /// null = laisser l'app choisir selon le profil et le jour.
+  MealStructure? mealStructure;
+  String wakeTime;
+  double sleepHours;
+  String workStart;
+  String workEnd;
+  /// Jours au bureau (1 = lundi … 7 = dimanche). Les autres jours ouvrés sont en télétravail.
+  List<int> officeDays;
+  String preferredTrainingTime;
+  String city;
+  bool fastsRamadan;
+  /// Le client est actuellement en période de Ramadan (proposé en mode jeûne chaque jour).
+  bool ramadanActive;
+
+  bool has(Condition c) => conditions.contains(c);
+
+  Map<String, dynamic> toJson() => {
+        'sex': sex.name,
+        'age': age,
+        'heightCm': heightCm,
+        'weightKg': weightKg,
+        'targetWeightKg': targetWeightKg,
+        'targetDate': targetDate,
+        'goal': goal.name,
+        'secondaryGoal': secondaryGoal?.name,
+        'activity': activity.name,
+        'level': level.name,
+        'trainingDaysPerWeek': trainingDaysPerWeek,
+        'place': place.name,
+        'equipment': equipment.map((e) => e.name).toList(),
+        'allergies': allergies.map((e) => e.name).toList(),
+        'conditions': conditions.map((e) => e.name).toList(),
+        'injuries': injuries,
+        'medications': medications,
+        'otherConditions': otherConditions,
+        'refusedFoods': refusedFoods,
+        'mealStructure': mealStructure?.name,
+        'wakeTime': wakeTime,
+        'sleepHours': sleepHours,
+        'workStart': workStart,
+        'workEnd': workEnd,
+        'officeDays': officeDays,
+        'preferredTrainingTime': preferredTrainingTime,
+        'city': city,
+        'fastsRamadan': fastsRamadan,
+        'ramadanActive': ramadanActive,
+      };
+
+  factory Profile.fromJson(Map<String, dynamic> j) => Profile(
+        sex: _enumByName(Sex.values, j['sex']) ?? Sex.homme,
+        age: (j['age'] as num?)?.toInt() ?? 30,
+        heightCm: (j['heightCm'] as num?)?.toDouble() ?? 175,
+        weightKg: (j['weightKg'] as num?)?.toDouble() ?? 75,
+        targetWeightKg: (j['targetWeightKg'] as num?)?.toDouble(),
+        targetDate: j['targetDate'] as String?,
+        goal: _enumByName(Goal.values, j['goal']) ?? Goal.perteGras,
+        secondaryGoal: _enumByName(Goal.values, j['secondaryGoal']),
+        activity: _enumByName(ActivityLevel.values, j['activity']) ?? ActivityLevel.leger,
+        level: _enumByName(Level.values, j['level']) ?? Level.debutant,
+        trainingDaysPerWeek: (j['trainingDaysPerWeek'] as num?)?.toInt() ?? 3,
+        place: _enumByName(TrainingPlace.values, j['place']) ?? TrainingPlace.salle,
+        equipment: _enumList(Equipment.values, j['equipment']),
+        allergies: _enumList(Allergen.values, j['allergies']),
+        conditions: _enumList(Condition.values, j['conditions']),
+        injuries: j['injuries'] as String? ?? '',
+        medications: j['medications'] as String? ?? '',
+        otherConditions: j['otherConditions'] as String? ?? '',
+        refusedFoods: (j['refusedFoods'] as List?)?.cast<String>() ?? [],
+        mealStructure: _enumByName(MealStructure.values, j['mealStructure']),
+        wakeTime: j['wakeTime'] as String? ?? '07:00',
+        sleepHours: (j['sleepHours'] as num?)?.toDouble() ?? 7.5,
+        workStart: j['workStart'] as String? ?? '09:00',
+        workEnd: j['workEnd'] as String? ?? '17:00',
+        officeDays: (j['officeDays'] as List?)?.map((e) => (e as num).toInt()).toList(),
+        preferredTrainingTime: j['preferredTrainingTime'] as String? ?? '18:30',
+        city: j['city'] as String? ?? 'Casablanca',
+        fastsRamadan: j['fastsRamadan'] as bool? ?? true,
+        ramadanActive: j['ramadanActive'] as bool? ?? false,
+      );
+}
+
+/// Contexte d'une journée : mode choisi + séance prévue.
+class DayContext {
+  DayContext({required this.mode, this.place = TrainingPlace.aucun, this.fasting = false});
+  DayMode mode;
+  TrainingPlace place;
+  bool fasting;
+
+  bool get training => place != TrainingPlace.aucun;
+
+  Map<String, dynamic> toJson() => {'mode': mode.name, 'place': place.name, 'fasting': fasting};
+  factory DayContext.fromJson(Map<String, dynamic> j) => DayContext(
+        mode: _enumByName(DayMode.values, j['mode']) ?? DayMode.bureau,
+        place: _enumByName(TrainingPlace.values, j['place']) ?? TrainingPlace.aucun,
+        fasting: j['fasting'] as bool? ?? false,
+      );
+}
+
+/// Objectifs personnalisés par le coach (null = valeur calculée).
+class TargetOverrides {
+  TargetOverrides({this.kcal, this.proteinG, this.fatG, this.carbsG, this.waterMl, this.saltG, this.steps, this.mealStructure});
+  int? kcal;
+  int? proteinG;
+  int? fatG;
+  int? carbsG;
+  int? waterMl;
+  double? saltG;
+  int? steps;
+  MealStructure? mealStructure;
+
+  Map<String, dynamic> toJson() => {
+        'kcal': kcal, 'proteinG': proteinG, 'fatG': fatG, 'carbsG': carbsG,
+        'waterMl': waterMl, 'saltG': saltG, 'steps': steps, 'mealStructure': mealStructure?.name,
+      };
+  factory TargetOverrides.fromJson(Map<String, dynamic>? j) => j == null
+      ? TargetOverrides()
+      : TargetOverrides(
+          kcal: (j['kcal'] as num?)?.toInt(),
+          proteinG: (j['proteinG'] as num?)?.toInt(),
+          fatG: (j['fatG'] as num?)?.toInt(),
+          carbsG: (j['carbsG'] as num?)?.toInt(),
+          waterMl: (j['waterMl'] as num?)?.toInt(),
+          saltG: (j['saltG'] as num?)?.toDouble(),
+          steps: (j['steps'] as num?)?.toInt(),
+          mealStructure: _enumByName(MealStructure.values, j['mealStructure']),
+        );
+}
+
+String isoDate(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
