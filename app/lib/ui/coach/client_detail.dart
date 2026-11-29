@@ -15,10 +15,12 @@ import '../settings_screen.dart' show pickFacePhoto;
 import '../watch_widgets.dart';
 
 class ClientDetail extends StatefulWidget {
-  const ClientDetail({super.key, required this.clientId, required this.name, this.avatarUrl});
+  const ClientDetail({super.key, required this.clientId, required this.name, this.avatarUrl, this.initialTab = 0});
   final String clientId;
   final String name;
   final String? avatarUrl;
+  /// 0 Profil, 1 Journal, 2 Progrès, 3 Nutrition, 4 Entraînement, 5 Messages.
+  final int initialTab;
   @override
   State<ClientDetail> createState() => _ClientDetailState();
 }
@@ -37,6 +39,7 @@ class _ClientDetailState extends State<ClientDetail> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 6,
+      initialIndex: widget.initialTab,
       child: Scaffold(
         appBar: AppBar(
           title: Row(children: [
@@ -186,6 +189,10 @@ class _JournalTab extends StatelessWidget {
     );
     final watchDays = [for (final d in days) if (WatchActivityCard.hasData(client.dayLog(isoDate(d)))) d];
     final source = days.map((d) => client.dayLog(isoDate(d))['source'] as String?).whereType<String>().firstOrNull;
+    final feelings = [
+      for (final d in days)
+        if (client.wellbeing(d) case final w?) (d, w),
+    ];
     return ListView(padding: const EdgeInsets.all(16), children: [
       Wrap(spacing: 8, children: [
         if (source != null) InfoChip(source == 'telephone' ? Icons.smartphone : Icons.watch, sourceById(source).label),
@@ -194,6 +201,35 @@ class _JournalTab extends StatelessWidget {
         InfoChip(Icons.fitness_center, '${client.sessions.length} séances au total'),
       ]),
       const SizedBox(height: 12),
+      if (feelings.isNotEmpty) ...[
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Row(children: [
+                IconBadge(Icons.healing, color: accent, size: 34),
+                SizedBox(width: 10),
+                Text('État de forme signalé', style: TextStyle(fontWeight: FontWeight.w800)),
+              ]),
+              const SizedBox(height: 10),
+              for (final (d, w) in feelings)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(width: 92, child: Text(frDate(d), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+                    Expanded(
+                      child: Text(
+                        w.feelsFine ? '😀 En forme' : '${w.urgent ? '🚨 ' : ''}${w.summary}${w.note.isEmpty ? '' : ' · « ${w.note} »'}',
+                        style: TextStyle(fontSize: 13, color: w.feelsFine ? stepsColor : (w.urgent ? Colors.redAccent : null)),
+                      ),
+                    ),
+                  ]),
+                ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
       Card(
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,

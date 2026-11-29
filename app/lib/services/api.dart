@@ -177,6 +177,11 @@ class Api {
   Future<List<Map<String, dynamic>>> messages(String other, {int after = 0}) async =>
       (await get('/messages/$other?after=$after') as List).cast<Map<String, dynamic>>();
   Future<void> sendMessage(String other, String body) => post('/messages/$other', {'body': body});
+  /// Le client signale son état du jour : alerte + message automatique pour le coach.
+  Future<bool> reportWellbeing(String date, Map<String, dynamic> data) async =>
+      (await post('/me/wellbeing', {'date': date, ...data}))['notified'] == true;
+  Future<List<Map<String, dynamic>>> coachAlerts() async => (await get('/coach/alerts') as List).cast<Map<String, dynamic>>();
+  Future<void> handleAlert(int id, {String? reply}) => post('/coach/alerts/$id/handled', {'reply': ?reply});
   Future<int> unread() async => ((await get('/messages-unread'))['unread'] as num).toInt();
 
   Future<List<Map<String, dynamic>>> searchImages(String q) async =>

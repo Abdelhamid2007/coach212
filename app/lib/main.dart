@@ -31,6 +31,12 @@ class Coach212App extends StatelessWidget {
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),
           themeMode: session.themeMode,
+          // Android affiche l'app sous la barre de navigation système (bord à bord) :
+          // on réserve cet espace partout pour que le bas des écrans ne soit jamais coupé.
+          builder: (context, child) => ColoredBox(
+            color: session.user == null ? navyDeep : Theme.of(context).scaffoldBackgroundColor,
+            child: SafeArea(top: false, left: false, right: false, child: child!),
+          ),
           home: const _Root(),
         ),
       ),

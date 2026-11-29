@@ -12,6 +12,9 @@ class FakeBackend {
   final messages = <Map<String, dynamic>>[];
   String? currentUser;
   Map<String, dynamic>? lastInvite;
+  Map<String, dynamic>? lastWellbeing;
+  Map<String, dynamic>? alert; // alerte santé ouverte du client
+  Map<String, dynamic>? handled;
 
   Map<String, dynamic> addUser(String id, String role, {String? coachId}) =>
       users[id] = {'id': id, 'role': role, 'name': role == 'coach' ? 'Coach Test' : 'Client Test', 'email': '$id@test.ma', 'coachId': coachId};
@@ -32,8 +35,18 @@ class FakeBackend {
         if (path == '/coach/clients') {
           return json([
             for (final u in users.values.where((u) => u['coachId'] == currentUser))
-              {'id': u['id'], 'name': u['name'], 'email': u['email'], 'profile': profiles[u['id']], 'lastLog': null, 'lastCheckin': null, 'lastMeasurement': null, 'unread': 1},
+              {'id': u['id'], 'name': u['name'], 'email': u['email'], 'profile': profiles[u['id']], 'lastLog': null, 'lastCheckin': null, 'lastMeasurement': null, 'unread': 1, 'alert': alert},
           ]);
+        }
+        if (path == '/me/wellbeing') {
+          lastWellbeing = body as Map<String, dynamic>;
+          return json({'ok': true, 'notified': (body['symptoms'] as List).isNotEmpty});
+        }
+        if (path == '/coach/alerts') return json(alert == null ? [] : [alert]);
+        if (path.startsWith('/coach/alerts/')) {
+          handled = {'id': seg[2], ...?body as Map<String, dynamic>?};
+          alert = null;
+          return json({'ok': true});
         }
         if (path == '/coach/invites') {
           lastInvite = body as Map<String, dynamic>?;

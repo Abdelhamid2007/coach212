@@ -14,7 +14,7 @@ Future<AppSession> startAs(WidgetTester tester, FakeBackend fake, String uid, {S
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({'coach212_token': 'jeton', ...prefs});
   fake.currentUser = uid;
-  final session = AppSession(Api(client: fake.client, baseUrl: 'http://api'));
+  final session = AppSession(Api(client: fake.client, baseUrl: 'http://api'))..watchEnabled = false;
   await tester.runAsync(session.start);
   await tester.pumpWidget(Coach212App(session: session));
   await tester.pumpAndSettle();
@@ -264,5 +264,48 @@ void main() {
     expect(fake.lastInvite, {'name': 'Sara Alaoui', 'phone': '+212612345678'});
     expect(find.text('ABCD2345'), findsOneWidget);
     expect(find.text('Envoyer sur WhatsApp'), findsOneWidget);
+  });
+
+  testWidgets('état de forme : fièvre -> conseils, repos et coach prévenu', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    await startAs(tester, fake, 'client1');
+    expect(find.text('Comment te sens-tu aujourd\'hui ?'), findsOneWidget);
+    await tapText(tester, '🤒  Pas en forme');
+    await tapText(tester, '🤒 Fièvre');
+    await tapText(tester, '🥱 Fatigue');
+    await tester.enterText(find.widgetWithText(TextField, 'Précisions pour ton coach (facultatif)'), '38,5 depuis hier');
+    await tapText(tester, 'Envoyer et voir mes conseils');
+    expect(fake.lastWellbeing!['symptoms'], ['fievre', 'fatigue']);
+    expect(fake.lastWellbeing!['urgent'], true);
+    expect(fake.lastWellbeing!['note'], '38,5 depuis hier');
+    // Si une séance était prévue, on propose de la remplacer par du repos.
+    if (find.text('Oui, repos').evaluate().isNotEmpty) await tapText(tester, 'Oui, repos');
+    expect(find.text('Pas d\'entraînement aujourd\'hui'), findsOneWidget);
+    expect(find.text('Quand consulter un médecin'), findsOneWidget);
+    expect(find.text('Ton coach a été prévenu et peut adapter ton programme.'), findsOneWidget);
+    await tapText(tester, 'Ça va mieux');
+    expect(fake.lastWellbeing!['symptoms'], isEmpty);
+    await tester.scrollUntilVisible(find.text('En forme aujourd\'hui 💪'), -300, scrollable: _vertical());
+    expect(find.text('En forme aujourd\'hui 💪'), findsOneWidget);
+  });
+
+  testWidgets('coach : alerte santé, réponse rapide et alerte traitée', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    fake.alert = {'id': 7, 'date': isoDate(DateTime.now()), 'symptoms': ['fievre'], 'intensity': 'forte', 'note': '39 °C', 'summary': 'Fièvre (fort)', 'urgent': true};
+    await startAs(tester, fake, 'coach1');
+    expect(find.text('Alertes santé'), findsOneWidget);
+    expect(find.text('« 39 °C »'), findsOneWidget);
+    expect(find.text('🚨 Fièvre (fort)'), findsOneWidget);
+    await tapText(tester, 'Répondre');
+    await tester.tap(find.byType(ActionChip).first);
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Envoyer et marquer traité');
+    expect(fake.handled!['id'], '7');
+    expect(fake.handled!['reply'], contains('on met la séance en pause'));
+    expect(fake.alert, isNull);
   });
 }

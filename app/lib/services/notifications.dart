@@ -25,7 +25,7 @@ class Notifications {
   Future<int> scheduleDay(List<Reminder> reminders, {Set<String> disabledKinds = const {}}) async {
     if (!supported) return 0;
     await init();
-    await _plugin.cancelAll();
+    await _plugin.cancelAllPendingNotifications(); // garde les alertes déjà affichées
     final now = DateTime.now();
     var id = 0;
     for (final r in reminders) {
@@ -53,11 +53,30 @@ class Notifications {
     return id;
   }
 
+  int _nextId = 1000;
+
+  /// Notification immédiate (alerte santé d'un client, nouveau message).
+  Future<void> showNow(String title, String body, {String kind = 'alertes'}) async {
+    if (!supported) return;
+    await init();
+    await _plugin.show(
+      id: _nextId++,
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails('coach212_$kind', _channelName(kind),
+            importance: Importance.max, priority: Priority.high, styleInformation: BigTextStyleInformation(body)),
+      ),
+    );
+  }
+
   String _channelName(String kind) => switch (kind) {
         'eau' => 'Rappels eau',
         'seance' => 'Rappels entraînement',
         'pesee' => 'Rappel pesée',
         'coucher' => 'Rappel coucher',
+        'alertes' => 'Alertes santé des clients',
+        'messages' => 'Messages',
         _ => 'Rappels',
       };
 }
