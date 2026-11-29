@@ -101,6 +101,26 @@ class ProgramExercise {
 Uri youtubeSearchUri(Exercise e) =>
     Uri.https('www.youtube.com', '/results', {'search_query': '${e.name} exercice bonne exécution'});
 
+/// Identifiant d'une vidéo YouTube (11 caractères) tiré d'un lien, ou null si ce n'est pas une vidéo YouTube.
+/// Accepte youtu.be/ID, youtube.com/watch?v=ID, /shorts/ID, /embed/ID, /live/ID (www., m., music.).
+String? youtubeVideoId(String raw) {
+  final u = parseVideoUrl(raw);
+  if (u == null) return null;
+  final host = u.host.toLowerCase().replaceFirst(RegExp(r'^(www|m|music)\.'), '');
+  String? id;
+  if (host == 'youtu.be') {
+    id = u.pathSegments.isEmpty ? null : u.pathSegments.first;
+  } else if (host == 'youtube.com' || host == 'youtube-nocookie.com') {
+    final seg = u.pathSegments;
+    if (seg.length == 1 && seg.first == 'watch') {
+      id = u.queryParameters['v'];
+    } else if (seg.length >= 2 && const {'shorts', 'embed', 'live', 'v'}.contains(seg.first)) {
+      id = seg[1];
+    }
+  }
+  return id != null && RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(id) ? id : null;
+}
+
 /// Lien vidéo valide (http/https avec un domaine), ou null. Ajoute https:// s'il manque.
 Uri? parseVideoUrl(String raw) {
   var s = raw.trim();
