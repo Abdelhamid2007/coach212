@@ -301,7 +301,7 @@ class AppSession extends ChangeNotifier {
   }
 
   Future<void> _afterLogin() async {
-    if (user != null && !user!.isCoach) {
+    if (user != null && !user!.isCoach && user!.coachId != null) {
       client = ClientData(api, user!.id);
       await client!.load();
     }
@@ -465,6 +465,9 @@ class AppSession extends ChangeNotifier {
     user = user!.copyWith(passkeys: user!.passkeys + 1);
     notifyListeners();
   }
+
+  /// Le client entre le code de son coach : son espace s'active.
+  Future<void> activate(String code) async => signedIn(await api.activate(code.trim().toUpperCase()));
 
   Future<void> loginWithPasskey() async => signedIn(await api.passkeyLogin(passkeys.get));
 

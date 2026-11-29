@@ -11,6 +11,7 @@ class FakeBackend {
   final plans = <String, Map<String, dynamic>>{};
   final messages = <Map<String, dynamic>>[];
   String? currentUser;
+  Map<String, dynamic>? lastInvite;
 
   Map<String, dynamic> addUser(String id, String role, {String? coachId}) =>
       users[id] = {'id': id, 'role': role, 'name': role == 'coach' ? 'Coach Test' : 'Client Test', 'email': '$id@test.ma', 'coachId': coachId};
@@ -34,7 +35,15 @@ class FakeBackend {
               {'id': u['id'], 'name': u['name'], 'email': u['email'], 'profile': profiles[u['id']], 'lastLog': null, 'lastCheckin': null, 'lastMeasurement': null, 'unread': 1},
           ]);
         }
-        if (path == '/coach/invites') return json({'code': 'ABCD2345'});
+        if (path == '/coach/invites') {
+          lastInvite = body as Map<String, dynamic>?;
+          return json({'code': 'ABCD2345'});
+        }
+        if (path == '/auth/activate') {
+          if (body['code'] != 'ABCD2345') return json({'error': 'Code d\'activation invalide ou déjà utilisé'}, 403);
+          final u = users[currentUser]!..['coachId'] = 'coach1';
+          return json({'token': 'jeton2', 'user': u});
+        }
         if (seg.first == 'messages') {
           if (req.method == 'POST') {
             messages.add({'id': messages.length + 1, 'from': currentUser, 'to': seg[1], 'body': body['body'], 'createdAt': DateTime.now().toUtc().toIso8601String()});

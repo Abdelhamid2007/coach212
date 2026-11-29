@@ -82,21 +82,26 @@ app.post('/auth/register-client', async (c) => {
   const b = await c.req.json<any>().catch(() => ({}));
   if (!validEmail(b.email) || !validPassword(b.password) || !b.name) return bad('Email, nom ou mot de passe (8 caractères min.) invalide');
   if (b.healthConsent !== true) return bad('Le consentement au traitement des données de santé est requis');
+  // Le code est facultatif : sans code, le compte est créé « en attente d'activation ».
   const code = String(b.invite || '').toUpperCase().trim();
-  const inv = await c.env.DB.prepare('SELECT coach_id FROM invites WHERE code=? AND used_by IS NULL').bind(code).first<{ coach_id: string }>();
-  if (!inv) return c.json({ error: "Code d'invitation invalide ou déjà utilisé" }, 403);
+  let inv: { coach_id: string } | null = null;
+  if (code) {
+    inv = await c.env.DB.prepare('SELECT coach_id FROM invites WHERE code=? AND used_by IS NULL').bind(code).first<{ coach_id: string }>();
+    if (!inv) return c.json({ error: "Code d'invitation invalide ou déjà utilisé" }, 403);
+  }
+  const coachId = inv?.coach_id ?? null;
   const id = crypto.randomUUID();
   const email = b.email.toLowerCase().trim();
   try {
     await c.env.DB.batch([
       c.env.DB.prepare('INSERT INTO users (id,email,name,pass_hash,role,coach_id,health_consent) VALUES (?,?,?,?,?,?,1)')
-        .bind(id, email, String(b.name).slice(0, 100), await hashPassword(b.password), 'client', inv.coach_id),
-      c.env.DB.prepare('UPDATE invites SET used_by=? WHERE code=? AND used_by IS NULL').bind(id, code),
+        .bind(id, email, String(b.name).slice(0, 100), await hashPassword(b.password), 'client', coachId),
+      ...(inv ? [c.env.DB.prepare('UPDATE invites SET used_by=? WHERE code=? AND used_by IS NULL').bind(id, code)] : []),
     ]);
   } catch {
     return c.json({ error: 'Cet email est déjà utilisé' }, 409);
   }
-  return c.json(await issue(c, { id, role: 'client', coach_id: inv.coach_id, name: b.name, email }));
+  return c.json(await issue(c, { id, role: 'client', coach_id: coachId, name: b.name, email }));
 });
 
 app.post('/auth/login', async (c) => {
@@ -336,9 +341,29 @@ app.delete('/passkeys/:id', async (c) => {
 app.post('/coach/invites', async (c) => {
   const me = c.get('user');
   if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const b = await c.req.json<any>().catch(() => ({}));
   const code = randomCode();
-  await c.env.DB.prepare('INSERT INTO invites (code,coach_id) VALUES (?,?)').bind(code, me.sub).run();
-  return c.json({ code });
+  const name = b.name ? String(b.name).slice(0, 100) : null;
+  const phone = b.phone ? String(b.phone).replace(/[^\d+]/g, '').slice(0, 20) : null;
+  await c.env.DB.prepare('INSERT INTO invites (code,coach_id,client_name,phone) VALUES (?,?,?,?)').bind(code, me.sub, name, phone).run();
+  return c.json({ code, name, phone });
+});
+
+// Activation de l'espace client : le code du coach, saisi une seule fois.
+app.post('/auth/activate', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
+  const u = await c.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(me.sub).first<any>();
+  if (!u) return c.json({ error: 'Compte introuvable' }, 404);
+  if (u.coach_id) return c.json({ error: 'Ton espace est déjà activé' }, 409);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const code = String(b.code || '').toUpperCase().trim();
+  const inv = await c.env.DB.prepare('SELECT coach_id FROM invites WHERE code=? AND used_by IS NULL').bind(code).first<{ coach_id: string }>();
+  if (!inv) return c.json({ error: "Code d'activation invalide ou déjà utilisé" }, 403);
+  const res = await c.env.DB.prepare('UPDATE invites SET used_by=? WHERE code=? AND used_by IS NULL').bind(u.id, code).run();
+  if (!res.meta.changes) return c.json({ error: "Code d'activation invalide ou déjà utilisé" }, 403);
+  await c.env.DB.prepare('UPDATE users SET coach_id=? WHERE id=?').bind(inv.coach_id, u.id).run();
+  return c.json(await issue(c, { ...u, coach_id: inv.coach_id }));
 });
 
 app.get('/coach/clients', async (c) => {

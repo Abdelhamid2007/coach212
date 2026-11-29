@@ -1,6 +1,7 @@
 // Espace coach : tableau de bord des clients et bibliothèque de plats.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models.dart';
 import '../common.dart';
@@ -96,21 +97,54 @@ class _ClientsPageState extends State<_ClientsPage> {
   }
 
   Future<void> invite() async {
+    final name = TextEditingController();
+    final phone = TextEditingController(text: '+212 ');
+    final form = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Inviter un client'),
+        content: SizedBox(
+          width: 380,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom du client', prefixIcon: Icon(Icons.person_outline))),
+            const SizedBox(height: 12),
+            TextField(
+              controller: phone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'Numéro WhatsApp', prefixIcon: Icon(Icons.chat), helperText: 'Ex. +212 6 12 34 56 78'),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Générer le code')),
+        ],
+      ),
+    );
+    if (form != true || !mounted) return;
     await guard(context, () async {
-      final code = await AppScope.of(context).api.newInvite();
+      final digits = whatsappDigits(phone.text);
+      final clientName = name.text.trim();
+      final code = await AppScope.of(context).api.newInvite(name: clientName.isEmpty ? null : clientName, phone: digits.isEmpty ? null : '+$digits');
       if (!mounted) return;
+      final coachName = AppScope.of(context).user!.name;
+      final msg = inviteMessage(clientName: clientName, coachName: coachName, code: code);
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Code d\'invitation'),
+          title: const Text('Code d\'activation'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             SelectableText(code, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, letterSpacing: 4)),
             const SizedBox(height: 8),
-            const Text('Envoie ce code à ton client. Il le saisit en créant son compte (« Je suis client »). Chaque code ne sert qu\'une fois.'),
+            Text('${clientName.isEmpty ? 'Ton client' : clientName} crée son compte (« Je suis client »), puis entre ce code une seule fois pour activer son espace.'),
           ]),
           actions: [
-            TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: code)), child: const Text('Copier')),
-            FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+            TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: msg)), child: const Text('Copier le message')),
+            FilledButton.icon(
+              icon: const Icon(Icons.chat),
+              label: const Text('Envoyer sur WhatsApp'),
+              onPressed: () => launchUrl(whatsappUrl(digits, msg), mode: LaunchMode.externalApplication),
+            ),
           ],
         ),
       );
@@ -262,3 +296,22 @@ class _StatTile extends StatelessWidget {
     );
   }
 }
+
+/// Chiffres du numéro WhatsApp au format international (06… devient 2126…).
+String whatsappDigits(String input) {
+  var d = input.replaceAll(RegExp(r'[^\d]'), '');
+  if (d.startsWith('00')) d = d.substring(2);
+  if (d.startsWith('0') && d.length == 10) d = '212${d.substring(1)}';
+  return d == '212' ? '' : d;
+}
+
+String inviteMessage({required String clientName, required String coachName, required String code}) =>
+    'Salut${clientName.isEmpty ? '' : ' ${clientName.split(' ').first}'} 👋\n'
+    'C\'est $coachName, ton coach sur Coach212.\n\n'
+    '1. Ouvre https://coach212.pages.dev (ou l\'app Android) et crée ton compte avec « Je suis client ».\n'
+    '2. Entre ce code d\'activation : *$code*\n\n'
+    'À très vite !';
+
+/// Lien WhatsApp : vers le numéro s'il est connu, sinon WhatsApp choisit le contact.
+Uri whatsappUrl(String digits, String message) =>
+    Uri.parse('https://wa.me/${digits.isEmpty ? '' : digits}?text=${Uri.encodeComponent(message)}');

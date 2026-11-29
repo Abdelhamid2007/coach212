@@ -220,4 +220,49 @@ void main() {
     expect(find.text('Côté droit'), findsOneWidget);
     expect(find.text('Dos'), findsOneWidget);
   });
+
+  testWidgets('client sans code : espace grisé puis activation', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client');
+    fake.profiles['client1'] = Profile().toJson();
+    await startAs(tester, fake, 'client1');
+    expect(find.text('Active ton espace'), findsOneWidget);
+    expect(find.text('Mode du jour'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'faux1');
+    await tapText(tester, 'Activer mon espace');
+    expect(find.text('Active ton espace'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'abcd2345');
+    await tapText(tester, 'Activer mon espace');
+    expect(find.text('Active ton espace'), findsNothing);
+    expect(find.textContaining('kcal restantes'), findsOneWidget);
+  });
+
+  testWidgets('pas : cible personnelle et progression', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    final today = isoDate(DateTime.now());
+    fake.records['client1/daylog'] = {today: {'date': today, 'data': {'steps': 6000}}};
+    await startAs(tester, fake, 'client1');
+    expect(find.byTooltip('Saisir les pas'), findsNothing);
+    await tester.scrollUntilVisible(find.textContaining('pas (environ'), 300, scrollable: _vertical());
+    await tapText(tester, 'Ma cible');
+    await tapText(tester, '12 000');
+    await tapText(tester, 'Enregistrer ma cible');
+    expect(fake.profiles['client1']!['stepsGoal'], 12000);
+    expect(find.text('6 000 / 12 000 pas'), findsOneWidget);
+    expect(find.text('50 %'), findsOneWidget);
+  });
+
+  testWidgets('coach : invitation avec numéro WhatsApp', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    await startAs(tester, fake, 'coach1');
+    await tapText(tester, 'Inviter');
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du client'), 'Sara Alaoui');
+    await tester.enterText(find.widgetWithText(TextField, 'Numéro WhatsApp'), '06 12 34 56 78');
+    await tapText(tester, 'Générer le code');
+    expect(fake.lastInvite, {'name': 'Sara Alaoui', 'phone': '+212612345678'});
+    expect(find.text('ABCD2345'), findsOneWidget);
+    expect(find.text('Envoyer sur WhatsApp'), findsOneWidget);
+  });
 }

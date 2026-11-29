@@ -6,6 +6,7 @@ import 'ui/auth_screen.dart';
 import 'ui/client/client_home.dart';
 import 'ui/coach/coach_home.dart';
 import 'ui/common.dart';
+import 'ui/activation_screen.dart';
 import 'ui/lock_screen.dart';
 import 'ui/onboarding.dart';
 
@@ -76,6 +77,7 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
     if (user == null) return const AuthScreen();
     if (s.locked) return const LockScreen();
     if (user.isCoach) return const CoachHome();
+    if (user.coachId == null) return const ActivationScreen();
     final client = s.client!;
     return ListenableBuilder(
       listenable: client,

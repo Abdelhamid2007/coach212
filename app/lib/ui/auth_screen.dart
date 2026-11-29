@@ -49,7 +49,7 @@ class _AuthScreenState extends State<AuthScreen> {
     await _run(() async {
       final u = switch (mode) {
         _Mode.login => await s.api.login(email.text, password.text),
-        _Mode.client => await s.api.registerClient(name: name.text, email: email.text, password: password.text, invite: code.text),
+        _Mode.client => await s.api.registerClient(name: name.text, email: email.text, password: password.text),
         _Mode.coach => await s.api.registerCoach(name: name.text, email: email.text, password: password.text, code: code.text),
       };
       await s.signedIn(u);
@@ -255,7 +255,7 @@ class _AuthScreenState extends State<AuthScreen> {
       Text(
         switch (mode) {
           _Mode.login => 'Connecte-toi pour retrouver ton suivi.',
-          _Mode.client => 'Ton coach t\'a donné un code d\'invitation.',
+          _Mode.client => 'Crée ton compte. Tu l\'activeras avec le code envoyé par ton coach.',
           _Mode.coach => 'Crée ton compte avec le code d\'inscription coach.',
         },
         style: TextStyle(color: muted),
@@ -275,14 +275,9 @@ class _AuthScreenState extends State<AuthScreen> {
         onToggleObscure: () => setState(() => hidePassword = !hidePassword),
         onSubmitted: (_) => submit(),
       ),
-      if (mode != _Mode.login) ...[
+      if (mode == _Mode.coach) ...[
         const SizedBox(height: 12),
-        _GlassField(
-          controller: code,
-          label: mode == _Mode.client ? 'Code d\'invitation de ton coach' : 'Code d\'inscription coach',
-          icon: Icons.key_outlined,
-          caps: true,
-        ),
+        _GlassField(controller: code, label: 'Code d\'inscription coach', icon: Icons.key_outlined, caps: true),
       ],
       if (mode == _Mode.client) ...[
         const SizedBox(height: 8),

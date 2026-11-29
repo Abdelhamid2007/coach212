@@ -163,6 +163,7 @@ class Profile {
     this.city = 'Casablanca',
     this.fastsRamadan = true,
     this.ramadanActive = false,
+    this.stepsGoal,
   })  : equipment = equipment ?? [Equipment.aucun],
         allergies = allergies ?? [],
         conditions = conditions ?? [],
@@ -201,6 +202,8 @@ class Profile {
   bool fastsRamadan;
   /// Le client est actuellement en période de Ramadan (proposé en mode jeûne chaque jour).
   bool ramadanActive;
+  /// Cible de pas par jour choisie par le client (sinon calculée selon l'objectif et le jour).
+  int? stepsGoal;
 
   bool has(Condition c) => conditions.contains(c);
 
@@ -234,6 +237,7 @@ class Profile {
         'city': city,
         'fastsRamadan': fastsRamadan,
         'ramadanActive': ramadanActive,
+        if (stepsGoal != null) 'stepsGoal': stepsGoal,
       };
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
@@ -266,6 +270,7 @@ class Profile {
         city: j['city'] as String? ?? 'Casablanca',
         fastsRamadan: j['fastsRamadan'] as bool? ?? true,
         ramadanActive: j['ramadanActive'] as bool? ?? false,
+        stepsGoal: (j['stepsGoal'] as num?)?.toInt(),
       );
 }
 

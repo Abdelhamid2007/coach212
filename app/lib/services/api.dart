@@ -97,8 +97,11 @@ class Api {
   }
 
   Future<AppUser> login(String email, String password) => _auth('/auth/login', {'email': email, 'password': password});
-  Future<AppUser> registerClient({required String name, required String email, required String password, required String invite}) =>
+  Future<AppUser> registerClient({required String name, required String email, required String password, String invite = ''}) =>
       _auth('/auth/register-client', {'name': name, 'email': email, 'password': password, 'invite': invite, 'healthConsent': true});
+
+  /// Active l'espace client avec le code du coach (une seule fois).
+  Future<AppUser> activate(String code) => _auth('/auth/activate', {'code': code});
   Future<AppUser> registerCoach({required String name, required String email, required String password, required String code}) =>
       _auth('/auth/register-coach', {'name': name, 'email': email, 'password': password, 'signupCode': code});
   /// Connexion par passkey : le navigateur signe le défi avec l'empreinte ou le visage.
@@ -169,7 +172,7 @@ class Api {
   Future<void> deleteDish(String id) => delete('/dishes/$id');
 
   Future<List<Map<String, dynamic>>> clients() async => (await get('/coach/clients') as List).cast<Map<String, dynamic>>();
-  Future<String> newInvite() async => (await post('/coach/invites'))['code'] as String;
+  Future<String> newInvite({String? name, String? phone}) async => (await post('/coach/invites', {'name': name, 'phone': phone}))['code'] as String;
 
   Future<List<Map<String, dynamic>>> messages(String other, {int after = 0}) async =>
       (await get('/messages/$other?after=$after') as List).cast<Map<String, dynamic>>();

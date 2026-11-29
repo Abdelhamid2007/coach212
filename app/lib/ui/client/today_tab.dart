@@ -165,7 +165,7 @@ class TodayTab extends StatelessWidget {
                   unit: '/ ${(t.steps / 1000).toStringAsFixed(1)}k',
                   ratio: t.steps == 0 ? 0 : steps / t.steps,
                   actions: [
-                    _MiniButton(icon: Icons.edit, tooltip: 'Saisir les pas', onTap: () => _editNumber(context, 'Pas du jour', steps, (v) => client.updateDayLog(date, {'steps': v.round()}))),
+                    _MiniButton(icon: Icons.flag, tooltip: 'Ma cible de pas', onTap: () => _editStepsGoal(context, t.steps)),
                   ],
                 ),
               ),
@@ -188,6 +188,13 @@ class TodayTab extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          _StepsProgress(
+            steps: steps.round(),
+            goal: t.steps,
+            source: client.overrides.steps != null ? 'fixée par ton coach' : (p.stepsGoal != null ? 'ta cible' : 'calculée selon ton objectif et ta journée'),
+            onEdit: () => _editStepsGoal(context, t.steps),
+            synced: s.health.supported,
           ),
           Card(
             child: ListTile(
@@ -383,6 +390,45 @@ class TodayTab extends StatelessWidget {
     );
   }
 
+  /// Le client choisit sa cible de pas par jour (les pas eux-mêmes viennent de Samsung Health).
+  Future<void> _editStepsGoal(BuildContext context, int current) async {
+    final p = client.profile!;
+    var goal = (p.stepsGoal ?? current).toDouble().clamp(2000, 25000);
+    final res = await showModalBottomSheet<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('Ma cible de pas par jour', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              const SizedBox(height: 12),
+              Text('${goal.round()} pas', textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
+              Slider(value: goal.toDouble(), min: 2000, max: 25000, divisions: 46, label: '${goal.round()}', onChanged: (v) => set(() => goal = v)),
+              Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
+                for (final g in const [6000, 8000, 10000, 12000, 15000])
+                  ChoiceChip(label: Text('${g ~/ 1000} 000'), selected: goal.round() == g, onSelected: (_) => set(() => goal = g.toDouble())),
+              ]),
+              if (client.overrides.steps != null) ...[
+                const SizedBox(height: 8),
+                Text('Ton coach a fixé ${client.overrides.steps} pas : sa cible reste prioritaire.', style: Theme.of(ctx).textTheme.bodySmall, textAlign: TextAlign.center),
+              ],
+              const SizedBox(height: 16),
+              FilledButton(onPressed: () => Navigator.pop(ctx, goal.round()), child: const Text('Enregistrer ma cible')),
+              if (p.stepsGoal != null)
+                TextButton(onPressed: () => Navigator.pop(ctx, 0), child: const Text('Revenir à la cible automatique')),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (res == null || !context.mounted) return;
+    await guard(context, () {
+      final updated = Profile.fromJson({...p.toJson(), 'stepsGoal': res == 0 ? null : res});
+      return client.saveProfile(updated);
+    }, success: res == 0 ? 'Cible automatique' : 'Cible : $res pas par jour');
+  }
+
   Future<void> _editNumber(BuildContext context, String title, double initial, Future<void> Function(double) onSave) async {
     final ctrl = TextEditingController(text: initial == initial.roundToDouble() ? initial.toInt().toString() : initial.toString());
     final v = await showDialog<double>(
@@ -513,5 +559,62 @@ class _MiniButton extends StatelessWidget {
     return filled
         ? IconButton.filled(style: style, iconSize: 18, tooltip: tooltip, icon: Icon(icon), onPressed: onTap)
         : IconButton.filledTonal(style: style, iconSize: 18, tooltip: tooltip, icon: Icon(icon), onPressed: onTap);
+  }
+}
+
+
+/// Progression des pas vers la cible du jour.
+class _StepsProgress extends StatelessWidget {
+  const _StepsProgress({required this.steps, required this.goal, required this.source, required this.onEdit, required this.synced});
+  final int steps;
+  final int goal;
+  final String source;
+  final VoidCallback onEdit;
+  final bool synced;
+
+  String _fmt(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ');
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = goal <= 0 ? 0.0 : steps / goal;
+    final left = goal - steps;
+    final pct = (ratio * 100).round();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const IconBadge(Icons.directions_walk, color: stepsColor, size: 34),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${_fmt(steps)} / ${_fmt(goal)} pas', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text('Cible $source', style: Theme.of(context).textTheme.bodySmall),
+              ]),
+            ),
+            Pill('$pct %', color: ratio >= 1 ? stepsColor : (ratio >= 0.6 ? waterColor : accent)),
+          ]),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(value: ratio.clamp(0.0, 1.0), minHeight: 12, color: stepsColor, backgroundColor: stepsColor.withValues(alpha: 0.15)),
+          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: Text(
+                left <= 0 ? 'Cible atteinte, bravo ! 🎉' : 'Encore ${_fmt(left)} pas (environ ${(left / 100).ceil()} min de marche)',
+                style: TextStyle(color: left <= 0 ? stepsColor : null, fontWeight: FontWeight.w600),
+              ),
+            ),
+            TextButton.icon(onPressed: onEdit, icon: const Icon(Icons.flag, size: 18), label: const Text('Ma cible')),
+          ]),
+          Text(
+            synced ? 'Pas mis à jour automatiquement par Samsung Health.' : 'Les pas sont mis à jour automatiquement depuis l\'app Android (Samsung Health).',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ]),
+      ),
+    );
   }
 }

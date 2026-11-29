@@ -140,6 +140,7 @@ Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides})
 
 /// Objectif de pas selon l'objectif et le mode du jour.
 int stepsTarget(Profile p, DayContext? day) {
+  if (p.stepsGoal != null && p.stepsGoal! > 0) return p.stepsGoal!;
   var base = switch (p.goal) {
     Goal.perteGras || Goal.seche => 10000,
     Goal.reprise => 6000,
