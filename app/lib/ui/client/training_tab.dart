@@ -47,6 +47,7 @@ class TrainingTab extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   title: Text(e.exercise.name),
                   trailing: ExerciseVideoButton(exercise: e),
+                  onTap: () => openExerciseVideo(context, e),
                   subtitle: Text([
                     '${e.sets} × ${e.reps}',
                     if (e.restSec > 0) 'repos ${e.restSec} s',
@@ -75,7 +76,16 @@ class TrainingTab extends StatelessWidget {
           child: ExpansionTile(
             title: Text(w.name),
             subtitle: Text('${w.exercises.length} exercices'),
-            children: [for (final e in w.exercises) ListTile(dense: true, title: Text(e.exercise.name), trailing: Text('${e.sets} × ${e.reps}'))],
+            children: [
+              for (final e in w.exercises)
+                ListTile(
+                  dense: true,
+                  title: Text(e.exercise.name),
+                  subtitle: Text('${e.sets} × ${e.reps}'),
+                  trailing: ExerciseVideoButton(exercise: e),
+                  onTap: () => openExerciseVideo(context, e),
+                ),
+            ],
           ),
         ),
       if (prs.isNotEmpty) ...[
