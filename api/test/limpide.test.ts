@@ -113,6 +113,15 @@ describe('relais vers Limpide', () => {
     await expect(scanOne(env, 'u1', '6111111111111', profile, f, 1000)).rejects.toBeInstanceOf(LimpideError);
     await expect(scanOne(env, 'u1', '6111111111111', profile, f, 2000)).rejects.toMatchObject({ status: 404 });
     expect(calls).toHaveLength(1);
+    // « Réessayer » redemande à Limpide, et le produit trouvé remplace le « non trouvé »
+    const ok = fakeFetch(() => ({ status: 200, body: product('6111111111111') }));
+    await expect(scanOne(env, 'u1', '6111111111111', profile, ok.f, 3000, true)).resolves.toMatchObject({ found: true });
+    await expect(scanOne(env, 'u1', '6111111111111', profile, ok.f, 4000)).resolves.toMatchObject({ found: true });
+    expect(ok.calls).toHaveLength(1);
+    // Le « non trouvé » expire au bout d'une heure
+    const env2 = { DB: fakeD1(), LIMPIDE_API_KEY: 'k' };
+    await expect(scanOne(env2, 'u1', '6111111111111', profile, f, 0)).rejects.toMatchObject({ status: 404 });
+    await expect(scanOne(env2, 'u1', '6111111111111', profile, ok.f, 3600 * 1000 + 1)).resolves.toMatchObject({ found: true });
   });
 
   it('analyse un panier en n\'appelant que les produits absents du cache', async () => {
