@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "ma.coach212.coach212"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // requis par health et flutter_local_notifications
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
