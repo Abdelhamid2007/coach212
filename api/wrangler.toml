@@ -5,7 +5,7 @@ compatibility_date = "2026-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "coach212"
-database_id = "REMPLACER_PAR_ID_D1"
+database_id = "50ce4fd1-68bd-4a87-83d3-12ab394d94ca"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
