@@ -8,6 +8,7 @@ import '../../core/planner.dart';
 import '../../core/training.dart';
 import '../../services/session.dart';
 import '../client/progress_tab.dart';
+import '../client/scan.dart';
 import '../common.dart';
 import '../messages_screen.dart';
 import '../onboarding.dart';
@@ -189,6 +190,16 @@ class _JournalTab extends StatelessWidget {
     );
     final watchDays = [for (final d in days) if (WatchActivityCard.hasData(client.dayLog(isoDate(d)))) d];
     final source = days.map((d) => client.dayLog(isoDate(d))['source'] as String?).whereType<String>().firstOrNull;
+    final since = isoDate(today.subtract(const Duration(days: 13)));
+    // Produits scannés : d'abord ceux à éviter, puis à modérer (les autres ne demandent rien au coach).
+    final scanned = [
+      for (final f in client.foodEntries)
+        if (f['data']['scan'] is Map && (f['date'] as String).compareTo(since) >= 0 && ((f['data']['scan'] as Map)['alert'] != null)) f,
+    ]..sort((a, b) {
+        final r = ((a['data']['scan'] as Map)['alert'] == 'rouge' ? 0 : 1).compareTo((b['data']['scan'] as Map)['alert'] == 'rouge' ? 0 : 1);
+        return r != 0 ? r : (b['date'] as String).compareTo(a['date'] as String);
+      });
+    final baskets = [for (final b in client.baskets) if ((b['date'] as String).compareTo(since) >= 0) b]..sort((a, b) => (b['date'] as String).compareTo(a['date'] as String));
     final feelings = [
       for (final d in days)
         if (client.wellbeing(d) case final w?) (d, w),
@@ -224,6 +235,43 @@ class _JournalTab extends StatelessWidget {
                       ),
                     ),
                   ]),
+                ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (scanned.isNotEmpty || baskets.isNotEmpty) ...[
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Row(children: [
+                IconBadge(Icons.qr_code_scanner, color: accent, size: 34),
+                SizedBox(width: 10),
+                Expanded(child: Text('Produits scannés (14 j)', style: TextStyle(fontWeight: FontWeight.w800))),
+              ]),
+              const SizedBox(height: 6),
+              for (final f in scanned)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: ScanBadge(scan: f['data']['scan'] as Map),
+                  title: Text(f['data']['name'] as String),
+                  subtitle: Text([
+                    frDate(DateTime.parse(f['date'] as String)),
+                    if (f['data']['grams'] != null) '${(f['data']['grams'] as num).round()} g',
+                    ...(((f['data']['scan'] as Map)['reasons'] as List?) ?? []).take(1).cast<String>(),
+                  ].join(' · ')),
+                ),
+              for (final b in baskets)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.shopping_basket),
+                  title: Text('Panier du ${frDate(DateTime.parse(b['date'] as String))} : ${(b['data']['summary'] as Map?)?['averageScore'] ?? '–'}/100'),
+                  subtitle: Text('${(b['data']['summary'] as Map?)?['analysed'] ?? 0} produits · ${(((b['data']['summary'] as Map?)?['avoid'] as List?) ?? []).length} à éviter'
+                      '${(((b['data']['summary'] as Map?)?['notHalal'] as List?) ?? []).isNotEmpty ? ' · non halal présent' : ''}'),
                 ),
             ]),
           ),

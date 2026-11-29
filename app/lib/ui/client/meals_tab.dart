@@ -7,6 +7,7 @@ import '../../core/models.dart';
 import '../../core/planner.dart';
 import '../../services/session.dart';
 import '../common.dart';
+import 'scan.dart';
 
 String fmtG(double g) => g >= 10 ? '${g.round()} g' : '${g.toStringAsFixed(g == g.roundToDouble() ? 0 : 1)} g';
 
@@ -62,12 +63,16 @@ class MealsTab extends StatelessWidget {
           }, success: 'Repas ajouté au journal'),
           onSwap: () => _swap(context, i, meals[i], log),
         ),
-      SectionTitle('Journal du jour', trailing: TextButton.icon(icon: const Icon(Icons.add), label: const Text('Aliment'), onPressed: () => _addFood(context))),
+      SectionTitle('Journal du jour', trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        TextButton.icon(icon: const Icon(Icons.qr_code_scanner), label: const Text('Scanner'), onPressed: () => scanAndShow(context, client, date)),
+        TextButton.icon(icon: const Icon(Icons.add), label: const Text('Aliment'), onPressed: () => _addFood(context)),
+      ])),
       if (journal.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Rien de noté pour le moment.')),
       for (final f in journal)
         Card(
           child: ListTile(
             dense: true,
+            leading: f['data']['scan'] is Map ? ScanBadge(scan: f['data']['scan'] as Map) : null,
             title: Text(f['data']['name'] as String),
             subtitle: Text('${f['data']['kcal']} kcal · P ${f['data']['protein']} · G ${f['data']['carbs']} · L ${f['data']['fat']}${f['data']['grams'] != null ? ' · ${fmtG((f['data']['grams'] as num).toDouble())}' : ''}'),
             trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => guard(context, () => client.deleteFood(f['id'] as String))),
@@ -134,7 +139,17 @@ class MealsTab extends StatelessWidget {
               ListTile(dense: true, title: Text(e.key), trailing: Text(e.value >= 1000 ? '${(e.value / 1000).toStringAsFixed(2)} kg' : fmtG(e.value))),
           ]),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer'))],
+        actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.fact_check),
+            label: const Text('Vérifier mon panier'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => BasketPage(client: client)));
+            },
+          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer')),
+        ],
       ),
     );
   }

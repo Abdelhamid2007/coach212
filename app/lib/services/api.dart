@@ -184,6 +184,12 @@ class Api {
   Future<void> handleAlert(int id, {String? reply}) => post('/coach/alerts/$id/handled', {'reply': ?reply});
   Future<int> unread() async => ((await get('/messages-unread'))['unread'] as num).toInt();
 
+  /// Analyse d'un produit par code-barres (API Limpide, via le Worker qui garde la clé).
+  Future<Map<String, dynamic>> scanProduct(String uid, String code) async => await get('/users/$uid/scan/$code') as Map<String, dynamic>;
+  /// Analyse d'un panier (20 codes-barres max) : produits, alertes et résumé.
+  Future<Map<String, dynamic>> scanBasket(String uid, List<String> codes) async =>
+      await post('/users/$uid/scan/batch', {'barcodes': codes}) as Map<String, dynamic>;
+
   Future<List<Map<String, dynamic>>> searchImages(String q) async =>
       (await get('/images/search?q=${Uri.encodeQueryComponent(q)}') as List).cast<Map<String, dynamic>>();
 }

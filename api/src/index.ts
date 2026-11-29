@@ -20,6 +20,7 @@ export interface Env {
   PEXELS_KEY?: string;
   /** Clé de l'API Limpide (analyse de produits par code-barres). */
   LIMPIDE_API_KEY?: string;
+  LIMPIDE_URL?: string;
   ALLOWED_ORIGIN?: string;
   /** Domaine du site pour les passkeys (ex. coach212.pages.dev). */
   RP_ID?: string;

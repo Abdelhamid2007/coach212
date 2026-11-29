@@ -102,8 +102,8 @@ function toAppError(status: number, code: string | undefined): LimpideError {
 
 type Fetch = typeof fetch;
 
-async function callLimpide(key: string, path: string, init: RequestInit = {}, f: Fetch = fetch): Promise<any> {
-  const res = await f(`${LIMPIDE_BASE}${path}`, {
+async function callLimpide(env: ScanEnv, key: string, path: string, init: RequestInit = {}, f: Fetch = fetch): Promise<any> {
+  const res = await f(`${env.LIMPIDE_URL || LIMPIDE_BASE}${path}`, {
     ...init,
     headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${key}`, Accept: 'application/json' },
   });
@@ -154,6 +154,8 @@ async function consume(db: D1Database, userId: string, n: number, now: number) {
 export interface ScanEnv {
   DB: D1Database;
   LIMPIDE_API_KEY?: string;
+  /** Facultatif, pour le développement local : autre adresse de l'API Limpide. */
+  LIMPIDE_URL?: string;
 }
 
 function requireKey(env: ScanEnv) {
@@ -173,7 +175,7 @@ export async function scanOne(env: ScanEnv, userId: string, code: string, profil
   }
   await consume(env.DB, userId, 1, now);
   try {
-    const product = await callLimpide(key, `/products/${code}?${limpideQuery(profile)}`, {}, f);
+    const product = await callLimpide(env, key, `/products/${code}?${limpideQuery(profile)}`, {}, f);
     await env.DB.batch([cachePut(env.DB, cacheKey, product, now), cacheCleanup(env.DB, now)]);
     return product;
   } catch (e) {
@@ -195,7 +197,7 @@ export async function scanBatch(env: ScanEnv, userId: string, codes: string[], p
   if (missing.length) {
     await consume(env.DB, userId, missing.length, now);
     const { lang, mode, conditions, allergies, halal } = profile;
-    const body = await callLimpide(key, '/products/batch', {
+    const body = await callLimpide(env, key, '/products/batch', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ barcodes: missing, profile: { lang, mode, conditions, allergies, halal } }),
@@ -216,22 +218,44 @@ export async function scanBatch(env: ScanEnv, userId: string, codes: string[], p
 // ---------- Alerte et résumé du panier ----------
 export type AlertLevel = 'rouge' | 'orange' | null;
 
+const ALLERGEN_FR: Record<string, string> = {
+  gluten: 'gluten', milk: 'lait', eggs: 'œuf', peanuts: 'arachide', nuts: 'fruits à coque', fish: 'poisson',
+  crustaceans: 'crustacés', molluscs: 'mollusques', 'sesame-seeds': 'sésame', soybeans: 'soja', celery: 'céleri',
+  mustard: 'moutarde', 'sulphur-dioxide-and-sulphites': 'sulfites', lupin: 'lupin',
+};
+const fr = (codes: string[]) => codes.map((c) => ALLERGEN_FR[c] ?? c).join(', ');
+
 /** Alerte à afficher pour un produit : rouge si à éviter, allergène du client ou non halal ; orange si modération ou douteux. */
 export function productAlert(p: any): { level: AlertLevel; reasons: string[] } {
   if (!p || p.found === false) return { level: null, reasons: [] };
-  const reasons: string[] = [];
   let level: AlertLevel = null;
-  const red = (r: string) => { level = 'rouge'; reasons.push(r); };
-  const orange = (r: string) => { if (level !== 'rouge') level = 'orange'; reasons.push(r); };
+  const red = () => { level = 'rouge'; };
+  const orange = () => { if (level !== 'rouge') level = 'orange'; };
+  // Les raisons de Limpide d'abord (déjà personnalisées) ; nos lignes seulement pour ce qu'elles ne couvrent pas.
+  const verdictReasons: string[] = (p.verdict?.reasons ?? []).filter((r: unknown) => typeof r === 'string' && r.trim());
+  const reasons = [...verdictReasons];
+  const mentions = (re: RegExp) => verdictReasons.some((r) => re.test(r));
   const allergens: string[] = p.allergens?.matching_user?.contains ?? [];
   const traces: string[] = p.allergens?.matching_user?.traces ?? [];
-  if (allergens.length) red(`Contient un allergène à éviter : ${allergens.join(', ')}.`);
-  if (traces.length) orange(`Traces possibles d'allergène : ${traces.join(', ')}.`);
-  if (p.halal?.status === 'not_halal') red(`Non halal : ${(p.halal.reasons ?? []).join(' ') || p.halal.label || ''}`.trim());
-  else if (p.halal?.status === 'doubtful') orange(`Halal douteux : ${(p.halal.reasons ?? []).join(' ') || p.halal.label || ''}`.trim());
-  if (p.verdict?.level === 'eviter') red(p.verdict.title || 'À éviter pour toi');
-  else if (p.verdict?.level === 'moderation') orange(p.verdict.title || 'Avec modération');
-  for (const r of p.verdict?.reasons ?? []) if (!reasons.includes(r)) reasons.push(r);
+  if (allergens.length) {
+    red();
+    if (!mentions(/allerg/i)) reasons.push(`Contient un allergène à éviter : ${fr(allergens)}.`);
+  }
+  if (traces.length) {
+    orange();
+    if (!mentions(/trace/i)) reasons.push(`Traces possibles d'allergène : ${fr(traces)}.`);
+  }
+  const halalWhy = () => (p.halal.reasons ?? []).join(' ') || p.halal.label || '';
+  if (p.halal?.status === 'not_halal') {
+    red();
+    if (!mentions(/halal/i)) reasons.push(`Non halal : ${halalWhy()}`.trim());
+  } else if (p.halal?.status === 'doubtful') {
+    orange();
+    if (!mentions(/halal/i)) reasons.push(`Halal douteux : ${halalWhy()}`.trim());
+  }
+  if (p.verdict?.level === 'eviter') red();
+  else if (p.verdict?.level === 'moderation') orange();
+  if (level && !reasons.length && p.verdict?.title) reasons.push(p.verdict.title);
   return { level, reasons };
 }
 
@@ -252,7 +276,7 @@ export function summarizeBasket(products: any[]) {
     ultraProcessed: found.filter((p) => p.nova === 4).map((p) => ({ code: p.code, name: p.name ?? p.code })),
     notHalal: found.filter((p) => p.halal?.status === 'not_halal').map((p) => ({ code: p.code, name: p.name ?? p.code })),
     doubtfulHalal: found.filter((p) => p.halal?.status === 'doubtful').map((p) => ({ code: p.code, name: p.name ?? p.code })),
-    allergens: [...new Set(found.flatMap((p) => p.allergens?.matching_user?.contains ?? []))],
+    allergens: [...new Set(found.flatMap((p) => p.allergens?.matching_user?.contains ?? []))].map((c) => ALLERGEN_FR[c] ?? c),
     notFound: products.filter((p) => !p || p.found === false).map((p) => p?.code),
     nonFood: products.filter((p) => p?.kind === 'cosmetic').map((p) => ({ code: p.code, name: p.name ?? p.code })),
   };
