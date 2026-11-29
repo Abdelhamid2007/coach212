@@ -300,4 +300,12 @@ void main() {
     expect(youtubeVideoId('https://vimeo.com/123456'), isNull);
     expect(youtubeVideoId('https://youtu.be/trop-court'), isNull);
   });
+  test('chaque exercice a une vidéo de démonstration par défaut', () {
+    for (final e in exercises) {
+      expect(exerciseVideos[e.id], matches(RegExp(r'^[A-Za-z0-9_-]{11}$')), reason: e.id);
+    }
+    expect(exerciseVideos.keys.toSet(), exercises.map((e) => e.id).toSet());
+    expect(ProgramExercise('pompes', 3, '10', 60).youtubeId, exerciseVideos['pompes']);
+    expect(ProgramExercise('pompes', 3, '10', 60, videoUrl: 'https://youtu.be/dQw4w9WgXcQ').youtubeId, 'dQw4w9WgXcQ');
+  });
 }
