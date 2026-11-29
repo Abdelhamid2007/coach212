@@ -286,4 +286,18 @@ void main() {
       expect(ProgramExercise('squat', 3, '12', 60, videoUrl: 'nimporte').videoUri.path, '/results');
     });
   });
+  test('identifiant de vidéo YouTube', () {
+    for (final l in [
+      'https://youtu.be/dQw4w9WgXcQ?si=abc',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30s',
+      'm.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://youtube.com/shorts/dQw4w9WgXcQ',
+      'https://www.youtube.com/embed/dQw4w9WgXcQ',
+    ]) {
+      expect(youtubeVideoId(l), 'dQw4w9WgXcQ', reason: l);
+    }
+    expect(youtubeVideoId('https://www.youtube.com/results?search_query=squat'), isNull);
+    expect(youtubeVideoId('https://vimeo.com/123456'), isNull);
+    expect(youtubeVideoId('https://youtu.be/trop-court'), isNull);
+  });
 }

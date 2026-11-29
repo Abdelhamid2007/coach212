@@ -1,10 +1,21 @@
-// Bouton « Voir la vidéo » d'un exercice : ouvre YouTube (appli ou navigateur).
+// Vidéo d'un exercice : lecteur YouTube intégré quand le coach a choisi une vidéo,
+// sinon recherche YouTube (ouverte à l'extérieur, une recherche ne peut pas être intégrée).
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../core/training.dart';
 
 Future<void> openExerciseVideo(BuildContext context, ProgramExercise e) async {
+  final id = youtubeVideoId(e.videoUrl);
+  if (id != null) {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ExerciseVideoScreen(exercise: e, videoId: id),
+      ),
+    );
+    return;
+  }
   final ok = await launchUrl(e.videoUri, mode: LaunchMode.externalApplication).catchError((_) => false);
   if (!ok && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible d\'ouvrir la vidéo')));
@@ -17,10 +28,10 @@ class ExerciseVideoButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        icon: const Icon(Icons.smart_display_outlined, color: Colors.red),
-        tooltip: exercise.videoUrl.isEmpty ? 'Voir des vidéos de l\'exercice' : 'Voir la vidéo du coach',
-        onPressed: () => openExerciseVideo(context, exercise),
-      );
+    icon: const Icon(Icons.smart_display_outlined, color: Colors.red),
+    tooltip: youtubeVideoId(exercise.videoUrl) != null ? 'Voir la vidéo' : 'Chercher des vidéos sur YouTube',
+    onPressed: () => openExerciseVideo(context, exercise),
+  );
 }
 
 /// Fenêtre du coach pour choisir la vidéo d'un exercice. Renvoie le lien (vide = recherche auto), ou null si annulé.
@@ -32,21 +43,25 @@ Future<String?> pickExerciseVideo(BuildContext context, ProgramExercise e) {
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
         title: Text('Vidéo : ${e.exercise.name}'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Colle le lien d\'une vidéo YouTube. Laisse vide pour que le client voie une recherche YouTube de l\'exercice.'),
-          const SizedBox(height: 8),
-          TextField(
-            controller: ctrl,
-            keyboardType: TextInputType.url,
-            decoration: InputDecoration(labelText: 'Lien YouTube', hintText: 'https://youtu.be/…', errorText: error),
-          ),
-          const SizedBox(height: 4),
-          TextButton.icon(
-            icon: const Icon(Icons.search),
-            label: const Text('Chercher sur YouTube'),
-            onPressed: () => launchUrl(youtubeSearchUri(e.exercise), mode: LaunchMode.externalApplication),
-          ),
-        ]),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Colle le lien d\'une vidéo YouTube. Laisse vide pour que le client voie une recherche YouTube de l\'exercice.'),
+            const SizedBox(height: 8),
+            TextField(
+              controller: ctrl,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(labelText: 'Lien YouTube', hintText: 'https://youtu.be/…', errorText: error),
+            ),
+            const SizedBox(height: 4),
+            TextButton.icon(
+              icon: const Icon(Icons.search),
+              label: const Text('Chercher sur YouTube'),
+              onPressed: () => launchUrl(youtubeSearchUri(e.exercise), mode: LaunchMode.externalApplication),
+            ),
+          ],
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
           FilledButton(
@@ -64,4 +79,53 @@ Future<String?> pickExerciseVideo(BuildContext context, ProgramExercise e) {
       ),
     ),
   );
+}
+
+/// Écran avec le lecteur YouTube intégré, sans quitter l'application.
+class ExerciseVideoScreen extends StatefulWidget {
+  const ExerciseVideoScreen({super.key, required this.exercise, required this.videoId});
+  final ProgramExercise exercise;
+  final String videoId;
+
+  @override
+  State<ExerciseVideoScreen> createState() => _ExerciseVideoScreenState();
+}
+
+class _ExerciseVideoScreenState extends State<ExerciseVideoScreen> {
+  late final YoutubePlayerController controller = YoutubePlayerController.fromVideoId(
+    videoId: widget.videoId,
+    autoPlay: true,
+    params: const YoutubePlayerParams(showFullscreenButton: true, strictRelatedVideos: true, captionLanguage: 'fr', interfaceLanguage: 'fr'),
+  );
+
+  @override
+  void dispose() {
+    controller.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.exercise;
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(e.exercise.name)),
+      body: ListView(
+        children: [
+          YoutubePlayer(controller: controller),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Objectif : ${e.sets} × ${e.reps}${e.restSec > 0 ? ' · repos ${e.restSec} s' : ''}', style: t.titleMedium),
+                if (e.exercise.howTo.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e.exercise.howTo)),
+                if (e.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e.note)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
