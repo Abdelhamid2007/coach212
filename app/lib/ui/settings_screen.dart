@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/session.dart';
 import 'common.dart';
 import 'onboarding.dart';
+import 'watch_widgets.dart';
 
 /// Choisit une photo de visage (caméra frontale ou galerie), réduite pour rester légère.
 Future<Uint8List?> pickFacePhoto(BuildContext context) async {
@@ -99,7 +100,8 @@ class SettingsScreen extends StatelessWidget {
 
         // ---------- Santé ----------
         if (client != null && s.health.supported) ...[
-          const SectionTitle('Samsung Health'),
+          const SectionTitle('Montre et santé'),
+          const Card(child: HealthSourceTile()),
           Card(
             child: SwitchListTile(
               secondary: const IconBadge(Icons.directions_walk, color: stepsColor),

@@ -146,4 +146,40 @@ void main() {
     await tapText(tester, 'Utiliser mon mot de passe');
     expect(find.text('Se connecter'), findsOneWidget);
   });
+
+  FakeBackend watchFake() {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    final today = isoDate(DateTime.now());
+    fake.records['client1/daylog'] = {
+      today: {
+        'date': today,
+        'data': {
+          'steps': 8200, 'restingHr': 58, 'maxHr': 171, 'device': 'Galaxy Watch6', 'source': 'samsung',
+          'watchWorkouts': [
+            {'type': 'STRENGTH_TRAINING', 'start': DateTime.now().toIso8601String(), 'minutes': 52, 'kcal': 410, 'avgHr': 132, 'maxHr': 171},
+          ],
+        },
+      },
+    };
+    return fake;
+  }
+
+  testWidgets('montre : cœur et séances visibles par le client', (tester) async {
+    await startAs(tester, watchFake(), 'client1');
+    await tester.scrollUntilVisible(find.text('Cœur et séances'), 300, scrollable: _vertical());
+    expect(find.text('Repos 58 bpm'), findsOneWidget);
+    expect(find.textContaining('Musculation'), findsOneWidget);
+    expect(find.textContaining('410 kcal'), findsOneWidget);
+  });
+
+  testWidgets('montre : cœur et séances visibles par le coach', (tester) async {
+    await startAs(tester, watchFake(), 'coach1');
+    await tapText(tester, 'Client Test');
+    await tapText(tester, 'Journal');
+    expect(find.text('Samsung Galaxy Watch'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('410 kcal'), 300, scrollable: _vertical());
+    expect(find.textContaining('moy. 132 bpm'), findsOneWidget);
+  });
 }

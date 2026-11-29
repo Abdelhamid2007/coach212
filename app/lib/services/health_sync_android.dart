@@ -17,6 +17,8 @@ class HealthSync {
     HealthDataType.SLEEP_SESSION,
     HealthDataType.WEIGHT,
     HealthDataType.WORKOUT,
+    HealthDataType.HEART_RATE,
+    HealthDataType.RESTING_HEART_RATE,
   ];
 
   bool get supported => Platform.isAndroid;
@@ -63,6 +65,31 @@ class HealthSync {
           .fold(0, (a, p) => a + p.dateTo.difference(p.dateFrom).inMinutes);
       final active = sum(HealthDataType.ACTIVE_ENERGY_BURNED);
       final total = sum(HealthDataType.TOTAL_CALORIES_BURNED);
+      double num0(HealthDataPoint p) => (p.value as NumericHealthValue?)?.numericValue.toDouble() ?? 0;
+
+      // Rythme cardiaque : repos (dernière mesure du jour) et maximum.
+      final hr = points.where((p) => p.type == HealthDataType.HEART_RATE && !p.dateFrom.isBefore(start)).toList();
+      final resting = points.where((p) => p.type == HealthDataType.RESTING_HEART_RATE && !p.dateFrom.isBefore(start)).toList();
+      final maxHr = hr.isEmpty ? null : hr.map(num0).reduce((a, b) => a > b ? a : b).round();
+
+      // Séances de la montre / de l'app sport, avec calories et cœur pendant l'effort.
+      final workouts = <HealthWorkout>[];
+      for (final p in points.where((p) => p.type == HealthDataType.WORKOUT && !p.dateFrom.isBefore(start))) {
+        final v = p.value is WorkoutHealthValue ? p.value as WorkoutHealthValue : null;
+        final during = hr.where((h) => !h.dateFrom.isBefore(p.dateFrom) && !h.dateFrom.isAfter(p.dateTo)).map(num0).toList();
+        workouts.add(HealthWorkout(
+          type: v?.workoutActivityType.name ?? 'OTHER',
+          start: p.dateFrom,
+          minutes: p.dateTo.difference(p.dateFrom).inMinutes,
+          kcal: v?.totalEnergyBurned,
+          avgHr: during.isEmpty ? null : (during.reduce((a, b) => a + b) / during.length).round(),
+          maxHr: during.isEmpty ? null : during.reduce((a, b) => a > b ? a : b).round(),
+          source: p.deviceModel ?? p.sourceName,
+        ));
+      }
+      workouts.sort((a, b) => a.start.compareTo(b.start));
+      final device = [...hr, ...points.where((p) => p.type == HealthDataType.WORKOUT)].map((p) => p.deviceModel).whereType<String>().firstOrNull;
+
       return HealthDay(
         steps: steps,
         activeKcal: active > 0 ? active : null,
@@ -70,6 +97,10 @@ class HealthSync {
         sleepHours: sleepMin > 0 ? sleepMin / 60 : null,
         weightKg: weights.isEmpty ? null : (weights.last.value as NumericHealthValue).numericValue.toDouble(),
         workoutMinutes: workoutMin > 0 ? workoutMin : null,
+        restingHr: resting.isEmpty ? null : num0(resting.last).round(),
+        maxHr: maxHr,
+        workouts: workouts,
+        device: device,
       );
     } catch (_) {
       return null;

@@ -12,6 +12,7 @@ import '../common.dart';
 import '../messages_screen.dart';
 import '../onboarding.dart';
 import '../settings_screen.dart' show pickFacePhoto;
+import '../watch_widgets.dart';
 
 class ClientDetail extends StatefulWidget {
   const ClientDetail({super.key, required this.clientId, required this.name, this.avatarUrl});
@@ -96,7 +97,7 @@ class _ProfileTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = client.profile!;
     final t = computeTargets(p, overrides: client.overrides);
-    Widget row(String k, String v) => ListTile(dense: true, title: Text(k), trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 360), child: Text(v, textAlign: TextAlign.right)));
+    Widget row(String k, String v) => ListTile(dense: true, title: Text(k), trailing: ConstrainedBox(constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width * 0.5).clamp(120, 360)), child: Text(v, textAlign: TextAlign.right)));
     return ListView(padding: const EdgeInsets.all(16), children: [
       Align(
         alignment: Alignment.centerRight,
@@ -183,8 +184,11 @@ class _JournalTab extends StatelessWidget {
       waterDaysOk: last7.where((d) => ((client.dayLog(isoDate(d))['waterMl'] as num?) ?? 0) >= client.targets(d).waterMl * 0.8).length,
       stepsDaysOk: last7.where((d) => ((client.dayLog(isoDate(d))['steps'] as num?) ?? 0) >= client.targets(d).steps * 0.8).length,
     );
+    final watchDays = [for (final d in days) if (WatchActivityCard.hasData(client.dayLog(isoDate(d)))) d];
+    final source = days.map((d) => client.dayLog(isoDate(d))['source'] as String?).whereType<String>().firstOrNull;
     return ListView(padding: const EdgeInsets.all(16), children: [
       Wrap(spacing: 8, children: [
+        if (source != null) InfoChip(source == 'telephone' ? Icons.smartphone : Icons.watch, sourceById(source).label),
         InfoChip(Icons.verified, 'Régularité 7 j : $score/100'),
         InfoChip(Icons.local_fire_department, '${client.currentStreak} j d\'affilée'),
         InfoChip(Icons.fitness_center, '${client.sessions.length} séances au total'),
@@ -207,6 +211,13 @@ class _JournalTab extends StatelessWidget {
           ], rows: rows),
         ),
       ),
+      if (watchDays.isNotEmpty) ...[
+        const SectionTitle('Montre : cœur et séances'),
+        for (final d in watchDays) ...[
+          Padding(padding: const EdgeInsets.only(left: 4, top: 6), child: Text(frDate(d), style: const TextStyle(fontWeight: FontWeight.w700))),
+          WatchActivityCard(log: client.dayLog(isoDate(d))),
+        ],
+      ],
     ]);
   }
 }

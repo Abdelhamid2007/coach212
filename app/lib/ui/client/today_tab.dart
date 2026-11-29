@@ -5,6 +5,7 @@ import '../../core/daily.dart';
 import '../../core/models.dart';
 import '../../services/session.dart';
 import '../common.dart';
+import '../watch_widgets.dart';
 
 class TodayTab extends StatelessWidget {
   const TodayTab({super.key, required this.client, required this.date});
@@ -179,6 +180,8 @@ class TodayTab extends StatelessWidget {
               : null,
         ),
       ),
+
+      if (WatchActivityCard.hasData(log)) WatchActivityCard(log: log),
 
       // ---------- Mode du jour ----------
       Card(

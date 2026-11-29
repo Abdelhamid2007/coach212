@@ -1,5 +1,6 @@
 // État de l'application : utilisateur connecté et données du client chargées.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
@@ -249,6 +250,8 @@ class AppSession extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.system;
   bool biometricLock = false;
   bool autoHealthSync = false;
+  /// Source des données d'activité : 'telephone' ou une marque de montre (voir healthSources).
+  String healthSource = 'telephone';
 
   /// Vrai tant que l'utilisateur n'a pas déverrouillé l'app avec empreinte / visage.
   bool locked = false;
@@ -257,12 +260,14 @@ class AppSession extends ChangeNotifier {
   static const _kTheme = 'coach212_theme';
   static const _kBio = 'coach212_biometric_lock';
   static const _kHealth = 'coach212_health_auto';
+  static const _kSource = 'coach212_health_source';
 
   Future<void> start() async {
     final prefs = await SharedPreferences.getInstance();
     themeMode = ThemeMode.values.firstWhere((m) => m.name == prefs.getString(_kTheme), orElse: () => ThemeMode.system);
     biometricLock = prefs.getBool(_kBio) ?? false;
     autoHealthSync = prefs.getBool(_kHealth) ?? false;
+    healthSource = prefs.getString(_kSource) ?? 'telephone';
     await api.loadToken();
     if (api.token != null) {
       locked = biometricLock && biometric.platformSupported;
@@ -323,6 +328,19 @@ class AppSession extends ChangeNotifier {
     autoHealthSync = on;
     notifyListeners();
     await (await SharedPreferences.getInstance()).setBool(_kHealth, on);
+  }
+
+  Future<void> setHealthSource(String id) async {
+    healthSource = id;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setString(_kSource, id);
+    // Le coach voit aussi d'où viennent les données.
+    final c = client;
+    if (c != null) {
+      try {
+        await c.updateDayLog(DateTime.now(), {'source': id});
+      } catch (_) {}
+    }
   }
 
   Future<bool> unlock() async {
@@ -396,7 +414,7 @@ class AppSession extends ChangeNotifier {
       if (d == null) return;
       final fresh = d.toJson();
       final current = c.dayLog(isoDate(today));
-      final changed = fresh.entries.any((e) => e.value != null && current[e.key] != e.value);
+      final changed = fresh.entries.any((e) => jsonEncode(current[e.key]) != jsonEncode(e.value));
       if (changed || _healthPending) {
         _healthPending = true;
         await c.updateDayLog(today, fresh);
