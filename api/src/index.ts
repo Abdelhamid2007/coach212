@@ -21,6 +21,7 @@ export interface Env {
   /** Clé de l'API Limpide (analyse de produits par code-barres). */
   LIMPIDE_API_KEY?: string;
   LIMPIDE_URL?: string;
+  LIMPIDE?: { fetch: (input: string, init?: RequestInit) => Promise<Response> };
   ALLOWED_ORIGIN?: string;
   /** Domaine du site pour les passkeys (ex. coach212.pages.dev). */
   RP_ID?: string;
@@ -650,7 +651,7 @@ app.get('/users/:uid/scan/:code', async (c) => {
   if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
   const profile = await scanProfile(c, uid);
   try {
-    const product = await scanOne(c.env, c.get('user').sub, code, profile, fetch, Date.now(), c.req.query('refresh') === '1');
+    const product = await scanOne(c.env, c.get('user').sub, code, profile, undefined, Date.now(), c.req.query('refresh') === '1');
     return c.json({ product, alert: productAlert(product), approximations: profile.approximations });
   } catch (e) {
     return scanError(c, e);
