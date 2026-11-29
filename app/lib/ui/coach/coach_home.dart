@@ -87,6 +87,8 @@ class _ClientsPageState extends State<_ClientsPage> {
 
   List<String> alerts(Map<String, dynamic> c) {
     final out = <String>[];
+    final al = c['alert'] as Map?;
+    if (al != null) out.add('${al['urgent'] == true ? '🚨' : '🩺'} ${al['summary'] ?? 'Pas en forme'}');
     if (c['profile'] == null) out.add('Formulaire d\'accueil non rempli');
     final log = daysSince(c['lastLog'] as String?);
     if (c['profile'] != null && (log == null || log >= 3)) out.add(log == null ? 'Aucun journal' : 'Pas de journal depuis $log j');
@@ -94,6 +96,61 @@ class _ClientsPageState extends State<_ClientsPage> {
     if (c['profile'] != null && (ck == null || ck > 7)) out.add(ck == null ? 'Aucun bilan' : 'Bilan en retard ($ck j)');
     if ((c['unread'] as num? ?? 0) > 0) out.add('${c['unread']} message(s) non lu(s)');
     return out;
+  }
+
+  Future<void> openClient(Map<String, dynamic> c, {int tab = 0}) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ClientDetail(clientId: c['id'] as String, name: c['name'] as String, avatarUrl: c['avatarUrl'] as String?, initialTab: tab),
+    ));
+    refresh();
+  }
+
+  /// Le coach marque l'alerte comme traitée, avec une réponse rapide facultative.
+  Future<void> handle(Map<String, dynamic> c) async {
+    final alert = c['alert'] as Map;
+    final first = (c['name'] as String).split(' ').first;
+    final reply = TextEditingController();
+    final quick = [
+      'Repose-toi bien $first, on met la séance en pause aujourd\'hui. Hydrate-toi et tiens-moi au courant demain.',
+      'Merci de m\'avoir prévenu. On allège ta séance aujourd\'hui : -30 % sur les charges et une série de moins.',
+      'Je t\'appelle dans la journée pour voir comment tu vas.',
+      'Si ça ne s\'améliore pas d\'ici 48 h, consulte un médecin.',
+    ];
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text('Répondre à $first'),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${alert['summary'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                const Text('Réponses rapides', style: TextStyle(fontSize: 13)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final q in quick)
+                    ActionChip(label: Text(q, maxLines: 2, overflow: TextOverflow.ellipsis), onPressed: () => set(() => reply.text = q)),
+                ]),
+                const SizedBox(height: 12),
+                TextField(controller: reply, maxLines: 4, minLines: 2, decoration: const InputDecoration(labelText: 'Message au client (facultatif)')),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Envoyer et marquer traité')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await guard(context, () async {
+      final text = reply.text.trim();
+      await AppScope.of(context).api.handleAlert((alert['id'] as num).toInt(), reply: text.isEmpty ? null : text);
+      refresh();
+    }, success: reply.text.trim().isEmpty ? 'Alerte traitée' : 'Réponse envoyée à $first');
   }
 
   Future<void> invite() async {
@@ -161,6 +218,8 @@ class _ClientsPageState extends State<_ClientsPage> {
         final all = snap.data!;
         final withAlerts = all.where((c) => alerts(c).isNotEmpty).length;
         final unread = all.fold<int>(0, (n, c) => n + ((c['unread'] as num?)?.toInt() ?? 0));
+        final health = all.where((c) => c['alert'] != null).toList()
+          ..sort((a, b) => ((b['alert'] as Map)['urgent'] == true ? 1 : 0) - ((a['alert'] as Map)['urgent'] == true ? 1 : 0));
         final q = query.trim().toLowerCase();
         final shown = all
             .where((c) => filter != 'alertes' || alerts(c).isNotEmpty)
@@ -182,6 +241,10 @@ class _ClientsPageState extends State<_ClientsPage> {
               const SizedBox(width: 10),
               _StatTile(icon: Icons.chat_bubble, label: 'Non lus', value: '$unread', color: waterColor),
             ]),
+            if (health.isNotEmpty) ...[
+              const SectionTitle('Alertes santé'),
+              for (final c in health) _HealthAlertCard(client: c, onOpen: (tab) => openClient(c, tab: tab), onHandled: () => handle(c)),
+            ],
             const SizedBox(height: 16),
             Row(children: [
               Expanded(
@@ -224,12 +287,7 @@ class _ClientsPageState extends State<_ClientsPage> {
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
-        onTap: () async {
-          await Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => ClientDetail(clientId: c['id'] as String, name: c['name'] as String, avatarUrl: c['avatarUrl'] as String?),
-          ));
-          refresh();
-        },
+        onTap: () => openClient(c),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -262,6 +320,57 @@ class _ClientsPageState extends State<_ClientsPage> {
             Icon(Icons.chevron_right, color: cs.outline),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+class _HealthAlertCard extends StatelessWidget {
+  const _HealthAlertCard({required this.client, required this.onOpen, required this.onHandled});
+  final Map<String, dynamic> client;
+  final void Function(int tab) onOpen;
+  final VoidCallback onHandled;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = client['alert'] as Map;
+    final urgent = a['urgent'] == true;
+    final color = urgent ? Colors.redAccent : accent;
+    final note = (a['note'] as String? ?? '').trim();
+    final date = DateTime.tryParse(a['date'] as String? ?? '');
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: color.withValues(alpha: 0.7), width: 1.4)),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            UserAvatar(name: client['name'] as String, url: client['avatarUrl'] as String?, size: 44),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(client['name'] as String, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text(
+                  '${urgent ? 'À traiter en priorité' : 'Pas en forme'}${date == null ? '' : ' · ${isoDate(date) == isoDate(DateTime.now()) ? 'aujourd\'hui' : frDate(date)}'}',
+                  style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ]),
+            ),
+            Icon(urgent ? Icons.emergency : Icons.healing, color: color),
+          ]),
+          const SizedBox(height: 10),
+          Text('${a['summary'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+          if (note.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('« $note »', style: TextStyle(fontStyle: FontStyle.italic, color: cs.onSurfaceVariant)),
+          ],
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.icon(onPressed: onHandled, icon: const Icon(Icons.reply), label: const Text('Répondre')),
+            OutlinedButton.icon(onPressed: () => onOpen(4), icon: const Icon(Icons.tune), label: const Text('Adapter la séance')),
+            TextButton.icon(onPressed: () => onOpen(5), icon: const Icon(Icons.chat_bubble_outline), label: const Text('Conversation')),
+          ]),
+        ]),
       ),
     );
   }

@@ -6,11 +6,13 @@ import '../../core/models.dart';
 import '../../services/session.dart';
 import '../common.dart';
 import '../watch_widgets.dart';
+import 'wellbeing_card.dart';
 
 class TodayTab extends StatelessWidget {
-  const TodayTab({super.key, required this.client, required this.date});
+  const TodayTab({super.key, required this.client, required this.date, this.onMessageCoach});
   final ClientData client;
   final DateTime date;
+  final VoidCallback? onMessageCoach;
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +191,7 @@ class TodayTab extends StatelessWidget {
               ),
             ],
           ),
+          WellbeingCard(client: client, date: date, onMessageCoach: onMessageCoach),
           _StepsProgress(
             steps: steps.round(),
             goal: t.steps,

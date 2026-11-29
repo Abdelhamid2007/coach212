@@ -16,6 +16,7 @@ import 'api.dart';
 import 'biometric.dart';
 import 'health_sync.dart';
 import 'notifications.dart';
+import '../core/wellbeing.dart';
 import 'passkey.dart';
 
 /// Données d'un client, utilisées par l'espace client et par le coach qui consulte un client.
@@ -60,6 +61,8 @@ class ClientData extends ChangeNotifier {
         api.records(uid, 'checkin'),
         api.records(uid, 'session', from: from),
         api.records(uid, 'photo'),
+        // Toléré si l'API n'a pas encore les paniers.
+        api.records(uid, 'basket', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))).catchError((_) => <Map<String, dynamic>>[]),
       ]);
       final p = results[0] as Map<String, dynamic>?;
       profile = p == null ? null : Profile.fromJson(p);
@@ -81,6 +84,7 @@ class ClientData extends ChangeNotifier {
       checkins = results[8] as List<Map<String, dynamic>>;
       sessions = results[9] as List<Map<String, dynamic>>;
       photos = results[10] as List<Map<String, dynamic>>;
+      baskets = results[11] as List<Map<String, dynamic>>;
     } catch (e) {
       error = e.toString();
     }
@@ -104,6 +108,21 @@ class ClientData extends ChangeNotifier {
     dayLogs[key] = data;
     notifyListeners();
     await api.saveRecord(uid, 'daylog', key, key, data);
+  }
+
+  /// Le client signale son état (fièvre, fatigue…). Le coach est prévenu si le client a un coach.
+  Wellbeing? wellbeing(DateTime date) => Wellbeing.fromJson(dayLog(isoDate(date))['wellbeing']);
+
+  Future<bool> reportWellbeing(DateTime date, Wellbeing w, {required bool urgent}) async {
+    await updateDayLog(date, {'wellbeing': w.toJson()});
+    if (api.token == null) return false;
+    return api.reportWellbeing(isoDate(date), {
+      'symptoms': [for (final s in w.symptoms) s.name],
+      'intensity': w.intensity.name,
+      'note': w.note,
+      'summary': w.summary,
+      'urgent': urgent,
+    });
   }
 
   Targets targets(DateTime date) => computeTargets(profile!, day: dayContext(date), overrides: overrides);
@@ -141,16 +160,42 @@ class ClientData extends ChangeNotifier {
         return m + Macros(v('kcal').toDouble(), v('protein').toDouble(), v('carbs').toDouble(), v('fat').toDouble(), 0, v('sodiumMg').toDouble());
       });
 
-  Future<void> logFood(DateTime date, {required String name, required Macros macros, String? slot, String? dishId, double? grams}) async {
+  Future<void> logFood(DateTime date, {required String name, required Macros macros, String? slot, String? dishId, double? grams, Map<String, dynamic>? scan}) async {
     final id = '${isoDate(date)}_${DateTime.now().microsecondsSinceEpoch}';
     final data = {
       'name': name, 'slot': slot, 'dishId': dishId, 'grams': grams,
       'kcal': macros.kcal.round(), 'protein': macros.protein.round(), 'carbs': macros.carbs.round(),
       'fat': macros.fat.round(), 'sodiumMg': macros.sodiumMg.round(),
+      // Produit scanné (Limpide) : code-barres, note, verdict, alerte.
+      'scan': ?scan,
     };
     foodEntries.add({'id': id, 'date': isoDate(date), 'data': data});
     notifyListeners();
     await api.saveRecord(uid, 'food', id, isoDate(date), data);
+  }
+
+  /// Paniers vérifiés (30 derniers jours).
+  List<Map<String, dynamic>> baskets = [];
+
+  Future<Map<String, dynamic>> checkBasket(List<String> codes) async {
+    final r = await api.scanBasket(uid, codes);
+    final now = DateTime.now();
+    final id = '${isoDate(now)}_${now.microsecondsSinceEpoch}';
+    final data = {
+      'createdAt': now.toIso8601String(),
+      'summary': r['summary'],
+      'products': [
+        for (final p in (r['products'] as List).cast<Map<String, dynamic>>())
+          {
+            'code': p['product']?['code'], 'name': p['product']?['name'], 'score': p['product']?['score'],
+            'rating': p['product']?['rating'], 'found': p['product']?['found'] != false, 'alert': p['alert']?['level'],
+          },
+      ],
+    };
+    baskets.add({'id': id, 'date': isoDate(now), 'data': data});
+    notifyListeners();
+    await api.saveRecord(uid, 'basket', id, isoDate(now), data);
+    return r;
   }
 
   Future<void> deleteFood(String id) async {
@@ -305,7 +350,64 @@ class AppSession extends ChangeNotifier {
       client = ClientData(api, user!.id);
       await client!.load();
     }
+    startWatch();
     notifyListeners();
+  }
+
+  // ----- Veille : alertes santé (coach) et nouveaux messages -> notification -----
+  Timer? _watchTimer;
+  int? _lastUnread;
+  /// Désactivée dans les tests.
+  bool watchEnabled = true;
+  static const _kSeenAlerts = 'coach212_seen_alerts';
+
+  void startWatch() {
+    _watchTimer?.cancel();
+    _lastUnread = null;
+    // Notifications locales : seulement dans l'app Android (le site affiche les badges).
+    if (!watchEnabled || !notifications.supported || user == null || (!user!.isCoach && user!.coachId == null)) return;
+    _watch();
+    _watchTimer = Timer.periodic(const Duration(seconds: 30), (_) => _watch());
+  }
+
+  void stopWatch() {
+    _watchTimer?.cancel();
+    _watchTimer = null;
+  }
+
+  Future<void> _watch() async {
+    final u = user;
+    if (u == null) return;
+    try {
+      var alerted = false;
+      if (u.isCoach) {
+        final alerts = await api.coachAlerts();
+        final prefs = await SharedPreferences.getInstance();
+        final seen = prefs.getStringList(_kSeenAlerts) ?? [];
+        for (final a in alerts) {
+          final key = '${a['id']}@${a['updatedAt']}';
+          if (seen.contains(key)) continue;
+          seen.add(key);
+          alerted = true;
+          final first = (a['clientName'] as String? ?? 'Un client').split(' ').first;
+          final note = (a['note'] as String? ?? '').trim();
+          await notifications.showNow(
+            '${a['urgent'] == true ? '🚨' : '🩺'} $first : ${a['summary'] ?? 'pas en forme'}',
+            note.isNotEmpty ? '« $note »\nOuvre Coach212 pour adapter son programme ou lui écrire.' : 'Ouvre Coach212 pour adapter son programme ou lui écrire.',
+          );
+        }
+        await prefs.setStringList(_kSeenAlerts, seen.length > 200 ? seen.sublist(seen.length - 200) : seen);
+      }
+      final n = await api.unread();
+      if (_lastUnread != null && n > _lastUnread! && !alerted) {
+        await notifications.showNow(
+          u.isCoach ? '💬 Nouveau message d\'un client' : '💬 ${u.coachName ?? 'Ton coach'} t\'a écrit',
+          'Ouvre Coach212 pour lire et répondre.',
+          kind: 'messages',
+        );
+      }
+      _lastUnread = n;
+    } catch (_) {}
   }
 
   Future<void> signedIn(AppUser u) async {
@@ -338,6 +440,7 @@ class AppSession extends ChangeNotifier {
   /// Déconnexion « douce » : le compte reste mémorisé et l'empreinte reste proposée.
   Future<void> logout() async {
     stopHealthAutoSync();
+    stopWatch();
     await api.logout();
     user = null;
     client = null;

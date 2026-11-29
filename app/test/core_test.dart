@@ -6,6 +6,7 @@ import 'package:coach212/core/dishes.dart';
 import 'package:coach212/core/planner.dart';
 import 'package:coach212/core/daily.dart';
 import 'package:coach212/core/training.dart';
+import 'package:coach212/core/scan.dart';
 
 Profile homme() => Profile(sex: Sex.homme, age: 30, heightCm: 180, weightKg: 85, activity: ActivityLevel.modere, goal: Goal.perteGras);
 
@@ -216,5 +217,47 @@ void main() {
       expect(a.exercises.first.reps, '6-8');
     });
     test('1RM', () => expect(estimated1RM(100, 5), closeTo(116.7, 0.1)));
+  });
+
+  group('Produits scannés', () {
+    final p = {
+      'code': '1', 'kind': 'food', 'quantity': '33 cl',
+      'nutrition_100g': {'energy_kcal': 42, 'proteins': null, 'carbohydrates': 10.6, 'sugars': 10.6, 'fat': 0, 'fiber': 0, 'salt': 0.25},
+    };
+    test('macros pour la portion, sel converti en sodium', () {
+      final m = scanMacros(p, 330);
+      expect(m.kcal, closeTo(138.6, 0.01));
+      expect(m.protein, 0);
+      expect(m.sodiumMg, closeTo(330, 0.01));
+    });
+    test('portion par défaut', () {
+      expect(defaultGrams(p), 100);
+      expect(defaultGrams({'quantity': '20 cl'}), 100);
+      expect(defaultGrams({'quantity': '6 cl'}), 60);
+      expect(defaultGrams({'quantity': '45 g'}), 45);
+      expect(defaultGrams({'quantity': '1 kg'}), 100);
+      expect(defaultGrams({}), 100);
+    });
+    test('journal possible seulement pour un aliment avec calories', () {
+      expect(canLog(p), isTrue);
+      expect(canLog({'kind': 'cosmetic', 'nutrition_100g': null}), isFalse);
+      expect(canLog({'kind': 'food', 'nutrition_100g': {'energy_kcal': null}}), isFalse);
+    });
+    test('alerte', () {
+      expect(ScanAlert.of('rouge'), ScanAlert.rouge);
+      expect(ScanAlert.of(null), ScanAlert.ok);
+    });
+  });
+
+  group('Grossesse et rein', () {
+    test('pas de déficit pendant la grossesse', () {
+      final p = Profile()..goal = Goal.perteGras..conditions = [Condition.grossesse];
+      final base = Profile()..goal = Goal.perteGras;
+      expect(computeTargets(p).kcal, greaterThan(computeTargets(base).kcal));
+      expect(computeTargets(p).notes.join(), contains('Grossesse'));
+    });
+    test('maladie rénale : sel limité', () {
+      expect(computeTargets(Profile()..conditions = [Condition.renal]).saltG, 3.75);
+    });
   });
 }

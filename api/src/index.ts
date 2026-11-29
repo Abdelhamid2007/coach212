@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { hashPassword, verifyPassword, signJwt, verifyJwt, randomCode, hmac, type Claims } from './crypto';
 import { searchImages } from './images';
+import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -17,6 +18,9 @@ export interface Env {
   JWT_SECRET: string;
   COACH_SIGNUP_CODE: string;
   PEXELS_KEY?: string;
+  /** Clé de l'API Limpide (analyse de produits par code-barres). */
+  LIMPIDE_API_KEY?: string;
+  LIMPIDE_URL?: string;
   ALLOWED_ORIGIN?: string;
   /** Domaine du site pour les passkeys (ex. coach212.pages.dev). */
   RP_ID?: string;
@@ -25,7 +29,7 @@ export interface Env {
 type Vars = { user: Claims };
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
-const RECORD_KINDS = new Set(['measurement', 'daylog', 'food', 'checkin', 'session', 'photo']);
+const RECORD_KINDS = new Set(['measurement', 'daylog', 'food', 'checkin', 'session', 'photo', 'basket']);
 const PLAN_KINDS = new Set(['nutrition', 'training', 'targets']);
 const ID_RE = /^[A-Za-z0-9_\-:.]{1,80}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -375,7 +379,8 @@ app.get('/coach/clients', async (c) => {
       (SELECT MAX(date) FROM records r WHERE r.user_id=u.id AND r.kind='daylog') AS last_log,
       (SELECT MAX(date) FROM records r WHERE r.user_id=u.id AND r.kind='checkin') AS last_checkin,
       (SELECT data FROM records r WHERE r.user_id=u.id AND r.kind='measurement' ORDER BY date DESC LIMIT 1) AS last_measurement,
-      (SELECT COUNT(*) FROM messages m WHERE m.from_id=u.id AND m.to_id=? AND m.read_at IS NULL) AS unread
+      (SELECT COUNT(*) FROM messages m WHERE m.from_id=u.id AND m.to_id=? AND m.read_at IS NULL) AS unread,
+      (SELECT json_object('id', a.id, 'date', a.date, 'data', json(a.data)) FROM alerts a WHERE a.client_id=u.id AND a.handled_at IS NULL AND a.date>=date('now','-7 days') ORDER BY a.updated_at DESC LIMIT 1) AS alert
     FROM users u WHERE u.coach_id=? ORDER BY u.name`).bind(me.sub, me.sub).all<any>();
   return c.json(await Promise.all(results.map(async (r) => ({
     id: r.id, name: r.name, email: r.email, createdAt: r.created_at, avatarUrl: await avatarUrl(c, r.avatar_key),
@@ -383,6 +388,7 @@ app.get('/coach/clients', async (c) => {
     lastLog: r.last_log, lastCheckin: r.last_checkin,
     lastMeasurement: r.last_measurement ? JSON.parse(r.last_measurement) : null,
     unread: r.unread,
+    alert: r.alert ? (({ id, date, data }) => ({ id, date, ...data }))(JSON.parse(r.alert)) : null,
   }))));
 });
 
@@ -564,6 +570,110 @@ app.get('/messages-unread', async (c) => {
   const me = c.get('user');
   const r = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE to_id=? AND read_at IS NULL').bind(me.sub).first<any>();
   return c.json({ unread: r?.n ?? 0 });
+});
+
+// ---------- État de forme : alertes santé pour le coach ----------
+const SYMPTOMS = new Set(['fievre', 'fatigue', 'rhume', 'mauxTete', 'digestif', 'courbatures', 'douleur', 'malDormi', 'stress', 'regles', 'fringales']);
+
+app.post('/me/wellbeing', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
+  const b = await c.req.json<any>().catch(() => null);
+  if (!b || !DATE_RE.test(b.date) || !Array.isArray(b.symptoms)) return bad('Données invalides');
+  const symptoms: string[] = b.symptoms.filter((x: unknown) => typeof x === 'string' && SYMPTOMS.has(x));
+  const intensity = b.intensity === 'forte' ? 'forte' : 'legere';
+  const note = String(b.note || '').slice(0, 1000).trim();
+  const summary = String(b.summary || '').slice(0, 300).trim();
+  const urgent = !!b.urgent;
+  const u = await c.env.DB.prepare('SELECT coach_id FROM users WHERE id=?').bind(me.sub).first<any>();
+  const coach = u?.coach_id as string | null;
+  if (!coach) return c.json({ ok: true, notified: false });
+  const existing = await c.env.DB.prepare('SELECT id,data,handled_at FROM alerts WHERE client_id=? AND date=?').bind(me.sub, b.date).first<any>();
+  if (symptoms.length === 0) {
+    // Le client va bien : l'alerte du jour est close.
+    if (existing && !existing.handled_at) await c.env.DB.prepare("UPDATE alerts SET handled_at=datetime('now') WHERE id=?").bind(existing.id).run();
+    return c.json({ ok: true, notified: false });
+  }
+  const data = JSON.stringify({ symptoms, intensity, note, summary, urgent });
+  if (existing && existing.data === data) return c.json({ ok: true, notified: false });
+  await c.env.DB.prepare(`INSERT INTO alerts (client_id,coach_id,date,data) VALUES (?,?,?,?)
+    ON CONFLICT(client_id,date) DO UPDATE SET data=excluded.data, coach_id=excluded.coach_id, updated_at=datetime('now'), handled_at=NULL`)
+    .bind(me.sub, coach, b.date, data).run();
+  // Message automatique dans la conversation : le coach peut répondre directement.
+  const body = `${urgent ? '🚨' : '🩺'} Mon état aujourd'hui : ${summary || symptoms.join(', ')}${note ? `\n« ${note} »` : ''}\n(message automatique)`;
+  await c.env.DB.prepare('INSERT INTO messages (from_id,to_id,body) VALUES (?,?,?)').bind(me.sub, coach, body).run();
+  return c.json({ ok: true, notified: true });
+});
+
+app.get('/coach/alerts', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const { results } = await c.env.DB.prepare(`SELECT a.id, a.client_id, a.date, a.data, a.updated_at, u.name, u.avatar_key
+    FROM alerts a JOIN users u ON u.id=a.client_id
+    WHERE a.coach_id=? AND a.handled_at IS NULL AND u.coach_id=? AND a.date>=date('now','-7 days')
+    ORDER BY a.updated_at DESC LIMIT 100`).bind(me.sub, me.sub).all<any>();
+  return c.json(await Promise.all(results.map(async (r) => ({
+    id: r.id, clientId: r.client_id, clientName: r.name, avatarUrl: await avatarUrl(c, r.avatar_key),
+    date: r.date, updatedAt: r.updated_at, ...JSON.parse(r.data),
+  }))));
+});
+
+app.post('/coach/alerts/:id/handled', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const id = Number(c.req.param('id'));
+  const row = await c.env.DB.prepare('SELECT client_id FROM alerts WHERE id=? AND coach_id=?').bind(id, me.sub).first<any>();
+  if (!row) return c.json({ error: 'Alerte introuvable' }, 404);
+  await c.env.DB.prepare("UPDATE alerts SET handled_at=datetime('now') WHERE id=?").bind(id).run();
+  const b = await c.req.json<any>().catch(() => ({}));
+  const reply = String(b?.reply || '').trim().slice(0, 4000);
+  if (reply) await c.env.DB.prepare('INSERT INTO messages (from_id,to_id,body) VALUES (?,?,?)').bind(me.sub, row.client_id, reply).run();
+  return c.json({ ok: true });
+});
+
+// ---------- Produits scannés (API Limpide, clé gardée ici) ----------
+async function scanProfile(c: any, uid: string) {
+  const row = await c.env.DB.prepare('SELECT data FROM profiles WHERE user_id=?').bind(uid).first();
+  return profileToLimpide(row ? JSON.parse(row.data) : null, c.req.query('lang'));
+}
+
+function scanError(c: any, e: unknown) {
+  if (e instanceof LimpideError) {
+    if (e.status === 429) c.header('Retry-After', '60');
+    return c.json({ error: e.message, code: e.code }, e.status as any);
+  }
+  throw e;
+}
+
+app.get('/users/:uid/scan/:code', async (c) => {
+  const { uid, code } = c.req.param();
+  if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  const profile = await scanProfile(c, uid);
+  try {
+    const product = await scanOne(c.env, c.get('user').sub, code, profile);
+    return c.json({ product, alert: productAlert(product), approximations: profile.approximations });
+  } catch (e) {
+    return scanError(c, e);
+  }
+});
+
+app.post('/users/:uid/scan/batch', async (c) => {
+  const uid = c.req.param('uid');
+  if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  const b = await c.req.json<any>().catch(() => null);
+  const codes = Array.isArray(b?.barcodes) ? b.barcodes.map((x: unknown) => String(x).trim()) : null;
+  if (!codes || !codes.length || codes.length > MAX_BATCH) return bad(`Entre 1 et ${MAX_BATCH} codes-barres`);
+  const profile = await scanProfile(c, uid);
+  try {
+    const products = await scanBatch(c.env, c.get('user').sub, codes, profile);
+    return c.json({
+      products: products.map((p) => ({ product: p, alert: productAlert(p) })),
+      summary: summarizeBasket(products),
+      approximations: profile.approximations,
+    });
+  } catch (e) {
+    return scanError(c, e);
+  }
 });
 
 // ---------- Recherche de photos de plats ----------

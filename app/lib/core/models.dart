@@ -102,7 +102,9 @@ enum Condition {
   sopk('SOPK'),
   thyroide('Hypothyroïdie'),
   coeliaque('Maladie cœliaque'),
-  retentionEau('Rétention d\'eau');
+  retentionEau('Rétention d\'eau'),
+  grossesse('Grossesse / allaitement'),
+  renal('Maladie rénale');
 
   const Condition(this.label);
   final String label;

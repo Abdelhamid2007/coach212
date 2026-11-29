@@ -12,6 +12,36 @@ class FakeBackend {
   final messages = <Map<String, dynamic>>[];
   String? currentUser;
   Map<String, dynamic>? lastInvite;
+  Map<String, dynamic>? lastWellbeing;
+  Map<String, dynamic>? alert; // alerte santé ouverte du client
+  Map<String, dynamic>? handled;
+
+  /// Produits connus du faux Limpide (code -> fiche), avec l'alerte calculée par le Worker.
+  final products = <String, Map<String, dynamic>>{
+    '6111242100206': {
+      'code': '6111242100206', 'found': true, 'kind': 'food', 'name': 'Yaourt nature', 'brand': 'Jaouda', 'quantity': '110 g',
+      'score': 72, 'rating': 'bon', 'rating_label': 'Bon', 'nutriscore': 'A', 'nova': 1,
+      'nutrition_100g': {'energy_kcal': 60, 'proteins': 4, 'carbohydrates': 5, 'sugars': 5, 'fat': 3, 'fiber': 0, 'salt': 0.1},
+      'allergens': {'contains': ['milk'], 'traces': [], 'matching_user': {'contains': ['milk'], 'traces': []}},
+      'halal': {'status': 'no_issue', 'label': 'aucun problème détecté', 'reasons': []},
+      'verdict': {'level': 'eviter', 'title': 'À éviter pour toi', 'reasons': ['Contient du lait']},
+      'additives': [],
+    },
+    '6111021013222': {
+      'code': '6111021013222', 'found': true, 'kind': 'food', 'name': 'Confiture de fraises', 'brand': 'Aïcha', 'quantity': '430 g',
+      'score': 30, 'rating': 'mediocre', 'nutriscore': 'D', 'nova': 4,
+      'nutrition_100g': {'energy_kcal': 250, 'proteins': 0.4, 'carbohydrates': 60, 'sugars': 58, 'fat': 0.1, 'fiber': 1, 'salt': 0},
+      'allergens': {'contains': [], 'traces': [], 'matching_user': {'contains': [], 'traces': []}},
+      'halal': {'status': 'no_issue', 'label': 'aucun problème détecté', 'reasons': []},
+      'verdict': {'level': 'moderation', 'title': 'Avec modération', 'reasons': ['Très sucré']},
+    },
+  };
+
+  static Map<String, dynamic> alertOf(Map<String, dynamic>? p) => switch ((p?['verdict'] as Map?)?['level']) {
+        'eviter' => {'level': 'rouge', 'reasons': ['Contient un allergène à éviter : milk.', 'À éviter pour toi']},
+        'moderation' => {'level': 'orange', 'reasons': ['Avec modération', 'Très sucré']},
+        _ => {'level': null, 'reasons': []},
+      };
 
   Map<String, dynamic> addUser(String id, String role, {String? coachId}) =>
       users[id] = {'id': id, 'role': role, 'name': role == 'coach' ? 'Coach Test' : 'Client Test', 'email': '$id@test.ma', 'coachId': coachId};
@@ -32,8 +62,18 @@ class FakeBackend {
         if (path == '/coach/clients') {
           return json([
             for (final u in users.values.where((u) => u['coachId'] == currentUser))
-              {'id': u['id'], 'name': u['name'], 'email': u['email'], 'profile': profiles[u['id']], 'lastLog': null, 'lastCheckin': null, 'lastMeasurement': null, 'unread': 1},
+              {'id': u['id'], 'name': u['name'], 'email': u['email'], 'profile': profiles[u['id']], 'lastLog': null, 'lastCheckin': null, 'lastMeasurement': null, 'unread': 1, 'alert': alert},
           ]);
+        }
+        if (path == '/me/wellbeing') {
+          lastWellbeing = body as Map<String, dynamic>;
+          return json({'ok': true, 'notified': (body['symptoms'] as List).isNotEmpty});
+        }
+        if (path == '/coach/alerts') return json(alert == null ? [] : [alert]);
+        if (path.startsWith('/coach/alerts/')) {
+          handled = {'id': seg[2], ...?body as Map<String, dynamic>?};
+          alert = null;
+          return json({'ok': true});
         }
         if (path == '/coach/invites') {
           lastInvite = body as Map<String, dynamic>?;
@@ -68,6 +108,27 @@ class FakeBackend {
                 return json({'ok': true});
               }
               return json({'data': plans[k]});
+            case 'scan':
+              if (seg[3] == 'batch') {
+                final list = [for (final c in (body['barcodes'] as List)) products[c] ?? {'code': c, 'found': false}];
+                final found = list.where((p) => p['found'] != false).toList();
+                return json({
+                  'products': [for (final p in list) {'product': p, 'alert': alertOf(p)}],
+                  'summary': {
+                    'count': list.length, 'analysed': found.length,
+                    'averageScore': found.isEmpty ? null : (found.map((p) => p['score'] as int).reduce((a, b) => a + b) / found.length).round(),
+                    'ratings': {'excellent': 0, 'bon': 1, 'mediocre': 1, 'mauvais': 0},
+                    'avoid': [for (final p in found) if (alertOf(p)['level'] == 'rouge') {'code': p['code'], 'name': p['name'], ...alertOf(p)}],
+                    'ultraProcessed': [for (final p in found) if (p['nova'] == 4) {'code': p['code'], 'name': p['name']}],
+                    'notHalal': [], 'doubtfulHalal': [], 'allergens': ['milk'],
+                    'notFound': [for (final p in list) if (p['found'] == false) p['code']],
+                  },
+                  'approximations': [],
+                });
+              }
+              final p = products[seg[3]];
+              if (p == null) return json({'error': 'Produit inconnu des bases Open Food Facts.', 'code': 'not_found'}, 404);
+              return json({'product': p, 'alert': alertOf(p), 'approximations': ['SOPK : analysé comme une sensibilité au sucre (approximation, pas un diagnostic).']});
             case 'records':
               final k = '$uid/${seg[3]}';
               final map = records.putIfAbsent(k, () => {});

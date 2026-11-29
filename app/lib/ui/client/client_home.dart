@@ -33,7 +33,7 @@ class _ClientHomeState extends State<ClientHome> {
     final s = AppScope.of(context);
     final c = widget.client;
     final pages = [
-      TodayTab(client: c, date: date),
+      TodayTab(client: c, date: date, onMessageCoach: s.user!.coachId != null ? () => setState(() => tab = 4) : null),
       MealsTab(client: c, date: date),
       TrainingTab(client: c, date: date),
       ProgressTab(client: c),
