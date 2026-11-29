@@ -6,7 +6,8 @@ import { searchImages } from './images';
 
 export interface Env {
   DB: D1Database;
-  PHOTOS: R2Bucket;
+  /** Absent tant que le bucket R2 n'est pas créé. */
+  PHOTOS?: R2Bucket;
   JWT_SECRET: string;
   COACH_SIGNUP_CODE: string;
   PEXELS_KEY?: string;
@@ -96,6 +97,7 @@ app.get('/photos/:key{.+}', async (c) => {
   const exp = Number(c.req.query('exp'));
   const sig = c.req.query('sig') || '';
   if (!exp || exp < Date.now() / 1000 || sig !== (await hmac(c.env.JWT_SECRET, `${key}:${exp}`))) return c.text('Lien expiré', 403);
+  if (!c.env.PHOTOS) return c.text('Photos non activées', 503);
   const obj = await c.env.PHOTOS.get(key);
   if (!obj) return c.text('Introuvable', 404);
   return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg', 'Cache-Control': 'private, max-age=3600' } });
@@ -220,7 +222,7 @@ app.delete('/users/:uid/records/:kind/:id', async (c) => {
   if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
   if (kind === 'photo') {
     const row = await c.env.DB.prepare('SELECT data FROM records WHERE user_id=? AND kind=? AND id=?').bind(uid, kind, id).first<any>();
-    if (row) await c.env.PHOTOS.delete(JSON.parse(row.data).key);
+    if (row && c.env.PHOTOS) await c.env.PHOTOS.delete(JSON.parse(row.data).key);
   }
   await c.env.DB.prepare('DELETE FROM records WHERE user_id=? AND kind=? AND id=?').bind(uid, kind, id).run();
   return c.json({ ok: true });
@@ -230,6 +232,7 @@ app.delete('/users/:uid/records/:kind/:id', async (c) => {
 app.post('/users/:uid/photos', async (c) => {
   const uid = c.req.param('uid');
   if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  if (!c.env.PHOTOS) return c.json({ error: "L'envoi de photos n'est pas encore activé (stockage R2 à configurer)." }, 503);
   const form = await c.req.formData();
   const file = form.get('file') as unknown as File | null;
   const date = String(form.get('date') || '');
