@@ -6,7 +6,7 @@ import { searchImages } from './images';
 
 export interface Env {
   DB: D1Database;
-  /** Absent tant que le bucket R2 n'est pas créé. */
+  /** Facultatif : sans R2, les photos sont stockées dans D1. */
   PHOTOS?: R2Bucket;
   JWT_SECRET: string;
   COACH_SIGNUP_CODE: string;
@@ -97,10 +97,14 @@ app.get('/photos/:key{.+}', async (c) => {
   const exp = Number(c.req.query('exp'));
   const sig = c.req.query('sig') || '';
   if (!exp || exp < Date.now() / 1000 || sig !== (await hmac(c.env.JWT_SECRET, `${key}:${exp}`))) return c.text('Lien expiré', 403);
-  if (!c.env.PHOTOS) return c.text('Photos non activées', 503);
-  const obj = await c.env.PHOTOS.get(key);
-  if (!obj) return c.text('Introuvable', 404);
-  return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg', 'Cache-Control': 'private, max-age=3600' } });
+  const headers = (type: string) => ({ 'Content-Type': type, 'Cache-Control': 'private, max-age=3600' });
+  if (c.env.PHOTOS) {
+    const obj = await c.env.PHOTOS.get(key);
+    if (obj) return new Response(obj.body, { headers: headers(obj.httpMetadata?.contentType || 'image/jpeg') });
+  }
+  const row = await c.env.DB.prepare('SELECT content_type, data FROM photo_blobs WHERE key=?').bind(key).first<any>();
+  if (!row) return c.text('Introuvable', 404);
+  return new Response(new Uint8Array(row.data as ArrayBuffer | number[]), { headers: headers(row.content_type) });
 });
 
 async function signedPhotoUrl(c: { env: Env; req: { url: string } }, key: string) {
@@ -222,7 +226,11 @@ app.delete('/users/:uid/records/:kind/:id', async (c) => {
   if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
   if (kind === 'photo') {
     const row = await c.env.DB.prepare('SELECT data FROM records WHERE user_id=? AND kind=? AND id=?').bind(uid, kind, id).first<any>();
-    if (row && c.env.PHOTOS) await c.env.PHOTOS.delete(JSON.parse(row.data).key);
+    if (row) {
+      const key = JSON.parse(row.data).key;
+      if (c.env.PHOTOS) await c.env.PHOTOS.delete(key);
+      await c.env.DB.prepare('DELETE FROM photo_blobs WHERE key=?').bind(key).run();
+    }
   }
   await c.env.DB.prepare('DELETE FROM records WHERE user_id=? AND kind=? AND id=?').bind(uid, kind, id).run();
   return c.json({ ok: true });
@@ -232,17 +240,23 @@ app.delete('/users/:uid/records/:kind/:id', async (c) => {
 app.post('/users/:uid/photos', async (c) => {
   const uid = c.req.param('uid');
   if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
-  if (!c.env.PHOTOS) return c.json({ error: "L'envoi de photos n'est pas encore activé (stockage R2 à configurer)." }, 503);
   const form = await c.req.formData();
   const file = form.get('file') as unknown as File | null;
   const date = String(form.get('date') || '');
   const pose = String(form.get('pose') || 'face');
   if (!file || typeof file === 'string' || !DATE_RE.test(date)) return bad('Photo ou date manquante');
-  if (file.size > 8 * 1024 * 1024) return bad('Photo trop lourde (8 Mo max.)');
+  const maxSize = c.env.PHOTOS ? 8 * 1024 * 1024 : 1536 * 1024;
+  if (file.size > maxSize) return bad(`Photo trop lourde (${Math.round(maxSize / 1024 / 1024 * 10) / 10} Mo max.)`);
   const type = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
   const id = crypto.randomUUID();
   const key = `${uid}/${date}-${pose}-${id}`;
-  await c.env.PHOTOS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: type } });
+  const bytes = await file.arrayBuffer();
+  if (c.env.PHOTOS) {
+    await c.env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: type } });
+  } else {
+    // Sans R2 : la photo est gardée dans la base D1.
+    await c.env.DB.prepare('INSERT INTO photo_blobs (key, content_type, data) VALUES (?,?,?)').bind(key, type, bytes).run();
+  }
   const data = { key, pose: ['face', 'profil', 'dos'].includes(pose) ? pose : 'face' };
   await c.env.DB.prepare("INSERT INTO records (user_id,kind,id,date,data) VALUES (?, 'photo', ?, ?, ?)").bind(uid, id, date, JSON.stringify(data)).run();
   return c.json({ id, date, data: { ...data, url: await signedPhotoUrl(c, key) } });

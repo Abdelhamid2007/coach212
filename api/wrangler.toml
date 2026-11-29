@@ -8,8 +8,8 @@ database_name = "coach212"
 database_id = "50ce4fd1-68bd-4a87-83d3-12ab394d94ca"
 migrations_dir = "migrations"
 
-# Photos : à réactiver quand le bucket R2 « coach212-photos » existe
-# (retirer les # des 3 lignes suivantes).
+# Photos : stockées dans D1 par défaut. Pour utiliser R2 à la place (plus de place),
+# créer le bucket « coach212-photos » et retirer les # des 3 lignes suivantes.
 # [[r2_buckets]]
 # binding = "PHOTOS"
 # bucket_name = "coach212-photos"

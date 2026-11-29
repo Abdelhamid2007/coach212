@@ -30,7 +30,7 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 ## Structure
 
 ```
-api/   Cloudflare Worker (Hono) + D1 (base de données) + R2 (photos)
+api/   Cloudflare Worker (Hono) + D1 (base de données et photos ; R2 en option)
 app/   Application Flutter (web + Android)
   lib/core/      calculs, aliments, plats, planificateur, entraînement (testés)
   lib/services/  API, Health Connect, notifications
@@ -45,11 +45,11 @@ app/   Application Flutter (web + Android)
    npm install
    npx wrangler login
    npx wrangler d1 create coach212          # copier l'id affiché dans api/wrangler.toml (database_id)
-   npx wrangler r2 bucket create coach212-photos
    npx wrangler secret put JWT_SECRET         # une longue chaîne aléatoire
    npx wrangler secret put COACH_SIGNUP_CODE  # le code secret pour créer le compte coach
    ```
-   (R2 demande d'activer l'offre gratuite dans le tableau de bord Cloudflare.)
+   Les photos sont stockées dans D1 (aucune carte bancaire nécessaire, 5 Go gratuits).
+   Option : créer un bucket R2 `coach212-photos` et décommenter son bloc dans `wrangler.toml`.
 3. Dans GitHub, **Settings > Secrets and variables > Actions** :
    - secrets `CLOUDFLARE_API_TOKEN` (jeton avec droits Workers, D1, R2, Pages) et `CLOUDFLARE_ACCOUNT_ID` ;
    - variable `API_URL` = l'adresse du Worker (ex. `https://coach212-api.<sous-domaine>.workers.dev`).

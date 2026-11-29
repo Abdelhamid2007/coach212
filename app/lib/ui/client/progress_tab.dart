@@ -137,7 +137,7 @@ class ProgressTab extends StatelessWidget {
       ]),
     );
     if (pose == null) return;
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1080, maxHeight: 1440, imageQuality: 75);
     if (file == null || !context.mounted) return;
     await guard(context, () async {
       final r = await client.api.uploadPhoto(client.uid, await file.readAsBytes(), file.name, isoDate(DateTime.now()), pose);
