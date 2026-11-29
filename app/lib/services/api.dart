@@ -16,13 +16,17 @@ class ApiException implements Exception {
 }
 
 class AppUser {
-  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName});
+  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName, this.avatarUrl, this.coachAvatarUrl, this.passkeys = 0});
   final String id;
   final String role;
   final String name;
   final String email;
   final String? coachId;
   final String? coachName;
+  final String? avatarUrl;
+  final String? coachAvatarUrl;
+  /// Nombre de passkeys (empreinte / visage) enregistrées pour la connexion web.
+  final int passkeys;
   bool get isCoach => role == 'coach';
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
@@ -32,6 +36,14 @@ class AppUser {
         email: j['email'] as String? ?? '',
         coachId: j['coachId'] as String?,
         coachName: (j['coach'] as Map?)?['name'] as String?,
+        avatarUrl: j['avatarUrl'] as String?,
+        coachAvatarUrl: (j['coach'] as Map?)?['avatarUrl'] as String?,
+        passkeys: (j['passkeys'] as num?)?.toInt() ?? 0,
+      );
+
+  AppUser copyWith({String? avatarUrl, bool clearAvatar = false, int? passkeys}) => AppUser(
+        id: id, role: role, name: name, email: email, coachId: coachId, coachName: coachName,
+        avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl), coachAvatarUrl: coachAvatarUrl, passkeys: passkeys ?? this.passkeys,
       );
 }
 
@@ -89,6 +101,32 @@ class Api {
       _auth('/auth/register-client', {'name': name, 'email': email, 'password': password, 'invite': invite, 'healthConsent': true});
   Future<AppUser> registerCoach({required String name, required String email, required String password, required String code}) =>
       _auth('/auth/register-coach', {'name': name, 'email': email, 'password': password, 'signupCode': code});
+  /// Connexion par passkey : le navigateur signe le défi avec l'empreinte ou le visage.
+  Future<AppUser> passkeyLogin(Future<Map<String, dynamic>> Function(Map<String, dynamic> options) sign) async {
+    final o = await post('/auth/passkey/login-options') as Map<String, dynamic>;
+    final credential = await sign(o['options'] as Map<String, dynamic>);
+    return _auth('/auth/passkey/login', {'challengeId': o['challengeId'], 'credential': credential});
+  }
+
+  Future<void> passkeyRegister(Future<Map<String, dynamic>> Function(Map<String, dynamic> options) create, {String device = ''}) async {
+    final o = await post('/passkeys/register-options') as Map<String, dynamic>;
+    final credential = await create(o['options'] as Map<String, dynamic>);
+    await post('/passkeys/register', {'challengeId': o['challengeId'], 'credential': credential, 'device': device});
+  }
+
+  Future<List<Map<String, dynamic>>> passkeys() async => (await get('/passkeys') as List).cast<Map<String, dynamic>>();
+  Future<void> deletePasskey(String id) => delete('/passkeys/${Uri.encodeComponent(id)}');
+
+  Future<String?> uploadAvatar(String uid, Uint8List bytes, String filename) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$base/users/$uid/avatar'))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    final res = await http.Response.fromStream(await _http.send(req));
+    return (_decode(res) as Map<String, dynamic>)['avatarUrl'] as String?;
+  }
+
+  Future<void> deleteAvatar(String uid) => delete('/users/$uid/avatar');
+
   Future<AppUser> me() async => AppUser.fromJson(await get('/me') as Map<String, dynamic>);
   Future<void> logout() => _saveToken(null);
 

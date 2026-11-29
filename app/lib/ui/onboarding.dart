@@ -6,6 +6,7 @@ import '../core/models.dart';
 import '../core/nutrition.dart';
 import '../services/session.dart';
 import 'common.dart';
+import 'settings_screen.dart' show pickFacePhoto;
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.client, this.editing = false});
@@ -109,6 +110,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         title: const Text('Toi'),
         isActive: step >= 0,
         content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const _FacePhotoCard(),
+          const SizedBox(height: 16),
           SegmentedButton<Sex>(
             segments: const [ButtonSegment(value: Sex.homme, label: Text('Homme')), ButtonSegment(value: Sex.femme, label: Text('Femme'))],
             selected: {p.sex},
@@ -330,5 +333,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
       ),
     );
+  }
+}
+
+/// Photo de visage du client, pour que le coach le reconnaisse (liste, messages, écran de déverrouillage).
+class _FacePhotoCard extends StatelessWidget {
+  const _FacePhotoCard();
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final u = s.user;
+    if (u == null) return const SizedBox.shrink();
+    return Row(children: [
+      UserAvatar(name: u.name, url: u.avatarUrl, size: 64, ring: true),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(u.avatarUrl == null ? 'Ajoute ta photo de visage' : 'Photo de visage ajoutée', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const Text('Ton coach te reconnaîtra tout de suite.', style: TextStyle(fontSize: 12)),
+          TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+            icon: const Icon(Icons.photo_camera, size: 18),
+            label: Text(u.avatarUrl == null ? 'Prendre un selfie' : 'Changer'),
+            onPressed: () => guard(context, () async {
+              final bytes = await pickFacePhoto(context);
+              if (bytes != null) await s.setMyAvatar(bytes);
+            }),
+          ),
+        ]),
+      ),
+    ]);
   }
 }

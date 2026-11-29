@@ -1,5 +1,9 @@
 // État de l'application : utilisateur connecté et données du client chargées.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/daily.dart';
 import '../core/dishes.dart';
@@ -8,8 +12,10 @@ import '../core/nutrition.dart';
 import '../core/planner.dart';
 import '../core/training.dart';
 import 'api.dart';
+import 'biometric.dart';
 import 'health_sync.dart';
 import 'notifications.dart';
+import 'passkey.dart';
 
 /// Données d'un client, utilisées par l'espace client et par le coach qui consulte un client.
 class ClientData extends ChangeNotifier {
@@ -227,24 +233,45 @@ class ClientData extends ChangeNotifier {
       }, DateTime.now());
 }
 
-/// Session globale : utilisateur connecté + services du téléphone.
+/// Session globale : utilisateur connecté, réglages et services du téléphone.
 class AppSession extends ChangeNotifier {
   AppSession(this.api);
   final Api api;
   final health = HealthSync();
   final notifications = Notifications();
+  final biometric = Biometric();
+  final passkeys = Passkeys();
   AppUser? user;
   ClientData? client;
   bool starting = true;
 
+  /// Réglages gardés sur l'appareil.
+  ThemeMode themeMode = ThemeMode.system;
+  bool biometricLock = false;
+  bool autoHealthSync = false;
+
+  /// Vrai tant que l'utilisateur n'a pas déverrouillé l'app avec empreinte / visage.
+  bool locked = false;
+  DateTime? _pausedAt;
+
+  static const _kTheme = 'coach212_theme';
+  static const _kBio = 'coach212_biometric_lock';
+  static const _kHealth = 'coach212_health_auto';
+
   Future<void> start() async {
+    final prefs = await SharedPreferences.getInstance();
+    themeMode = ThemeMode.values.firstWhere((m) => m.name == prefs.getString(_kTheme), orElse: () => ThemeMode.system);
+    biometricLock = prefs.getBool(_kBio) ?? false;
+    autoHealthSync = prefs.getBool(_kHealth) ?? false;
     await api.loadToken();
     if (api.token != null) {
+      locked = biometricLock && biometric.platformSupported;
       try {
         user = await api.me();
         await _afterLogin();
       } catch (_) {
         await api.logout();
+        locked = false;
       }
     }
     starting = false;
@@ -261,6 +288,7 @@ class AppSession extends ChangeNotifier {
 
   Future<void> signedIn(AppUser u) async {
     user = u;
+    locked = false;
     try {
       user = await api.me();
     } catch (_) {}
@@ -271,6 +299,112 @@ class AppSession extends ChangeNotifier {
     await api.logout();
     user = null;
     client = null;
+    locked = false;
     notifyListeners();
+  }
+
+  // ----- Réglages -----
+  Future<void> setThemeMode(ThemeMode m) async {
+    themeMode = m;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setString(_kTheme, m.name);
+  }
+
+  /// Active le verrouillage : on vérifie d'abord l'empreinte / le visage.
+  Future<bool> setBiometricLock(bool on) async {
+    if (on && !await biometric.authenticate('Confirme avec ton empreinte ou ton visage')) return false;
+    biometricLock = on;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setBool(_kBio, on);
+    return true;
+  }
+
+  Future<void> setAutoHealthSync(bool on) async {
+    autoHealthSync = on;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setBool(_kHealth, on);
+  }
+
+  Future<bool> unlock() async {
+    final ok = await biometric.authenticate('Déverrouille Coach212');
+    if (ok) {
+      locked = false;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  /// Appelé quand l'app passe en arrière-plan / revient : on reverrouille après 3 min.
+  void paused() => _pausedAt = DateTime.now();
+  void resumed() {
+    final at = _pausedAt;
+    _pausedAt = null;
+    if (user != null && biometricLock && biometric.platformSupported && at != null && DateTime.now().difference(at) > const Duration(minutes: 3)) {
+      locked = true;
+      notifyListeners();
+    }
+  }
+
+  // ----- Photo de profil -----
+  Future<void> setMyAvatar(Uint8List bytes) async {
+    final url = await api.uploadAvatar(user!.id, bytes, 'visage.jpg');
+    user = user!.copyWith(avatarUrl: url);
+    notifyListeners();
+  }
+
+  Future<void> removeMyAvatar() async {
+    await api.deleteAvatar(user!.id);
+    user = user!.copyWith(clearAvatar: true);
+    notifyListeners();
+  }
+
+  // ----- Passkeys (site web) -----
+  Future<void> addPasskey(String device) async {
+    await api.passkeyRegister(passkeys.create, device: device);
+    user = user!.copyWith(passkeys: user!.passkeys + 1);
+    notifyListeners();
+  }
+
+  Future<void> loginWithPasskey() async => signedIn(await api.passkeyLogin(passkeys.get));
+
+  // ----- Synchronisation Samsung Health automatique -----
+  Timer? _healthTimer;
+  bool _syncing = false;
+  bool _healthPending = false;
+
+  void startHealthAutoSync() {
+    _healthTimer?.cancel();
+    if (!health.supported || !autoHealthSync || client == null) return;
+    syncHealthNow();
+    _healthTimer = Timer.periodic(const Duration(minutes: 5), (_) => syncHealthNow());
+  }
+
+  void stopHealthAutoSync() {
+    _healthTimer?.cancel();
+    _healthTimer = null;
+  }
+
+  /// Lit les pas / calories du jour dans Health Connect et les envoie au coach si ça a changé.
+  /// Sans réseau, l'envoi échoue en silence et sera refait au prochain passage.
+  Future<void> syncHealthNow() async {
+    final c = client;
+    if (c == null || _syncing) return;
+    _syncing = true;
+    try {
+      final today = DateTime.now();
+      final d = await health.readDay(today);
+      if (d == null) return;
+      final fresh = d.toJson();
+      final current = c.dayLog(isoDate(today));
+      final changed = fresh.entries.any((e) => e.value != null && current[e.key] != e.value);
+      if (changed || _healthPending) {
+        _healthPending = true;
+        await c.updateDayLog(today, fresh);
+        _healthPending = false;
+      }
+    } catch (_) {
+    } finally {
+      _syncing = false;
+    }
   }
 }

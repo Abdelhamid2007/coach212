@@ -3,6 +3,12 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { hashPassword, verifyPassword, signJwt, verifyJwt, randomCode, hmac, type Claims } from './crypto';
 import { searchImages } from './images';
+import {
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
+} from '@simplewebauthn/server';
 
 export interface Env {
   DB: D1Database;
@@ -12,6 +18,8 @@ export interface Env {
   COACH_SIGNUP_CODE: string;
   PEXELS_KEY?: string;
   ALLOWED_ORIGIN?: string;
+  /** Domaine du site pour les passkeys (ex. coach212.pages.dev). */
+  RP_ID?: string;
 }
 
 type Vars = { user: Claims };
@@ -42,9 +50,15 @@ function validPassword(p: unknown): p is string {
   return typeof p === 'string' && p.length >= 8 && p.length < 200;
 }
 
-async function issue(c: { env: Env }, u: { id: string; role: 'coach' | 'client'; coach_id: string | null; name: string; email: string }) {
+type UserRow = { id: string; role: 'coach' | 'client'; coach_id: string | null; name: string; email: string; avatar_key?: string | null };
+
+async function avatarUrl(c: { env: Env; req: { url: string } }, key: string | null | undefined) {
+  return key ? await signedPhotoUrl(c, key) : null;
+}
+
+async function issue(c: { env: Env; req: { url: string } }, u: UserRow) {
   const token = await signJwt({ sub: u.id, role: u.role, coach: u.coach_id }, c.env.JWT_SECRET);
-  return { token, user: { id: u.id, role: u.role, coachId: u.coach_id, name: u.name, email: u.email } };
+  return { token, user: { id: u.id, role: u.role, coachId: u.coach_id, name: u.name, email: u.email, avatarUrl: await avatarUrl(c, u.avatar_key) } };
 }
 
 // ---------- Authentification ----------
@@ -91,6 +105,81 @@ app.post('/auth/login', async (c) => {
   return c.json(await issue(c, u));
 });
 
+// ---------- Passkeys : connexion par empreinte / visage (WebAuthn) ----------
+/** Domaine (rpID) et origine attendus, d'après l'en-tête Origin du navigateur. */
+function relyingParty(c: any): { rpID: string; origin: string } | null {
+  const origin = c.req.header('Origin') || '';
+  let host = '';
+  try {
+    host = new URL(origin).hostname;
+  } catch {
+    return null;
+  }
+  if (host === 'localhost') return { rpID: 'localhost', origin };
+  const rp = c.env.RP_ID;
+  if (rp && (host === rp || host.endsWith('.' + rp))) return { rpID: rp, origin };
+  return null;
+}
+
+async function saveChallenge(c: any, challenge: string, userId: string | null) {
+  const id = crypto.randomUUID();
+  await c.env.DB.prepare('DELETE FROM webauthn_challenges WHERE expires_at < ?').bind(Date.now()).run();
+  await c.env.DB.prepare('INSERT INTO webauthn_challenges (id,user_id,challenge,expires_at) VALUES (?,?,?,?)')
+    .bind(id, userId, challenge, Date.now() + 5 * 60 * 1000).run();
+  return id;
+}
+
+async function takeChallenge(c: any, id: string) {
+  const row = await c.env.DB.prepare('SELECT * FROM webauthn_challenges WHERE id=?').bind(String(id || '')).first();
+  if (!row) return null;
+  await c.env.DB.prepare('DELETE FROM webauthn_challenges WHERE id=?').bind(row.id).run();
+  return row.expires_at < Date.now() ? null : row;
+}
+
+app.post('/auth/passkey/login-options', async (c) => {
+  const rp = relyingParty(c);
+  if (!rp) return bad('Connexion par empreinte non disponible sur ce site');
+  const options = await generateAuthenticationOptions({ rpID: rp.rpID, userVerification: 'required' });
+  const challengeId = await saveChallenge(c, options.challenge, null);
+  return c.json({ challengeId, options });
+});
+
+app.post('/auth/passkey/login', async (c) => {
+  const rp = relyingParty(c);
+  if (!rp) return bad('Connexion par empreinte non disponible sur ce site');
+  const b = await c.req.json<any>().catch(() => ({}));
+  const ch = await takeChallenge(c, b.challengeId);
+  if (!ch || !b.credential?.id) return c.json({ error: 'Demande expirée, réessaie' }, 401);
+  const pk = await c.env.DB.prepare('SELECT * FROM passkeys WHERE id=?').bind(String(b.credential.id)).first<any>();
+  if (!pk) return c.json({ error: 'Empreinte inconnue : connecte-toi avec ton mot de passe puis réactive-la' }, 401);
+  let ok = false;
+  let newCounter = pk.counter;
+  try {
+    const v = await verifyAuthenticationResponse({
+      response: b.credential,
+      expectedChallenge: ch.challenge,
+      expectedOrigin: rp.origin,
+      expectedRPID: rp.rpID,
+      requireUserVerification: true,
+      credential: {
+        id: pk.id,
+        publicKey: new Uint8Array(pk.public_key as ArrayBuffer | number[]),
+        counter: pk.counter,
+        transports: pk.transports ? JSON.parse(pk.transports) : undefined,
+      },
+    });
+    ok = v.verified;
+    newCounter = v.authenticationInfo.newCounter;
+  } catch {
+    ok = false;
+  }
+  if (!ok) return c.json({ error: 'Vérification refusée' }, 401);
+  await c.env.DB.prepare("UPDATE passkeys SET counter=?, last_used_at=datetime('now') WHERE id=?").bind(newCounter, pk.id).run();
+  const u = await c.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(pk.user_id).first<any>();
+  if (!u) return c.json({ error: 'Compte introuvable' }, 404);
+  return c.json(await issue(c, u));
+});
+
 // Photos : lecture via URL signée (les balises <img> ne peuvent pas envoyer d'en-tête)
 app.get('/photos/:key{.+}', async (c) => {
   const key = c.req.param('key');
@@ -134,11 +223,104 @@ async function canAccess(c: any, uid: string): Promise<boolean> {
 
 app.get('/me', async (c) => {
   const me = c.get('user');
-  const u = await c.env.DB.prepare('SELECT id,email,name,role,coach_id FROM users WHERE id=?').bind(me.sub).first<any>();
+  const u = await c.env.DB.prepare('SELECT id,email,name,role,coach_id,avatar_key FROM users WHERE id=?').bind(me.sub).first<any>();
   if (!u) return c.json({ error: 'Compte introuvable' }, 404);
   let coach = null;
-  if (u.coach_id) coach = await c.env.DB.prepare('SELECT id,name FROM users WHERE id=?').bind(u.coach_id).first();
-  return c.json({ id: u.id, email: u.email, name: u.name, role: u.role, coachId: u.coach_id, coach });
+  if (u.coach_id) {
+    const co = await c.env.DB.prepare('SELECT id,name,avatar_key FROM users WHERE id=?').bind(u.coach_id).first<any>();
+    if (co) coach = { id: co.id, name: co.name, avatarUrl: await avatarUrl(c, co.avatar_key) };
+  }
+  const { results: keys } = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM passkeys WHERE user_id=?').bind(u.id).all<any>();
+  return c.json({
+    id: u.id, email: u.email, name: u.name, role: u.role, coachId: u.coach_id, coach,
+    avatarUrl: await avatarUrl(c, u.avatar_key), passkeys: keys[0]?.n ?? 0,
+  });
+});
+
+// ---------- Photo de profil (visage) ----------
+app.post('/users/:uid/avatar', async (c) => {
+  const uid = c.req.param('uid');
+  if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  const form = await c.req.formData();
+  const file = form.get('file') as unknown as File | null;
+  if (!file || typeof file === 'string') return bad('Photo manquante');
+  if (file.size > 600 * 1024) return bad('Photo trop lourde (600 Ko max.)');
+  const type = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
+  const key = `${uid}/avatar-${crypto.randomUUID()}`;
+  await c.env.DB.prepare('INSERT INTO photo_blobs (key, content_type, data) VALUES (?,?,?)').bind(key, type, await file.arrayBuffer()).run();
+  const old = await c.env.DB.prepare('SELECT avatar_key FROM users WHERE id=?').bind(uid).first<any>();
+  await c.env.DB.prepare('UPDATE users SET avatar_key=? WHERE id=?').bind(key, uid).run();
+  if (old?.avatar_key) await c.env.DB.prepare('DELETE FROM photo_blobs WHERE key=?').bind(old.avatar_key).run();
+  return c.json({ avatarUrl: await avatarUrl(c, key) });
+});
+
+app.delete('/users/:uid/avatar', async (c) => {
+  const uid = c.req.param('uid');
+  if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  const old = await c.env.DB.prepare('SELECT avatar_key FROM users WHERE id=?').bind(uid).first<any>();
+  await c.env.DB.prepare('UPDATE users SET avatar_key=NULL WHERE id=?').bind(uid).run();
+  if (old?.avatar_key) await c.env.DB.prepare('DELETE FROM photo_blobs WHERE key=?').bind(old.avatar_key).run();
+  return c.json({ ok: true });
+});
+
+// ---------- Passkeys du compte connecté ----------
+app.post('/passkeys/register-options', async (c) => {
+  const rp = relyingParty(c);
+  if (!rp) return bad('Empreinte non disponible sur ce site');
+  const me = c.get('user');
+  const u = await c.env.DB.prepare('SELECT id,email,name FROM users WHERE id=?').bind(me.sub).first<any>();
+  if (!u) return c.json({ error: 'Compte introuvable' }, 404);
+  const { results: existing } = await c.env.DB.prepare('SELECT id,transports FROM passkeys WHERE user_id=?').bind(u.id).all<any>();
+  const options = await generateRegistrationOptions({
+    rpName: 'Coach212',
+    rpID: rp.rpID,
+    userName: u.email,
+    userDisplayName: u.name,
+    userID: new TextEncoder().encode(u.id) as Uint8Array<ArrayBuffer>,
+    attestationType: 'none',
+    excludeCredentials: existing.map((k) => ({ id: k.id, transports: k.transports ? JSON.parse(k.transports) : undefined })),
+    authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+  });
+  const challengeId = await saveChallenge(c, options.challenge, u.id);
+  return c.json({ challengeId, options });
+});
+
+app.post('/passkeys/register', async (c) => {
+  const rp = relyingParty(c);
+  if (!rp) return bad('Empreinte non disponible sur ce site');
+  const me = c.get('user');
+  const b = await c.req.json<any>().catch(() => ({}));
+  const ch = await takeChallenge(c, b.challengeId);
+  if (!ch || ch.user_id !== me.sub) return c.json({ error: 'Demande expirée, réessaie' }, 400);
+  let v;
+  try {
+    v = await verifyRegistrationResponse({
+      response: b.credential,
+      expectedChallenge: ch.challenge,
+      expectedOrigin: rp.origin,
+      expectedRPID: rp.rpID,
+      requireUserVerification: true,
+    });
+  } catch {
+    return bad('Enregistrement refusé');
+  }
+  if (!v.verified || !v.registrationInfo) return bad('Enregistrement refusé');
+  const cred = v.registrationInfo.credential;
+  await c.env.DB.prepare('INSERT OR REPLACE INTO passkeys (id,user_id,public_key,counter,transports,device) VALUES (?,?,?,?,?,?)')
+    .bind(cred.id, me.sub, cred.publicKey, cred.counter, JSON.stringify(cred.transports ?? []), String(b.device || '').slice(0, 80)).run();
+  return c.json({ ok: true });
+});
+
+app.get('/passkeys', async (c) => {
+  const me = c.get('user');
+  const { results } = await c.env.DB.prepare('SELECT id,device,created_at,last_used_at FROM passkeys WHERE user_id=? ORDER BY created_at').bind(me.sub).all<any>();
+  return c.json(results.map((r) => ({ id: r.id, device: r.device, createdAt: r.created_at, lastUsedAt: r.last_used_at })));
+});
+
+app.delete('/passkeys/:id', async (c) => {
+  const me = c.get('user');
+  await c.env.DB.prepare('DELETE FROM passkeys WHERE id=? AND user_id=?').bind(c.req.param('id'), me.sub).run();
+  return c.json({ ok: true });
 });
 
 // ---------- Coach ----------
@@ -154,20 +336,20 @@ app.get('/coach/clients', async (c) => {
   const me = c.get('user');
   if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
   const { results } = await c.env.DB.prepare(`
-    SELECT u.id, u.name, u.email, u.created_at,
+    SELECT u.id, u.name, u.email, u.created_at, u.avatar_key,
       (SELECT data FROM profiles p WHERE p.user_id=u.id) AS profile,
       (SELECT MAX(date) FROM records r WHERE r.user_id=u.id AND r.kind='daylog') AS last_log,
       (SELECT MAX(date) FROM records r WHERE r.user_id=u.id AND r.kind='checkin') AS last_checkin,
       (SELECT data FROM records r WHERE r.user_id=u.id AND r.kind='measurement' ORDER BY date DESC LIMIT 1) AS last_measurement,
       (SELECT COUNT(*) FROM messages m WHERE m.from_id=u.id AND m.to_id=? AND m.read_at IS NULL) AS unread
     FROM users u WHERE u.coach_id=? ORDER BY u.name`).bind(me.sub, me.sub).all<any>();
-  return c.json(results.map((r) => ({
-    id: r.id, name: r.name, email: r.email, createdAt: r.created_at,
+  return c.json(await Promise.all(results.map(async (r) => ({
+    id: r.id, name: r.name, email: r.email, createdAt: r.created_at, avatarUrl: await avatarUrl(c, r.avatar_key),
     profile: r.profile ? JSON.parse(r.profile) : null,
     lastLog: r.last_log, lastCheckin: r.last_checkin,
     lastMeasurement: r.last_measurement ? JSON.parse(r.last_measurement) : null,
     unread: r.unread,
-  })));
+  }))));
 });
 
 // ---------- Profil ----------

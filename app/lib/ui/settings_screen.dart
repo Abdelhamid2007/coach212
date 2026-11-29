@@ -1,0 +1,231 @@
+// Mon compte : photo de visage, apparence, connexion par empreinte / visage, synchro santé.
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../services/session.dart';
+import 'common.dart';
+import 'onboarding.dart';
+
+/// Choisit une photo de visage (caméra frontale ou galerie), réduite pour rester légère.
+Future<Uint8List?> pickFacePhoto(BuildContext context) async {
+  final source = await showModalBottomSheet<ImageSource>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Padding(padding: EdgeInsets.fromLTRB(24, 0, 24, 8), child: Text('Photo de visage, bien éclairée et de face', style: TextStyle(fontWeight: FontWeight.w700))),
+        ListTile(leading: const IconBadge(Icons.photo_camera), title: const Text('Prendre un selfie'), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+        ListTile(leading: const IconBadge(Icons.photo_library), title: const Text('Choisir dans la galerie'), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+        const SizedBox(height: 12),
+      ]),
+    ),
+  );
+  if (source == null) return null;
+  final f = await ImagePicker().pickImage(source: source, preferredCameraDevice: CameraDevice.front, maxWidth: 600, maxHeight: 600, imageQuality: 80);
+  return f?.readAsBytes();
+}
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key, this.client});
+  final ClientData? client;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final u = s.user;
+    if (u == null) return const Scaffold();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mon compte')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 32), children: [
+        // ---------- Identité ----------
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(children: [
+              Stack(children: [
+                UserAvatar(name: u.name, url: u.avatarUrl, size: 104, ring: true),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: IconButton.filled(
+                    tooltip: 'Changer ma photo',
+                    icon: const Icon(Icons.photo_camera, size: 20),
+                    onPressed: () => guard(context, () async {
+                      final bytes = await pickFacePhoto(context);
+                      if (bytes != null) await s.setMyAvatar(bytes);
+                    }, success: 'Photo mise à jour'),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              Text(u.name, style: Theme.of(context).textTheme.titleLarge),
+              Text(u.email, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 8),
+              Pill(u.isCoach ? 'Coach' : 'Client${u.coachName == null ? '' : ' de ${u.coachName}'}', icon: u.isCoach ? Icons.verified : Icons.person),
+              if (u.avatarUrl == null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  u.isCoach ? 'Ajoute une photo : tes clients te reconnaîtront.' : 'Ajoute une photo de visage : ton coach te reconnaîtra tout de suite.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ] else
+                TextButton(onPressed: () => guard(context, s.removeMyAvatar), child: const Text('Retirer la photo')),
+            ]),
+          ),
+        ),
+
+        // ---------- Sécurité ----------
+        const SectionTitle('Connexion rapide'),
+        const _SecurityCard(),
+
+        // ---------- Apparence ----------
+        const SectionTitle('Apparence'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto), label: Text('Auto')),
+                ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode), label: Text('Clair')),
+                ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode), label: Text('Sombre')),
+              ],
+              selected: {s.themeMode},
+              onSelectionChanged: (v) => s.setThemeMode(v.first),
+            ),
+          ),
+        ),
+
+        // ---------- Santé ----------
+        if (client != null && s.health.supported) ...[
+          const SectionTitle('Samsung Health'),
+          Card(
+            child: SwitchListTile(
+              secondary: const IconBadge(Icons.directions_walk, color: stepsColor),
+              title: const Text('Synchro automatique des pas'),
+              subtitle: const Text('À l\'ouverture de l\'app puis toutes les 5 minutes'),
+              value: s.autoHealthSync,
+              onChanged: (on) => guard(context, () async {
+                if (on && !await s.health.connect()) throw Exception('Autorise Coach212 dans Health Connect.');
+                await s.setAutoHealthSync(on);
+                on ? s.startHealthAutoSync() : s.stopHealthAutoSync();
+              }),
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 16),
+        if (client != null)
+          Card(
+            child: ListTile(
+              leading: const IconBadge(Icons.edit_note),
+              title: const Text('Modifier mon profil'),
+              subtitle: const Text('Mensurations, santé, objectif, horaires'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client!, editing: true))),
+            ),
+          ),
+        Card(
+          child: ListTile(
+            leading: const IconBadge(Icons.logout, color: Colors.red),
+            title: const Text('Se déconnecter'),
+            onTap: () {
+              Navigator.of(context).popUntil((r) => r.isFirst);
+              s.logout();
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _SecurityCard extends StatefulWidget {
+  const _SecurityCard();
+  @override
+  State<_SecurityCard> createState() => _SecurityCardState();
+}
+
+class _SecurityCardState extends State<_SecurityCard> {
+  bool? bioAvailable;
+  String bioLabel = 'Empreinte ou visage';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (bioAvailable == null) _probe();
+  }
+
+  Future<void> _probe() async {
+    final s = AppScope.of(context);
+    final ok = await s.biometric.available();
+    final l = await s.biometric.label();
+    if (!mounted) return;
+    setState(() {
+      bioAvailable = ok;
+      bioLabel = l;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    if (s.biometric.platformSupported) {
+      return Card(
+        child: SwitchListTile(
+          secondary: const IconBadge(Icons.fingerprint),
+          title: Text('Déverrouiller avec : $bioLabel'),
+          subtitle: Text(bioAvailable == false
+              ? 'Aucune empreinte ou visage enregistré dans les réglages du téléphone.'
+              : 'Demandé à l\'ouverture de l\'app et après 3 minutes d\'absence.'),
+          value: s.biometricLock,
+          onChanged: bioAvailable == false
+              ? null
+              : (on) => guard(context, () async {
+                    if (!await s.setBiometricLock(on)) throw Exception('Vérification annulée.');
+                  }, success: on ? 'Déverrouillage biométrique activé' : 'Déverrouillage biométrique désactivé'),
+        ),
+      );
+    }
+    if (!s.passkeys.supported) {
+      return const Card(
+        child: ListTile(
+          leading: IconBadge(Icons.fingerprint),
+          title: Text('Empreinte / visage'),
+          subtitle: Text('Ce navigateur ne gère pas la connexion biométrique. Utilise Chrome, Edge ou Safari récents, ou l\'app Android.'),
+        ),
+      );
+    }
+    final n = s.user?.passkeys ?? 0;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const IconBadge(Icons.fingerprint),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Connexion par empreinte ou visage', style: TextStyle(fontWeight: FontWeight.w700)),
+                Text(n == 0 ? 'Pas encore activée sur ce compte' : '$n appareil${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''}',
+                    style: Theme.of(context).textTheme.bodySmall),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Text(
+            'Windows Hello, Touch ID, Face ID ou l\'empreinte de ton téléphone. Ton empreinte reste sur ton appareil : Coach212 ne la reçoit jamais.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.add),
+            label: Text(n == 0 ? 'Activer sur cet appareil' : 'Ajouter cet appareil'),
+            onPressed: () => guard(context, () => s.addPasskey('Navigateur'), success: 'C\'est prêt : la prochaine fois, connecte-toi avec ton empreinte ou ton visage.'),
+          ),
+        ]),
+      ),
+    );
+  }
+}

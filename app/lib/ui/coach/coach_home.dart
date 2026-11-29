@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
 import '../common.dart';
+import '../settings_screen.dart';
 import 'client_detail.dart';
 import 'dishes_screen.dart';
 
@@ -25,8 +26,14 @@ class _CoachHomeState extends State<CoachHome> {
       appBar: AppBar(
         title: Text(tab == 0 ? 'Mes clients' : 'Mes plats'),
         actions: [
-          Padding(padding: const EdgeInsets.only(right: 8), child: Center(child: Text(s.user!.name))),
-          IconButton(tooltip: 'Se déconnecter', icon: const Icon(Icons.logout), onPressed: s.logout),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+              child: Tooltip(message: 'Mon compte', child: UserAvatar(name: s.user!.name, url: s.user!.avatarUrl, size: 36)),
+            ),
+          ),
         ],
       ),
       body: Row(children: [
@@ -36,8 +43,8 @@ class _CoachHomeState extends State<CoachHome> {
             labelType: NavigationRailLabelType.all,
             onDestinationSelected: (i) => setState(() => tab = i),
             destinations: const [
-              NavigationRailDestination(icon: Icon(Icons.people), label: Text('Clients')),
-              NavigationRailDestination(icon: Icon(Icons.restaurant_menu), label: Text('Plats')),
+              NavigationRailDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: Text('Clients')),
+              NavigationRailDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: Text('Plats')),
             ],
           ),
         Expanded(child: pages[tab]),
@@ -48,8 +55,8 @@ class _CoachHomeState extends State<CoachHome> {
               selectedIndex: tab,
               onDestinationSelected: (i) => setState(() => tab = i),
               destinations: const [
-                NavigationDestination(icon: Icon(Icons.people), label: 'Clients'),
-                NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'Plats'),
+                NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Clients'),
+                NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'Plats'),
               ],
             ),
     );
@@ -65,6 +72,7 @@ class _ClientsPage extends StatefulWidget {
 class _ClientsPageState extends State<_ClientsPage> {
   late Future<List<Map<String, dynamic>>> future;
   String filter = 'tous';
+  String query = '';
 
   @override
   void didChangeDependencies() {
@@ -118,17 +126,54 @@ class _ClientsPageState extends State<_ClientsPage> {
         if (!snap.hasData) return const Center(child: CircularProgressIndicator());
         final all = snap.data!;
         final withAlerts = all.where((c) => alerts(c).isNotEmpty).length;
-        final shown = filter == 'alertes' ? all.where((c) => alerts(c).isNotEmpty).toList() : all;
+        final unread = all.fold<int>(0, (n, c) => n + ((c['unread'] as num?)?.toInt() ?? 0));
+        final q = query.trim().toLowerCase();
+        final shown = all
+            .where((c) => filter != 'alertes' || alerts(c).isNotEmpty)
+            .where((c) => q.isEmpty || (c['name'] as String).toLowerCase().contains(q))
+            .toList();
+        final first = AppScope.of(context).user!.name.split(' ').first;
         return RefreshIndicator(
           onRefresh: () async => refresh(),
-          child: ListView(padding: const EdgeInsets.all(16), children: [
-            Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+            Text('Bonjour $first 👋', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 4),
+            Text(withAlerts == 0 ? 'Tous tes clients sont à jour.' : '$withAlerts client${withAlerts > 1 ? 's demandent' : ' demande'} ton attention.',
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 16),
+            Row(children: [
+              _StatTile(icon: Icons.people, label: 'Clients', value: '${all.length}', gradient: true),
+              const SizedBox(width: 10),
+              _StatTile(icon: Icons.warning_amber_rounded, label: 'À suivre', value: '$withAlerts', color: accent),
+              const SizedBox(width: 10),
+              _StatTile(icon: Icons.chat_bubble, label: 'Non lus', value: '$unread', color: waterColor),
+            ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  decoration: const InputDecoration(hintText: 'Rechercher un client', prefixIcon: Icon(Icons.search)),
+                  onChanged: (v) => setState(() => query = v),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton.icon(onPressed: invite, icon: const Icon(Icons.person_add), label: Text(MediaQuery.sizeOf(context).width < 480 ? 'Inviter' : 'Inviter un client')),
+            ]),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, children: [
               ChoiceChip(label: Text('Tous (${all.length})'), selected: filter == 'tous', onSelected: (_) => setState(() => filter = 'tous')),
               ChoiceChip(label: Text('À suivre ($withAlerts)'), selected: filter == 'alertes', onSelected: (_) => setState(() => filter = 'alertes')),
-              FilledButton.icon(onPressed: invite, icon: const Icon(Icons.person_add), label: const Text('Inviter un client')),
             ]),
-            const SizedBox(height: 12),
-            if (shown.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Aucun client pour le moment. Crée un code d\'invitation.')),
+            const SizedBox(height: 8),
+            if (shown.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(children: [
+                  Icon(Icons.group_add, size: 56, color: Theme.of(context).colorScheme.outline),
+                  const SizedBox(height: 8),
+                  Text(all.isEmpty ? 'Aucun client pour le moment. Crée un code d\'invitation.' : 'Aucun client ne correspond.', textAlign: TextAlign.center),
+                ]),
+              ),
             for (final c in shown) _clientTile(c),
           ]),
         );
@@ -140,24 +185,79 @@ class _ClientsPageState extends State<_ClientsPage> {
     final profile = c['profile'] == null ? null : Profile.fromJson(c['profile'] as Map<String, dynamic>);
     final a = alerts(c);
     final weight = (c['lastMeasurement'] as Map?)?['weight'];
+    final unread = (c['unread'] as num? ?? 0).toInt();
+    final cs = Theme.of(context).colorScheme;
     return Card(
-      child: ListTile(
-        leading: CircleAvatar(child: Text((c['name'] as String).isEmpty ? '?' : (c['name'] as String)[0].toUpperCase())),
-        title: Text(c['name'] as String),
-        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text([
-            if (profile != null) profile.goal.label,
-            if (weight != null) '$weight kg',
-            if (profile != null && profile.conditions.isNotEmpty) '${profile.conditions.length} condition(s) de santé',
-            if (profile != null && profile.allergies.isNotEmpty) '${profile.allergies.length} allergie(s)',
-          ].join(' · ')),
-          if (a.isNotEmpty) Text(a.join(' · '), style: const TextStyle(color: Colors.deepOrange)),
-        ]),
-        trailing: (c['unread'] as num? ?? 0) > 0 ? Badge(label: Text('${c['unread']}'), child: const Icon(Icons.chat)) : const Icon(Icons.chevron_right),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
         onTap: () async {
-          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClientDetail(clientId: c['id'] as String, name: c['name'] as String)));
+          await Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => ClientDetail(clientId: c['id'] as String, name: c['name'] as String, avatarUrl: c['avatarUrl'] as String?),
+          ));
           refresh();
         },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Badge(
+              isLabelVisible: unread > 0,
+              label: Text('$unread'),
+              child: UserAvatar(name: c['name'] as String, url: c['avatarUrl'] as String?, size: 52),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(c['name'] as String, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    if (weight != null) '$weight kg',
+                    if (profile != null && profile.conditions.isNotEmpty) '${profile.conditions.length} condition(s) de santé',
+                    if (profile != null && profile.allergies.isNotEmpty) '${profile.allergies.length} allergie(s)',
+                  ].join(' · '),
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  if (profile != null) Pill(profile.goal.label, icon: Icons.flag),
+                  for (final x in a) Pill(x, color: Colors.deepOrange, icon: Icons.error_outline),
+                  if (a.isEmpty && profile != null) const Pill('À jour', color: stepsColor, icon: Icons.check_circle),
+                ]),
+              ]),
+            ),
+            Icon(Icons.chevron_right, color: cs.outline),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({required this.icon, required this.label, required this.value, this.color, this.gradient = false});
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color? color;
+  final bool gradient;
+  @override
+  Widget build(BuildContext context) {
+    final fg = gradient ? Colors.white : (color ?? brand);
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: gradient ? brandGradient : null,
+          color: gradient ? null : Theme.of(context).cardTheme.color,
+          borderRadius: BorderRadius.circular(20),
+          border: gradient ? null : Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.45)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, color: fg, size: 22),
+          const SizedBox(height: 10),
+          Text(value, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: gradient ? Colors.white : null)),
+          Text(label, style: TextStyle(fontSize: 12, color: gradient ? Colors.white70 : Theme.of(context).colorScheme.onSurfaceVariant)),
+        ]),
       ),
     );
   }

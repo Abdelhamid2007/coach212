@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/session.dart';
 import '../common.dart';
 import '../messages_screen.dart';
-import '../onboarding.dart';
+import '../settings_screen.dart';
 import 'meals_tab.dart';
 import 'progress_tab.dart';
 import 'today_tab.dart';
@@ -21,6 +21,14 @@ class _ClientHomeState extends State<ClientHome> {
   DateTime date = DateTime.now();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppScope.of(context).startHealthAutoSync();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final c = widget.client;
@@ -35,6 +43,7 @@ class _ClientHomeState extends State<ClientHome> {
     final isToday = isoDate(date) == isoDate(today);
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: tab <= 2 ? 4 : null,
         title: tab <= 2
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => date = date.subtract(const Duration(days: 1)))),
@@ -45,22 +54,22 @@ class _ClientHomeState extends State<ClientHome> {
                   onPressed: date.isBefore(today.add(const Duration(days: 6))) ? () => setState(() => date = date.add(const Duration(days: 1))) : null,
                 ),
               ])
-            : Text(['', '', '', 'Ma progression', 'Mon coach'][tab]),
+            : tab == 4
+                ? Row(children: [
+                    UserAvatar(name: s.user!.coachName ?? 'Coach', url: s.user!.coachAvatarUrl, size: 36),
+                    const SizedBox(width: 10),
+                    Flexible(child: Text(s.user!.coachName ?? 'Mon coach', overflow: TextOverflow.ellipsis)),
+                  ])
+                : const Text('Ma progression'),
         actions: [
           IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: c.load),
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              switch (v) {
-                case 'profil':
-                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: c, editing: true)));
-                case 'logout':
-                  s.logout();
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'profil', child: Text('Modifier mon profil')),
-              PopupMenuItem(value: 'logout', child: Text('Se déconnecter')),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(right: 12, left: 4),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsScreen(client: c))),
+              child: Tooltip(message: 'Mon compte', child: UserAvatar(name: s.user!.name, url: s.user!.avatarUrl, size: 36)),
+            ),
           ),
         ],
       ),
@@ -69,11 +78,11 @@ class _ClientHomeState extends State<ClientHome> {
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.today), label: 'Jour'),
-          const NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'Repas'),
-          const NavigationDestination(icon: Icon(Icons.fitness_center), label: 'Séance'),
-          const NavigationDestination(icon: Icon(Icons.show_chart), label: 'Progrès'),
-          if (s.user!.coachId != null) const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Coach'),
+          const NavigationDestination(icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today), label: 'Jour'),
+          const NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'Repas'),
+          const NavigationDestination(icon: Icon(Icons.fitness_center_outlined), selectedIcon: Icon(Icons.fitness_center), label: 'Séance'),
+          const NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Progrès'),
+          if (s.user!.coachId != null) const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Coach'),
         ],
       ),
     );

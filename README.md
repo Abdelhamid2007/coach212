@@ -76,3 +76,12 @@ Premier lancement : créer le compte coach (onglet « Coach », code `COACH_SIGN
 ## Prochaines étapes prévues
 - Fonctions IA (clé API Anthropic) : % de masse grasse depuis les photos, calories depuis une photo d'assiette, plans générés, résumés des bilans, assistant client.
 - Paiements des abonnements (Stripe), rapport PDF mensuel, mode hors ligne, arabe et anglais.
+
+## Nouveautés v0.2
+
+- Nouveau design : thème moderne, mode sombre (Mon compte > Apparence), anneaux de progression, tableau de bord coach.
+- Photo de visage : le client l'ajoute à l'accueil ou dans « Mon compte » ; le coach peut aussi la changer depuis la fiche client.
+- Empreinte / visage :
+  - app Android : déverrouillage biométrique du téléphone (Mon compte > Connexion rapide) ;
+  - site web : passkeys (Windows Hello, Touch ID, empreinte du téléphone). Le domaine est réglé par `RP_ID` dans `api/wrangler.toml`.
+- Pas synchronisés automatiquement depuis Samsung Health / Health Connect (ouverture de l'app puis toutes les 5 minutes).

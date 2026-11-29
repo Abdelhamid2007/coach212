@@ -18,3 +18,6 @@ migrations_dir = "migrations"
 #   JWT_SECRET           : chaîne aléatoire longue
 #   COACH_SIGNUP_CODE    : code demandé pour créer un compte coach
 #   PEXELS_KEY           : optionnel, recherche de photos Pexels
+
+[vars]
+RP_ID = "coach212.pages.dev"

@@ -40,14 +40,157 @@ class TodayTab extends StatelessWidget {
 
     Future<void> setContext(DayContext c) => guard(context, () => client.updateDayLog(date, {'context': c.toJson()}));
 
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    final cs = Theme.of(context).colorScheme;
+    final remaining = t.kcal - eaten.kcal;
+    final first = s.user!.name.split(' ').first;
+    final hour = DateTime.now().hour;
+    final hello = hour < 5 ? 'Bonne nuit' : (hour < 18 ? 'Bonjour' : 'Bonsoir');
+
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$hello $first 👋', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 2),
+          Text('${ctx.mode.label}${ctx.fasting ? ' · jeûne' : ''} · ${ctx.place.label}', style: TextStyle(color: cs.onSurfaceVariant)),
+        ]),
+      ),
+
+      // ---------- Carte héros : calories et macros ----------
+      Container(
+        decoration: BoxDecoration(
+          gradient: brandGradient,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [BoxShadow(color: brand.withValues(alpha: 0.30), blurRadius: 24, offset: const Offset(0, 10))],
+        ),
+        padding: const EdgeInsets.all(20),
+        child: Column(children: [
+          Row(children: [
+            RingProgress(
+              value: t.kcal == 0 ? 0 : eaten.kcal / t.kcal,
+              size: 128,
+              stroke: 12,
+              color: remaining < 0 ? const Color(0xFFFFB4A2) : Colors.white,
+              track: Colors.white.withValues(alpha: 0.18),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('${remaining.abs().round()}', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1)),
+                Text(remaining >= 0 ? 'kcal restantes' : 'kcal en trop', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              ]),
+            ),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Objectif ${t.kcal} kcal', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                _MacroBar('Protéines', eaten.protein, t.proteinG.toDouble()),
+                _MacroBar('Glucides', eaten.carbs, t.carbsG.toDouble()),
+                _MacroBar('Lipides', eaten.fat, t.fatG.toDouble()),
+                _MacroBar('Sel (max.)', eaten.saltG, t.saltG, isMax: true),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)),
+            child: Row(children: [
+              _HeroStat('Mangé', '${eaten.kcal.round()}'),
+              _HeroStat('Dépensé', burned == null ? '~${t.tdee}' : '${burned.round()}'),
+              _HeroStat(realDeficit >= 0 ? 'Déficit réel' : 'Surplus réel', '${realDeficit.abs().round()}'),
+            ]),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${realDeficit >= 0 ? 'Déficit réel : ${realDeficit.round()}' : 'Surplus réel : ${(-realDeficit).round()}'} kcal · '
+            '${plannedDeficit >= 0 ? 'déficit prévu : $plannedDeficit' : 'surplus prévu : ${-plannedDeficit}'} kcal',
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 12),
+
+      // ---------- Eau / pas / sommeil ----------
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: _MetricCard(
+            color: waterColor,
+            icon: Icons.water_drop,
+            label: 'Eau',
+            value: (water / 1000).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), ''),
+            unit: '/ ${(t.waterMl / 1000).toStringAsFixed(1)} L',
+            ratio: t.waterMl == 0 ? 0 : water / t.waterMl,
+            actions: [
+              _MiniButton(icon: Icons.remove, tooltip: '-1 verre', onTap: water <= 0 ? null : () => client.updateDayLog(date, {'waterMl': (water - 250).clamp(0, 10000)})),
+              _MiniButton(icon: Icons.add, tooltip: '+1 verre (250 ml)', filled: true, onTap: () => client.updateDayLog(date, {'waterMl': water + 250})),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _MetricCard(
+            color: stepsColor,
+            icon: Icons.directions_walk,
+            label: 'Pas',
+            value: steps >= 1000 ? '${(steps / 1000).toStringAsFixed(1)}k' : steps.round().toString(),
+            unit: '/ ${(t.steps / 1000).toStringAsFixed(1)}k',
+            ratio: t.steps == 0 ? 0 : steps / t.steps,
+            actions: [
+              _MiniButton(icon: Icons.edit, tooltip: 'Saisir les pas', onTap: () => _editNumber(context, 'Pas du jour', steps, (v) => client.updateDayLog(date, {'steps': v.round()}))),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _MetricCard(
+            color: sleepColor,
+            icon: Icons.bedtime,
+            label: 'Sommeil',
+            value: sleep == null ? '–' : sleep.toStringAsFixed(1),
+            unit: '/ ${p.sleepHours} h',
+            ratio: sleep == null ? 0 : sleep / p.sleepHours,
+            actions: [
+              _MiniButton(icon: Icons.edit, tooltip: 'Heures de sommeil', onTap: () => _editNumber(context, 'Heures de sommeil', sleep ?? p.sleepHours, (v) => client.updateDayLog(date, {'sleepHours': v}))),
+            ],
+          ),
+        ),
+      ]),
+      Card(
+        child: ListTile(
+          leading: const IconBadge(Icons.nights_stay, color: sleepColor),
+          title: Text('Coucher conseillé : ${bedtime(p.wakeTime, p.sleepHours)}'),
+          subtitle: Text(sleep == null ? 'Sommeil de la nuit : non renseigné' : 'Sommeil de la nuit : ${sleep.toStringAsFixed(1)} h (objectif ${p.sleepHours} h)'),
+          trailing: s.health.supported
+              ? IconButton(
+                  tooltip: 'Synchroniser Samsung Health',
+                  icon: Icon(s.autoHealthSync ? Icons.sync : Icons.sync_disabled, color: s.autoHealthSync ? stepsColor : null),
+                  onPressed: () => guard(context, () async {
+                    final ok = await s.health.connect();
+                    if (!ok) throw Exception('Autorise Coach212 dans Health Connect (Samsung Health > Paramètres > Health Connect).');
+                    final d = await s.health.readDay(date);
+                    if (d == null) throw Exception('Aucune donnée trouvée pour ce jour.');
+                    await client.updateDayLog(date, d.toJson());
+                    if (d.weightKg != null) await client.saveMeasurement(date, {'weight': d.weightKg});
+                    if (!s.autoHealthSync) {
+                      await s.setAutoHealthSync(true);
+                      s.startHealthAutoSync();
+                    }
+                  }, success: 'Samsung Health synchronisé · synchro auto activée'),
+                )
+              : null,
+        ),
+      ),
+
       // ---------- Mode du jour ----------
       Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Mode du jour', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            Row(children: [
+              const IconBadge(Icons.tune, color: accent, size: 34),
+              const SizedBox(width: 10),
+              Text('Mode du jour', style: Theme.of(context).textTheme.titleMedium),
+            ]),
+            const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 6, children: [
               for (final m in DayMode.values)
                 ChoiceChip(
@@ -57,7 +200,7 @@ class TodayTab extends StatelessWidget {
                 ),
             ]),
             const SizedBox(height: 8),
-            Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               const Text('Séance :'),
               for (final pl in TrainingPlace.values)
                 ChoiceChip(label: Text(pl.label), selected: ctx.place == pl, onSelected: (_) => setContext(DayContext(mode: ctx.mode, place: pl, fasting: ctx.fasting))),
@@ -76,95 +219,30 @@ class TodayTab extends StatelessWidget {
         Card(
           color: Colors.amber.withValues(alpha: 0.15),
           child: ListTile(
-            leading: const Icon(Icons.nightlight_round),
+            leading: const IconBadge(Icons.nightlight_round, color: Colors.amber),
             title: Text('Shour avant ${hhmm(fasting.fajr)} · Ftour à ${hhmm(fasting.maghrib)}'),
             subtitle: Text('Horaires estimés pour ${p.city}. Vérifie avec le calendrier officiel.'),
           ),
         ),
 
-      // ---------- Objectifs ----------
-      SectionTitle('Objectifs du jour', trailing: Text('${t.kcal} kcal')),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(children: [
-            GoalBar(label: 'Calories', value: eaten.kcal, goal: t.kcal.toDouble(), unit: 'kcal', icon: Icons.local_fire_department, color: accent),
-            GoalBar(label: 'Protéines', value: eaten.protein, goal: t.proteinG.toDouble(), unit: 'g', icon: Icons.egg_alt),
-            GoalBar(label: 'Glucides', value: eaten.carbs, goal: t.carbsG.toDouble(), unit: 'g', icon: Icons.rice_bowl),
-            GoalBar(label: 'Lipides', value: eaten.fat, goal: t.fatG.toDouble(), unit: 'g', icon: Icons.opacity),
-            GoalBar(label: 'Sel (max.)', value: eaten.saltG, goal: t.saltG, unit: 'g', icon: Icons.grain, isMax: true),
+      // ---------- Série et badges ----------
+      if (streakDays > 0 || badges.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 40,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            Pill('$streakDays j d\'affilée', icon: Icons.local_fire_department, color: accent),
+            for (final b in badges) Padding(padding: const EdgeInsets.only(left: 8), child: Pill('${b.emoji} ${b.label}', color: cs.primary)),
           ]),
         ),
-      ),
-
-      // ---------- Eau / pas / sommeil ----------
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(children: [
-            Row(children: [
-              Expanded(child: GoalBar(label: 'Eau', value: water / 1000, goal: t.waterMl / 1000, unit: 'L', icon: Icons.water_drop, color: Colors.blue)),
-              IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: water <= 0 ? null : () => client.updateDayLog(date, {'waterMl': (water - 250).clamp(0, 10000)})),
-              IconButton.filled(icon: const Icon(Icons.add), tooltip: '+1 verre (250 ml)', onPressed: () => client.updateDayLog(date, {'waterMl': water + 250})),
-            ]),
-            Row(children: [
-              Expanded(child: GoalBar(label: 'Pas', value: steps, goal: t.steps.toDouble(), icon: Icons.directions_walk, color: Colors.green)),
-              IconButton(icon: const Icon(Icons.edit), tooltip: 'Saisir les pas', onPressed: () => _editNumber(context, 'Pas du jour', steps, (v) => client.updateDayLog(date, {'steps': v.round()}))),
-            ]),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.bedtime),
-              title: Text('Coucher conseillé : ${bedtime(p.wakeTime, p.sleepHours)}'),
-              subtitle: Text(sleep == null ? 'Sommeil de la nuit : non renseigné' : 'Sommeil de la nuit : ${sleep.toStringAsFixed(1)} h (objectif ${p.sleepHours} h)'),
-              trailing: IconButton(icon: const Icon(Icons.edit), onPressed: () => _editNumber(context, 'Heures de sommeil', sleep ?? p.sleepHours, (v) => client.updateDayLog(date, {'sleepHours': v}))),
-            ),
-            if (s.health.supported)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.sync),
-                  label: const Text('Synchroniser Samsung Health'),
-                  onPressed: () => guard(context, () async {
-                    final ok = await s.health.connect();
-                    if (!ok) throw Exception('Autorise Coach212 dans Health Connect (Samsung Health > Paramètres > Health Connect).');
-                    final d = await s.health.readDay(date);
-                    if (d == null) throw Exception('Aucune donnée trouvée pour ce jour.');
-                    await client.updateDayLog(date, d.toJson());
-                    if (d.weightKg != null) await client.saveMeasurement(date, {'weight': d.weightKg});
-                  }, success: 'Données synchronisées'),
-                ),
-              ),
-          ]),
-        ),
-      ),
-
-      // ---------- Bilan quotidien ----------
-      SectionTitle('Bilan du jour'),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Mangé : ${eaten.kcal.round()} kcal · Dépensé : ${burned == null ? '~${t.tdee} (estimé)' : burned.round()} kcal'),
-            const SizedBox(height: 4),
-            Text(
-              realDeficit >= 0 ? 'Déficit réel : ${realDeficit.round()} kcal (prévu : $plannedDeficit kcal)' : 'Surplus réel : ${(-realDeficit).round()} kcal (prévu : ${-plannedDeficit} kcal)',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            if (log['workoutMinutes'] != null) Text('Activité enregistrée : ${log['workoutMinutes']} min'),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 6, children: [
-              InfoChip(Icons.local_fire_department, '$streakDays j d\'affilée', color: accent),
-              for (final b in badges) Chip(label: Text('${b.emoji} ${b.label}'), visualDensity: VisualDensity.compact),
-            ]),
-          ]),
-        ),
-      ),
+      ],
+      if (log['workoutMinutes'] != null) Text('Activité enregistrée : ${log['workoutMinutes']} min'),
 
       // ---------- Séance ----------
       if (workout != null)
         Card(
           child: ListTile(
-            leading: Icon(log['workoutDone'] == true ? Icons.check_circle : Icons.fitness_center, color: log['workoutDone'] == true ? Colors.green : null),
+            leading: IconBadge(log['workoutDone'] == true ? Icons.check_circle : Icons.fitness_center, color: log['workoutDone'] == true ? stepsColor : accent),
             title: Text(workout.name),
             subtitle: Text('${ctx.place.label} · conseillé à ${suggestedTrainingTime(p, ctx, date: date)} · ${workout.exercises.length} exercices'),
           ),
@@ -173,9 +251,9 @@ class TodayTab extends StatelessWidget {
       // ---------- Tendances ----------
       if (adj != null || predicted != null) ...[
         SectionTitle('Tendance'),
-        if (adj != null) Card(child: ListTile(leading: const Icon(Icons.tune), title: const Text('Ajustement proposé à ton coach'), subtitle: Text(adj.reason))),
+        if (adj != null) Card(child: ListTile(leading: const IconBadge(Icons.tune), title: const Text('Ajustement proposé à ton coach'), subtitle: Text(adj.reason))),
         if (predicted != null)
-          Card(child: ListTile(leading: const Icon(Icons.flag), title: Text('Objectif ${p.targetWeightKg} kg estimé vers le ${frDate(predicted, weekday: false)} ${predicted.year}'), subtitle: const Text('Selon ta tendance des 4 dernières semaines'))),
+          Card(child: ListTile(leading: const IconBadge(Icons.flag, color: accent), title: Text('Objectif ${p.targetWeightKg} kg estimé vers le ${frDate(predicted, weekday: false)} ${predicted.year}'), subtitle: const Text('Selon ta tendance des 4 dernières semaines'))),
       ],
 
       // ---------- Rappels ----------
@@ -234,5 +312,96 @@ class TodayTab extends StatelessWidget {
       ),
     );
     if (v != null && context.mounted) await guard(context, () => onSave(v));
+  }
+}
+
+class _MacroBar extends StatelessWidget {
+  const _MacroBar(this.label, this.value, this.goal, {this.isMax = false});
+  final String label;
+  final double value;
+  final double goal;
+  final bool isMax;
+  @override
+  Widget build(BuildContext context) {
+    final ratio = goal <= 0 ? 0.0 : value / goal;
+    final over = isMax && ratio > 1;
+    String fmt(double v) => v >= 20 ? v.round().toString() : v.toStringAsFixed(1);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12))),
+          Text('${fmt(value)} / ${fmt(goal)} g', style: TextStyle(color: over ? const Color(0xFFFFB4A2) : Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 3),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: ratio.clamp(0.0, 1.0),
+            minHeight: 5,
+            color: over ? const Color(0xFFFFB4A2) : Colors.white,
+            backgroundColor: Colors.white.withValues(alpha: 0.18),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _HeroStat extends StatelessWidget {
+  const _HeroStat(this.label, this.value);
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Column(children: [
+          Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11), textAlign: TextAlign.center),
+        ]),
+      );
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({required this.color, required this.icon, required this.label, required this.value, required this.unit, required this.ratio, this.actions = const []});
+  final Color color;
+  final IconData icon;
+  final String label;
+  final String value;
+  final String unit;
+  final double ratio;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
+        child: Column(children: [
+          RingProgress(value: ratio, size: 64, stroke: 7, color: color, child: Icon(icon, color: color, size: 24)),
+          const SizedBox(height: 8),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+          Text(unit, style: Theme.of(context).textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+          const SizedBox(height: 4),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: actions),
+        ]),
+      ),
+    );
+  }
+}
+
+class _MiniButton extends StatelessWidget {
+  const _MiniButton({required this.icon, required this.tooltip, this.onTap, this.filled = false});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final bool filled;
+  @override
+  Widget build(BuildContext context) {
+    final style = IconButton.styleFrom(minimumSize: const Size(34, 34), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap);
+    return filled
+        ? IconButton.filled(style: style, iconSize: 18, tooltip: tooltip, icon: Icon(icon), onPressed: onTap)
+        : IconButton.filledTonal(style: style, iconSize: 18, tooltip: tooltip, icon: Icon(icon), onPressed: onTap);
   }
 }

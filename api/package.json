@@ -12,6 +12,7 @@
   },
   "license": "ISC",
   "dependencies": {
+    "@simplewebauthn/server": "^13.3.3",
     "hono": "^4.13.23"
   },
   "devDependencies": {

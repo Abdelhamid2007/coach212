@@ -16,20 +16,222 @@ class AppScope extends InheritedNotifier<AppSession> {
 }
 
 const brand = Color(0xFF0F7B6C); // vert menthe
+const brandDark = Color(0xFF0A4F46);
 const accent = Color(0xFFE07A2E); // orange épice
+const waterColor = Color(0xFF2F80ED);
+const stepsColor = Color(0xFF27AE60);
+const sleepColor = Color(0xFF7B61FF);
+
+/// Dégradé de marque, utilisé pour les en-têtes et les cartes « héros ».
+const brandGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF14A08C), brand, brandDark],
+);
 
 ThemeData buildTheme(Brightness b) {
-  final scheme = ColorScheme.fromSeed(seedColor: brand, brightness: b, secondary: accent);
-  return ThemeData(
-    colorScheme: scheme,
-    useMaterial3: true,
-    cardTheme: CardThemeData(elevation: 0, color: scheme.surfaceContainerLow, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-    inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder(), isDense: true),
+  final dark = b == Brightness.dark;
+  final scheme = ColorScheme.fromSeed(
+    seedColor: brand,
+    brightness: b,
+    secondary: accent,
+    surface: dark ? const Color(0xFF0D1412) : const Color(0xFFF4F7F6),
+  );
+  final cardColor = dark ? const Color(0xFF16201D) : Colors.white;
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true);
+  final t = base.textTheme;
+  final radius14 = BorderRadius.circular(14);
+  return base.copyWith(
+    scaffoldBackgroundColor: scheme.surface,
+    textTheme: t.copyWith(
+      headlineLarge: t.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+      headlineMedium: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+      headlineSmall: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+      titleLarge: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.2),
+      titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: scheme.onSurface),
+    ),
+    cardTheme: CardThemeData(
+      elevation: 0,
+      color: cardColor,
+      surfaceTintColor: Colors.transparent,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: dark ? 0.25 : 0.45)),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: dark ? const Color(0xFF1C2724) : const Color(0xFFEFF3F2),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide.none),
+      enabledBorder: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide.none),
+      focusedBorder: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide(color: scheme.primary, width: 2)),
+      errorBorder: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide(color: scheme.error, width: 2)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(minimumSize: const Size(0, 48), shape: RoundedRectangleBorder(borderRadius: radius14), textStyle: const TextStyle(fontWeight: FontWeight.w700)),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44), shape: RoundedRectangleBorder(borderRadius: radius14)),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 66,
+      backgroundColor: cardColor,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: brand.withValues(alpha: dark ? 0.35 : 0.14),
+      labelTextStyle: WidgetStatePropertyAll(t.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
+    ),
+    chipTheme: ChipThemeData(shape: const StadiumBorder(), side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5))),
+    listTileTheme: ListTileThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: radius14)),
+    dialogTheme: DialogThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
+    bottomSheetTheme: const BottomSheetThemeData(showDragHandle: true, shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant.withValues(alpha: 0.4)),
   );
 }
 
+/// Anneau de progression animé, avec un contenu au centre.
+class RingProgress extends StatelessWidget {
+  const RingProgress({super.key, required this.value, this.size = 72, this.stroke = 8, this.color, this.track, this.child});
+  final double value;
+  final double size;
+  final double stroke;
+  final Color? color;
+  final Color? track;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Theme.of(context).colorScheme.primary;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value.isFinite ? value.clamp(0.0, 1.0) : 0),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, _) => CustomPaint(
+          painter: _RingPainter(v, stroke, c, track ?? c.withValues(alpha: 0.15)),
+          child: Center(child: child),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.value, this.stroke, this.color, this.track);
+  final double value;
+  final double stroke;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset(stroke / 2, stroke / 2) & Size(size.width - stroke, size.height - stroke);
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, 0, 6.2832, false, p..color = track);
+    if (value > 0) canvas.drawArc(rect, -1.5708, 6.2832 * value, false, p..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.value != value || old.color != color || old.track != track;
+}
+
+/// Photo de profil ronde ; à défaut, les initiales sur un dégradé.
+class UserAvatar extends StatelessWidget {
+  const UserAvatar({super.key, required this.name, this.url, this.size = 44, this.ring = false});
+  final String name;
+  final String? url;
+  final double size;
+  final bool ring;
+
+  String get initials {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    return (parts.first[0] + (parts.length > 1 ? parts.last[0] : '')).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: brandGradient),
+      child: Text(initials, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.36)),
+    );
+    final img = url == null
+        ? fallback
+        : ClipOval(
+            child: Image.network(url!, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+          );
+    if (!ring) return img;
+    return Container(
+      padding: EdgeInsets.all(size * 0.05),
+      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: brandGradient),
+      child: Container(
+        padding: EdgeInsets.all(size * 0.03),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).colorScheme.surface),
+        child: img,
+      ),
+    );
+  }
+}
+
+/// Petite pastille colorée (statut, tag).
+class Pill extends StatelessWidget {
+  const Pill(this.text, {super.key, this.color, this.icon});
+  final String text;
+  final Color? color;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Theme.of(context).colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: c.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(99)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 14, color: c), const SizedBox(width: 4)],
+        Text(text, style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700)),
+      ]),
+    );
+  }
+}
+
+/// Icône dans un carré arrondi coloré, pour les listes.
+class IconBadge extends StatelessWidget {
+  const IconBadge(this.icon, {super.key, this.color, this.size = 40});
+  final IconData icon;
+  final Color? color;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Theme.of(context).colorScheme.primary;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: c.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(size * 0.32)),
+      child: Icon(icon, color: c, size: size * 0.55),
+    );
+  }
+}
+
 void toast(BuildContext context, String msg) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
 Future<void> guard(BuildContext context, Future<void> Function() action, {String? success}) async {
   try {
@@ -46,9 +248,9 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+        padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
         child: Row(children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600))),
+          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.2))),
           ?trailing,
         ]),
       );
@@ -82,8 +284,8 @@ class GoalBar extends StatelessWidget {
         ]),
         const SizedBox(height: 4),
         ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(value: ratio.clamp(0.0, 1.0), minHeight: 8, color: c, backgroundColor: c.withValues(alpha: 0.15)),
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(value: ratio.clamp(0.0, 1.0), minHeight: 10, color: c, backgroundColor: c.withValues(alpha: 0.15)),
         ),
       ]),
     );

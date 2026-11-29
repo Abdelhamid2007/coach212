@@ -11,17 +11,20 @@ import '../client/progress_tab.dart';
 import '../common.dart';
 import '../messages_screen.dart';
 import '../onboarding.dart';
+import '../settings_screen.dart' show pickFacePhoto;
 
 class ClientDetail extends StatefulWidget {
-  const ClientDetail({super.key, required this.clientId, required this.name});
+  const ClientDetail({super.key, required this.clientId, required this.name, this.avatarUrl});
   final String clientId;
   final String name;
+  final String? avatarUrl;
   @override
   State<ClientDetail> createState() => _ClientDetailState();
 }
 
 class _ClientDetailState extends State<ClientDetail> {
   late final ClientData client;
+  late String? avatar = widget.avatarUrl;
 
   @override
   void didChangeDependencies() {
@@ -35,7 +38,20 @@ class _ClientDetailState extends State<ClientDetail> {
       length: 6,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.name),
+          title: Row(children: [
+            InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => guard(context, () async {
+                final bytes = await pickFacePhoto(context);
+                if (bytes == null || !context.mounted) return;
+                final url = await AppScope.of(context).api.uploadAvatar(widget.clientId, bytes, 'visage.jpg');
+                setState(() => avatar = url);
+              }, success: 'Photo du client mise à jour'),
+              child: Tooltip(message: 'Photo du client', child: UserAvatar(name: widget.name, url: avatar, size: 38)),
+            ),
+            const SizedBox(width: 12),
+            Flexible(child: Text(widget.name, overflow: TextOverflow.ellipsis)),
+          ]),
           actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: client.load)],
           bottom: const TabBar(isScrollable: true, tabs: [
             Tab(text: 'Profil'),

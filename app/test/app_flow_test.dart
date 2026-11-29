@@ -8,11 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_backend.dart';
 
-Future<AppSession> startAs(WidgetTester tester, FakeBackend fake, String uid, {Size size = const Size(412, 915)}) async {
+Future<AppSession> startAs(WidgetTester tester, FakeBackend fake, String uid, {Size size = const Size(412, 915), Map<String, Object> prefs = const {}}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({'coach212_token': 'jeton'});
+  SharedPreferences.setMockInitialValues({'coach212_token': 'jeton', ...prefs});
   fake.currentUser = uid;
   final session = AppSession(Api(client: fake.client, baseUrl: 'http://api'));
   await tester.runAsync(session.start);
@@ -55,7 +55,10 @@ void main() {
 
     expect(fake.profiles['client1'], isNotNull);
     expect(fake.records['client1/measurement'], isNotEmpty);
+    expect(find.textContaining('kcal restantes'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Mode du jour'), 300, scrollable: _vertical());
     expect(find.text('Mode du jour'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byTooltip('+1 verre (250 ml)'), -300, scrollable: _vertical());
 
     // Eau +1 verre
     await tester.scrollUntilVisible(find.byTooltip('+1 verre (250 ml)'), 300, scrollable: _vertical());
@@ -85,6 +88,7 @@ void main() {
     fake.addUser('client1', 'client', coachId: 'coach1');
     fake.profiles['client1'] = (Profile()..ramadanActive = true..conditions = [Condition.sii]..allergies = [Allergen.lactose]).toJson();
     await startAs(tester, fake, 'client1');
+    await tester.scrollUntilVisible(find.textContaining('Ftour à'), 300, scrollable: _vertical());
     expect(find.textContaining('Ftour à'), findsOneWidget);
     await tapText(tester, 'Repas');
     expect(find.text('FTOUR'), findsOneWidget);
@@ -119,5 +123,27 @@ void main() {
     expect(find.textContaining('Plats marocains de départ'), findsOneWidget);
     await tapText(tester, 'Nouveau plat');
     expect(find.text('Créneaux'), findsOneWidget);
+  });
+
+  testWidgets('mon compte : photo, mode sombre, empreinte', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    final session = await startAs(tester, fake, 'coach1');
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mon compte'), findsWidgets);
+    expect(find.textContaining('Déverrouiller avec'), findsOneWidget);
+    await tapText(tester, 'Sombre');
+    expect(session.themeMode, ThemeMode.dark);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('coach212_theme'), 'dark');
+  });
+
+  testWidgets('verrouillage biométrique : écran de déverrouillage au démarrage', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    await startAs(tester, fake, 'coach1', prefs: {'coach212_biometric_lock': true});
+    expect(find.text('Bonjour Coach'), findsOneWidget);
+    expect(find.text('Mes clients'), findsNothing);
+    await tapText(tester, 'Utiliser mon mot de passe');
+    expect(find.text('Se connecter'), findsOneWidget);
   });
 }

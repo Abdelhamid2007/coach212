@@ -6,6 +6,7 @@ import 'ui/auth_screen.dart';
 import 'ui/client/client_home.dart';
 import 'ui/coach/coach_home.dart';
 import 'ui/common.dart';
+import 'ui/lock_screen.dart';
 import 'ui/onboarding.dart';
 
 void main() {
@@ -21,33 +22,65 @@ class Coach212App extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppScope(
       session: session,
-      child: MaterialApp(
-        title: 'Coach212',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        themeMode: ThemeMode.system,
-        home: const _Root(),
+      child: ListenableBuilder(
+        listenable: session,
+        builder: (_, _) => MaterialApp(
+          title: 'Coach212',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          themeMode: session.themeMode,
+          home: const _Root(),
+        ),
       ),
     );
   }
 }
 
-class _Root extends StatelessWidget {
+class _Root extends StatefulWidget {
   const _Root();
+  @override
+  State<_Root> createState() => _RootState();
+}
+
+class _RootState extends State<_Root> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final s = AppScope.of(context);
+    if (state == AppLifecycleState.paused) {
+      s.paused();
+      s.stopHealthAutoSync();
+    } else if (state == AppLifecycleState.resumed) {
+      s.resumed();
+      s.startHealthAutoSync();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    if (s.starting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (s.starting) return const _Splash();
     final user = s.user;
     if (user == null) return const AuthScreen();
+    if (s.locked) return const LockScreen();
     if (user.isCoach) return const CoachHome();
     final client = s.client!;
     return ListenableBuilder(
       listenable: client,
       builder: (context, _) {
-        if (client.loading && client.profile == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        if (client.loading && client.profile == null) return const _Splash();
         if (client.error != null && client.profile == null) {
           return Scaffold(
             body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -63,4 +96,23 @@ class _Root extends StatelessWidget {
       },
     );
   }
+}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: brandGradient),
+          child: Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.fitness_center, size: 56, color: Colors.white),
+              SizedBox(height: 12),
+              Text('Coach212', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
+              SizedBox(height: 24),
+              SizedBox(width: 28, height: 28, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3)),
+            ]),
+          ),
+        ),
+      );
 }
