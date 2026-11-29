@@ -49,6 +49,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     if: ${{ vars.API_URL != '' }}
+    permissions:
+      contents: write
     defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v4
@@ -62,3 +64,13 @@ jobs:
         with:
           name: coach212-android
           path: app/build/app/outputs/flutter-apk/app-release.apk
+      - name: Publier l'APK dans une release GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk Coach212.apk
+          gh release create "v0.1.${{ github.run_number }}" Coach212.apk \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "Coach212 Android v0.1.${{ github.run_number }}" \
+            --notes "APK Android de Coach212. Télécharger Coach212.apk sur le téléphone, autoriser l'installation depuis des sources inconnues, puis installer." \
+            --latest
