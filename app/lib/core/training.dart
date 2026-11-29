@@ -74,6 +74,56 @@ const exercises = <Exercise>[
   Exercise('tapis', 'Tapis de course (inclinaison)', Muscle.cardio, _gym),
 ];
 
+/// Vidéo YouTube de démonstration par défaut de chaque exercice (identifiant de 11 caractères).
+/// La vidéo choisie par le coach dans le programme reste prioritaire.
+/// Vérifiées chaque semaine par .github/workflows/videos.yml (vidéo en ligne et intégrable).
+const exerciseVideos = <String, String>{
+  'pompes': '50Yr6Mm78u0',
+  'pompes_inclinees': 'uy2BfYGo0os',
+  'dc_barre': '3SYtuwH_eqQ',
+  'dc_halteres': 'HBXn_SAlPw0',
+  'di_halteres': '2pVSWJUuX3g',
+  'ecarte_poulie': 'MdsqKFkgC3k',
+  'tractions': 'zvPlgGeeeN0',
+  'tirage_vertical': 'aXbVHcFYiL0',
+  'rowing_halteres': '6eqgQl9tyFw',
+  'rowing_barre': 'ogca9EFIOes',
+  'tirage_elastique': 'iHk47Ot8WL4',
+  'superman': 'w0E3J_sGA0E',
+  'rowing_serviette': '5i7zfFO9RH4',
+  'dm_halteres': '_axdCY5FFAs',
+  'elevations_lat': 'ZGQySKcqN_Y',
+  'pike_pushup': 'bFAeJ662S3c',
+  'face_pull': 'JiMQk5X9-q8',
+  'curl_halteres': '8wvflicHXXw',
+  'curl_elastique': 'L2QhFSJ-Jb4',
+  'dips_banc': 'R7ZA9QckpM4',
+  'extension_triceps': 'T0V3FZkPIow',
+  'pompes_serrees': '5QH97LnIXgo',
+  'squat': 'EMfbjJWIllU',
+  'squat_barre': 'E4UDinUvGp8',
+  'goblet_squat': 'mKREc_xl_j8',
+  'presse': 'rAyf09C6rkQ',
+  'fentes': 'cPsUg1IbC-o',
+  'bulgare': 'z0meGj_UsPM',
+  'sdt_roumain': 'Iy3J5_qzUdo',
+  'leg_curl': 'KXp8tO341Tc',
+  'pont_fessier': '9Wma4mC8wpw',
+  'hip_thrust': 'qlgV5d3tE70',
+  'kb_swing': 'RkcZ1BzYl_M',
+  'mollets': '30scFHZX5xw',
+  'gainage': 'hoPwUu8vvvw',
+  'crunch': 'LEb7Juw9tMo',
+  'releve_jambes': 'NyHJP_vlIkg',
+  'dead_bug': 'zJMNbNYYrsY',
+  'marche_rapide': 'xn_eqM2bJbs',
+  'jumping_jacks': '9iEXXCgbAJQ',
+  'burpees': 'pUlEXvanmA4',
+  'mountain_climbers': 'UNBiOYnQLRo',
+  'velo': 'lVB0JbGb7qc',
+  'tapis': 'GyCVtVqTAbA',
+};
+
 final exerciseById = {for (final e in exercises) e.id: e};
 
 class ProgramExercise {
@@ -87,7 +137,10 @@ class ProgramExercise {
   String videoUrl;
   Exercise get exercise => exerciseById[exerciseId]!;
 
-  /// Lien à ouvrir pour voir l'exécution : la vidéo du coach, sinon une recherche YouTube.
+  /// Vidéo YouTube à lire dans l'app : celle du coach, sinon la vidéo par défaut de l'exercice.
+  String? get youtubeId => youtubeVideoId(videoUrl) ?? exerciseVideos[exerciseId];
+
+  /// Lien à ouvrir hors de l'app (lien non YouTube du coach, ou à défaut une recherche YouTube).
   Uri get videoUri => parseVideoUrl(videoUrl) ?? youtubeSearchUri(exercise);
 
   Map<String, dynamic> toJson() =>

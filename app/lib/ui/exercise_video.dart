@@ -1,5 +1,5 @@
-// Vidéo d'un exercice : lecteur YouTube intégré quand le coach a choisi une vidéo,
-// sinon recherche YouTube (ouverte à l'extérieur, une recherche ne peut pas être intégrée).
+// Vidéo d'un exercice : lecteur YouTube intégré (vidéo du coach, sinon vidéo par défaut de l'exercice).
+// À défaut, recherche YouTube ouverte à l'extérieur (une recherche ne peut pas être intégrée).
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
@@ -7,7 +7,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../core/training.dart';
 
 Future<void> openExerciseVideo(BuildContext context, ProgramExercise e) async {
-  final id = youtubeVideoId(e.videoUrl);
+  final id = e.youtubeId;
   if (id != null) {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -29,7 +29,7 @@ class ExerciseVideoButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     icon: const Icon(Icons.smart_display_outlined, color: Colors.red),
-    tooltip: youtubeVideoId(exercise.videoUrl) != null ? 'Voir la vidéo' : 'Chercher des vidéos sur YouTube',
+    tooltip: exercise.youtubeId != null ? 'Voir la vidéo' : 'Chercher des vidéos sur YouTube',
     onPressed: () => openExerciseVideo(context, exercise),
   );
 }
@@ -47,7 +47,7 @@ Future<String?> pickExerciseVideo(BuildContext context, ProgramExercise e) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Colle le lien d\'une vidéo YouTube. Laisse vide pour que le client voie une recherche YouTube de l\'exercice.'),
+            const Text('Colle le lien d\'une vidéo YouTube. Laisse vide pour garder la vidéo de démonstration par défaut.'),
             const SizedBox(height: 8),
             TextField(
               controller: ctrl,
