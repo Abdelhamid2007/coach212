@@ -61,6 +61,8 @@ class ClientData extends ChangeNotifier {
         api.records(uid, 'checkin'),
         api.records(uid, 'session', from: from),
         api.records(uid, 'photo'),
+        // Toléré si l'API n'a pas encore les paniers.
+        api.records(uid, 'basket', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))).catchError((_) => <Map<String, dynamic>>[]),
       ]);
       final p = results[0] as Map<String, dynamic>?;
       profile = p == null ? null : Profile.fromJson(p);
@@ -82,6 +84,7 @@ class ClientData extends ChangeNotifier {
       checkins = results[8] as List<Map<String, dynamic>>;
       sessions = results[9] as List<Map<String, dynamic>>;
       photos = results[10] as List<Map<String, dynamic>>;
+      baskets = results[11] as List<Map<String, dynamic>>;
     } catch (e) {
       error = e.toString();
     }
@@ -157,16 +160,42 @@ class ClientData extends ChangeNotifier {
         return m + Macros(v('kcal').toDouble(), v('protein').toDouble(), v('carbs').toDouble(), v('fat').toDouble(), 0, v('sodiumMg').toDouble());
       });
 
-  Future<void> logFood(DateTime date, {required String name, required Macros macros, String? slot, String? dishId, double? grams}) async {
+  Future<void> logFood(DateTime date, {required String name, required Macros macros, String? slot, String? dishId, double? grams, Map<String, dynamic>? scan}) async {
     final id = '${isoDate(date)}_${DateTime.now().microsecondsSinceEpoch}';
     final data = {
       'name': name, 'slot': slot, 'dishId': dishId, 'grams': grams,
       'kcal': macros.kcal.round(), 'protein': macros.protein.round(), 'carbs': macros.carbs.round(),
       'fat': macros.fat.round(), 'sodiumMg': macros.sodiumMg.round(),
+      // Produit scanné (Limpide) : code-barres, note, verdict, alerte.
+      'scan': ?scan,
     };
     foodEntries.add({'id': id, 'date': isoDate(date), 'data': data});
     notifyListeners();
     await api.saveRecord(uid, 'food', id, isoDate(date), data);
+  }
+
+  /// Paniers vérifiés (30 derniers jours).
+  List<Map<String, dynamic>> baskets = [];
+
+  Future<Map<String, dynamic>> checkBasket(List<String> codes) async {
+    final r = await api.scanBasket(uid, codes);
+    final now = DateTime.now();
+    final id = '${isoDate(now)}_${now.microsecondsSinceEpoch}';
+    final data = {
+      'createdAt': now.toIso8601String(),
+      'summary': r['summary'],
+      'products': [
+        for (final p in (r['products'] as List).cast<Map<String, dynamic>>())
+          {
+            'code': p['product']?['code'], 'name': p['product']?['name'], 'score': p['product']?['score'],
+            'rating': p['product']?['rating'], 'found': p['product']?['found'] != false, 'alert': p['alert']?['level'],
+          },
+      ],
+    };
+    baskets.add({'id': id, 'date': isoDate(now), 'data': data});
+    notifyListeners();
+    await api.saveRecord(uid, 'basket', id, isoDate(now), data);
+    return r;
   }
 
   Future<void> deleteFood(String id) async {

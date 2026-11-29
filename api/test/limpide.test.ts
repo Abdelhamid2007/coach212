@@ -54,10 +54,15 @@ describe('profil Coach212 → Limpide', () => {
 
 describe('alertes et panier', () => {
   it('rouge si à éviter, allergène ou non halal ; orange si modération ou douteux', () => {
-    expect(productAlert(product('1', { verdict: { level: 'eviter', title: 'À éviter pour toi', reasons: ['Très sucré'] } }))).toEqual({ level: 'rouge', reasons: ['À éviter pour toi', 'Très sucré'] });
-    expect(productAlert(product('1', { allergens: { matching_user: { contains: ['milk'], traces: [] } } })).level).toBe('rouge');
-    expect(productAlert(product('1', { halal: { status: 'not_halal', reasons: ['Porc'] } })).level).toBe('rouge');
-    expect(productAlert(product('1', { halal: { status: 'doubtful', reasons: ['Gélatine'] } })).level).toBe('orange');
+    expect(productAlert(product('1', { verdict: { level: 'eviter', title: 'À éviter pour toi', reasons: ['Très sucré'] } }))).toEqual({ level: 'rouge', reasons: ['Très sucré'] });
+    expect(productAlert(product('1', { verdict: { level: 'eviter', title: 'À éviter pour toi', reasons: [] } }))).toEqual({ level: 'rouge', reasons: ['À éviter pour toi'] });
+    expect(productAlert(product('1', { allergens: { matching_user: { contains: ['milk', 'nuts'], traces: [] } } }))).toEqual({ level: 'rouge', reasons: ['Contient un allergène à éviter : lait, fruits à coque.'] });
+    // Pas de doublon quand Limpide explique déjà l'allergie ou le halal
+    expect(productAlert(product('1', { allergens: { matching_user: { contains: ['milk'], traces: [] } }, verdict: { level: 'eviter', reasons: ['Contient du lait, auquel tu es allergique.'] } })).reasons)
+      .toEqual(['Contient du lait, auquel tu es allergique.']);
+    expect(productAlert(product('1', { halal: { status: 'not_halal', reasons: ['Porc'] } }))).toEqual({ level: 'rouge', reasons: ['Non halal : Porc'] });
+    expect(productAlert(product('1', { halal: { status: 'doubtful', reasons: ['Gélatine'] }, verdict: { level: 'moderation', reasons: ['Halal douteux (gélatine)'] } })))
+      .toEqual({ level: 'orange', reasons: ['Halal douteux (gélatine)'] });
     expect(productAlert(product('1')).level).toBeNull();
   });
   it('résume la qualité d\'un panier', () => {

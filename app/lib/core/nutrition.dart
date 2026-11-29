@@ -77,6 +77,10 @@ Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides})
     adjust = -0.10;
     notes.add('Léger déficit car IMC supérieur à 27.');
   }
+  if (p.has(Condition.grossesse) && adjust < 0) {
+    adjust = 0;
+    notes.add('Grossesse / allaitement : pas de déficit calorique. Suivi avec le médecin ou la sage-femme.');
+  }
   var kcal = expenditure * (1 + adjust);
   final floor = p.sex == Sex.homme ? 1500.0 : 1200.0;
   if (kcal < floor) {
@@ -110,10 +114,11 @@ Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides})
 
   // Sel : 5 g/jour max (OMS), 3,75 g en cas d'hypertension ou de rétention d'eau.
   var salt = 5.0;
-  if (p.has(Condition.hypertension) || p.has(Condition.retentionEau)) {
+  if (p.has(Condition.hypertension) || p.has(Condition.retentionEau) || p.has(Condition.renal)) {
     salt = 3.75;
     notes.add('Sel limité à 3,75 g/jour.');
   }
+  if (p.has(Condition.renal)) notes.add('Maladie rénale : quantité de protéines à valider avec le néphrologue.');
 
   final steps = stepsTarget(p, day);
 

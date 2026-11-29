@@ -2,6 +2,7 @@ import 'package:coach212/core/models.dart';
 import 'package:coach212/main.dart';
 import 'package:coach212/services/api.dart';
 import 'package:coach212/services/session.dart';
+import 'package:coach212/ui/client/scan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,7 +39,17 @@ Future<void> tapText(WidgetTester tester, String text) async {
 Finder _vertical() =>
     find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable().first;
 
+Future<void> enterBarcode(WidgetTester tester, String code) async {
+  await tester.enterText(find.byKey(const Key('manual-barcode')), code);
+  await tester.pumpAndSettle();
+  await tester.testTextInput.receiveAction(TextInputAction.done);
+  await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  ScannerPage.cameraEnabled = false;
+
   testWidgets('client : formulaire d\'accueil puis tous les onglets', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     fake.addUser('client1', 'client', coachId: 'coach1');
@@ -307,5 +318,83 @@ void main() {
     expect(fake.handled!['id'], '7');
     expect(fake.handled!['reply'], contains('on met la séance en pause'));
     expect(fake.alert, isNull);
+  });
+
+  testWidgets('scan : fiche produit, alerte rouge, ajout au journal avec confirmation', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = (Profile()..allergies = [Allergen.lactose]..conditions = [Condition.sopk]).toJson();
+    await startAs(tester, fake, 'client1');
+    await tapText(tester, 'Repas');
+    await tapText(tester, 'Scanner');
+    await enterBarcode(tester, '6111242100206');
+    expect(find.text('Yaourt nature'), findsOneWidget);
+    expect(find.text('À éviter'), findsOneWidget);
+    expect(find.textContaining('Contient un allergène'), findsOneWidget);
+    expect(find.text('Nutri-Score A'), findsOneWidget);
+    expect(find.textContaining('approximation'), findsOneWidget);
+    await tapText(tester, 'Ajouter au journal');
+    expect(find.text('Produit à éviter pour toi'), findsOneWidget);
+    await tapText(tester, 'Ajouter quand même');
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    final entry = fake.records['client1/food']!.values.single['data'] as Map;
+    expect(entry['name'], 'Yaourt nature · Jaouda');
+    expect(entry['grams'], 100);
+    expect(entry['kcal'], 60);
+    expect(entry['sodiumMg'], 40);
+    expect(entry['scan'], containsPair('alert', 'rouge'));
+    expect(entry['scan'], containsPair('code', '6111242100206'));
+
+    // Produit inconnu
+    await tapText(tester, 'Scanner');
+    await enterBarcode(tester, '6111111111111');
+    expect(find.text('Produit inconnu des bases Open Food Facts.'), findsOneWidget);
+  });
+
+  testWidgets('scan : vérification du panier depuis la liste de courses', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    await startAs(tester, fake, 'client1');
+    await tapText(tester, 'Repas');
+    await tester.tap(find.byTooltip('Liste de courses (7 jours)'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Vérifier mon panier');
+    for (final c in ['6111242100206', '6111021013222', '6111111111111']) {
+      await tapText(tester, 'Scanner');
+      await enterBarcode(tester, c);
+    }
+    await tapText(tester, 'Analyser le panier (3/20)');
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('51'), findsOneWidget);
+    expect(find.text('1 à éviter pour toi'), findsOneWidget);
+    expect(find.textContaining('Ultra-transformés (NOVA 4) : Confiture de fraises'), findsOneWidget);
+    expect(find.text('Produit introuvable'), findsOneWidget);
+    final basket = fake.records['client1/basket']!.values.single['data'] as Map;
+    expect((basket['summary'] as Map)['averageScore'], 51);
+    expect(basket['products'], hasLength(3));
+  });
+
+  testWidgets('coach : produits scannés et paniers dans le journal du client', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    final today = isoDate(DateTime.now());
+    fake.records['client1/food'] = {
+      '${today}_1': {'date': today, 'data': {'name': 'Yaourt nature · Jaouda', 'grams': 110, 'kcal': 66, 'protein': 4, 'carbs': 6, 'fat': 3, 'sodiumMg': 44,
+        'scan': {'code': '6111242100206', 'score': 72, 'alert': 'rouge', 'reasons': ['Contient un allergène à éviter : milk.']}}},
+    };
+    fake.records['client1/basket'] = {
+      '${today}_2': {'date': today, 'data': {'summary': {'averageScore': 51, 'analysed': 2, 'avoid': [{'code': '1'}], 'notHalal': []}, 'products': []}},
+    };
+    await startAs(tester, fake, 'coach1');
+    await tapText(tester, 'Client Test');
+    await tapText(tester, 'Journal');
+    expect(find.text('Produits scannés (14 j)'), findsOneWidget);
+    expect(find.text('Yaourt nature · Jaouda'), findsOneWidget);
+    expect(find.textContaining(': 51/100'), findsOneWidget);
+    expect(find.textContaining('1 à éviter'), findsOneWidget);
   });
 }
