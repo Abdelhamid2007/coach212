@@ -260,4 +260,30 @@ void main() {
       expect(computeTargets(Profile()..conditions = [Condition.renal]).saltG, 3.75);
     });
   });
+
+  group('Vidéos des exercices', () {
+    test('recherche YouTube par défaut', () {
+      final u = ProgramExercise('pompes', 3, '10', 60).videoUri;
+      expect(u.host, 'www.youtube.com');
+      expect(u.path, '/results');
+      expect(u.queryParameters['search_query'], contains('Pompes'));
+    });
+    test('vidéo choisie par le coach, conservée en JSON et en jeûne', () {
+      final e = ProgramExercise('squat', 3, '12', 60, videoUrl: 'https://youtu.be/abc123');
+      expect(e.videoUri.toString(), 'https://youtu.be/abc123');
+      final back = ProgramExercise.fromJson(e.toJson());
+      expect(back.videoUrl, 'https://youtu.be/abc123');
+      expect(ProgramExercise.fromJson(ProgramExercise('squat', 3, '12', 60).toJson()).videoUrl, '');
+      final fasted = adaptWorkoutForDay(Workout('A', [e]), DayContext(mode: DayMode.jeune, fasting: true));
+      expect(fasted.exercises.single.videoUrl, 'https://youtu.be/abc123');
+    });
+    test('liens acceptés ou refusés', () {
+      expect(parseVideoUrl('youtube.com/watch?v=x').toString(), 'https://youtube.com/watch?v=x');
+      expect(parseVideoUrl(''), isNull);
+      expect(parseVideoUrl('pas un lien'), isNull);
+      expect(parseVideoUrl('javascript:alert(1)'), isNull);
+      // Lien invalide enregistré : retombe sur la recherche.
+      expect(ProgramExercise('squat', 3, '12', 60, videoUrl: 'nimporte').videoUri.path, '/results');
+    });
+  });
 }
