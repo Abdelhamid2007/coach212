@@ -103,12 +103,29 @@ function toAppError(status: number, code: string | undefined): LimpideError {
 
 type Fetch = typeof fetch;
 
-async function callLimpide(env: ScanEnv, key: string, path: string, init: RequestInit = {}, f: Fetch = fetch): Promise<any> {
-  const res = await f(`${env.LIMPIDE_URL || LIMPIDE_BASE}${path}`, {
+/**
+ * Coach212 et Limpide sont deux Workers du même compte Cloudflare : un fetch direct vers *.workers.dev
+ * est bloqué (erreur 1042, 404). On passe donc par la liaison de service LIMPIDE quand elle existe.
+ */
+function limpideFetch(env: ScanEnv, f?: Fetch): Fetch {
+  if (f) return f;
+  const binding = env.LIMPIDE;
+  if (binding && !env.LIMPIDE_URL) return ((url: string, init?: RequestInit) => binding.fetch(url, init)) as Fetch;
+  return fetch;
+}
+
+async function callLimpide(env: ScanEnv, key: string, path: string, init: RequestInit = {}, f?: Fetch): Promise<any> {
+  const res = await limpideFetch(env, f)(`${env.LIMPIDE_URL || LIMPIDE_BASE}${path}`, {
     ...init,
     headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${key}`, Accept: 'application/json' },
   });
   const body: any = await res.json().catch(() => null);
+  if (!res.ok && !res.headers.has('x-limpide-api')) {
+    // Une vraie réponse Limpide porte toujours cet en-tête : sinon c'est Cloudflare (ex. erreur 1042),
+    // et un 404 ne veut pas dire « produit inconnu » (donc rien en cache).
+    console.warn(`Réponse non Limpide ${res.status} ${path.split('?')[0]} (liaison de service LIMPIDE absente ?)`);
+    throw new LimpideError(502, 'upstream', 'Analyse indisponible pour le moment, réessaie.');
+  }
   if (!res.ok) {
     // Visible avec « wrangler tail » (jamais la clé).
     console.warn(`Limpide ${res.status} ${path.split('?')[0]} : ${body?.error?.code ?? ''} ${body?.error?.message ?? ''}`);
@@ -161,6 +178,8 @@ export interface ScanEnv {
   LIMPIDE_API_KEY?: string;
   /** Facultatif, pour le développement local : autre adresse de l'API Limpide. */
   LIMPIDE_URL?: string;
+  /** Liaison de service vers le Worker « limpide » (wrangler.toml). */
+  LIMPIDE?: { fetch: (input: string, init?: RequestInit) => Promise<Response> };
 }
 
 function requireKey(env: ScanEnv) {
@@ -169,7 +188,7 @@ function requireKey(env: ScanEnv) {
 }
 
 /** Analyse un produit pour un client (avec cache). */
-export async function scanOne(env: ScanEnv, userId: string, code: string, profile: LimpideProfile, f: Fetch = fetch, now = Date.now(), refresh = false) {
+export async function scanOne(env: ScanEnv, userId: string, code: string, profile: LimpideProfile, f?: Fetch, now = Date.now(), refresh = false) {
   if (!BARCODE_RE.test(code)) throw new LimpideError(400, 'invalid_barcode', 'Code-barres invalide (8 à 14 chiffres).');
   const key = requireKey(env);
   const cacheKey = `${code}|${profileKey(profile)}`;
@@ -191,7 +210,7 @@ export async function scanOne(env: ScanEnv, userId: string, code: string, profil
 }
 
 /** Analyse un panier (jusqu'à 20 codes, doublons retirés), avec cache, dans l'ordre demandé. */
-export async function scanBatch(env: ScanEnv, userId: string, codes: string[], profile: LimpideProfile, f: Fetch = fetch, now = Date.now()) {
+export async function scanBatch(env: ScanEnv, userId: string, codes: string[], profile: LimpideProfile, f?: Fetch, now = Date.now()) {
   const unique = [...new Set(codes)];
   if (!unique.length || unique.length > MAX_BATCH) throw new LimpideError(400, 'too_many', `Entre 1 et ${MAX_BATCH} codes-barres.`);
   if (unique.some((c) => !BARCODE_RE.test(c))) throw new LimpideError(400, 'invalid_barcode', 'Code-barres invalide (8 à 14 chiffres).');

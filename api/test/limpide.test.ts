@@ -30,7 +30,7 @@ function fakeFetch(handler: (url: string, init: any) => { status: number; body: 
   const f = (async (url: string, init: any) => {
     calls.push({ url, init });
     const r = handler(url, init);
-    return new Response(JSON.stringify(r.body), { status: r.status });
+    return new Response(JSON.stringify(r.body), { status: r.status, headers: { 'x-limpide-api': '1' } });
   }) as unknown as typeof fetch;
   return { f, calls };
 }
@@ -105,6 +105,19 @@ describe('relais vers Limpide', () => {
     await expect(scanOne(env, 'u1', '6111111111113', profile, status(401))).rejects.toMatchObject({ status: 503 });
     await expect(scanOne(env, 'u1', '12ab', profile, status(200))).rejects.toMatchObject({ status: 400 });
     await expect(scanOne({ DB: fakeD1() }, 'u1', '6111242100206', profile, status(200))).rejects.toMatchObject({ status: 503 });
+  });
+
+  it('passe par la liaison de service et ne prend pas un 404 Cloudflare pour un produit inconnu', async () => {
+    const seen: string[] = [];
+    const binding = { fetch: async (url: string) => { seen.push(url); return new Response('error code: 1042', { status: 404 }); } };
+    const env = { DB: fakeD1(), LIMPIDE_API_KEY: 'k', LIMPIDE: binding };
+    await expect(scanOne(env, 'u1', '6111032009238', profile, undefined, 1000)).rejects.toMatchObject({ status: 502 });
+    expect(seen[0]).toContain('/products/6111032009238');
+    // Rien en cache : le scan suivant redemande
+    await expect(scanOne(env, 'u1', '6111032009238', profile, undefined, 2000)).rejects.toMatchObject({ status: 502 });
+    expect(seen).toHaveLength(2);
+    binding.fetch = async () => new Response(JSON.stringify(product('6111032009238')), { status: 200, headers: { 'x-limpide-api': '1' } });
+    await expect(scanOne(env, 'u1', '6111032009238', profile, undefined, 3000)).resolves.toMatchObject({ found: true });
   });
 
   it('garde en cache un produit inconnu', async () => {

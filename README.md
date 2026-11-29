@@ -55,7 +55,7 @@ app/   Application Flutter (web + Android)
    - variable `API_URL` = l'adresse du Worker (ex. `https://coach212-api.<sous-domaine>.workers.dev`).
 4. Chaque push sur `main` lance les tests, déploie l'API, publie le site sur Cloudflare Pages (`https://coach212.pages.dev`) et produit l'APK Android (onglet **Actions**, artefact `coach212-android`).
 5. Optionnel : `npx wrangler secret put PEXELS_KEY` (clé gratuite sur pexels.com) pour plus de photos de plats.
-6. Scan de produits (API Limpide) : ajouter `coach212:<clé>` au secret `API_KEYS` du Worker Limpide, puis dans `api/` : `npx wrangler secret put LIMPIDE_API_KEY` (ou tableau de bord Cloudflare > Workers & Pages > `coach212-api` > Settings > Variables and Secrets > type Secret). La clé reste dans le Worker, jamais dans l'app ni dans le dépôt.
+6. Scan de produits (API Limpide) : ajouter `coach212:<clé>` au secret `API_KEYS` du Worker Limpide, puis dans `api/` : `npx wrangler secret put LIMPIDE_API_KEY` (ou tableau de bord Cloudflare > Workers & Pages > `coach212-api` > Settings > Variables and Secrets > type Secret). La clé reste dans le Worker, jamais dans l'app ni dans le dépôt. Le Worker appelle Limpide par la liaison de service `LIMPIDE` (`wrangler.toml`), car Cloudflare bloque un appel direct entre deux Workers du même compte (erreur 1042).
 
 ## Développement local
 
