@@ -18,6 +18,7 @@ migrations_dir = "migrations"
 #   JWT_SECRET           : chaîne aléatoire longue
 #   COACH_SIGNUP_CODE    : code demandé pour créer un compte coach
 #   PEXELS_KEY           : optionnel, recherche de photos Pexels
+#   LIMPIDE_API_KEY      : clé de l'API Limpide (scan de produits par code-barres)
 
 [vars]
 RP_ID = "coach212.pages.dev"
