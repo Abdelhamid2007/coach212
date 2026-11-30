@@ -82,7 +82,7 @@ class _ClientDetailState extends State<ClientDetail> {
             return TabBarView(children: [
               _ProfileTab(client: client),
               _JournalTab(client: client),
-              ProgressTab(client: client, coachView: true),
+              ProgressTab(client: client, coachView: true, clientName: widget.name),
               _NutritionTab(client: client),
               _TrainingEditor(client: client),
               MessagesScreen(otherId: widget.clientId, otherName: widget.name, embedded: true),
