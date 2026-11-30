@@ -1,5 +1,6 @@
 // Carte « Coach IA » : dernier bilan analysé (cibles, charges, % de masse grasse estimé, photos),
 // sa raison, l'historique, l'accord du client pour ses photos, et pour le coach le choix d'activer l'IA.
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -75,14 +76,14 @@ class _AiCoachCardState extends State<AiCoachCard> {
         final a = await widget.client.api.runAiCoach(widget.client.uid);
         // Les nouvelles cibles et charges sont dans le plan : on recharge les données du client.
         if (a.status == AiStatus.applied) await _planChanged();
-      }, success: 'Analyse lancée');
+      }, success: tr('Analyse lancée'));
 
   Future<void> _setConsent(bool v) async {
     if (v) {
       final ok = await askAiPhotoConsent(context);
       if (ok != true) return;
     }
-    await _act(() => widget.client.api.setAiPhotoConsent(widget.client.uid, v), success: v ? 'Analyse des photos activée' : 'Tes photos ne seront plus envoyées à l\'IA');
+    await _act(() => widget.client.api.setAiPhotoConsent(widget.client.uid, v), success: v ? tr('Analyse des photos activée') : tr('Tes photos ne seront plus envoyées à l\'IA'));
   }
 
   Future<void> _checkKey() async {
@@ -90,16 +91,16 @@ class _AiCoachCardState extends State<AiCoachCard> {
     String msg;
     try {
       final problem = await widget.client.api.aiCheck();
-      msg = problem ?? 'La clé fonctionne : l\'IA répond.';
+      msg = problem ?? tr('La clé fonctionne : l\'IA répond.');
     } catch (e) {
-      msg = 'Test impossible : $e';
+      msg = tr('Test impossible : $e');
     }
     if (!mounted) return;
     setState(() => busy = false);
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Test de la clé'),
+        title: Text(tr('Test de la clé')),
         content: Text(msg),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
       ),
@@ -110,11 +111,11 @@ class _AiCoachCardState extends State<AiCoachCard> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Annuler cet ajustement ?'),
-        content: Text('Les cibles et charges d\'avant sont remises :\n${[...aiChanges(a.after, a.before), ...a.loadChanges].join('\n')}'),
+        title: Text(tr('Annuler cet ajustement ?')),
+        content: Text(tr('Les cibles et charges d\'avant sont remises :\n${[...aiChanges(a.after, a.before), ...a.loadChanges].join('\n')}')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Annuler l\'ajustement')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Non'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Annuler l\'ajustement'))),
         ],
       ),
     );
@@ -122,7 +123,7 @@ class _AiCoachCardState extends State<AiCoachCard> {
     await _act(() async {
       await widget.client.api.revertAiAdjustment(widget.client.uid, a.id);
       await _planChanged();
-    }, success: 'Cibles d\'avant remises');
+    }, success: tr('Cibles d\'avant remises'));
   }
 
   @override
@@ -131,7 +132,7 @@ class _AiCoachCardState extends State<AiCoachCard> {
     final coach = widget.coachView;
     if (s == null) {
       if (!coach) return const SizedBox.shrink();
-      return Card(child: ListTile(leading: const IconBadge(Icons.auto_awesome, color: aiColor), title: const Text('Coach IA'), subtitle: Text(error == null ? 'Chargement…' : 'Indisponible pour l\'instant')));
+      return Card(child: ListTile(leading: const IconBadge(Icons.auto_awesome, color: aiColor), title: Text(tr('Coach IA')), subtitle: Text(error == null ? tr('Chargement…') : tr('Indisponible pour l\'instant'))));
     }
     // Côté client, la carte n'apparaît que s'il est suivi par l'IA.
     if (!coach && !s.active) return const SizedBox.shrink();
@@ -151,13 +152,13 @@ class _AiCoachCardState extends State<AiCoachCard> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(coach ? 'Coach IA' : 'Mon coach IA', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(coach ? tr('Coach IA') : tr('Mon coach IA'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 Text(
                   !s.active
-                      ? 'Désactivé pour ce client'
+                      ? tr('Désactivé pour ce client')
                       : s.nextRunAt == null
-                          ? 'Bilan chaque vendredi : nutrition et charges ajustées selon tes résultats'
-                          : 'Prochain bilan le ${frDate(s.nextRunAt!, weekday: false)} vers 10 h',
+                          ? tr('Bilan chaque vendredi : nutrition et charges ajustées selon tes résultats')
+                          : tr('Prochain bilan le ${frDate(s.nextRunAt!, weekday: false)} vers 10 h'),
                   style: t.bodySmall,
                 ),
               ]),
@@ -166,16 +167,16 @@ class _AiCoachCardState extends State<AiCoachCard> {
           if (coach && s.hasHumanCoach)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Ajuster le plan automatiquement chaque semaine'),
-              subtitle: const Text('Calories, protéines, lipides, glucides et repas, avec garde-fous santé. Tu peux annuler chaque changement.'),
+              title: Text(tr('Ajuster le plan automatiquement chaque semaine')),
+              subtitle: Text(tr('Calories, protéines, lipides, glucides et repas, avec garde-fous santé. Tu peux annuler chaque changement.')),
               value: s.mode == 'auto',
-              onChanged: busy ? null : (v) => _act(() => widget.client.api.setAiCoachMode(widget.client.uid, v), success: v ? 'Coach IA activé' : 'Coach IA désactivé'),
+              onChanged: busy ? null : (v) => _act(() => widget.client.api.setAiCoachMode(widget.client.uid, v), success: v ? tr('Coach IA activé') : tr('Coach IA désactivé')),
             ),
           if (s.active && !coach)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Analyse de mes photos par l\'IA'),
-              subtitle: const Text('Comparaison semaine après semaine et % de masse grasse estimé (approximatif).'),
+              title: Text(tr('Analyse de mes photos par l\'IA')),
+              subtitle: Text(tr('Comparaison semaine après semaine et % de masse grasse estimé (approximatif).')),
               value: s.photoConsent == true,
               onChanged: busy ? null : _setConsent,
             ),
@@ -184,9 +185,9 @@ class _AiCoachCardState extends State<AiCoachCard> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 switch (s.photoConsent) {
-                  true => 'Photos : le client accepte leur analyse par l\'IA.',
-                  false => 'Photos : le client a refusé leur analyse (pas d\'estimation de masse grasse).',
-                  null => 'Photos : accord demandé au client à son prochain bilan.',
+                  true => tr('Photos : le client accepte leur analyse par l\'IA.'),
+                  false => tr('Photos : le client a refusé leur analyse (pas d\'estimation de masse grasse).'),
+                  null => tr('Photos : accord demandé au client à son prochain bilan.'),
                 },
                 style: t.bodySmall,
               ),
@@ -195,8 +196,8 @@ class _AiCoachCardState extends State<AiCoachCard> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Masse grasse estimée sur photos : ${trend.map((e) => '${e.$2.toStringAsFixed(e.$2 == e.$2.roundToDouble() ? 0 : 1)} %').take(4).toList().reversed.join(' → ')}'
-                '\nEstimation visuelle approximative (±3 à 5 points) : regarde surtout la tendance.',
+                tr('Masse grasse estimée sur photos : ${trend.map((e) => '${e.$2.toStringAsFixed(e.$2 == e.$2.roundToDouble() ? 0 : 1)} %').take(4).toList().reversed.join(' → ')}'
+                '\nEstimation visuelle approximative (±3 à 5 points) : regarde surtout la tendance.'),
                 style: t.bodySmall,
               ),
             ),
@@ -204,7 +205,7 @@ class _AiCoachCardState extends State<AiCoachCard> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                coach ? 'La clé de l\'API Anthropic n\'est pas encore branchée sur le serveur : aucune analyse ne sera faite.' : 'Bientôt disponible.',
+                coach ? tr('La clé de l\'API Anthropic n\'est pas encore branchée sur le serveur : aucune analyse ne sera faite.') : tr('Bientôt disponible.'),
                 style: t.bodySmall?.copyWith(color: Colors.orange.shade800),
               ),
             ),
@@ -215,7 +216,7 @@ class _AiCoachCardState extends State<AiCoachCard> {
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Text(
-                  'Aucune analyse pour l\'instant. ${coach ? 'Elle se fera au bilan du vendredi du client (rattrapage le dimanche).' : 'Pèse-toi 2 à 3 matins par semaine, note tes repas et tes séances, puis fais ton bilan le vendredi : l\'IA ajustera ton plan et tes charges.'}',
+                  tr('Aucune analyse pour l\'instant. ${coach ? 'Elle se fera au bilan du vendredi du client (rattrapage le dimanche).' : 'Pèse-toi 2 à 3 matins par semaine, note tes repas et tes séances, puis fais ton bilan le vendredi : l\'IA ajustera ton plan et tes charges.'}'),
                   style: t.bodySmall),
             ),
           Wrap(spacing: 8, runSpacing: 4, children: [
@@ -223,13 +224,13 @@ class _AiCoachCardState extends State<AiCoachCard> {
               FilledButton.tonalIcon(
                 onPressed: busy || s.running ? null : _run,
                 icon: busy || s.running ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome),
-                label: Text(busy || s.running ? 'Analyse en cours…' : coach ? 'Analyser maintenant' : 'Analyser ma semaine'),
+                label: Text(busy || s.running ? tr('Analyse en cours…') : coach ? tr('Analyser maintenant') : tr('Analyser ma semaine')),
               ),
-            if (coach && s.configured) TextButton.icon(onPressed: busy ? null : _checkKey, icon: const Icon(Icons.key), label: const Text('Tester la clé')),
+            if (coach && s.configured) TextButton.icon(onPressed: busy ? null : _checkKey, icon: const Icon(Icons.key), label: Text(tr('Tester la clé'))),
             if (canDecide && s.lastApplied != null && s.lastApplied == latest)
-              TextButton.icon(onPressed: busy ? null : () => _revert(latest!), icon: const Icon(Icons.undo), label: const Text('Annuler ce changement')),
+              TextButton.icon(onPressed: busy ? null : () => _revert(latest!), icon: const Icon(Icons.undo), label: Text(tr('Annuler ce changement'))),
             if (older.isNotEmpty)
-              TextButton(onPressed: () => setState(() => showAll = !showAll), child: Text(showAll ? 'Masquer l\'historique' : 'Historique (${older.length})')),
+              TextButton(onPressed: () => setState(() => showAll = !showAll), child: Text(showAll ? tr('Masquer l\'historique') : tr('Historique (${older.length})'))),
           ]),
           if (showAll)
             for (final a in older) ...[const Divider(height: 20), _Entry(a: a, coachView: coach)],
@@ -274,24 +275,24 @@ class _Entry extends StatelessWidget {
       Text(text, style: t.bodyMedium),
       if (ev?.bodyFatLabel != null) ...[
         const SizedBox(height: 6),
-        Text('Masse grasse estimée sur photos : ${ev!.bodyFatLabel}', style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-        Text('Estimation visuelle approximative, utile surtout pour la tendance.', style: t.bodySmall),
+        Text(tr('Masse grasse estimée sur photos : ${ev!.bodyFatLabel}'), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+        Text(tr('Estimation visuelle approximative, utile surtout pour la tendance.'), style: t.bodySmall),
       ],
       if ((ev?.photoComparison ?? '').isNotEmpty) ...[
         const SizedBox(height: 6),
-        Text('Photos : ${ev!.photoComparison}', style: t.bodySmall),
+        Text(tr('Photos : ${ev!.photoComparison}'), style: t.bodySmall),
       ],
       if ((ev?.trainingSummary ?? '').isNotEmpty) ...[
         const SizedBox(height: 6),
-        Text('Entraînement : ${ev!.trainingSummary}', style: t.bodySmall),
+        Text(tr('Entraînement : ${ev!.trainingSummary}'), style: t.bodySmall),
       ],
       if (coachView && (a.message ?? '').isNotEmpty) ...[
         const SizedBox(height: 6),
-        Text('Message au client : ${a.message}', style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
+        Text(tr('Message au client : ${a.message}'), style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
       ],
       if (a.guards.isNotEmpty) ...[
         const SizedBox(height: 6),
-        Text('Garde-fous : ${a.guards.join(' · ')}', style: t.bodySmall?.copyWith(color: Colors.orange.shade800)),
+        Text(tr('Garde-fous : ${a.guards.join(' · ')}'), style: t.bodySmall?.copyWith(color: Colors.orange.shade800)),
       ],
     ]);
   }

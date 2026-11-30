@@ -1,6 +1,7 @@
 // Calories d'après une photo : le client photographie un plat, un aliment seul, une assiette variée
 // ou une boisson ; l'IA estime aliments, portions, calories et macros ; le client corrige puis ajoute
 // le tout au journal du jour. Tout est présenté comme une estimation.
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
@@ -22,16 +23,16 @@ Future<bool?> _photoOnce(BuildContext context, ClientData client, DateTime date)
     context: context,
     builder: (ctx) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(24, 0, 24, 4),
-          child: Text('Calories d\'après une photo', style: TextStyle(fontWeight: FontWeight.w800)),
+          child: Text(tr('Calories d\'après une photo'), style: TextStyle(fontWeight: FontWeight.w800)),
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-          child: Text('Plat, assiette, fruit, portion de viande ou boisson : photographie-le de haut, en entier, avec l\'assiette ou le verre visible.'),
+          child: Text(tr('Plat, assiette, fruit, portion de viande ou boisson : photographie-le de haut, en entier, avec l\'assiette ou le verre visible.')),
         ),
-        ListTile(leading: const IconBadge(Icons.photo_camera), title: const Text('Prendre la photo'), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
-        ListTile(leading: const IconBadge(Icons.photo_library), title: const Text('Choisir dans la galerie'), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+        ListTile(leading: const IconBadge(Icons.photo_camera), title: Text(tr('Prendre la photo')), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+        ListTile(leading: const IconBadge(Icons.photo_library), title: Text(tr('Choisir dans la galerie')), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
         const SizedBox(height: 12),
       ]),
     ),
@@ -97,7 +98,7 @@ class _FoodPhotoPageState extends State<FoodPhotoPage> {
       _grams = [for (final i in r.items) TextEditingController(text: '${i.grams.round()}')];
       if (mounted) setState(() => _result = r);
     } catch (e) {
-      if (mounted) setState(() => _error = e is ApiException ? e.message : 'Erreur : $e');
+      if (mounted) setState(() => _error = e is ApiException ? e.message : tr('Erreur : $e'));
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -108,7 +109,7 @@ class _FoodPhotoPageState extends State<FoodPhotoPage> {
       for (var i = 0; i < r.items.length; i++)
         if (r.items[i].included && r.items[i].grams > 0) i,
     ];
-    if (chosen.isEmpty) return toast(context, 'Coche au moins un aliment.');
+    if (chosen.isEmpty) return toast(context, tr('Coche au moins un aliment.'));
     setState(() => _saving = true);
     var ok = false;
     await guard(context, () async {
@@ -119,7 +120,7 @@ class _FoodPhotoPageState extends State<FoodPhotoPage> {
             name: name, macros: f.macros, grams: f.grams, photo: {'unit': f.unit, 'confidence': f.confidence, 'estimated': true});
       }
       ok = true;
-    }, success: chosen.length == 1 ? 'Ajouté au journal' : '${chosen.length} aliments ajoutés au journal');
+    }, success: chosen.length == 1 ? tr('Ajouté au journal') : tr('${chosen.length} aliments ajoutés au journal'));
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.pop(context);
@@ -132,7 +133,7 @@ class _FoodPhotoPageState extends State<FoodPhotoPage> {
     final total = r?.total ?? Macros.zero;
     final canAdd = !_loading && r != null && r.isFood && total.kcal > 0;
     return Scaffold(
-      appBar: AppBar(title: const Text('Calories d\'après photo')),
+      appBar: AppBar(title: Text(tr('Calories d\'après photo'))),
       bottomNavigationBar: canAdd
           ? SafeArea(
               child: Padding(
@@ -140,7 +141,7 @@ class _FoodPhotoPageState extends State<FoodPhotoPage> {
                 child: FilledButton.icon(
                   onPressed: _saving ? null : _addToJournal,
                   icon: const Icon(Icons.add),
-                  label: Text('Ajouter au journal · ~${total.kcal.round()} kcal'),
+                  label: Text(tr('Ajouter au journal · ~${total.kcal.round()} kcal')),
                 ),
               ),
             )
@@ -152,22 +153,22 @@ class _FoodPhotoPageState extends State<FoodPhotoPage> {
         ),
         const SizedBox(height: 16),
         if (_loading)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Column(children: [
               CircularProgressIndicator(),
               SizedBox(height: 12),
-              Text('Reconnaissance des aliments et estimation des portions…', textAlign: TextAlign.center),
+              Text(tr('Reconnaissance des aliments et estimation des portions…'), textAlign: TextAlign.center),
             ]),
           )
         else if (_error != null) ...[
           Text(_error!, textAlign: TextAlign.center, style: t.titleMedium),
           const SizedBox(height: 12),
-          Center(child: FilledButton.tonalIcon(onPressed: _analyze, icon: const Icon(Icons.refresh), label: const Text('Réessayer'))),
+          Center(child: FilledButton.tonalIcon(onPressed: _analyze, icon: const Icon(Icons.refresh), label: Text(tr('Réessayer')))),
         ] else if (r != null && !r.isFood) ...[
           const Icon(Icons.no_food, size: 40),
           const SizedBox(height: 8),
-          Text('Aucun aliment reconnu sur cette photo.', textAlign: TextAlign.center, style: t.titleMedium),
+          Text(tr('Aucun aliment reconnu sur cette photo.'), textAlign: TextAlign.center, style: t.titleMedium),
           if (r.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(r.note, textAlign: TextAlign.center)),
           const SizedBox(height: 12),
           Center(
@@ -175,7 +176,7 @@ class _FoodPhotoPageState extends State<FoodPhotoPage> {
               // Le parent rouvre l'appareil photo.
               onPressed: () => Navigator.pop(context, true),
               icon: const Icon(Icons.photo_camera),
-              label: const Text('Reprendre une photo'),
+              label: Text(tr('Reprendre une photo')),
             ),
           ),
         ] else if (r != null) ...[
@@ -183,7 +184,7 @@ class _FoodPhotoPageState extends State<FoodPhotoPage> {
             color: accent.withValues(alpha: 0.10),
             child: ListTile(
               leading: const Icon(Icons.info_outline),
-              title: const Text('Estimation à vérifier'),
+              title: Text(tr('Estimation à vérifier')),
               subtitle: Text([
                 'Les quantités et les calories sont estimées d\'après la photo. Corrige les grammes si tu les connais : tout se recalcule.',
                 if (r.note.isNotEmpty) r.note,
@@ -195,24 +196,24 @@ class _FoodPhotoPageState extends State<FoodPhotoPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: Text(
-              'Total : ~${total.kcal.round()} kcal · P ${total.protein.round()} g · G ${total.carbs.round()} g · L ${total.fat.round()} g',
+              tr('Total : ~${total.kcal.round()} kcal · P ${total.protein.round()} g · G ${total.carbs.round()} g · L ${total.fat.round()} g'),
               style: t.titleSmall,
             ),
           ),
           const SizedBox(height: 20),
-          Text('L\'IA s\'est trompée ?', style: t.titleSmall),
+          Text(tr('L\'IA s\'est trompée ?'), style: t.titleSmall),
           const SizedBox(height: 6),
           TextField(
             controller: _hint,
             maxLength: 300,
-            decoration: const InputDecoration(
-              hintText: 'Ex. : sans huile, jus sans sucre, 200 g de poulet, c\'est du thon',
+            decoration: InputDecoration(
+              hintText: tr('Ex. : sans huile, jus sans sucre, 200 g de poulet, c\'est du thon'),
               border: OutlineInputBorder(),
             ),
           ),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(onPressed: _analyze, icon: const Icon(Icons.refresh), label: const Text('Relancer l\'analyse avec cette précision')),
+            child: TextButton.icon(onPressed: _analyze, icon: const Icon(Icons.refresh), label: Text(tr('Relancer l\'analyse avec cette précision'))),
           ),
         ],
       ]),
@@ -247,7 +248,7 @@ class _FoodPhotoPageState extends State<FoodPhotoPage> {
                 ),
               ]),
               const SizedBox(height: 4),
-              Text('~${m.kcal.round()} kcal · P ${m.protein.round()} · G ${m.carbs.round()} · L ${m.fat.round()}'),
+              Text(tr('~${m.kcal.round()} kcal · P ${m.protein.round()} · G ${m.carbs.round()} · L ${m.fat.round()}')),
             ]),
           ),
         ]),

@@ -1,4 +1,5 @@
 // Onglet « Séance » : séance du jour, suivi en direct (charges, dernière perf, records, progression) avec minuteur de repos.
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -35,8 +36,8 @@ class TrainingTab extends StatelessWidget {
         Card(
           child: ListTile(
             leading: const Icon(Icons.self_improvement),
-            title: const Text('Pas de séance prévue aujourd\'hui'),
-            subtitle: Text('Récupération active : vise tes ${client.targets(date).steps} pas.'),
+            title: Text(tr('Pas de séance prévue aujourd\'hui')),
+            subtitle: Text(tr('Récupération active : vise tes ${client.targets(date).steps} pas.')),
           ),
         )
       else ...[
@@ -44,8 +45,8 @@ class TrainingTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(workout.name, style: t.titleLarge),
-              Text('${ctx.place.label} · conseillé à ${suggestedTrainingTime(p, ctx, date: date)}'),
+              Text(tr(workout.name), style: t.titleLarge),
+              Text(tr('${ctx.place.label} · conseillé à ${suggestedTrainingTime(p, ctx, date: date)}')),
               const SizedBox(height: 12),
               for (final e in workout.exercises)
                 ListTile(
@@ -57,7 +58,7 @@ class TrainingTab extends StatelessWidget {
                       IconButton(
                         key: ValueKey('day_swap_${e.replaces ?? e.exerciseId}'),
                         icon: const Icon(Icons.swap_horiz),
-                        tooltip: 'Appareil absent ? Remplacer l\'exercice',
+                        tooltip: tr('Appareil absent ? Remplacer l\'exercice'),
                         onPressed: () => _swapForDay(context, e, workout.exercises),
                       ),
                     ExerciseVideoButton(exercise: e),
@@ -65,56 +66,56 @@ class TrainingTab extends StatelessWidget {
                   onTap: () => openExerciseVideo(context, e),
                   subtitle: Text([
                     if (e.replaced != null) 'remplace ${e.replaced!.name}',
-                    '${e.sets} × ${e.reps}',
-                    if (e.restSec > 0) 'repos ${e.restSec} s',
-                    if (prs[e.exerciseId] != null) 'record ~${prs[e.exerciseId]!.round()} kg (1RM)',
-                    if (e.note.isNotEmpty) e.note,
+                    tr('${e.sets} × ${e.reps}'),
+                    if (e.restSec > 0) tr('repos ${e.restSec} s'),
+                    if (prs[e.exerciseId] != null) tr('record ~${prs[e.exerciseId]!.round()} kg (1RM)'),
+                    if (e.note.isNotEmpty) trLines(e.note),
                   ].join(' · ')),
                 ),
               if (!done)
-                Text('Un appareil manque ? Touche ⇄ pour choisir un exercice qui travaille les mêmes muscles.',
+                Text(tr('Un appareil manque ? Touche ⇄ pour choisir un exercice qui travaille les mêmes muscles.'),
                     style: t.bodySmall),
               const SizedBox(height: 8),
               done
-                  ? const Chip(avatar: Icon(Icons.check_circle, color: Colors.green), label: Text('Séance faite'))
+                  ? Chip(avatar: Icon(Icons.check_circle, color: Colors.green), label: Text(tr('Séance faite')))
                   : FilledButton.icon(
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('Démarrer la séance'),
+                      label: Text(tr('Démarrer la séance')),
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LiveSession(client: client, date: date, workout: workout))),
                     ),
             ]),
           ),
         ),
       ],
-      SectionTitle(program.name),
+      SectionTitle(tr(program.name)),
       if (client.program == null)
-        const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('Programme proposé automatiquement en attendant celui de ton coach.')),
+        Padding(padding: EdgeInsets.only(bottom: 8), child: Text(tr('Programme proposé automatiquement en attendant celui de ton coach.'))),
       Card(
         child: ListTile(
           leading: const Icon(Icons.view_week_outlined),
-          title: Text('Système : ${(client.program?.split ?? client.activeSplit).label}'),
+          title: Text(tr('Système : ${(client.program?.split ?? client.activeSplit).label}')),
           subtitle: Text(client.program == null
-              ? 'Conseillé : ${client.activeSplit.timeLabel}'
-              : 'Programme envoyé par ton coach. Ton choix de système lui reste visible.'),
+              ? tr('Conseillé : ${client.activeSplit.timeLabel}')
+              : tr('Programme envoyé par ton coach. Ton choix de système lui reste visible.')),
           trailing: TextButton(
             key: const ValueKey('change_split'),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client, editing: true, initialStep: 4))),
-            child: const Text('Changer'),
+            child: Text(tr('Changer')),
           ),
         ),
       ),
-      if (program.notes.isNotEmpty) Text(program.notes, style: t.bodySmall),
+      if (program.notes.isNotEmpty) Text(trLines(program.notes), style: t.bodySmall),
       for (final w in program.workouts.map((w) => applySwaps(w, client.swaps)))
         Card(
           child: ExpansionTile(
-            title: Text(w.name),
+            title: Text(tr(w.name)),
             subtitle: Text('${w.exercises.length} exercices'),
             children: [
               for (final e in w.exercises)
                 ListTile(
                   dense: true,
                   title: Text(e.exercise.name),
-                  subtitle: Text('${e.sets} × ${e.reps}${e.replaced != null ? ' · remplace ${e.replaced!.name}' : ''}'),
+                  subtitle: Text(tr('${e.sets} × ${e.reps}${e.replaced != null ? ' · remplace ${e.replaced!.name}' : ''}')),
                   trailing: ExerciseVideoButton(exercise: e),
                   onTap: () => openExerciseVideo(context, e),
                 ),
@@ -122,7 +123,7 @@ class TrainingTab extends StatelessWidget {
           ),
         ),
       if (client.swaps.isNotEmpty) ...[
-        const SectionTitle('Mes exercices remplacés'),
+        SectionTitle(tr('Mes exercices remplacés')),
         Card(
           child: Column(children: [
             for (final e in client.swaps.entries)
@@ -130,19 +131,19 @@ class TrainingTab extends StatelessWidget {
                 dense: true,
                 leading: const Icon(Icons.swap_horiz),
                 title: Text(swapLabel(e.key, e.value)),
-                subtitle: const Text('À chaque séance, tant que tu ne reviens pas à l\'exercice prévu.'),
+                subtitle: Text(tr('À chaque séance, tant que tu ne reviens pas à l\'exercice prévu.')),
                 trailing: IconButton(
                   key: ValueKey('unswap_${e.key}'),
                   icon: const Icon(Icons.undo),
-                  tooltip: 'Revenir à l\'exercice prévu',
-                  onPressed: () => guard(context, () => client.setSwap(e.key, null), success: 'Exercice prévu rétabli'),
+                  tooltip: tr('Revenir à l\'exercice prévu'),
+                  onPressed: () => guard(context, () => client.setSwap(e.key, null), success: tr('Exercice prévu rétabli')),
                 ),
               ),
           ]),
         ),
       ],
       if (trackedExercises(client.sessions).isNotEmpty) ...[
-        const SectionTitle('Mes charges et records'),
+        SectionTitle(tr('Mes charges et records')),
         StrengthOverview(sessions: client.sessions),
       ],
       const SizedBox(height: 24),
@@ -158,7 +159,7 @@ class TrainingTab extends StatelessWidget {
     if (choice == null || !context.mounted) return;
     await guard(context, () => client.swapForDay(date, original, choice.exerciseId, keep: choice.keep),
         success: choice.exerciseId == original
-            ? 'Exercice prévu rétabli'
+            ? tr('Exercice prévu rétabli')
             : '${exerciseById[choice.exerciseId]!.name} ${choice.keep ? 'à chaque séance' : 'pour aujourd\'hui'}');
   }
 }
@@ -235,7 +236,7 @@ class _LiveSessionState extends State<LiveSession> {
         offerKeep: true,
         keepByDefault: client.swaps.containsKey(original),
         inWorkout: {for (final e in items) e.exerciseId},
-        warning: anyDone ? 'Les séries déjà cochées de cet exercice seront effacées.' : null);
+        warning: anyDone ? tr('Les séries déjà cochées de cet exercice seront effacées.') : null);
     if (choice == null || !mounted) return;
     if (choice.exerciseId != pe.exerciseId) {
       setState(() {
@@ -249,7 +250,7 @@ class _LiveSessionState extends State<LiveSession> {
     final keep = choice.keep && choice.exerciseId != original ? choice.exerciseId : null;
     if (client.swaps[original] != keep) {
       await guard(context, () => client.setSwap(original, keep),
-          success: keep != null ? 'Remplacement gardé pour les prochaines séances' : 'Exercice prévu rétabli pour les prochaines séances');
+          success: keep != null ? tr('Remplacement gardé pour les prochaines séances') : tr('Exercice prévu rétabli pour les prochaines séances'));
     }
   }
 
@@ -273,7 +274,7 @@ class _LiveSessionState extends State<LiveSession> {
       }
     });
     if (v && entry.record != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('🏆 Nouveau record sur ${items[i].exercise.name} : ${entry.record}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('🏆 Nouveau record sur ${items[i].exercise.name} : ${entry.record}'))));
     }
     if (v) startRest(items[i].restSec);
   }
@@ -318,7 +319,7 @@ class _LiveSessionState extends State<LiveSession> {
     final records = sets.expand((l) => l).where((s) => s.done && s.record != null).map((s) => s.exerciseId).toSet().length;
     if (records > 0) data['records'] = records;
     await guard(context, () => widget.client.saveSession(widget.date, data),
-        success: records > 0 ? 'Séance enregistrée 💪 $records record${records > 1 ? 's' : ''} battu${records > 1 ? 's' : ''} !' : 'Séance enregistrée 💪');
+        success: records > 0 ? tr('Séance enregistrée 💪 $records record${records > 1 ? 's' : ''} battu${records > 1 ? 's' : ''} !') : tr('Séance enregistrée 💪'));
     if (mounted) Navigator.pop(context);
   }
 
@@ -326,7 +327,7 @@ class _LiveSessionState extends State<LiveSession> {
   Widget build(BuildContext context) {
     final w = widget.workout;
     return Scaffold(
-      appBar: AppBar(title: Text(w.name)),
+      appBar: AppBar(title: Text(tr(w.name))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         for (var i = 0; i < items.length; i++)
           Card(
@@ -339,24 +340,24 @@ class _LiveSessionState extends State<LiveSession> {
                   TextButton.icon(
                     key: ValueKey('swap_$i'),
                     icon: const Icon(Icons.swap_horiz),
-                    label: const Text('Remplacer'),
+                    label: Text(tr('Remplacer')),
                     onPressed: () => _swap(i),
                   ),
                   ExerciseVideoButton(exercise: items[i]),
                 ]),
                 if (items[i].replaced != null)
-                  Text('Remplace ${items[i].replaced!.name}', style: TextStyle(fontSize: 12, color: Colors.orange.shade800)),
-                Text('Objectif : ${items[i].sets} × ${items[i].reps}${items[i].exercise.howTo.isNotEmpty ? ' · ${items[i].exercise.howTo}' : ''}'),
+                  Text(tr('Remplace ${items[i].replaced!.name}'), style: TextStyle(fontSize: 12, color: Colors.orange.shade800)),
+                Text(tr('Objectif : ${items[i].sets} × ${items[i].reps}${items[i].exercise.howTo.isNotEmpty ? ' · ${items[i].exercise.howTo}' : ''}')),
                 if (history[i].isEmpty && items[i].replaces != null && repRange(items[i].reps) != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text('Première fois sur cet exercice : prends une charge qui te laisse 2 répétitions en réserve.',
+                    child: Text(tr('Première fois sur cet exercice : prends une charge qui te laisse 2 répétitions en réserve.'),
                         style: Theme.of(context).textTheme.bodySmall),
                   ),
                 if (history[i].isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text('Dernière fois (${frDate(history[i].last.date, weekday: false)}) : ${history[i].last.summary}',
+                    child: Text(tr('Dernière fois (${frDate(history[i].last.date, weekday: false)}) : ${history[i].last.summary}'),
                         style: Theme.of(context).textTheme.bodySmall),
                   ),
                 if (suggestions[i] != null)
@@ -366,14 +367,14 @@ class _LiveSessionState extends State<LiveSession> {
                       const Icon(Icons.trending_up, size: 16, color: Colors.green),
                       const SizedBox(width: 4),
                       Expanded(
-                        child: Text('Proposé : ${suggestions[i]!.label}. ${suggestions[i]!.reason}',
+                        child: Text(tr('Proposé : ${suggestions[i]!.label}. ${suggestions[i]!.reason}'),
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.green.shade700)),
                       ),
                     ]),
                   ),
                 for (var j = 0; j < sets[i].length; j++)
                   Row(children: [
-                    SizedBox(width: 56, child: Text('Série ${j + 1}')),
+                    SizedBox(width: 56, child: Text(tr('Série ${j + 1}'))),
                     Expanded(
                       child: TextField(
                         key: ValueKey('kg_${i}_$j'),
@@ -396,7 +397,7 @@ class _LiveSessionState extends State<LiveSession> {
                       width: 24,
                       child: sets[i][j].record == null
                           ? null
-                          : Tooltip(message: 'Record : ${sets[i][j].record}', child: const Icon(Icons.emoji_events, color: Colors.amber, size: 20)),
+                          : Tooltip(message: tr('Record : ${sets[i][j].record}'), child: const Icon(Icons.emoji_events, color: Colors.amber, size: 20)),
                     ),
                   ]),
               ]),
@@ -418,14 +419,14 @@ class _LiveSessionState extends State<LiveSession> {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         const Icon(Icons.timer),
                         const SizedBox(width: 6),
-                        Text('Repos : ${restLeft ~/ 60}:${(restLeft % 60).toString().padLeft(2, '0')}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                        TextButton(onPressed: () => startRest(0 + restLeft + 15), child: const Text('+15 s')),
-                        TextButton(onPressed: () { timer?.cancel(); setState(() => restLeft = 0); }, child: const Text('Passer')),
+                        Text(tr('Repos : ${restLeft ~/ 60}:${(restLeft % 60).toString().padLeft(2, '0')}'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        TextButton(onPressed: () => startRest(0 + restLeft + 15), child: Text(tr('+15 s'))),
+                        TextButton(onPressed: () { timer?.cancel(); setState(() => restLeft = 0); }, child: Text(tr('Passer'))),
                       ]),
                     ),
             ),
             const SizedBox(width: 8),
-            FilledButton(onPressed: finish, child: const Text('Terminer')),
+            FilledButton(onPressed: finish, child: Text(tr('Terminer'))),
           ]),
         ),
       ),

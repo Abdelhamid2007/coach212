@@ -1,6 +1,7 @@
 // Bilan hebdomadaire assisté : résumé automatique de la semaine et brouillon de réponse du coach.
 // Tout est calculé par des règles simples (aucun service d'IA) à partir des pesées, des mensurations,
 // du journal (repas, séances, pas, eau) et des notes du bilan.
+import 'package:coach212/l10n/l10n.dart';
 import 'daily.dart';
 import 'models.dart';
 
@@ -45,8 +46,9 @@ enum ReviewTrend {
   wrongWay('Dans le mauvais sens'),
   unknown('Pas assez de pesées');
 
-  const ReviewTrend(this.label);
-  final String label;
+  const ReviewTrend(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 class WeeklyReview {
@@ -91,7 +93,7 @@ class WeeklyReview {
   double? get weekDelta => weekAvg != null && prevWeekAvg != null ? weekAvg! - prevWeekAvg! : null;
 }
 
-const measureLabels = {'waist': 'Tour de taille', 'hips': 'Hanches', 'chest': 'Poitrine', 'arm': 'Bras', 'thigh': 'Cuisse', 'neck': 'Cou', 'bodyFatNavy': 'Masse grasse'};
+Map<String, String> get measureLabels => {'waist': tr('Tour de taille'), 'hips': tr('Hanches'), 'chest': tr('Poitrine'), 'arm': tr('Bras'), 'thigh': tr('Cuisse'), 'neck': tr('Cou'), 'bodyFatNavy': tr('Masse grasse')};
 
 String _kg(double v, {bool sign = false}) => '${sign && v > 0 ? '+' : ''}${v.toStringAsFixed(1).replaceAll('.', ',')} kg';
 String _cm(double v, {bool sign = false}) => '${sign && v > 0 ? '+' : ''}${v.toStringAsFixed(1).replaceAll('.', ',')} cm';
@@ -187,101 +189,101 @@ WeeklyReview buildWeeklyReview({
 
   switch (trend) {
     case ReviewTrend.good:
-      positives.add(delta!.abs() < 0.05 ? 'Poids stable (${_kg(weekAvg!)} en moyenne), c\'est ce qu\'on veut' : 'Poids : ${_kg(delta, sign: true)} sur la semaine (moyenne ${_kg(weekAvg!)}), pile dans le rythme visé');
+      positives.add(delta!.abs() < 0.05 ? tr('Poids stable (${_kg(weekAvg!)} en moyenne), c\'est ce qu\'on veut') : tr('Poids : ${_kg(delta, sign: true)} sur la semaine (moyenne ${_kg(weekAvg!)}), pile dans le rythme visé'));
     case ReviewTrend.slow:
-      positives.add('Poids : ${_kg(delta!, sign: true)} sur la semaine, ça avance doucement');
+      positives.add(tr('Poids : ${_kg(delta!, sign: true)} sur la semaine, ça avance doucement'));
     case ReviewTrend.stalled:
-      toWork.add('Le poids n\'a presque pas bougé (${_kg(delta!, sign: true)}). On reste rigoureux encore une semaine avant d\'ajuster');
+      toWork.add(tr('Le poids n\'a presque pas bougé (${_kg(delta!, sign: true)}). On reste rigoureux encore une semaine avant d\'ajuster'));
     case ReviewTrend.wrongWay:
-      toWork.add('Poids : ${_kg(delta!, sign: true)} sur la semaine, ce n\'est pas le sens voulu. On regarde ensemble les repas et le sel');
+      toWork.add(tr('Poids : ${_kg(delta!, sign: true)} sur la semaine, ce n\'est pas le sens voulu. On regarde ensemble les repas et le sel'));
     case ReviewTrend.unknown:
-      toWork.add(week.isEmpty ? 'Aucune pesée cette semaine : pèse-toi au moins 3 matins (à jeun, après les toilettes)' : 'Continue à te peser plusieurs matins par semaine pour voir la vraie tendance');
+      toWork.add(week.isEmpty ? tr('Aucune pesée cette semaine : pèse-toi au moins 3 matins (à jeun, après les toilettes)') : tr('Continue à te peser plusieurs matins par semaine pour voir la vraie tendance'));
   }
-  if (week.isNotEmpty && week.length < 3 && trend != ReviewTrend.unknown) toWork.add('Seulement ${week.length} pesée(s) : vise 3 matins par semaine pour une moyenne fiable');
+  if (week.isNotEmpty && week.length < 3 && trend != ReviewTrend.unknown) toWork.add(tr('Seulement ${week.length} pesée(s) : vise 3 matins par semaine pour une moyenne fiable'));
   if (totalDelta != null && totalDelta.abs() >= 0.5 && ((_losing(goal) && totalDelta < 0) || (_gaining(goal) && totalDelta > 0))) {
     // Collé à la ligne du poids quand elle est positive, sinon une ligne à part pour garder le moral.
     if (positives.isNotEmpty) {
-      positives[0] += ' (${_kg(totalDelta, sign: true)} depuis le début)';
+      positives[0] += tr(' (${_kg(totalDelta, sign: true)} depuis le début)');
     } else {
-      positives.add('Depuis le début : ${_kg(totalDelta, sign: true)}');
+      positives.add(tr('Depuis le début : ${_kg(totalDelta, sign: true)}'));
     }
   }
   final waistWeek = waist?.weekDelta != null && waist!.weekDelta! <= -0.5;
   final waistTotal = waist?.totalDelta != null && waist!.totalDelta! <= -1;
   if (waistWeek || waistTotal) {
-    positives.add('Tour de taille : ${[if (waistWeek) '${_cm(waist.weekDelta!, sign: true)} sur la semaine', if (waistTotal) '${_cm(waist.totalDelta!, sign: true)} depuis le début'].join(', ')}');
+    positives.add(tr('Tour de taille : ${[if (waistWeek) '${_cm(waist.weekDelta!, sign: true)} sur la semaine', if (waistTotal) '${_cm(waist.totalDelta!, sign: true)} depuis le début'].join(', ')}'));
   }
-  if (_losing(goal) && waist?.weekDelta != null && waist!.weekDelta! >= 1) toWork.add('Tour de taille en hausse (${_cm(waist.weekDelta!, sign: true)}). Mesure toujours au nombril, le matin');
+  if (_losing(goal) && waist?.weekDelta != null && waist!.weekDelta! >= 1) toWork.add(tr('Tour de taille en hausse (${_cm(waist.weekDelta!, sign: true)}). Mesure toujours au nombril, le matin'));
 
   final food = <String>[];
   if (foodDays >= 6) {
-    food.add('journal rempli $foodDays jours sur 7');
+    food.add(tr('journal rempli $foodDays jours sur 7'));
   } else if (foodDays <= 3) {
-    toWork.add(foodDays == 0 ? 'Aucun repas noté cette semaine : note au moins tes repas principaux' : 'Journal rempli seulement $foodDays jours sur 7 : note aussi les jours difficiles, c\'est là qu\'on apprend le plus');
+    toWork.add(foodDays == 0 ? tr('Aucun repas noté cette semaine : note au moins tes repas principaux') : tr('Journal rempli seulement $foodDays jours sur 7 : note aussi les jours difficiles, c\'est là qu\'on apprend le plus'));
   }
   if (foodDays >= 3) {
-    if (kcalOk >= (foodDays * 0.7).ceil()) food.add('calories dans la cible $kcalOk jours');
-    if (protOk < (foodDays / 2).ceil()) toWork.add('Protéines souvent trop basses ($protOk jours sur $foodDays à l\'objectif) : ajoute œufs, poulet, poisson, lben ou fromage blanc');
-    if (protOk >= foodDays - 1 && protOk >= 3) food.add('protéines atteintes $protOk jours');
+    if (kcalOk >= (foodDays * 0.7).ceil()) food.add(tr('calories dans la cible $kcalOk jours'));
+    if (protOk < (foodDays / 2).ceil()) toWork.add(tr('Protéines souvent trop basses ($protOk jours sur $foodDays à l\'objectif) : ajoute œufs, poulet, poisson, lben ou fromage blanc'));
+    if (protOk >= foodDays - 1 && protOk >= 3) food.add(tr('protéines atteintes $protOk jours'));
   }
-  if (food.isNotEmpty) positives.add('Nutrition : ${food.join(', ')}');
+  if (food.isNotEmpty) positives.add(tr('Nutrition : ${food.join(', ')}'));
   if (planned > 0) {
     if (done >= planned) {
-      positives.add('Toutes les séances faites ($done/$planned)');
+      positives.add(tr('Toutes les séances faites ($done/$planned)'));
     } else if (done == 0) {
-      toWork.add('Aucune séance faite sur $planned prévues : on bloque des créneaux fixes dans ton agenda');
+      toWork.add(tr('Aucune séance faite sur $planned prévues : on bloque des créneaux fixes dans ton agenda'));
     } else {
-      toWork.add('Séances : $done sur $planned. On vise toutes les séances la semaine prochaine');
+      toWork.add(tr('Séances : $done sur $planned. On vise toutes les séances la semaine prochaine'));
     }
   }
   if (stepsAvg != null && stepsTarget > 0) {
     if (stepsAvg >= stepsTarget) {
-      positives.add('Pas : $stepsAvg par jour en moyenne (objectif $stepsTarget)');
+      positives.add(tr('Pas : $stepsAvg par jour en moyenne (objectif $stepsTarget)'));
     } else if (stepsAvg < stepsTarget * 0.7) {
-      toWork.add('Pas : $stepsAvg par jour en moyenne, l\'objectif est $stepsTarget. Une marche de 20 min après le déjeuner aide beaucoup');
+      toWork.add(tr('Pas : $stepsAvg par jour en moyenne, l\'objectif est $stepsTarget. Une marche de 20 min après le déjeuner aide beaucoup'));
     }
   }
   if (days.isNotEmpty && days.any((d) => d.waterTarget > 0)) {
-    if (waterOk <= 2 && days.any((d) => d.waterMl != null)) toWork.add('Eau : objectif atteint seulement $waterOk jours. Garde une bouteille près de toi');
-    if (waterOk >= 6) positives.add('Eau bien suivie ($waterOk jours sur 7)');
+    if (waterOk <= 2 && days.any((d) => d.waterMl != null)) toWork.add(tr('Eau : objectif atteint seulement $waterOk jours. Garde une bouteille près de toi'));
+    if (waterOk >= 6) positives.add(tr('Eau bien suivie ($waterOk jours sur 7)'));
   }
 
   final sleep = score5('sleep'), stress = score5('stress'), hunger = score5('hunger'), energy = score5('energy'), adh = score5('adherence');
-  if (sleep != null && sleep <= 2) toWork.add('Sommeil difficile cette semaine : écrans coupés 30 min avant le coucher et heure fixe');
-  if (stress != null && stress >= 4) toWork.add('Stress élevé : on garde le plan simple, et une marche le soir peut aider');
-  if (hunger != null && hunger >= 4) toWork.add('Beaucoup de faim : plus de légumes et de protéines à chaque repas, et on vérifie que tu ne sautes pas de repas');
-  if (energy != null && energy <= 2) toWork.add('Énergie basse : dis-moi si c\'est lié au sommeil, au travail ou aux séances');
-  if (energy != null && energy >= 4) positives.add('Bonne énergie ($energy/5)');
-  if (adh != null && adh >= 4 && foodDays >= 4) positives.add('Tu te sens régulier sur le plan ($adh/5), et ça se voit');
+  if (sleep != null && sleep <= 2) toWork.add(tr('Sommeil difficile cette semaine : écrans coupés 30 min avant le coucher et heure fixe'));
+  if (stress != null && stress >= 4) toWork.add(tr('Stress élevé : on garde le plan simple, et une marche le soir peut aider'));
+  if (hunger != null && hunger >= 4) toWork.add(tr('Beaucoup de faim : plus de légumes et de protéines à chaque repas, et on vérifie que tu ne sautes pas de repas'));
+  if (energy != null && energy <= 2) toWork.add(tr('Énergie basse : dis-moi si c\'est lié au sommeil, au travail ou aux séances'));
+  if (energy != null && energy >= 4) positives.add(tr('Bonne énergie ($energy/5)'));
+  if (adh != null && adh >= 4 && foodDays >= 4) positives.add(tr('Tu te sens régulier sur le plan ($adh/5), et ça se voit'));
 
   // ----- Brouillon de réponse -----
   final name = firstName.trim().split(RegExp(r'\s+')).first;
   final notes = (checkin['notes'] as String?)?.trim() ?? '';
-  final b = StringBuffer('Salut${name.isEmpty ? '' : ' $name'} ! Merci pour ton bilan de la semaine.');
-  if (notes.isNotEmpty) b.write(' J\'ai bien lu ton message.');
+  final b = StringBuffer(tr('Salut${name.isEmpty ? '' : ' $name'} ! Merci pour ton bilan de la semaine.'));
+  if (notes.isNotEmpty) b.write(tr(' J\'ai bien lu ton message.'));
   b.writeln();
   if (positives.isNotEmpty) {
     b.writeln();
-    b.writeln('✅ Ce qui va bien :');
+    b.writeln(tr('✅ Ce qui va bien :'));
     for (final p in positives.take(6)) {
       b.writeln('• $p');
     }
   }
   if (toWork.isNotEmpty) {
     b.writeln();
-    b.writeln('🎯 Pour cette semaine :');
+    b.writeln(tr('🎯 Pour cette semaine :'));
     for (final t in toWork.take(3)) {
       b.writeln('• $t');
     }
   }
   b.writeln();
   b.write(switch (trend) {
-    ReviewTrend.good => 'Tu es sur la bonne voie, on garde exactement le même plan. Continue comme ça 💪',
-    ReviewTrend.slow => 'Ça avance, on garde le plan et on soigne les détails ci-dessus 💪',
+    ReviewTrend.good => tr('Tu es sur la bonne voie, on garde exactement le même plan. Continue comme ça 💪'),
+    ReviewTrend.slow => tr('Ça avance, on garde le plan et on soigne les détails ci-dessus 💪'),
     ReviewTrend.stalled || ReviewTrend.wrongWay => score >= 70
-        ? 'Tu es régulier, donc si ça ne bouge pas la semaine prochaine, j\'ajusterai ton plan. On reste concentrés 💪'
-        : 'Avant de changer le plan, on vise une semaine bien suivie. Je compte sur toi 💪',
-    ReviewTrend.unknown => 'Envoie-moi tes pesées cette semaine pour qu\'on suive la tendance. Je compte sur toi 💪',
+        ? tr('Tu es régulier, donc si ça ne bouge pas la semaine prochaine, j\'ajusterai ton plan. On reste concentrés 💪')
+        : tr('Avant de changer le plan, on vise une semaine bien suivie. Je compte sur toi 💪'),
+    ReviewTrend.unknown => tr('Envoie-moi tes pesées cette semaine pour qu\'on suive la tendance. Je compte sur toi 💪'),
   });
 
   return WeeklyReview(
@@ -311,8 +313,8 @@ WeeklyReview buildWeeklyReview({
 /// Texte court d'une mensuration pour l'affichage (« Tour de taille 82,0 cm (−1,0 cm) »).
 String measureChangeText(MeasureChange m) => [
       '${m.label} ${_unit(m.key, m.current)}',
-      if (m.weekDelta != null) '(${_unit(m.key, m.weekDelta!, sign: true)} sur la semaine)',
-      if (m.totalDelta != null) '· ${_unit(m.key, m.totalDelta!, sign: true)} depuis le début',
+      if (m.weekDelta != null) tr('(${_unit(m.key, m.weekDelta!, sign: true)} sur la semaine)'),
+      if (m.totalDelta != null) tr('· ${_unit(m.key, m.totalDelta!, sign: true)} depuis le début'),
     ].join(' ');
 
 String weightText(double v, {bool sign = false}) => _kg(v, sign: sign);

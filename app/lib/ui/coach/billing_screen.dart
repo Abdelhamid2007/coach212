@@ -1,4 +1,5 @@
 // Espace coach : abonnements des clients, formules, paiements à confirmer et relances.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -52,7 +53,7 @@ class _BillingScreenState extends State<BillingScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text(plan == null ? 'Nouvelle formule' : 'Modifier la formule'),
+          title: Text(plan == null ? tr('Nouvelle formule') : tr('Modifier la formule')),
           content: SizedBox(
             width: 400,
             child: SingleChildScrollView(
@@ -62,53 +63,53 @@ class _BillingScreenState extends State<BillingScreen> {
                 children: [
                   TextField(
                     controller: name,
-                    decoration: const InputDecoration(labelText: 'Nom', hintText: 'Ex. Suivi complet'),
+                    decoration: InputDecoration(labelText: tr('Nom'), hintText: tr('Ex. Suivi complet')),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: price,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Prix', suffixText: 'DH'),
+                    decoration: InputDecoration(labelText: tr('Prix'), suffixText: 'DH'),
                   ),
                   const SizedBox(height: 12),
-                  const Text('Durée payée à chaque fois'),
+                  Text(tr('Durée payée à chaque fois')),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
                     children: [
-                      for (final m in [1, 3, 6, 12]) ChoiceChip(label: Text(m == 1 ? '1 mois' : '$m mois'), selected: months == m, onSelected: (_) => set(() => months = m)),
+                      for (final m in [1, 3, 6, 12]) ChoiceChip(label: Text(m == 1 ? tr('1 mois') : '$m mois'), selected: months == m, onSelected: (_) => set(() => months = m)),
                     ],
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: desc,
                     maxLines: 2,
-                    decoration: const InputDecoration(labelText: 'Ce qui est inclus (facultatif)'),
+                    decoration: InputDecoration(labelText: tr('Ce qui est inclus (facultatif)')),
                   ),
                   if (plan != null) ...[
                     const SizedBox(height: 8),
-                    Text('Les clients déjà abonnés gardent leur prix actuel.', style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
+                    Text(tr('Les clients déjà abonnés gardent leur prix actuel.'), style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
                   ],
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Enregistrer'))),
           ],
         ),
       ),
     );
     if (ok != true || !mounted) return;
     final p = num.tryParse(price.text.replaceAll(',', '.').replaceAll(' ', ''));
-    if (name.text.trim().isEmpty || p == null) return toast(context, 'Nom et prix requis');
+    if (name.text.trim().isEmpty || p == null) return toast(context, tr('Nom et prix requis'));
     final api = AppScope.of(context).api;
     await run(
       () => plan == null
           ? api.createBillingPlan(name: name.text.trim(), price: p, months: months, description: desc.text.trim())
           : api.updateBillingPlan(plan['id'] as String, name: name.text.trim(), price: p, months: months, description: desc.text.trim()),
-      success: 'Formule enregistrée',
+      success: tr('Formule enregistrée'),
     );
   }
 
@@ -122,7 +123,7 @@ class _BillingScreenState extends State<BillingScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: const Text('Réglages des paiements'),
+          title: Text(tr('Réglages des paiements')),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
@@ -134,26 +135,26 @@ class _BillingScreenState extends State<BillingScreen> {
                     controller: instructions,
                     maxLines: 5,
                     minLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Comment te payer',
-                      hintText: 'Ex. Virement : RIB 000 000 0000000000000000 00 (Nom Prénom)\nCashplus / Wafacash au 06…\nEspèces à la salle',
+                    decoration: InputDecoration(
+                      labelText: tr('Comment te payer'),
+                      hintText: tr('Ex. Virement : RIB 000 000 0000000000000000 00 (Nom Prénom)\nCashplus / Wafacash au 06…\nEspèces à la salle'),
                       alignLabelWithHint: true,
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text('Tolérance après l\'échéance : $grace jour${grace > 1 ? 's' : ''}'),
+                  Text(tr('Tolérance après l\'échéance : $grace jour${grace > 1 ? 's' : ''}')),
                   Slider(value: grace.toDouble(), min: 0, max: 15, divisions: 15, label: '$grace j', onChanged: (v) => set(() => grace = v.round())),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Relances automatiques'),
-                    subtitle: const Text('3 jours avant, le jour de l\'échéance et à la coupure, dans la messagerie'),
+                    title: Text(tr('Relances automatiques')),
+                    subtitle: Text(tr('3 jours avant, le jour de l\'échéance et à la coupure, dans la messagerie')),
                     value: reminders,
                     onChanged: (v) => set(() => reminders = v),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Couper l\'accès en cas d\'impayé'),
-                    subtitle: const Text('Après la tolérance. Le client garde la messagerie et son abonnement.'),
+                    title: Text(tr('Couper l\'accès en cas d\'impayé')),
+                    subtitle: Text(tr('Après la tolérance. Le client garde la messagerie et son abonnement.')),
                     value: autoSuspend,
                     onChanged: (v) => set(() => autoSuspend = v),
                   ),
@@ -162,8 +163,8 @@ class _BillingScreenState extends State<BillingScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Enregistrer'))),
           ],
         ),
       ),
@@ -172,14 +173,14 @@ class _BillingScreenState extends State<BillingScreen> {
     final api = AppScope.of(context).api;
     await run(
       () => api.saveBillingSettings({'instructions': instructions.text.trim(), 'graceDays': grace, 'remindersEnabled': reminders, 'autoSuspend': autoSuspend}),
-      success: 'Réglages enregistrés',
+      success: tr('Réglages enregistrés'),
     );
   }
 
   // ----- Abonnement d'un client -----
   Future<void> assignPlan(Map<String, dynamic> client, List<Map<String, dynamic>> plans) async {
     if (plans.isEmpty) {
-      toast(context, 'Crée d\'abord une formule');
+      toast(context, tr('Crée d\'abord une formule'));
       return editPlan();
     }
     final sub = client['subscription'] as Map<String, dynamic>?;
@@ -192,7 +193,7 @@ class _BillingScreenState extends State<BillingScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text('Abonnement de ${(client['name'] as String).split(' ').first}'),
+          title: Text(tr('Abonnement de ${(client['name'] as String).split(' ').first}')),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
@@ -214,14 +215,14 @@ class _BillingScreenState extends State<BillingScreen> {
                   TextField(
                     controller: price,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Prix personnalisé (facultatif)', suffixText: 'DH', helperText: 'Vide = prix de la formule'),
+                    decoration: InputDecoration(labelText: tr('Prix personnalisé (facultatif)'), suffixText: 'DH', helperText: tr('Vide = prix de la formule')),
                   ),
                   if (sub == null) ...[
                     const SizedBox(height: 12),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.event),
-                      title: const Text('Début de l\'abonnement'),
+                      title: Text(tr('Début de l\'abonnement')),
                       subtitle: Text(frDate(start)),
                       onTap: () async {
                         final d = await showDatePicker(
@@ -237,7 +238,7 @@ class _BillingScreenState extends State<BillingScreen> {
                       contentPadding: EdgeInsets.zero,
                       value: alreadyPaid,
                       onChanged: (v) => set(() => alreadyPaid = v ?? false),
-                      title: const Text('Le client a déjà payé la première période'),
+                      title: Text(tr('Le client a déjà payé la première période')),
                     ),
                   ],
                 ],
@@ -245,8 +246,8 @@ class _BillingScreenState extends State<BillingScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Enregistrer'))),
           ],
         ),
       ),
@@ -257,8 +258,8 @@ class _BillingScreenState extends State<BillingScreen> {
     final cid = client['id'] as String;
     await run(() async {
       await api.setSubscription(cid, {'planId': planId, 'price': ?custom, if (sub == null) 'startDate': isoDate(start)});
-      if (sub == null && alreadyPaid) await api.recordPayment(cid, method: 'especes', note: 'Première période');
-    }, success: 'Abonnement enregistré');
+      if (sub == null && alreadyPaid) await api.recordPayment(cid, method: 'especes', note: tr('Première période'));
+    }, success: tr('Abonnement enregistré'));
   }
 
   Future<void> markPaid(Map<String, dynamic> client) async {
@@ -272,7 +273,7 @@ class _BillingScreenState extends State<BillingScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text('Paiement de ${(client['name'] as String).split(' ').first}'),
+          title: Text(tr('Paiement de ${(client['name'] as String).split(' ').first}')),
           content: SizedBox(
             width: 400,
             child: SingleChildScrollView(
@@ -288,7 +289,7 @@ class _BillingScreenState extends State<BillingScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text('Durée payée'),
+                  Text(tr('Durée payée')),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -307,20 +308,20 @@ class _BillingScreenState extends State<BillingScreen> {
                   TextField(
                     controller: amount,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Montant reçu', suffixText: 'DH'),
+                    decoration: InputDecoration(labelText: tr('Montant reçu'), suffixText: 'DH'),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: ref,
-                    decoration: const InputDecoration(labelText: 'Référence (facultatif)'),
+                    decoration: InputDecoration(labelText: tr('Référence (facultatif)')),
                   ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Marquer payé')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Marquer payé'))),
           ],
         ),
       ),
@@ -331,7 +332,7 @@ class _BillingScreenState extends State<BillingScreen> {
     await guard(context, () async {
       final r = await api.recordPayment(client['id'] as String, method: method, months: months, amount: a, reference: ref.text.trim().isEmpty ? null : ref.text.trim());
       refresh();
-      if (mounted) toast(context, 'Payé jusqu\'au ${_day(r['periodEnd'] as String?)}');
+      if (mounted) toast(context, tr('Payé jusqu\'au ${_day(r['periodEnd'] as String?)}'));
     });
   }
 
@@ -344,16 +345,16 @@ class _BillingScreenState extends State<BillingScreen> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Relance envoyée'),
-          content: SizedBox(width: 400, child: SingleChildScrollView(child: Text('Le message est dans la conversation de l\'app :\n\n$msg'))),
+          title: Text(tr('Relance envoyée')),
+          content: SizedBox(width: 400, child: SingleChildScrollView(child: Text(tr('Le message est dans la conversation de l\'app :\n\n$msg')))),
           actions: [
             TextButton(
               onPressed: () => Clipboard.setData(ClipboardData(text: msg)),
-              child: const Text('Copier'),
+              child: Text(tr('Copier')),
             ),
             FilledButton.icon(
               icon: const Icon(Icons.chat),
-              label: const Text('Aussi sur WhatsApp'),
+              label: Text(tr('Aussi sur WhatsApp')),
               onPressed: () => launchUrl(whatsappUrl(phone, msg), mode: LaunchMode.externalApplication),
             ),
           ],
@@ -381,12 +382,12 @@ class _BillingScreenState extends State<BillingScreen> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               children: [
-                Text('Paiements de ${client['name']}', style: Theme.of(ctx).textTheme.titleMedium),
+                Text(tr('Paiements de ${client['name']}'), style: Theme.of(ctx).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 if (list.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(24),
-                    child: Text('Aucun paiement pour le moment.', textAlign: TextAlign.center),
+                    child: Text(tr('Aucun paiement pour le moment.'), textAlign: TextAlign.center),
                   ),
                 for (final p in list)
                   ListTile(
@@ -407,21 +408,21 @@ class _BillingScreenState extends State<BillingScreen> {
                     subtitle: Text(
                       [
                         switch (p['status']) {
-                          'paid' => 'Du ${_day(p['periodStart'] as String?)} au ${_day(p['periodEnd'] as String?)}',
-                          'pending' => 'À confirmer',
-                          'rejected' => 'Refusé',
-                          _ => 'Annulé',
+                          'paid' => tr('Du ${_day(p['periodStart'] as String?)} au ${_day(p['periodEnd'] as String?)}'),
+                          'pending' => tr('À confirmer'),
+                          'rejected' => tr('Refusé'),
+                          _ => tr('Annulé'),
                         },
-                        if ((p['reference'] as String? ?? '').isNotEmpty) 'Réf. ${p['reference']}',
+                        if ((p['reference'] as String? ?? '').isNotEmpty) tr('Réf. ${p['reference']}'),
                       ].join(' · '),
                     ),
                     trailing: p == lastPaid
                         ? TextButton(
                             onPressed: () async {
                               Navigator.pop(ctx);
-                              await run(() => api.cancelPayment(p['id'] as String), success: 'Paiement annulé');
+                              await run(() => api.cancelPayment(p['id'] as String), success: tr('Paiement annulé'));
                             },
-                            child: const Text('Annuler'),
+                            child: Text(tr('Annuler')),
                           )
                         : null,
                   ),
@@ -448,24 +449,24 @@ class _BillingScreenState extends State<BillingScreen> {
           children: [
             ListTile(
               leading: const IconBadge(Icons.payments, color: stepsColor),
-              title: const Text('Marquer un paiement reçu'),
+              title: Text(tr('Marquer un paiement reçu')),
               onTap: () => Navigator.pop(ctx, 'paid'),
             ),
             ListTile(
               leading: const IconBadge(Icons.notifications_active, color: accent),
-              title: const Text('Relancer le client'),
+              title: Text(tr('Relancer le client')),
               onTap: () => Navigator.pop(ctx, 'remind'),
             ),
-            ListTile(leading: const IconBadge(Icons.receipt_long), title: const Text('Historique des paiements'), onTap: () => Navigator.pop(ctx, 'history')),
-            ListTile(leading: const IconBadge(Icons.swap_horiz), title: const Text('Changer de formule ou de prix'), onTap: () => Navigator.pop(ctx, 'plan')),
+            ListTile(leading: const IconBadge(Icons.receipt_long), title: Text(tr('Historique des paiements')), onTap: () => Navigator.pop(ctx, 'history')),
+            ListTile(leading: const IconBadge(Icons.swap_horiz), title: Text(tr('Changer de formule ou de prix')), onTap: () => Navigator.pop(ctx, 'plan')),
             ListTile(
               leading: IconBadge(suspendedByCoach ? Icons.lock_open : Icons.block, color: suspendedByCoach ? stepsColor : Colors.redAccent),
-              title: Text(suspendedByCoach ? 'Réactiver l\'accès' : 'Suspendre l\'accès maintenant'),
+              title: Text(suspendedByCoach ? tr('Réactiver l\'accès') : tr('Suspendre l\'accès maintenant')),
               onTap: () => Navigator.pop(ctx, 'toggle'),
             ),
             ListTile(
               leading: const IconBadge(Icons.card_giftcard, color: Colors.blueGrey),
-              title: const Text('Retirer l\'abonnement (accès libre)'),
+              title: Text(tr('Retirer l\'abonnement (accès libre)')),
               onTap: () => Navigator.pop(ctx, 'remove'),
             ),
           ],
@@ -483,9 +484,9 @@ class _BillingScreenState extends State<BillingScreen> {
       case 'plan':
         return assignPlan(client, plans);
       case 'toggle':
-        return run(() => api.setSubscription(cid, {'status': suspendedByCoach ? 'active' : 'suspended'}), success: suspendedByCoach ? 'Accès réactivé' : 'Accès suspendu');
+        return run(() => api.setSubscription(cid, {'status': suspendedByCoach ? 'active' : 'suspended'}), success: suspendedByCoach ? tr('Accès réactivé') : tr('Accès suspendu'));
       case 'remove':
-        return run(() => api.removeSubscription(cid), success: 'Abonnement retiré : accès libre');
+        return run(() => api.removeSubscription(cid), success: tr('Abonnement retiré : accès libre'));
     }
   }
 
@@ -500,7 +501,7 @@ class _BillingScreenState extends State<BillingScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('${snap.error}'),
-                TextButton(onPressed: refresh, child: const Text('Réessayer')),
+                TextButton(onPressed: refresh, child: Text(tr('Réessayer'))),
               ],
             ),
           );
@@ -533,23 +534,23 @@ class _BillingScreenState extends State<BillingScreen> {
             children: [
               Row(
                 children: [
-                  _Tile(icon: Icons.trending_up, label: 'Revenu mensuel', value: money(totals['monthlyRevenue'] as num), gradient: true),
+                  _Tile(icon: Icons.trending_up, label: tr('Revenu mensuel'), value: money(totals['monthlyRevenue'] as num), gradient: true),
                   const SizedBox(width: 10),
-                  _Tile(icon: Icons.savings, label: 'Encaissé ce mois', value: money(totals['collectedThisMonth'] as num), color: stepsColor),
+                  _Tile(icon: Icons.savings, label: tr('Encaissé ce mois'), value: money(totals['collectedThisMonth'] as num), color: stepsColor),
                 ],
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  _Tile(icon: Icons.warning_amber_rounded, label: 'En retard', value: '${totals['late']}', color: accent),
+                  _Tile(icon: Icons.warning_amber_rounded, label: tr('En retard'), value: '${totals['late']}', color: accent),
                   const SizedBox(width: 10),
-                  _Tile(icon: Icons.block, label: 'Accès coupé', value: '${totals['suspended']}', color: Colors.redAccent),
+                  _Tile(icon: Icons.block, label: tr('Accès coupé'), value: '${totals['suspended']}', color: Colors.redAccent),
                 ],
               ),
               const CmiCard(),
               const StripeConnectCard(),
               if (pending.isNotEmpty) ...[
-                const SectionTitle('Paiements à confirmer'),
+                SectionTitle(tr('Paiements à confirmer')),
                 for (final x in pending)
                   Card(
                     child: Padding(
@@ -569,7 +570,7 @@ class _BillingScreenState extends State<BillingScreen> {
                                     Text(
                                       [
                                         '${money(x.payment['amount'] as num)} · ${paymentMethodLabels[x.payment['method']] ?? x.payment['method']}',
-                                        if ((x.payment['reference'] as String? ?? '').isNotEmpty) 'Réf. ${x.payment['reference']}',
+                                        if ((x.payment['reference'] as String? ?? '').isNotEmpty) tr('Réf. ${x.payment['reference']}'),
                                       ].join(' · '),
                                       style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
                                     ),
@@ -584,13 +585,13 @@ class _BillingScreenState extends State<BillingScreen> {
                             spacing: 8,
                             children: [
                               FilledButton.icon(
-                                onPressed: () => run(() => AppScope.of(context).api.confirmPayment(x.payment['id'] as String), success: 'Paiement confirmé, accès prolongé'),
+                                onPressed: () => run(() => AppScope.of(context).api.confirmPayment(x.payment['id'] as String), success: tr('Paiement confirmé, accès prolongé')),
                                 icon: const Icon(Icons.check),
-                                label: const Text('Reçu'),
+                                label: Text(tr('Reçu')),
                               ),
                               OutlinedButton(
-                                onPressed: () => run(() => AppScope.of(context).api.rejectPayment(x.payment['id'] as String), success: 'Le client est prévenu'),
-                                child: const Text('Pas reçu'),
+                                onPressed: () => run(() => AppScope.of(context).api.rejectPayment(x.payment['id'] as String), success: tr('Le client est prévenu')),
+                                child: Text(tr('Pas reçu')),
                               ),
                             ],
                           ),
@@ -600,44 +601,44 @@ class _BillingScreenState extends State<BillingScreen> {
                   ),
               ],
               SectionTitle(
-                'Clients',
-                trailing: IconButton(tooltip: 'Réglages des paiements', icon: const Icon(Icons.settings), onPressed: () => editSettings(settings)),
+                tr('Clients'),
+                trailing: IconButton(tooltip: tr('Réglages des paiements'), icon: const Icon(Icons.settings), onPressed: () => editSettings(settings)),
               ),
               if ((settings['instructions'] as String? ?? '').isEmpty)
                 Card(
                   color: accent.withValues(alpha: 0.12),
                   child: ListTile(
                     leading: const Icon(Icons.info_outline, color: accent),
-                    title: const Text('Indique comment te payer'),
-                    subtitle: const Text('RIB, Cashplus, espèces… Ces infos sont montrées au client et dans les relances.'),
+                    title: Text(tr('Indique comment te payer')),
+                    subtitle: Text(tr('RIB, Cashplus, espèces… Ces infos sont montrées au client et dans les relances.')),
                     onTap: () => editSettings(settings),
                   ),
                 ),
               Wrap(
                 spacing: 8,
                 children: [
-                  ChoiceChip(label: Text('Tous (${clients.length})'), selected: filter == 'tous', onSelected: (_) => setState(() => filter = 'tous')),
-                  ChoiceChip(label: Text('À relancer (${late.length})'), selected: filter == 'retard', onSelected: (_) => setState(() => filter = 'retard')),
-                  ChoiceChip(label: const Text('Sans abonnement'), selected: filter == 'libre', onSelected: (_) => setState(() => filter = 'libre')),
+                  ChoiceChip(label: Text(tr('Tous (${clients.length})')), selected: filter == 'tous', onSelected: (_) => setState(() => filter = 'tous')),
+                  ChoiceChip(label: Text(tr('À relancer (${late.length})')), selected: filter == 'retard', onSelected: (_) => setState(() => filter = 'retard')),
+                  ChoiceChip(label: Text(tr('Sans abonnement')), selected: filter == 'libre', onSelected: (_) => setState(() => filter = 'libre')),
                 ],
               ),
               const SizedBox(height: 8),
               if (shown.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(24),
-                  child: Text('Aucun client ici.', textAlign: TextAlign.center),
+                  child: Text(tr('Aucun client ici.'), textAlign: TextAlign.center),
                 ),
               for (final c in shown) _clientTile(c, plans),
               SectionTitle(
-                'Formules',
-                trailing: TextButton.icon(onPressed: () => editPlan(), icon: const Icon(Icons.add), label: const Text('Ajouter')),
+                tr('Formules'),
+                trailing: TextButton.icon(onPressed: () => editPlan(), icon: const Icon(Icons.add), label: Text(tr('Ajouter'))),
               ),
               if (plans.isEmpty)
-                const Card(
+                Card(
                   child: ListTile(
                     leading: Icon(Icons.lightbulb_outline),
-                    title: Text('Crée ta première formule'),
-                    subtitle: Text('Ex. « Suivi complet », 400 DH par mois. Tu l\'attribues ensuite à chaque client.'),
+                    title: Text(tr('Crée ta première formule')),
+                    subtitle: Text(tr('Ex. « Suivi complet », 400 DH par mois. Tu l\'attribues ensuite à chaque client.')),
                   ),
                 ),
               for (final p in plans)
@@ -650,9 +651,9 @@ class _BillingScreenState extends State<BillingScreen> {
                     ),
                     onTap: () => editPlan(p),
                     trailing: IconButton(
-                      tooltip: 'Supprimer',
+                      tooltip: tr('Supprimer'),
                       icon: const Icon(Icons.delete_outline),
-                      onPressed: () => run(() => AppScope.of(context).api.deleteBillingPlan(p['id'] as String), success: 'Formule retirée'),
+                      onPressed: () => run(() => AppScope.of(context).api.deleteBillingPlan(p['id'] as String), success: tr('Formule retirée')),
                     ),
                   ),
                 ),
@@ -669,7 +670,7 @@ class _BillingScreenState extends State<BillingScreen> {
     final color = subStateColor(state);
     final days = (sub?['daysLeft'] as num?)?.toInt();
     final detail = sub == null
-        ? 'Aucun abonnement : toucher pour en ajouter un'
+        ? tr('Aucun abonnement : toucher pour en ajouter un')
         : '${sub['planName']} · ${money(sub['price'] as num)} / ${periodLabel((sub['months'] as num).toInt())}\n'
               '${days != null && days >= 0 ? 'Payé jusqu\'au ${_day(sub['paidUntil'] as String?)}' : 'Échéance dépassée depuis le ${_day(sub['paidUntil'] as String?)}'}';
     return Card(
@@ -686,7 +687,7 @@ class _BillingScreenState extends State<BillingScreen> {
               ),
             ),
             const SizedBox(width: 6),
-            Pill(sub?['suspended'] == true ? 'Accès coupé' : subStateLabels[state] ?? state, color: color),
+            Pill(sub?['suspended'] == true ? tr('Accès coupé') : subStateLabels[state] ?? state, color: color),
           ],
         ),
         subtitle: Text(detail),

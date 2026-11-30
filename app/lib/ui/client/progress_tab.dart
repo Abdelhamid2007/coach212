@@ -1,4 +1,5 @@
 // Onglet « Progrès » : poids, mensurations, % de masse grasse, photos, bilans hebdomadaires.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,8 +44,8 @@ class ProgressTab extends StatelessWidget {
         Card(
           child: ListTile(
             leading: const IconBadge(Icons.menu_book, color: stepsColor),
-            title: const Text('Guides illustrés'),
-            subtitle: const Text('Se peser, mensurations, photos, matériel'),
+            title: Text(tr('Guides illustrés')),
+            subtitle: Text(tr('Se peser, mensurations, photos, matériel')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuidesScreen(profile: client.profile))),
           ),
@@ -54,18 +55,18 @@ class ProgressTab extends StatelessWidget {
       Wrap(spacing: 8, runSpacing: 8, children: [
         if (client.currentWeight != null) InfoChip(Icons.monitor_weight, '${client.currentWeight!.toStringAsFixed(1)} kg'),
         if (rate != null) InfoChip(Icons.trending_flat, '${rate >= 0 ? '+' : ''}${rate.toStringAsFixed(2)} kg/sem.'),
-        if (bf.isNotEmpty) InfoChip(Icons.percent, '${bf.last.$2} % MG (US Navy)'),
+        if (bf.isNotEmpty) InfoChip(Icons.percent, tr('${bf.last.$2} % MG (US Navy)')),
         if (first != null && last != null && first['waist'] is num && last['waist'] is num)
-          InfoChip(Icons.straighten, 'Taille ${((last['waist'] as num) - (first['waist'] as num)).toStringAsFixed(1)} cm'),
+          InfoChip(Icons.straighten, tr('Taille ${((last['waist'] as num) - (first['waist'] as num)).toStringAsFixed(1)} cm')),
       ]),
-      SectionTitle('Poids', trailing: FilledButton.tonalIcon(icon: const Icon(Icons.add), label: const Text('Mesures'), onPressed: () => _addMeasurement(context))),
+      SectionTitle(tr('Poids'), trailing: FilledButton.tonalIcon(icon: const Icon(Icons.add), label: Text(tr('Mesures')), onPressed: () => _addMeasurement(context))),
       Card(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
           child: SizedBox(
             height: 220,
             child: points.length < 2
-                ? const Center(child: Text('Ajoute au moins deux pesées pour voir la courbe.'))
+                ? Center(child: Text(tr('Ajoute au moins deux pesées pour voir la courbe.')))
                 : _Chart(series: [
                     [for (final p in points) (p.date, p.kg)],
                     [for (final p in ma) (p.date, p.kg)],
@@ -74,13 +75,13 @@ class ProgressTab extends StatelessWidget {
         ),
       ),
       if (bf.length >= 2) ...[
-        const SectionTitle('% de masse grasse'),
+        SectionTitle(tr('% de masse grasse')),
         Card(child: Padding(padding: const EdgeInsets.fromLTRB(8, 16, 16, 8), child: SizedBox(height: 180, child: _Chart(series: [bf], labels: const ['US Navy'])))),
       ],
       if (client.measurements.isNotEmpty)
         Card(
           child: ExpansionTile(
-            title: const Text('Historique des mesures'),
+            title: Text(tr('Historique des mesures')),
             children: [
               for (final m in client.measurements.reversed.take(30))
                 ListTile(
@@ -91,10 +92,10 @@ class ProgressTab extends StatelessWidget {
             ],
           ),
         ),
-      SectionTitle('Photos', trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.add_a_photo), label: Text('Semaine ${weekPhotos.length}/4'), onPressed: () => _addPhoto(context))),
+      SectionTitle(tr('Photos'), trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.add_a_photo), label: Text(tr('Semaine ${weekPhotos.length}/4')), onPressed: () => _addPhoto(context))),
       _PhotoCompare(client: client),
-      SectionTitle('Bilans hebdomadaires', trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.edit_note), label: const Text('Faire mon bilan'), onPressed: () => _checkin(context))),
-      if (client.checkins.isEmpty) const Text('Aucun bilan pour le moment.'),
+      SectionTitle(tr('Bilans hebdomadaires'), trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.edit_note), label: Text(tr('Faire mon bilan')), onPressed: () => _checkin(context))),
+      if (client.checkins.isEmpty) Text(tr('Aucun bilan pour le moment.')),
       for (final c in client.checkins.reversed)
         CheckinCard(client: client, checkin: c, coachView: coachView, clientName: clientName),
       const SizedBox(height: 24),
@@ -109,16 +110,16 @@ class ProgressTab extends StatelessWidget {
         if (d['chest'] != null) 'poitrine ${d['chest']}',
         if (d['arm'] != null) 'bras ${d['arm']}',
         if (d['thigh'] != null) 'cuisse ${d['thigh']}',
-        if (d['bodyFatNavy'] != null) '${d['bodyFatNavy']} % MG',
+        if (d['bodyFatNavy'] != null) tr('${d['bodyFatNavy']} % MG'),
       ].join(' · ');
 
   Future<void> _addMeasurement(BuildContext context) async {
-    final fields = {'weight': 'Poids (kg)', 'waist': 'Tour de taille (cm, au nombril)', 'neck': 'Tour de cou (cm)', 'hips': 'Hanches (cm)', 'chest': 'Poitrine (cm)', 'arm': 'Bras (cm)', 'thigh': 'Cuisse (cm)'};
+    final fields = {'weight': tr('Poids (kg)'), 'waist': tr('Tour de taille (cm, au nombril)'), 'neck': tr('Tour de cou (cm)'), 'hips': tr('Hanches (cm)'), 'chest': tr('Poitrine (cm)'), 'arm': tr('Bras (cm)'), 'thigh': tr('Cuisse (cm)')};
     final ctrls = {for (final k in fields.keys) k: TextEditingController()};
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Nouvelles mesures'),
+        title: Text(tr('Nouvelles mesures')),
         content: SizedBox(
           width: 380,
           child: SingleChildScrollView(
@@ -128,18 +129,18 @@ class ProgressTab extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: TextField(controller: ctrls[e.key], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: e.value)),
                 ),
-              const Text('Taille + cou (+ hanches pour les femmes) donnent le % de masse grasse.', style: TextStyle(fontSize: 12)),
+              Text(tr('Taille + cou (+ hanches pour les femmes) donnent le % de masse grasse.'), style: TextStyle(fontSize: 12)),
               TextButton.icon(
                 icon: const Icon(Icons.help_outline, size: 18),
-                label: const Text('Comment bien mesurer ?'),
+                label: Text(tr('Comment bien mesurer ?')),
                 onPressed: () => Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => const GuidesScreen(initialTab: 1))),
               ),
             ]),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enregistrer')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Enregistrer'))),
         ],
       ),
     );
@@ -149,7 +150,7 @@ class ProgressTab extends StatelessWidget {
         if (double.tryParse(e.value.text.replaceAll(',', '.')) != null) e.key: double.parse(e.value.text.replaceAll(',', '.')),
     };
     if (data.isEmpty) return;
-    await guard(context, () => client.saveMeasurement(DateTime.now(), data), success: 'Mesures enregistrées');
+    await guard(context, () => client.saveMeasurement(DateTime.now(), data), success: tr('Mesures enregistrées'));
   }
 
   Future<bool?> _addPhoto(BuildContext context) async {
@@ -177,14 +178,14 @@ Future<void> startWeeklyCheckin(BuildContext context, ClientData client) async {
     await client.load();
     if (!context.mounted) return;
     if (photosThisWeek(client).length < 4) {
-      toast(context, 'Ajoute les 4 photos (face, dos, côté gauche, côté droit) pour envoyer ton bilan.');
+      toast(context, tr('Ajoute les 4 photos (face, dos, côté gauche, côté droit) pour envoyer ton bilan.'));
       return;
     }
   }
   final scores = {'energy': 3, 'sleep': 3, 'hunger': 3, 'stress': 3, 'adherence': 3};
-  const labels = {'energy': 'Énergie', 'sleep': 'Qualité du sommeil', 'hunger': 'Faim', 'stress': 'Stress', 'adherence': 'Respect du plan'};
+  final labels = {'energy': tr('Énergie'), 'sleep': tr('Qualité du sommeil'), 'hunger': tr('Faim'), 'stress': tr('Stress'), 'adherence': tr('Respect du plan')};
   // Mesures du jour : poids et tour de taille obligatoires, le reste conseillé.
-  const fields = {'weight': 'Poids ce matin à jeun (kg) *', 'waist': 'Tour de taille (cm, au nombril) *', 'neck': 'Tour de cou (cm)', 'hips': 'Hanches (cm)', 'chest': 'Poitrine (cm)', 'arm': 'Bras (cm)', 'thigh': 'Cuisse (cm)'};
+  final fields = {'weight': tr('Poids ce matin à jeun (kg) *'), 'waist': tr('Tour de taille (cm, au nombril) *'), 'neck': tr('Tour de cou (cm)'), 'hips': tr('Hanches (cm)'), 'chest': tr('Poitrine (cm)'), 'arm': tr('Bras (cm)'), 'thigh': tr('Cuisse (cm)')};
   final today = isoDate(DateTime.now());
   final todayMeasure = client.measurements.where((m) => m['date'] == today).firstOrNull?['data'] as Map?;
   final ctrls = {
@@ -197,14 +198,14 @@ Future<void> startWeeklyCheckin(BuildContext context, ClientData client) async {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, set) => AlertDialog(
-        title: const Text('Bilan de la semaine'),
+        title: Text(tr('Bilan de la semaine')),
         content: SizedBox(
           width: 400,
           child: Form(
             key: formKey,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Mesures du jour', style: Theme.of(ctx).textTheme.titleSmall),
+                Text(tr('Mesures du jour'), style: Theme.of(ctx).textTheme.titleSmall),
                 for (final e in fields.entries)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
@@ -214,28 +215,28 @@ Future<void> startWeeklyCheckin(BuildContext context, ClientData client) async {
                       decoration: InputDecoration(labelText: e.value, isDense: true),
                       validator: (_) {
                         final v = val(e.key);
-                        if (e.key == 'weight' && (v == null || v < 30 || v > 300)) return 'Indique ton poids';
-                        if (e.key == 'waist' && (v == null || v < 40 || v > 200)) return 'Indique ton tour de taille';
+                        if (e.key == 'weight' && (v == null || v < 30 || v > 300)) return tr('Indique ton poids');
+                        if (e.key == 'waist' && (v == null || v < 40 || v > 200)) return tr('Indique ton tour de taille');
                         return null;
                       },
                     ),
                   ),
                 const SizedBox(height: 12),
-                Text('Ta semaine', style: Theme.of(ctx).textTheme.titleSmall),
+                Text(tr('Ta semaine'), style: Theme.of(ctx).textTheme.titleSmall),
                 for (final k in scores.keys)
                   Row(children: [
                     SizedBox(width: 130, child: Text(labels[k]!)),
                     Expanded(child: Slider(value: scores[k]!.toDouble(), min: 1, max: 5, divisions: 4, label: '${scores[k]}', onChanged: (v) => set(() => scores[k] = v.round()))),
                     Text('${scores[k]}/5'),
                   ]),
-                TextField(controller: notes, maxLines: 4, decoration: const InputDecoration(labelText: 'Comment s\'est passée ta semaine ?')),
+                TextField(controller: notes, maxLines: 4, decoration: InputDecoration(labelText: tr('Comment s\'est passée ta semaine ?'))),
               ]),
             ),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => formKey.currentState!.validate() ? Navigator.pop(ctx, true) : null, child: const Text('Envoyer le bilan')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+          FilledButton(onPressed: () => formKey.currentState!.validate() ? Navigator.pop(ctx, true) : null, child: Text(tr('Envoyer le bilan'))),
         ],
       ),
     ),
@@ -247,7 +248,7 @@ Future<void> startWeeklyCheckin(BuildContext context, ClientData client) async {
     await client.saveMeasurement(DateTime.now(), measures);
     await client.saveCheckin(DateTime.now(), {...scores, 'weight': measures['weight'], 'notes': notes.text});
     sent = true;
-  }, success: 'Bilan envoyé');
+  }, success: tr('Bilan envoyé'));
   if (!sent || !context.mounted) return;
   await _runAiAfterCheckin(context, client);
 }
@@ -270,7 +271,7 @@ Future<void> _runAiAfterCheckin(BuildContext context, ClientData client) async {
   }
   try {
     await client.api.runAiCoach(client.uid);
-    if (context.mounted) toast(context, 'Ton coach IA analyse ton bilan : résultat dans l\'onglet Progrès dans une minute.');
+    if (context.mounted) toast(context, tr('Ton coach IA analyse ton bilan : résultat dans l\'onglet Progrès dans une minute.'));
   } on ApiException catch (e) {
     if (context.mounted && e.status != 429) toast(context, e.message);
   } catch (_) {}
@@ -281,27 +282,27 @@ Future<void> _runAiAfterCheckin(BuildContext context, ClientData client) async {
 Future<bool?> askAiPhotoConsent(BuildContext context) => showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Analyse de tes photos par l\'IA'),
-        content: const SingleChildScrollView(
+        title: Text(tr('Analyse de tes photos par l\'IA')),
+        content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Ton coach IA peut regarder tes 4 photos de la semaine et celles de la semaine d\'avant pour voir ce qui change '
-                'et estimer ton % de masse grasse.'),
+            Text(tr('Ton coach IA peut regarder tes 4 photos de la semaine et celles de la semaine d\'avant pour voir ce qui change '
+                'et estimer ton % de masse grasse.')),
             SizedBox(height: 8),
-            Text('C\'est une estimation visuelle approximative (à ±3 à 5 points près), utile surtout pour suivre la tendance d\'une semaine à l\'autre.'),
+            Text(tr('C\'est une estimation visuelle approximative (à ±3 à 5 points près), utile surtout pour suivre la tendance d\'une semaine à l\'autre.')),
             SizedBox(height: 8),
-            Text('Pour des photos comparables :', style: TextStyle(fontWeight: FontWeight.w700)),
-            Text('• même lumière (face à une fenêtre, ou toujours le même éclairage)\n'
+            Text(tr('Pour des photos comparables :'), style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(tr('• même lumière (face à une fenêtre, ou toujours le même éclairage)\n'
                 '• même moment (le matin à jeun, avant de manger)\n'
                 '• même pose, même distance, téléphone à hauteur de poitrine\n'
-                '• même tenue près du corps'),
+                '• même tenue près du corps')),
             SizedBox(height: 8),
-            Text('Les photos sont envoyées à l\'IA (Anthropic) seulement pour cette analyse, sans ton nom. '
-                'Tu peux changer d\'avis à tout moment dans la carte « Mon coach IA ».', style: TextStyle(fontSize: 12)),
+            Text(tr('Les photos sont envoyées à l\'IA (Anthropic) seulement pour cette analyse, sans ton nom. '
+                'Tu peux changer d\'avis à tout moment dans la carte « Mon coach IA ».'), style: TextStyle(fontSize: 12)),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non, sans photos')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('J\'accepte')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Non, sans photos'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('J\'accepte'))),
         ],
       ),
     );
@@ -321,8 +322,8 @@ class CheckinCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Semaine du ${frDate(DateTime.parse(checkin['date'] as String))}', style: Theme.of(context).textTheme.titleSmall),
-          Text('Énergie ${d['energy']}/5 · Sommeil ${d['sleep']}/5 · Faim ${d['hunger']}/5 · Stress ${d['stress']}/5 · Plan ${d['adherence']}/5${d['weight'] != null ? ' · ${(d['weight'] as num).toStringAsFixed(1)} kg' : ''}'),
+          Text(tr('Semaine du ${frDate(DateTime.parse(checkin['date'] as String))}'), style: Theme.of(context).textTheme.titleSmall),
+          Text(tr('Énergie ${d['energy']}/5 · Sommeil ${d['sleep']}/5 · Faim ${d['hunger']}/5 · Stress ${d['stress']}/5 · Plan ${d['adherence']}/5${d['weight'] != null ? ' · ${(d['weight'] as num).toStringAsFixed(1)} kg' : ''}')),
           if ((d['notes'] as String?)?.isNotEmpty ?? false) Padding(padding: const EdgeInsets.only(top: 6), child: Text('« ${d['notes']} »')),
           () {
             // Photos de la semaine du bilan (les 7 jours qui précèdent).
@@ -362,7 +363,7 @@ class CheckinCard extends StatelessWidget {
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(color: brand.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-              child: Text('Coach : $comment'),
+              child: Text(tr('Coach : $comment')),
             ),
           // Vue coach : résumé automatique de la semaine, avant/après et brouillon de réponse.
           if (coachView) WeeklyReviewCard(client: client, checkin: checkin, clientName: clientName),
@@ -371,7 +372,7 @@ class CheckinCard extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: TextButton.icon(
                 icon: const Icon(Icons.reply),
-                label: Text(comment == null || comment.isEmpty ? 'Répondre (brouillon prêt)' : 'Modifier la réponse'),
+                label: Text(comment == null || comment.isEmpty ? tr('Répondre (brouillon prêt)') : tr('Modifier la réponse')),
                 onPressed: () => replyToCheckin(context, client, checkin, clientName: clientName),
               ),
             ),
@@ -461,7 +462,7 @@ class _PhotoCompareState extends State<_PhotoCompare> {
         Row(children: [
           BodyFigure(view: view, height: 90),
           const SizedBox(width: 12),
-          const Expanded(child: Text('Aucune photo pour cette vue. Chaque semaine : face, dos, côté gauche et côté droit, avec la même lumière.')),
+          Expanded(child: Text(tr('Aucune photo pour cette vue. Chaque semaine : face, dos, côté gauche et côté droit, avec la même lumière.'))),
         ])
       else
         Row(children: [
@@ -478,7 +479,7 @@ class _PhotoCompareState extends State<_PhotoCompare> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(p == photos.first && photos.length > 1 ? 'Avant · ${frDate(DateTime.parse(p['date'] as String), weekday: false)}' : frDate(DateTime.parse(p['date'] as String), weekday: false)),
+                  Text(p == photos.first && photos.length > 1 ? tr('Avant · ${frDate(DateTime.parse(p['date'] as String), weekday: false)}') : frDate(DateTime.parse(p['date'] as String), weekday: false)),
                 ]),
               ),
             ),

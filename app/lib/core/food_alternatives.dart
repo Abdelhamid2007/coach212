@@ -1,6 +1,7 @@
 // Alternatives aux aliments : quand le client ne trouve pas un produit, il choisit un équivalent
 // du même groupe (poulet → dinde, viande hachée, poisson… et l'inverse), avec une quantité
 // recalculée pour garder le même apport principal (protéines, glucides ou lipides).
+import 'package:coach212/l10n/l10n.dart';
 import 'dishes.dart';
 import 'foods.dart';
 import 'models.dart';
@@ -12,8 +13,9 @@ enum KeyNutrient {
   lipides('mêmes lipides'),
   poids('même poids');
 
-  const KeyNutrient(this.label);
-  final String label;
+  const KeyNutrient(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 
   double per100(Food f) => switch (this) {
         proteines => f.protein,
@@ -33,8 +35,9 @@ enum FoodGroup {
   fruits('Fruits', KeyNutrient.glucides),
   grasses('Matières grasses et oléagineux', KeyNutrient.lipides);
 
-  const FoodGroup(this.label, this.key);
-  final String label;
+  const FoodGroup(this.labelFr, this.key);
+  final String labelFr;
+  String get label => tr(labelFr);
   final KeyNutrient key;
 }
 
@@ -88,17 +91,17 @@ const _neverSuggested = {'khlii', 'cachir', 'fromage_portion', 'foie'};
 List<String> foodIncompatibilities(Food f, Profile p) {
   final out = <String>[];
   for (final a in f.allergens) {
-    if (p.allergies.contains(a)) out.add('Contient : ${a.label}');
+    if (p.allergies.contains(a)) out.add(tr('Contient : ${a.label}'));
   }
-  if (p.has(Condition.coeliaque) && f.allergens.contains(Allergen.gluten)) out.add('Gluten (maladie cœliaque)');
-  if (p.has(Condition.sii) && f.highFodmap) out.add('Riche en FODMAP (SII)');
-  if ((p.has(Condition.reflux) || p.has(Condition.gastrite)) && f.refluxTrigger) out.add('Irritant (reflux / estomac)');
-  if (p.has(Condition.diabete) && f.gi == GI.haut) out.add('Index glycémique élevé (diabète)');
-  if ((p.has(Condition.hypertension) || p.has(Condition.retentionEau)) && f.salty) out.add('Trop salé');
-  final name = f.name.toLowerCase();
+  if (p.has(Condition.coeliaque) && f.allergens.contains(Allergen.gluten)) out.add(tr('Gluten (maladie cœliaque)'));
+  if (p.has(Condition.sii) && f.highFodmap) out.add(tr('Riche en FODMAP (SII)'));
+  if ((p.has(Condition.reflux) || p.has(Condition.gastrite)) && f.refluxTrigger) out.add(tr('Irritant (reflux / estomac)'));
+  if (p.has(Condition.diabete) && f.gi == GI.haut) out.add(tr('Index glycémique élevé (diabète)'));
+  if ((p.has(Condition.hypertension) || p.has(Condition.retentionEau)) && f.salty) out.add(tr('Trop salé'));
+  final names = [f.nameFr.toLowerCase(), f.name.toLowerCase()];
   for (final refused in p.refusedFoods) {
     final r = refused.trim().toLowerCase();
-    if (r.isNotEmpty && name.contains(r)) out.add('Aliment refusé');
+    if (r.isNotEmpty && names.any((n) => n.contains(r))) out.add(tr('Aliment refusé'));
   }
   return out;
 }

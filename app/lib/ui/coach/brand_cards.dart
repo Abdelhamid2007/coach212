@@ -1,4 +1,5 @@
 // Espace coach : sa marque (nom, logo, couleur vus par ses clients) et son abonnement Coach212.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -39,7 +40,7 @@ class _BrandCardState extends State<BrandCard> {
     if (f == null || !mounted) return;
     final bytes = await f.readAsBytes();
     if (!mounted) return;
-    await guard(context, () => s.setLogo(bytes), success: 'Logo mis à jour');
+    await guard(context, () => s.setLogo(bytes), success: tr('Logo mis à jour'));
   }
 
   @override
@@ -51,15 +52,15 @@ class _BrandCardState extends State<BrandCard> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Tes clients voient ton nom, ton logo et ta couleur dans leur app.', style: Theme.of(context).textTheme.bodySmall),
+          Text(tr('Tes clients voient ton nom, ton logo et ta couleur dans leur app.'), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 14),
           Row(children: [
             BrandBadge(brand: preview, size: 64),
             const SizedBox(width: 14),
             Expanded(
               child: Wrap(spacing: 8, runSpacing: 4, children: [
-                OutlinedButton.icon(icon: const Icon(Icons.image_outlined, size: 18), label: Text(u.brand?.logoUrl == null ? 'Ajouter un logo' : 'Changer le logo'), onPressed: pickLogo),
-                if (u.brand?.logoUrl != null) TextButton(onPressed: () => guard(context, s.removeLogo), child: const Text('Retirer')),
+                OutlinedButton.icon(icon: const Icon(Icons.image_outlined, size: 18), label: Text(u.brand?.logoUrl == null ? tr('Ajouter un logo') : tr('Changer le logo')), onPressed: pickLogo),
+                if (u.brand?.logoUrl != null) TextButton(onPressed: () => guard(context, s.removeLogo), child: Text(tr('Retirer'))),
               ]),
             ),
           ]),
@@ -67,17 +68,17 @@ class _BrandCardState extends State<BrandCard> {
           TextField(
             controller: name,
             maxLength: 60,
-            decoration: const InputDecoration(labelText: 'Nom de ton activité', hintText: 'Ex. Fit by Sara', counterText: ''),
+            decoration: InputDecoration(labelText: tr('Nom de ton activité'), hintText: tr('Ex. Fit by Sara'), counterText: ''),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 14),
-          const Text('Couleur', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text(tr('Couleur'), style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Wrap(spacing: 10, runSpacing: 10, children: [
             for (final c in brandColors)
               Semantics(
                 button: true,
-                label: 'Couleur ${CoachBrand.colorHex(c)}',
+                label: tr('Couleur ${CoachBrand.colorHex(c)}'),
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: () => setState(() => color = c == brandColors.first ? null : c),
@@ -102,10 +103,10 @@ class _BrandCardState extends State<BrandCard> {
                   ? null
                   : () async {
                       setState(() => busy = true);
-                      await guard(context, () => s.saveBrand(name: name.text, color: color), success: 'Ta marque est enregistrée');
+                      await guard(context, () => s.saveBrand(name: name.text, color: color), success: tr('Ta marque est enregistrée'));
                       if (mounted) setState(() => busy = false);
                     },
-              child: const Text('Enregistrer ma marque'),
+              child: Text(tr('Enregistrer ma marque')),
             ),
           ),
         ]),
@@ -115,20 +116,20 @@ class _BrandCardState extends State<BrandCard> {
 }
 
 String planLabel(String plan) => switch (plan) {
-      'essai' => 'Essai gratuit',
-      'fondateur' => 'Fondateur',
-      'solo' => 'Solo',
-      'pro' => 'Pro',
+      'essai' => tr('Essai gratuit'),
+      'fondateur' => tr('Fondateur'),
+      'solo' => tr('Solo'),
+      'pro' => tr('Pro'),
       _ => plan,
     };
 
 /// Libellé et couleur de l'état d'un abonnement.
 (String, Color) accessLabel(CoachSubscription sub) => switch (sub.access) {
-      'essai' => ('Essai${sub.daysLeft == null ? '' : ' : ${sub.daysLeft} j restants'}', waterColor),
-      'actif' => ('Actif${sub.paidUntil == null ? '' : ' jusqu\'au ${frShortDate(sub.paidUntil!)}'}', stepsColor),
-      'essai_termine' => ('Essai terminé', accent),
-      'expire' => ('Abonnement expiré', accent),
-      'suspendu' => ('Suspendu', Colors.red),
+      'essai' => (tr('Essai${sub.daysLeft == null ? '' : ' : ${sub.daysLeft} j restants'}'), waterColor),
+      'actif' => (tr('Actif${sub.paidUntil == null ? '' : ' jusqu\'au ${frShortDate(sub.paidUntil!)}'}'), stepsColor),
+      'essai_termine' => (tr('Essai terminé'), accent),
+      'expire' => (tr('Abonnement expiré'), accent),
+      'suspendu' => (tr('Suspendu'), Colors.red),
       _ => (sub.access, Colors.grey),
     };
 
@@ -196,7 +197,7 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Formule ${planLabel(sub.plan)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(tr('Formule ${planLabel(sub.plan)}'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Pill(label, color: color),
               ]),
@@ -206,25 +207,25 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
           if (!cards)
             Text(
               sub.canInvite
-                  ? 'Le paiement en ligne de l\'abonnement arrive bientôt. En attendant, contacte Coach212 pour passer à une formule payante.'
-                  : 'Tes clients actuels gardent leur accès, mais tu ne peux plus inviter de nouveaux clients. Contacte Coach212 pour réactiver ton compte.',
+                  ? tr('Le paiement en ligne de l\'abonnement arrive bientôt. En attendant, contacte Coach212 pour passer à une formule payante.')
+                  : tr('Tes clients actuels gardent leur accès, mais tu ne peux plus inviter de nouveaux clients. Contacte Coach212 pour réactiver ton compte.'),
               style: muted,
             )
           else ...[
-            Text(sub.access == 'actif' && sub.plan != 'essai' ? 'Prolonger mon abonnement' : 'Passer à une formule payante', style: const TextStyle(fontWeight: FontWeight.w700)),
-            if (p['testOnly'] == true) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Mode test : utilise une carte de test, aucun vrai débit.', style: muted?.copyWith(color: accent))),
+            Text(sub.access == 'actif' && sub.plan != 'essai' ? tr('Prolonger mon abonnement') : tr('Passer à une formule payante'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            if (p['testOnly'] == true) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('Mode test : utilise une carte de test, aucun vrai débit.'), style: muted?.copyWith(color: accent))),
             const SizedBox(height: 8),
             SegmentedButton<String>(
               segments: [
-                ButtonSegment(value: 'solo', label: Text('Solo · ${fmt(priceOf('solo'))} MAD')),
-                ButtonSegment(value: 'pro', label: Text('Pro · ${fmt(priceOf('pro'))} MAD')),
+                ButtonSegment(value: 'solo', label: Text(tr('Solo · ${fmt(priceOf('solo'))} MAD'))),
+                ButtonSegment(value: 'pro', label: Text(tr('Pro · ${fmt(priceOf('pro'))} MAD'))),
               ],
               selected: {plan},
               onSelectionChanged: (v) => setState(() => plan = v.first),
             ),
             const SizedBox(height: 8),
             SegmentedButton<int>(
-              segments: const [ButtonSegment(value: 1, label: Text('1 mois')), ButtonSegment(value: 12, label: Text('12 mois'))],
+              segments: [ButtonSegment(value: 1, label: Text(tr('1 mois'))), ButtonSegment(value: 12, label: Text(tr('12 mois')))],
               selected: {months},
               onSelectionChanged: (v) => setState(() => months = v.first),
             ),
@@ -233,34 +234,34 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
               if (p['cmi'] == true)
                 FilledButton.icon(
                   icon: const Icon(Icons.credit_card),
-                  label: Text(p['stripe'] == true ? 'Carte marocaine · ${fmt(total)} MAD' : 'Payer ${fmt(total)} MAD par carte'),
+                  label: Text(p['stripe'] == true ? tr('Carte marocaine · ${fmt(total)} MAD') : tr('Payer ${fmt(total)} MAD par carte')),
                   onPressed: () => checkout('cmi'),
                 ),
               if (p['stripe'] == true)
                 (p['cmi'] == true ? OutlinedButton.icon : FilledButton.icon)(
                   icon: const Icon(Icons.credit_card),
-                  label: Text(p['cmi'] == true ? 'Carte internationale · ${fmt(total)} MAD' : 'Payer ${fmt(total)} MAD par carte'),
+                  label: Text(p['cmi'] == true ? tr('Carte internationale · ${fmt(total)} MAD') : tr('Payer ${fmt(total)} MAD par carte')),
                   onPressed: () => checkout('stripe'),
                 ),
             ]),
             if (opened) ...[
               const SizedBox(height: 8),
               Row(children: [
-                Expanded(child: Text('Paiement terminé ? Ton abonnement se met à jour en quelques secondes.', style: muted)),
+                Expanded(child: Text(tr('Paiement terminé ? Ton abonnement se met à jour en quelques secondes.'), style: muted)),
                 TextButton(
                   onPressed: () => guard(context, () async {
                     await AppScope.of(context).reloadMe();
                     await load();
                   }),
-                  child: const Text('Actualiser'),
+                  child: Text(tr('Actualiser')),
                 ),
               ]),
             ],
             if (history.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('Derniers paiements', style: Theme.of(context).textTheme.titleSmall),
+              Text(tr('Derniers paiements'), style: Theme.of(context).textTheme.titleSmall),
               for (final h in history.take(3))
-                Text('${frShortDate((h['paidAt'] as String? ?? '').split(' ').first)} · ${planLabel(h['plan'] as String)} ${h['months']} mois · ${fmt(h['amount'] as num)} ${h['currency']}', style: muted),
+                Text(tr('${frShortDate((h['paidAt'] as String? ?? '').split(' ').first)} · ${planLabel(h['plan'] as String)} ${h['months']} mois · ${fmt(h['amount'] as num)} ${h['currency']}'), style: muted),
             ],
           ],
         ]),
@@ -279,8 +280,8 @@ class SubscriptionBanner extends StatelessWidget {
     final soon = sub.access == 'essai' && (sub.daysLeft ?? 99) <= 5;
     if (sub.canInvite && !soon) return const SizedBox.shrink();
     final text = sub.canInvite
-        ? 'Ton essai gratuit se termine dans ${sub.daysLeft} jour${sub.daysLeft == 1 ? '' : 's'}.'
-        : '${accessLabel(sub).$1} : tu ne peux plus inviter de nouveaux clients.';
+        ? tr('Ton essai gratuit se termine dans ${sub.daysLeft} jour${sub.daysLeft == 1 ? '' : 's'}.')
+        : tr('${accessLabel(sub).$1} : tu ne peux plus inviter de nouveaux clients.');
     return MaterialBanner(
       backgroundColor: accent.withValues(alpha: 0.12),
       leading: const Icon(Icons.workspace_premium, color: accent),

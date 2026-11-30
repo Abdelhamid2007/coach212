@@ -11,6 +11,7 @@ import { access, addDays, canGrow, cleanBrandName, monthlyRevenue, normalizeColo
 import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LANGUAGES, listingMissing, matches, NEW_COACH_REVIEWS, parseListing, priceFrom, REVIEW_PROMPT_DAYS, reviewEligibility, reviewerName, roundRating, sortDirectory, SPECIALTIES, type DirectoryEntry, type Link } from './marketplace';
 import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
 import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, runAiCoach, runWeeklyAiCoach, startPending, toBase64 } from './ai_coach_db';
+import { langInstruction, parseLang } from './lang';
 import { DAILY_LIMIT, foodPhotoClient, friendlyError, giveBackSlot, MAX_BYTES, sniffImageType, takeDailySlot } from './food_photo';
 import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
 import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
@@ -406,7 +407,7 @@ async function isAdmin(c: any, uid: string): Promise<boolean> {
 
 app.get('/me', async (c) => {
   const me = c.get('user');
-  const u = await c.env.DB.prepare('SELECT id,email,name,role,coach_id,coach_mode,avatar_key,recovery_hash IS NOT NULL AS has_recovery FROM users WHERE id=?').bind(me.sub).first<any>();
+  const u = await c.env.DB.prepare('SELECT id,email,name,role,coach_id,coach_mode,avatar_key,lang,recovery_hash IS NOT NULL AS has_recovery FROM users WHERE id=?').bind(me.sub).first<any>();
   if (!u) return c.json({ error: 'Compte introuvable' }, 404);
   let coach = null;
   if (u.coach_id) {
@@ -417,12 +418,20 @@ app.get('/me', async (c) => {
   const own = u.role === 'coach' ? await coachRow(c, u.id) : null;
   const { results: notices } = await c.env.DB.prepare('SELECT id, kind, body, created_at FROM notices WHERE user_id=? ORDER BY id DESC LIMIT 20').bind(u.id).all<any>();
   return c.json({
-    id: u.id, email: u.email, name: u.name, role: u.role, coachId: u.coach_id, coach,
+    id: u.id, email: u.email, name: u.name, role: u.role, coachId: u.coach_id, coach, lang: parseLang(u.lang),
     ...(u.role === 'client' ? { coachMode: u.coach_id ? 'humain' : u.coach_mode === 'ia' ? 'ia' : null, coachRequest: await pendingRequest(c, u.id), reviewPrompt: await reviewPrompt(c, u) } : {}),
     avatarUrl: await avatarUrl(c, u.avatar_key), passkeys: keys[0]?.n ?? 0, hasRecoveryCode: !!u.has_recovery,
     notices: notices.map((n) => ({ id: n.id, kind: n.kind, body: n.body, createdAt: n.created_at })),
     ...(own ? { brand: await brandJson(c, own, u.name), subscription: subscriptionJson(own, today()), isAdmin: await isAdmin(c, u.id) } : {}),
   });
+});
+
+// Langue de l'app : gardée sur le compte pour que le Coach IA et l'analyse des photos répondent dans cette langue.
+app.put('/me/lang', async (c) => {
+  const b = await c.req.json<any>().catch(() => null);
+  if (parseLang(b?.lang) !== b?.lang) return bad('Langue inconnue');
+  await c.env.DB.prepare('UPDATE users SET lang=? WHERE id=?').bind(b.lang, c.get('user').sub).run();
+  return c.json({ ok: true, lang: b.lang });
 });
 
 // Avis lu (« Ton coach a fermé son compte »…) : il disparaît.
@@ -1580,7 +1589,10 @@ app.post('/users/:uid/food-photo', async (c) => {
   }
   try {
     const analyse = foodPhotoClient(c.env.ANTHROPIC_API_KEY, c.env.AI_MODEL || DEFAULT_MODEL);
-    const { analysis, model } = await analyse({ label: 'Photo du repas', mediaType: type, data: toBase64(bytes) }, hint);
+    // Langue envoyée par l'app (sinon celle du compte) : noms des aliments et note dans cette langue.
+    const row = await c.env.DB.prepare('SELECT lang FROM users WHERE id=?').bind(uid).first<any>();
+    const lang = parseLang(form?.get('lang') ?? row?.lang);
+    const { analysis, model } = await analyse({ label: 'Photo du repas', mediaType: type, data: toBase64(bytes) }, hint, langInstruction(lang));
     return c.json({ ...analysis, model });
   } catch (e) {
     await giveBackSlot(c.env.DB, uid, day);

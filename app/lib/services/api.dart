@@ -1,4 +1,5 @@
 // Client HTTP de l'API Coach212 (Cloudflare Worker).
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -148,7 +149,7 @@ class CoachRequest {
   bool get pending => status == 'new';
 
   static CoachRequest? fromJson(Object? j) => j is Map
-      ? CoachRequest(id: j['id'] as String, status: j['status'] as String, coachId: j['coachId'] as String, coachName: j['coachName'] as String? ?? 'Coach')
+      ? CoachRequest(id: j['id'] as String, status: j['status'] as String, coachId: j['coachId'] as String, coachName: j['coachName'] as String? ?? tr('Coach'))
       : null;
 }
 
@@ -182,7 +183,7 @@ class Api {
   dynamic _decode(http.Response r) {
     final body = r.body.isEmpty ? null : jsonDecode(utf8.decode(r.bodyBytes));
     if (r.statusCode >= 400) {
-      throw ApiException(body is Map && body['error'] is String ? body['error'] as String : 'Erreur ${r.statusCode}', r.statusCode);
+      throw ApiException(body is Map && body['error'] is String ? body['error'] as String : tr('Erreur ${r.statusCode}'), r.statusCode);
     }
     return body;
   }
@@ -270,6 +271,7 @@ class Api {
   Future<CoachSubscription> adminUpdateSubscription(String coachId, Map<String, dynamic> changes) async =>
       CoachSubscription.fromJson(await put('/admin/coaches/$coachId/subscription', changes))!;
 
+  Future<void> setLang(String lang) => put('/me/lang', {'lang': lang});
   Future<AppUser> me() async => AppUser.fromJson(await get('/me') as Map<String, dynamic>);
   Future<void> logout() => _saveToken(null);
 
@@ -352,7 +354,7 @@ class Api {
   /// Vérifie la clé Anthropic du serveur : null si elle marche, sinon le problème.
   Future<String?> aiCheck() async {
     final r = await post('/coach/ai-check') as Map<String, dynamic>;
-    return r['ok'] == true ? null : (r['error'] as String? ?? 'La clé ne fonctionne pas');
+    return r['ok'] == true ? null : (r['error'] as String? ?? tr('La clé ne fonctionne pas'));
   }
   Future<AiAdjustment> revertAiAdjustment(String uid, int id) async => AiAdjustment.fromJson(await post('/users/$uid/ai-coach/$id/revert') as Map<String, dynamic>);
 
@@ -433,6 +435,7 @@ class Api {
     final req = http.MultipartRequest('POST', Uri.parse('$base/users/$uid/food-photo'))
       ..headers['Authorization'] = 'Bearer $token'
       ..fields['hint'] = hint
+      ..fields['lang'] = appLang.name // noms des aliments et note dans la langue de l'app
       ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
     final res = await http.Response.fromStream(await _http.send(req));
     return _decode(res) as Map<String, dynamic>;

@@ -1,5 +1,6 @@
 // Calories d'après une photo : aliments reconnus par l'IA, que le client corrige avant de les noter.
 // Les valeurs sont des estimations : changer la quantité recalcule calories et macros à proportion.
+import 'package:coach212/l10n/l10n.dart';
 import 'dishes.dart';
 
 class PhotoFood {
@@ -30,7 +31,7 @@ class PhotoFood {
   static PhotoFood fromJson(Map<String, dynamic> j) {
     double n(String k) => (j[k] as num?)?.toDouble() ?? 0;
     return PhotoFood(
-      name: j['name'] as String? ?? 'Aliment',
+      name: j['name'] as String? ?? tr('Aliment'),
       baseGrams: n('grams'),
       base: Macros(n('kcal'), n('proteinG'), n('carbsG'), n('fatG'), 0, 0),
       isDrink: j['isDrink'] == true,
@@ -57,7 +58,7 @@ class PhotoAnalysis {
 }
 
 String confidenceLabel(String c) => switch (c) {
-      'haute' => 'Fiable',
-      'faible' => 'Approximatif',
-      _ => 'À vérifier',
+      'haute' => tr('Fiable'),
+      'faible' => tr('Approximatif'),
+      _ => tr('À vérifier'),
     };

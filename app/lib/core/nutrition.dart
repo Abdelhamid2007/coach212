@@ -1,5 +1,6 @@
 // Calculs nutritionnels : métabolisme, calories selon l'objectif, macros,
 // eau, sel, pas, % de masse grasse (US Navy), structure des repas.
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'models.dart';
@@ -77,17 +78,17 @@ Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides, 
   var adjust = rule.kcalAdjust;
   if (!custom && p.goal == Goal.sante && bmi(p) > 27) {
     adjust = -0.10;
-    notes.add('Léger déficit car IMC supérieur à 27.');
+    notes.add(tr('Léger déficit car IMC supérieur à 27.'));
   }
   if (p.has(Condition.grossesse) && adjust < 0) {
     adjust = 0;
-    notes.add('Grossesse / allaitement : pas de déficit calorique. Suivi avec le médecin ou la sage-femme.');
+    notes.add(tr('Grossesse / allaitement : pas de déficit calorique. Suivi avec le médecin ou la sage-femme.'));
   }
   var kcal = expenditure * (1 + adjust);
   final floor = p.sex == Sex.homme ? 1500.0 : 1200.0;
   if (kcal < floor) {
     kcal = floor;
-    notes.add('Calories relevées au minimum de sécurité ($floor kcal).');
+    notes.add(tr('Calories relevées au minimum de sécurité ($floor kcal).'));
   }
 
   final ref = proteinRefWeight(p);
@@ -100,13 +101,13 @@ Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides, 
     if (carbs > maxCarbs) {
       fat += (carbs - maxCarbs) * 4 / 9;
       carbs = maxCarbs;
-      notes.add('Glucides limités à 40 % des calories (glycémie).');
+      notes.add(tr('Glucides limités à 40 % des calories (glycémie).'));
     }
   }
-  if (p.goal == Goal.endurance) notes.add('Glucides prioritaires autour des séances de cardio.');
+  if (p.goal == Goal.endurance) notes.add(tr('Glucides prioritaires autour des séances de cardio.'));
   if (carbs < 50) {
     carbs = 50;
-    notes.add('Minimum de 50 g de glucides conservé.');
+    notes.add(tr('Minimum de 50 g de glucides conservé.'));
   }
 
   // Eau : 35 ml/kg + 500 ml les jours d'entraînement, entre 1,5 et 4,5 L.
@@ -118,9 +119,9 @@ Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides, 
   var salt = 5.0;
   if (p.has(Condition.hypertension) || p.has(Condition.retentionEau) || p.has(Condition.renal)) {
     salt = 3.75;
-    notes.add('Sel limité à 3,75 g/jour.');
+    notes.add(tr('Sel limité à 3,75 g/jour.'));
   }
-  if (p.has(Condition.renal)) notes.add('Maladie rénale : quantité de protéines à valider avec le néphrologue.');
+  if (p.has(Condition.renal)) notes.add(tr('Maladie rénale : quantité de protéines à valider avec le néphrologue.'));
 
   final steps = stepsTarget(p, day);
 
@@ -191,27 +192,27 @@ class MealStructureAdvice {
 
 MealStructureAdvice suggestMealStructure(Profile p, DayContext? day) {
   if (day?.fasting ?? false) {
-    return MealStructureAdvice(MealStructure.deuxPlusSnack, 'Jeûne : ftour, un snack dans la soirée, puis shour.');
+    return MealStructureAdvice(MealStructure.deuxPlusSnack, tr('Jeûne : ftour, un snack dans la soirée, puis shour.'));
   }
   if (p.has(Condition.reflux) || p.has(Condition.gastrite)) {
-    return MealStructureAdvice(MealStructure.cinqPetits, 'Estomac sensible : petites portions plus fréquentes.');
+    return MealStructureAdvice(MealStructure.cinqPetits, tr('Estomac sensible : petites portions plus fréquentes.'));
   }
   if (p.has(Condition.diabete)) {
-    return MealStructureAdvice(MealStructure.troisPlusDeuxSnacks, 'Glycémie : repas répartis sur la journée.');
+    return MealStructureAdvice(MealStructure.troisPlusDeuxSnacks, tr('Glycémie : repas répartis sur la journée.'));
   }
   if (p.mealStructure != null) {
-    return MealStructureAdvice(p.mealStructure!, 'Ton choix dans le profil.');
+    return MealStructureAdvice(p.mealStructure!, tr('Ton choix dans le profil.'));
   }
   if (p.goal == Goal.priseMuscle || p.goal == Goal.prisePoids) {
-    return MealStructureAdvice(MealStructure.troisPlusDeuxSnacks, 'Plus de repas pour atteindre les calories facilement.');
+    return MealStructureAdvice(MealStructure.troisPlusDeuxSnacks, tr('Plus de repas pour atteindre les calories facilement.'));
   }
   if (day?.training ?? false) {
-    return MealStructureAdvice(MealStructure.troisPlusSnack, 'Un snack autour de la séance.');
+    return MealStructureAdvice(MealStructure.troisPlusSnack, tr('Un snack autour de la séance.'));
   }
   if (day?.mode == DayMode.bureau) {
-    return MealStructureAdvice(MealStructure.troisPlusSnack, 'Bureau : 3 repas et un snack facile à emporter.');
+    return MealStructureAdvice(MealStructure.troisPlusSnack, tr('Bureau : 3 repas et un snack facile à emporter.'));
   }
-  return MealStructureAdvice(MealStructure.trois, '3 repas équilibrés.');
+  return MealStructureAdvice(MealStructure.trois, tr('3 repas équilibrés.'));
 }
 
 /// Créneaux et part des calories pour chaque structure.

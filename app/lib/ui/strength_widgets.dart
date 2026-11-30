@@ -1,4 +1,5 @@
 // Suivi de charge : courbes par exercice, records et historique des séries (client et coach).
+import 'package:coach212/l10n/l10n.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,9 +42,9 @@ class _ExerciseRow extends StatelessWidget {
       dense: true,
       leading: const Icon(Icons.emoji_events, color: Colors.amber),
       title: Text(exerciseById[exerciseId]?.name ?? exerciseId),
-      subtitle: Text('Dernière fois : ${last.summary}'),
+      subtitle: Text(tr('Dernière fois : ${last.summary}')),
       trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text(rec.best1Rm > 0 ? '~${rec.best1Rm.round()} kg' : '${rec.maxReps} reps', style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(rec.best1Rm > 0 ? tr('~${rec.best1Rm.round()} kg') : '${rec.maxReps} reps', style: const TextStyle(fontWeight: FontWeight.bold)),
         if (trend != null)
           Text(trend, style: TextStyle(fontSize: 11, color: trend.startsWith('+') ? Colors.green : (trend.startsWith('-') ? accent : null))),
       ]),
@@ -82,10 +83,10 @@ class ExerciseProgressScreen extends StatelessWidget {
       appBar: AppBar(title: Text(exerciseById[exerciseId]?.name ?? exerciseId)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
-          if (rec.best1Rm > 0) InfoChip(Icons.emoji_events, '1RM estimé ~${rec.best1Rm.round()} kg'),
-          if (rec.topWeight > 0) InfoChip(Icons.fitness_center, 'Charge max ${formatKg(rec.topWeight)} kg'),
-          if (rec.maxReps > 0) InfoChip(Icons.repeat, 'Record ${rec.maxReps} reps'),
-          InfoChip(Icons.event, '${history.length} séance${history.length > 1 ? 's' : ''}'),
+          if (rec.best1Rm > 0) InfoChip(Icons.emoji_events, tr('1RM estimé ~${rec.best1Rm.round()} kg')),
+          if (rec.topWeight > 0) InfoChip(Icons.fitness_center, tr('Charge max ${formatKg(rec.topWeight)} kg')),
+          if (rec.maxReps > 0) InfoChip(Icons.repeat, tr('Record ${rec.maxReps} reps')),
+          InfoChip(Icons.event, tr('${history.length} séance${history.length > 1 ? 's' : ''}')),
         ]),
         const SizedBox(height: 12),
         if (history.length >= 2)
@@ -95,7 +96,7 @@ class ExerciseProgressScreen extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Padding(
                   padding: const EdgeInsets.only(left: 8, bottom: 8),
-                  child: Text(weighted ? '1RM estimé (trait plein) et charge max (pointillés), en kg' : 'Meilleure série, en répétitions',
+                  child: Text(weighted ? tr('1RM estimé (trait plein) et charge max (pointillés), en kg') : tr('Meilleure série, en répétitions'),
                       style: Theme.of(context).textTheme.bodySmall),
                 ),
                 SizedBox(height: 200, child: StrengthChart(history: history)),
@@ -103,15 +104,15 @@ class ExerciseProgressScreen extends StatelessWidget {
             ),
           )
         else
-          const Card(child: ListTile(leading: Icon(Icons.show_chart), title: Text('La courbe apparaîtra après deux séances avec cet exercice.'))),
-        const SectionTitle('Historique'),
+          Card(child: ListTile(leading: Icon(Icons.show_chart), title: Text(tr('La courbe apparaîtra après deux séances avec cet exercice.')))),
+        SectionTitle(tr('Historique')),
         for (final p in history.reversed)
           Card(
             child: ListTile(
               dense: true,
               title: Text(frDate(p.date)),
               subtitle: Text(p.summary),
-              trailing: p.weighted ? Text('~${p.best1Rm.round()} kg', style: const TextStyle(fontWeight: FontWeight.bold)) : null,
+              trailing: p.weighted ? Text(tr('~${p.best1Rm.round()} kg'), style: const TextStyle(fontWeight: FontWeight.bold)) : null,
             ),
           ),
       ]),

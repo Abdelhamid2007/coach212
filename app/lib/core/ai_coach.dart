@@ -1,5 +1,6 @@
 // Coach IA : état et historique des ajustements hebdomadaires du plan (calculés par l'API) :
 // cibles nutrition, charges d'entraînement et évaluation du bilan (photos, % de masse grasse estimé).
+import 'package:coach212/l10n/l10n.dart';
 import 'models.dart';
 import 'training.dart';
 
@@ -29,7 +30,7 @@ class AiLoad {
             if (e.key is String && AiLoad.fromJson(e.value) != null) e.key as String: AiLoad.fromJson(e.value)!,
       };
 
-  String get label => '${weightKg > 0 ? '${_kg(weightKg)} kg × ' : ''}$reps reps × $sets séries';
+  String get label => tr('${weightKg > 0 ? '${_kg(weightKg)} kg × ' : ''}$reps reps × $sets séries');
 }
 
 String _kg(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1).replaceAll('.', ',');
@@ -82,8 +83,9 @@ enum AiStatus {
   reverted('Ajustement annulé'),
   error('Analyse impossible');
 
-  const AiStatus(this.label);
-  final String label;
+  const AiStatus(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 class AiAdjustment {
@@ -137,11 +139,11 @@ List<String> aiChanges(AiTargets? b, AiTargets? a) {
     return '$label : $x → $y $unit (${d > 0 ? '+' : '−'}${d.abs()})';
   }
   return [
-    if (a.kcal != b.kcal) line('Calories', b.kcal, a.kcal, 'kcal'),
-    if (a.proteinG != b.proteinG) line('Protéines', b.proteinG, a.proteinG, 'g'),
-    if (a.fatG != b.fatG) line('Lipides', b.fatG, a.fatG, 'g'),
-    if (a.carbsG != b.carbsG) line('Glucides', b.carbsG, a.carbsG, 'g'),
-    if (a.mealStructure != b.mealStructure) 'Repas : ${b.mealStructure?.label ?? 'automatique'} → ${a.mealStructure?.label ?? 'automatique'}',
+    if (a.kcal != b.kcal) line(tr('Calories'), b.kcal, a.kcal, 'kcal'),
+    if (a.proteinG != b.proteinG) line(tr('Protéines'), b.proteinG, a.proteinG, 'g'),
+    if (a.fatG != b.fatG) line(tr('Lipides'), b.fatG, a.fatG, 'g'),
+    if (a.carbsG != b.carbsG) line(tr('Glucides'), b.carbsG, a.carbsG, 'g'),
+    if (a.mealStructure != b.mealStructure) tr('Repas : ${b.mealStructure?.label ?? 'automatique'} → ${a.mealStructure?.label ?? 'automatique'}'),
   ];
 }
 

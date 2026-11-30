@@ -1,5 +1,6 @@
 // Onglet « Repas » : plan du jour avec grammages, remplacement d'un plat ou d'un aliment (alternatives),
 // journal alimentaire, liste de courses.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/food_alternatives.dart';
@@ -54,12 +55,12 @@ class MealsTab extends StatelessWidget {
         child: ListTile(
           leading: const Icon(Icons.restaurant),
           title: Text(plan.structure.label),
-          subtitle: Text('Plan : ${total.kcal.round()} kcal · ${total.protein.round()} g prot. · ${total.carbs.round()} g gluc. · ${total.fat.round()} g lip. · sel ${total.saltG.toStringAsFixed(1)} g'),
-          trailing: IconButton(icon: const Icon(Icons.shopping_cart), tooltip: 'Liste de courses (7 jours)', onPressed: () => _shopping(context)),
+          subtitle: Text(tr('Plan : ${total.kcal.round()} kcal · ${total.protein.round()} g prot. · ${total.carbs.round()} g gluc. · ${total.fat.round()} g lip. · sel ${total.saltG.toStringAsFixed(1)} g')),
+          trailing: IconButton(icon: const Icon(Icons.shopping_cart), tooltip: tr('Liste de courses (7 jours)'), onPressed: () => _shopping(context)),
         ),
       ),
       if (client.nutritionNotes.isNotEmpty)
-        Card(color: brand.withValues(alpha: 0.08), child: ListTile(leading: const Icon(Icons.sticky_note_2), title: const Text('Note du coach'), subtitle: Text(client.nutritionNotes))),
+        Card(color: brand.withValues(alpha: 0.08), child: ListTile(leading: const Icon(Icons.sticky_note_2), title: Text(tr('Note du coach')), subtitle: Text(client.nutritionNotes))),
       for (final n in plan.notes) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text('• $n', style: t.bodySmall)),
       for (var i = 0; i < meals.length; i++)
         _MealCard(
@@ -69,17 +70,17 @@ class MealsTab extends StatelessWidget {
             final m = meals[i];
             await client.logFood(date, name: m.logName, macros: m.macros, slot: m.slot.name, dishId: m.dish.id);
             await client.updateDayLog(date, {'mealsEaten': [...eatenSlots, i]});
-          }, success: 'Repas ajouté au journal'),
+          }, success: tr('Repas ajouté au journal')),
           onSwap: () => _swap(context, i, meals[i], log),
           onFood: (ing) => _swapFood(context, i, ing, log),
         ),
-      const SectionTitle('Journal du jour'),
+      SectionTitle(tr('Journal du jour')),
       Wrap(spacing: 8, runSpacing: 4, children: [
-        FilledButton.tonalIcon(icon: const Icon(Icons.photo_camera), label: const Text('Photo du repas'), onPressed: () => photoAndAnalyze(context, client, date)),
-        TextButton.icon(icon: const Icon(Icons.qr_code_scanner), label: const Text('Scanner'), onPressed: () => scanAndShow(context, client, date)),
-        TextButton.icon(icon: const Icon(Icons.add), label: const Text('Aliment'), onPressed: () => _addFood(context)),
+        FilledButton.tonalIcon(icon: const Icon(Icons.photo_camera), label: Text(tr('Photo du repas')), onPressed: () => photoAndAnalyze(context, client, date)),
+        TextButton.icon(icon: const Icon(Icons.qr_code_scanner), label: Text(tr('Scanner')), onPressed: () => scanAndShow(context, client, date)),
+        TextButton.icon(icon: const Icon(Icons.add), label: Text(tr('Aliment')), onPressed: () => _addFood(context)),
       ]),
-      if (journal.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Rien de noté pour le moment.')),
+      if (journal.isEmpty) Padding(padding: EdgeInsets.all(8), child: Text(tr('Rien de noté pour le moment.'))),
       for (final f in journal)
         Card(
           child: ListTile(
@@ -87,10 +88,10 @@ class MealsTab extends StatelessWidget {
             leading: f['data']['scan'] is Map
                 ? ScanBadge(scan: f['data']['scan'] as Map)
                 : f['data']['photo'] is Map
-                    ? const Tooltip(message: 'Estimé d\'après une photo', child: Icon(Icons.photo_camera_outlined))
+                    ? Tooltip(message: tr('Estimé d\'après une photo'), child: Icon(Icons.photo_camera_outlined))
                     : null,
-            title: Text(f['data']['name'] as String),
-            subtitle: Text('${f['data']['kcal']} kcal · P ${f['data']['protein']} · G ${f['data']['carbs']} · L ${f['data']['fat']}${f['data']['grams'] != null ? ' · ${f['data']['photo'] is Map && f['data']['photo']['unit'] == 'ml' ? '${(f['data']['grams'] as num).round()} ml' : fmtG((f['data']['grams'] as num).toDouble())}' : ''}${f['data']['photo'] is Map ? ' · estimé' : ''}'),
+            title: Text(tr(f['data']['name'] as String)),
+            subtitle: Text(tr('${f['data']['kcal']} kcal · P ${f['data']['protein']} · G ${f['data']['carbs']} · L ${f['data']['fat']}${f['data']['grams'] != null ? ' · ${f['data']['photo'] is Map && f['data']['photo']['unit'] == 'ml' ? '${(f['data']['grams'] as num).round()} ml' : fmtG((f['data']['grams'] as num).toDouble())}' : ''}${f['data']['photo'] is Map ? ' · estimé' : ''}')),
             trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => guard(context, () => client.deleteFood(f['id'] as String))),
           ),
         ),
@@ -110,12 +111,12 @@ class MealsTab extends StatelessWidget {
         expand: false,
         initialChildSize: 0.7,
         builder: (_, scroll) => ListView(controller: scroll, children: [
-          Padding(padding: const EdgeInsets.all(16), child: Text('Remplacer : ${meal.slot.label}', style: Theme.of(ctx).textTheme.titleMedium)),
+          Padding(padding: const EdgeInsets.all(16), child: Text(tr('Remplacer : ${meal.slot.label}'), style: Theme.of(ctx).textTheme.titleMedium)),
           for (final d in options)
             ListTile(
               leading: DishPhoto(dish: d, size: 48),
               title: Text(d.name),
-              subtitle: Text('Ajusté à ${meal.targetKcal} kcal'),
+              subtitle: Text(tr('Ajusté à ${meal.targetKcal} kcal')),
               onTap: () => Navigator.pop(ctx, d),
             ),
         ]),
@@ -165,7 +166,7 @@ class MealsTab extends StatelessWidget {
       await guard(context, () async {
         await client.saveProfile(updated);
         await client.updateDayLog(date, {'foodSwaps': all});
-      }, success: to == origin ? 'Retour à ${foodById[origin]!.name} dans tous les repas' : '${foodById[to]!.name} dans tous les repas');
+      }, success: to == origin ? tr('Retour à ${foodById[origin]!.name} dans tous les repas') : tr('${foodById[to]!.name} dans tous les repas'));
     } else {
       // Revenir à l'aliment d'origine alors qu'un choix permanent existe : on le note pour ce repas.
       if (to == origin && !p.foodSwaps.containsKey(origin)) {
@@ -198,7 +199,7 @@ class MealsTab extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Liste de courses (7 jours)'),
+        title: Text(tr('Liste de courses (7 jours)')),
         content: SizedBox(
           width: 400,
           child: ListView(shrinkWrap: true, children: [
@@ -209,13 +210,13 @@ class MealsTab extends StatelessWidget {
         actions: [
           TextButton.icon(
             icon: const Icon(Icons.fact_check),
-            label: const Text('Vérifier mon panier'),
+            label: Text(tr('Vérifier mon panier')),
             onPressed: () {
               Navigator.pop(ctx);
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => BasketPage(client: client)));
             },
           ),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Fermer'))),
         ],
       ),
     );
@@ -246,7 +247,7 @@ class _MealCard extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(meal.slot.label.toUpperCase(), style: t.labelSmall?.copyWith(color: stepsColor, fontWeight: FontWeight.bold)),
                 Text(meal.dish.name, style: t.titleSmall),
-                Text('${m.kcal.round()} kcal · P ${m.protein.round()} g · G ${m.carbs.round()} g · L ${m.fat.round()} g', style: t.bodySmall),
+                Text(tr('${m.kcal.round()} kcal · P ${m.protein.round()} g · G ${m.carbs.round()} g · L ${m.fat.round()} g'), style: t.bodySmall),
               ]),
             ),
           ]),
@@ -256,9 +257,9 @@ class _MealCard extends StatelessWidget {
               if (hasAlternatives(i.replaces ?? i.foodId) && !eaten)
                 ActionChip(
                   visualDensity: VisualDensity.compact,
-                  tooltip: 'Alternatives à ${(i.replacedFood ?? i.food).name}',
+                  tooltip: tr('Alternatives à ${(i.replacedFood ?? i.food).name}'),
                   label: Text(
-                    i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : '${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})',
+                    i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : tr('${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})'),
                     style: const TextStyle(fontSize: 12),
                   ),
                   avatar: Icon(i.replaces == null ? Icons.swap_horiz : Icons.published_with_changes, size: 14, color: i.replaces == null ? null : brand),
@@ -269,7 +270,7 @@ class _MealCard extends StatelessWidget {
                 Chip(
                   visualDensity: VisualDensity.compact,
                   label: Text(
-                    i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : '${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})',
+                    i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : tr('${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})'),
                     style: const TextStyle(fontSize: 12),
                   ),
                   avatar: i.food.salty ? const Icon(Icons.grain, size: 14, color: Colors.orange) : null,
@@ -278,13 +279,13 @@ class _MealCard extends StatelessWidget {
           if (!eaten && meal.ingredients.any((i) => hasAlternatives(i.replaces ?? i.foodId)))
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('Un aliment introuvable ? Touche-le pour choisir une alternative.', style: t.bodySmall?.copyWith(color: Theme.of(context).hintColor)),
+              child: Text(tr('Un aliment introuvable ? Touche-le pour choisir une alternative.'), style: t.bodySmall?.copyWith(color: Theme.of(context).hintColor)),
             ),
           Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
-            TextButton.icon(onPressed: onSwap, icon: const Icon(Icons.swap_horiz), label: const Text('Remplacer')),
+            TextButton.icon(onPressed: onSwap, icon: const Icon(Icons.swap_horiz), label: Text(tr('Remplacer'))),
             eaten
-                ? const Chip(avatar: Icon(Icons.check, color: Colors.green), label: Text('Mangé'))
-                : FilledButton.tonalIcon(onPressed: onEaten, icon: const Icon(Icons.check), label: const Text('J\'ai mangé ça')),
+                ? Chip(avatar: Icon(Icons.check, color: Colors.green), label: Text(tr('Mangé')))
+                : FilledButton.tonalIcon(onPressed: onEaten, icon: const Icon(Icons.check), label: Text(tr('J\'ai mangé ça'))),
           ]),
         ]),
       ),
@@ -311,7 +312,7 @@ class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
 
   String _delta(double kcal) {
     final d = kcal.round();
-    return d.abs() < 10 ? 'mêmes calories' : '${d > 0 ? '+' : ''}$d kcal';
+    return d.abs() < 10 ? tr('mêmes calories') : '${d > 0 ? '+' : ''}$d kcal';
   }
 
   @override
@@ -325,22 +326,22 @@ class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
       builder: (ctx, scroll) => ListView(controller: scroll, padding: const EdgeInsets.only(bottom: 24), children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text('Pas de ${o.name.toLowerCase()} ?', style: t.titleMedium),
+          child: Text(tr('Pas de ${o.name.toLowerCase()} ?'), style: t.titleMedium),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            'Choisis une alternative : la quantité est recalculée pour garder ${key?.label ?? 'les mêmes apports'} que ${fmtG(widget.grams)} de ${o.name.toLowerCase()}. '
-            'Seuls les aliments compatibles avec ta santé et tes allergies sont proposés.',
+            tr('Choisis une alternative : la quantité est recalculée pour garder ${key?.label ?? 'les mêmes apports'} que ${fmtG(widget.grams)} de ${o.name.toLowerCase()}. '
+            'Seuls les aliments compatibles avec ta santé et tes allergies sont proposés.'),
             style: t.bodySmall,
           ),
         ),
         Padding(
           padding: const EdgeInsets.all(16),
           child: SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('Ce repas'), icon: Icon(Icons.today)),
-              ButtonSegment(value: true, label: Text('Tous mes repas'), icon: Icon(Icons.repeat)),
+            segments: [
+              ButtonSegment(value: false, label: Text(tr('Ce repas')), icon: Icon(Icons.today)),
+              ButtonSegment(value: true, label: Text(tr('Tous mes repas')), icon: Icon(Icons.repeat)),
             ],
             selected: {always},
             onSelectionChanged: (v) => setState(() => always = v.first),
@@ -349,19 +350,19 @@ class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
         if (widget.current != o.id || (always && widget.permanent != null))
           ListTile(
             leading: const Icon(Icons.undo),
-            title: Text('Revenir à ${o.name}'),
-            subtitle: Text('${fmtG(widget.grams)} · ${macrosOf(o, widget.grams).kcal.round()} kcal'),
+            title: Text(tr('Revenir à ${o.name}')),
+            subtitle: Text(tr('${fmtG(widget.grams)} · ${macrosOf(o, widget.grams).kcal.round()} kcal')),
             onTap: () => Navigator.pop(context, (o.id, always)),
           ),
         if (widget.alternatives.isEmpty)
-          const Padding(padding: EdgeInsets.all(16), child: Text('Aucune alternative compatible avec ton profil. Demande à ton coach.')),
+          Padding(padding: EdgeInsets.all(16), child: Text(tr('Aucune alternative compatible avec ton profil. Demande à ton coach.'))),
         for (final a in widget.alternatives)
           ListTile(
             selected: a.food.id == widget.current,
             title: Text(a.food.name),
             subtitle: Text([
               fmtG(a.grams),
-              'P ${a.macros.protein.round()} · G ${a.macros.carbs.round()} · L ${a.macros.fat.round()}',
+              tr('P ${a.macros.protein.round()} · G ${a.macros.carbs.round()} · L ${a.macros.fat.round()}'),
               _delta(a.kcalDelta),
               ?a.food.unit,
             ].join(' · ')),
@@ -394,7 +395,7 @@ class _FoodPickerState extends State<_FoodPicker> {
       builder: (_, scroll) => Column(children: [
         Padding(
           padding: const EdgeInsets.all(16),
-          child: TextField(autofocus: true, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Chercher un aliment'), onChanged: (v) => setState(() => q = v)),
+          child: TextField(autofocus: true, decoration: InputDecoration(prefixIcon: Icon(Icons.search), labelText: tr('Chercher un aliment')), onChanged: (v) => setState(() => q = v)),
         ),
         Expanded(
           child: ListView(controller: scroll, children: [
@@ -404,8 +405,8 @@ class _FoodPickerState extends State<_FoodPicker> {
                 subtitle: Text([
                   '${f.kcal.round()} kcal/100 g',
                   ?f.unit,
-                  if (f.allergens.any(p.allergies.contains)) '⚠️ allergène',
-                  if (f.salty) 'très salé',
+                  if (f.allergens.any(p.allergies.contains)) tr('⚠️ allergène'),
+                  if (f.salty) tr('très salé'),
                 ].join(' · ')),
                 onTap: () async {
                   final ctrl = TextEditingController(text: '100');
@@ -415,13 +416,13 @@ class _FoodPickerState extends State<_FoodPicker> {
                       title: Text(f.name),
                       content: TextField(controller: ctrl, autofocus: true, keyboardType: TextInputType.number, decoration: InputDecoration(suffixText: 'g', helperText: f.unit)),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-                        FilledButton(onPressed: () => Navigator.pop(ctx, double.tryParse(ctrl.text.replaceAll(',', '.'))), child: const Text('Ajouter')),
+                        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler'))),
+                        FilledButton(onPressed: () => Navigator.pop(ctx, double.tryParse(ctrl.text.replaceAll(',', '.'))), child: Text(tr('Ajouter'))),
                       ],
                     ),
                   );
                   if (g == null || !context.mounted) return;
-                  await guard(context, () => widget.client.logFood(widget.date, name: f.name, macros: macrosOf(f, g), grams: g), success: 'Ajouté');
+                  await guard(context, () => widget.client.logFood(widget.date, name: f.nameFr, macros: macrosOf(f, g), grams: g), success: tr('Ajouté'));
                   if (context.mounted) Navigator.pop(context);
                 },
               ),

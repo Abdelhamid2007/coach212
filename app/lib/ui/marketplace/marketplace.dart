@@ -1,4 +1,5 @@
 // Marketplace côté client : choisir le Coach IA ou un coach humain, fiche coach, demande et avis.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,7 +8,7 @@ import '../activation_screen.dart';
 import '../common.dart';
 import '../settings_screen.dart';
 
-const _modeLabels = {'en_ligne': 'En ligne', 'presentiel': 'En présentiel'};
+Map<String, String> get _modeLabels => {'en_ligne': tr('En ligne'), 'presentiel': tr('En présentiel')};
 
 /// Écran d'accueil d'un nouveau client : Coach IA ou coach humain.
 class ChooseCoachScreen extends StatelessWidget {
@@ -19,24 +20,24 @@ class ChooseCoachScreen extends StatelessWidget {
     final u = s.user!;
     return Scaffold(
       appBar: AppBar(
-        title: Text('Bienvenue ${u.name.split(' ').first}'),
+        title: Text(tr('Bienvenue ${u.name.split(' ').first}')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-              child: Tooltip(message: 'Mon compte', child: UserAvatar(name: u.name, url: u.avatarUrl, size: 36)),
+              child: Tooltip(message: tr('Mon compte'), child: UserAvatar(name: u.name, url: u.avatarUrl, size: 36)),
             ),
           ),
         ],
       ),
       body: CoachDirectory(
         header: [
-          Text('Choisis ton coach', style: Theme.of(context).textTheme.headlineSmall),
+          Text(tr('Choisis ton coach'), style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 4),
           Text(
-            'Laisse le Coach IA te suivre gratuitement, ou choisis un coach parmi les coachs inscrits, notés par leurs clients.',
+            tr('Laisse le Coach IA te suivre gratuitement, ou choisis un coach parmi les coachs inscrits, notés par leurs clients.'),
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
@@ -45,11 +46,11 @@ class ChooseCoachScreen extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               icon: const Icon(Icons.key_outlined),
-              label: const Text('J\'ai un code de mon coach'),
+              label: Text(tr('J\'ai un code de mon coach')),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivationScreen())),
             ),
           ),
-          const SectionTitle('Ou un coach humain'),
+          SectionTitle(tr('Ou un coach humain')),
         ],
       ),
     );
@@ -74,12 +75,12 @@ class _AiCoachCardState extends State<AiCoachCard> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('Quitter ${s.user?.brand?.name ?? s.user?.coachName ?? 'ton coach'} ?'),
-          content: const Text(
-              'Le Coach IA prend le relais tout de suite. Tes données (journal, progrès, photos) restent à toi ; ton coach actuel ne les verra plus. Tu pourras le noter pendant 90 jours.'),
+          title: Text(tr('Quitter ${s.user?.brand?.name ?? s.user?.coachName ?? 'ton coach'} ?')),
+          content: Text(
+              tr('Le Coach IA prend le relais tout de suite. Tes données (journal, progrès, photos) restent à toi ; ton coach actuel ne les verra plus. Tu pourras le noter pendant 90 jours.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Passer au Coach IA')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Passer au Coach IA'))),
           ],
         ),
       );
@@ -89,7 +90,7 @@ class _AiCoachCardState extends State<AiCoachCard> {
     await guard(context, () async {
       await s.chooseAiCoach();
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-    }, success: 'Le Coach IA te suit. Bienvenue !');
+    }, success: tr('Le Coach IA te suit. Bienvenue !'));
     if (mounted) setState(() => busy = false);
   }
 
@@ -99,22 +100,22 @@ class _AiCoachCardState extends State<AiCoachCard> {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(gradient: brandGradient, borderRadius: BorderRadius.circular(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [
+        Row(children: [
           Icon(Icons.auto_awesome, color: electric, size: 30),
           SizedBox(width: 10),
-          Expanded(child: Text('Coach IA', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))),
-          Pill('Gratuit', color: electric),
+          Expanded(child: Text(tr('Coach IA'), style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))),
+          Pill(tr('Gratuit'), color: electric),
         ]),
         const SizedBox(height: 8),
-        const Text(
-          'Plan repas marocain et séances adaptés à ton profil, ajustés automatiquement chaque semaine selon tes progrès.',
+        Text(
+          tr('Plan repas marocain et séances adaptés à ton profil, ajustés automatiquement chaque semaine selon tes progrès.'),
           style: TextStyle(color: Colors.white70),
         ),
         const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: busy ? null : choose,
           icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.bolt),
-          label: Text(widget.leaving ? 'Passer au Coach IA' : 'Commencer avec le Coach IA'),
+          label: Text(widget.leaving ? tr('Passer au Coach IA') : tr('Commencer avec le Coach IA')),
         ),
       ]),
     );
@@ -168,7 +169,7 @@ class _CoachDirectoryState extends State<CoachDirectory> {
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
             ...widget.header,
             TextField(
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Nom, ville, spécialité…'),
+              decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Nom, ville, spécialité…')),
               textInputAction: TextInputAction.search,
               onChanged: (v) => query = v,
               onSubmitted: (_) => reload(),
@@ -213,9 +214,9 @@ class _CoachDirectoryState extends State<CoachDirectory> {
               DropdownButton<String>(
                 value: sort,
                 underline: const SizedBox(),
-                items: const [
-                  DropdownMenuItem(value: 'score', child: Text('Mieux notés')),
-                  DropdownMenuItem(value: 'price', child: Text('Prix croissant')),
+                items: [
+                  DropdownMenuItem(value: 'score', child: Text(tr('Mieux notés'))),
+                  DropdownMenuItem(value: 'price', child: Text(tr('Prix croissant'))),
                 ],
                 onChanged: (v) {
                   sort = v ?? 'score';
@@ -231,7 +232,7 @@ class _CoachDirectoryState extends State<CoachDirectory> {
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Aucun coach ne correspond pour le moment. Essaie d\'autres filtres, ou commence avec le Coach IA.',
+                  tr('Aucun coach ne correspond pour le moment. Essaie d\'autres filtres, ou commence avec le Coach IA.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
@@ -254,14 +255,14 @@ class RatingLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (count < 3 || rating == null) {
-      return Pill(count == 0 ? 'Nouveau' : 'Nouveau · $count avis', icon: Icons.fiber_new, color: waterColor);
+      return Pill(count == 0 ? tr('Nouveau') : tr('Nouveau · $count avis'), icon: Icons.fiber_new, color: waterColor);
     }
     final size = big ? 18.0 : 14.0;
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.star_rounded, color: const Color(0xFFFFB400), size: size + 4),
       const SizedBox(width: 2),
       Text(rating!.toStringAsFixed(1).replaceAll('.', ','), style: TextStyle(fontWeight: FontWeight.w800, fontSize: size)),
-      Flexible(child: Text(' ($count avis)', overflow: TextOverflow.ellipsis, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: size - 1))),
+      Flexible(child: Text(tr(' ($count avis)'), overflow: TextOverflow.ellipsis, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: size - 1))),
     ]);
   }
 }
@@ -288,11 +289,11 @@ class CoachCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            UserAvatar(name: coach['name'] as String? ?? 'Coach', url: coach['avatarUrl'] as String?, size: 60),
+            UserAvatar(name: coach['name'] as String? ?? tr('Coach'), url: coach['avatarUrl'] as String?, size: 60),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(coach['name'] as String? ?? 'Coach', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(coach['name'] as String? ?? tr('Coach'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
                 RatingLabel(rating: coach['rating'] as num?, count: (coach['reviews'] as num? ?? 0).toInt()),
                 if ((coach['headline'] as String? ?? '').isNotEmpty) ...[
@@ -304,7 +305,7 @@ class CoachCard extends StatelessWidget {
                   if ((coach['city'] as String? ?? '').isNotEmpty) Pill(coach['city'] as String, icon: Icons.place, color: navy.withValues(alpha: 0.9)),
                   for (final m in modes) Pill(_modeLabels[m] ?? m, icon: m == 'en_ligne' ? Icons.wifi : Icons.fitness_center, color: sleepColor),
                   for (final sp in specialties.take(3)) Pill(sp, color: stepsColor),
-                  if (coach['onlinePayment'] == true) const Pill('Paiement par carte', icon: Icons.credit_card, color: waterColor),
+                  if (coach['onlinePayment'] == true) Pill(tr('Paiement par carte'), icon: Icons.credit_card, color: waterColor),
                 ]),
               ]),
             ),
@@ -312,7 +313,7 @@ class CoachCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text('dès', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
+                  Text(tr('dès'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
                   Text('$price DH', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 ]),
               ),
@@ -365,7 +366,7 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
       await s.api.cancelCoachRequest();
       await s.refreshCoach();
       reload();
-    }, success: 'Demande annulée');
+    }, success: tr('Demande annulée'));
   }
 
   Future<void> review(Map<String, dynamic> coach) async {
@@ -384,7 +385,7 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil du coach')),
+      appBar: AppBar(title: Text(tr('Profil du coach'))),
       body: FutureBuilder<Map<String, dynamic>>(
         future: future,
         builder: (context, snap) {
@@ -416,7 +417,7 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
               for (final m in (listing['modes'] as List? ?? const []).cast<String>()) Pill(_modeLabels[m] ?? m, color: sleepColor),
               for (final l in (listing['languages'] as List? ?? const []).cast<String>()) Pill(l, icon: Icons.translate, color: waterColor),
               for (final sp in (listing['specialties'] as List? ?? const []).cast<String>()) Pill(sp, color: stepsColor),
-              if (c['onlinePayment'] == true) const Pill('Paiement par carte dans l\'app', icon: Icons.credit_card, color: waterColor),
+              if (c['onlinePayment'] == true) Pill(tr('Paiement par carte dans l\'app'), icon: Icons.credit_card, color: waterColor),
             ]),
             const SizedBox(height: 14),
             // Action principale.
@@ -424,41 +425,41 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
               Card(
                 child: ListTile(
                   leading: const IconBadge(Icons.verified, color: stepsColor),
-                  title: const Text('C\'est ton coach'),
-                  subtitle: Text(myReview == null ? 'Tu peux le noter quand tu veux, après 14 jours de suivi.' : 'Merci pour ton avis !'),
+                  title: Text(tr('C\'est ton coach')),
+                  subtitle: Text(myReview == null ? tr('Tu peux le noter quand tu veux, après 14 jours de suivi.') : tr('Merci pour ton avis !')),
                 ),
               )
             else if (pending)
               Card(
                 child: ListTile(
                   leading: const IconBadge(Icons.hourglass_top, color: accent),
-                  title: const Text('Demande envoyée'),
-                  subtitle: Text('${c['name']} va l\'examiner. En attendant, le Coach IA te suit.'),
-                  trailing: TextButton(onPressed: cancel, child: const Text('Annuler')),
+                  title: Text(tr('Demande envoyée')),
+                  subtitle: Text(tr('${c['name']} va l\'examiner. En attendant, le Coach IA te suit.')),
+                  trailing: TextButton(onPressed: cancel, child: Text(tr('Annuler'))),
                 ),
               )
             else if (c['listed'] == true)
               FilledButton.icon(
                 onPressed: () => request(c),
                 icon: const Icon(Icons.handshake_outlined),
-                label: Text(req?['status'] == 'declined' ? 'Renvoyer une demande' : 'Choisir ce coach'),
+                label: Text(req?['status'] == 'declined' ? tr('Renvoyer une demande') : tr('Choisir ce coach')),
               ),
             if (canReview?['ok'] == true) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () => review(c),
                 icon: const Icon(Icons.star_outline),
-                label: Text(myReview == null ? 'Noter ce coach' : 'Modifier mon avis'),
+                label: Text(myReview == null ? tr('Noter ce coach') : tr('Modifier mon avis')),
               ),
             ],
             if ((page['headline'] as String? ?? '').isNotEmpty) ...[
-              const SectionTitle('Présentation'),
+              SectionTitle(tr('Présentation')),
               Text(page['headline'] as String, style: Theme.of(context).textTheme.titleMedium),
               if ((page['subtitle'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(page['subtitle'] as String)),
             ],
             if ((page['bio'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(page['bio'] as String)),
             if (offers.isNotEmpty) ...[
-              const SectionTitle('Formules'),
+              SectionTitle(tr('Formules')),
               for (final o in offers)
                 Card(
                   shape: o['highlight'] == true
@@ -478,14 +479,14 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
                   ),
                 ),
             ],
-            SectionTitle('Avis vérifiés (${reviews.length})'),
+            SectionTitle(tr('Avis vérifiés (${reviews.length})')),
             if (reviews.isEmpty)
-              Text('Pas encore d\'avis. Seuls les clients suivis au moins 14 jours par ce coach peuvent le noter.', style: TextStyle(color: cs.onSurfaceVariant))
+              Text(tr('Pas encore d\'avis. Seuls les clients suivis au moins 14 jours par ce coach peuvent le noter.'), style: TextStyle(color: cs.onSurfaceVariant))
             else
               for (final r in reviews) ReviewTile(review: r, onReport: isMine || s.user?.isCoach == true ? null : () => reportReview(context, r['id'] as String)),
             if (testimonials.isNotEmpty) ...[
-              const SectionTitle('Témoignages du coach'),
-              Text('Choisis et publiés par le coach sur sa page.', style: Theme.of(context).textTheme.bodySmall),
+              SectionTitle(tr('Témoignages du coach')),
+              Text(tr('Choisis et publiés par le coach sur sa page.'), style: Theme.of(context).textTheme.bodySmall),
               for (final t in testimonials)
                 Card(
                   child: ListTile(
@@ -506,16 +507,16 @@ Future<void> reportReview(BuildContext context, String id) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Signaler cet avis ?'),
-      content: TextField(controller: reason, maxLength: 300, decoration: const InputDecoration(hintText: 'Pourquoi ? (faux avis, insulte…)')),
+      title: Text(tr('Signaler cet avis ?')),
+      content: TextField(controller: reason, maxLength: 300, decoration: InputDecoration(hintText: tr('Pourquoi ? (faux avis, insulte…)'))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Signaler')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Signaler'))),
       ],
     ),
   );
   if (ok != true || !context.mounted) return;
-  await guard(context, () => AppScope.of(context).api.reportReview(id, reason.text), success: 'Merci, Coach212 va vérifier cet avis.');
+  await guard(context, () => AppScope.of(context).api.reportReview(id, reason.text), success: tr('Merci, Coach212 va vérifier cet avis.'));
 }
 
 class Stars extends StatelessWidget {
@@ -551,7 +552,7 @@ class ReviewTile extends StatelessWidget {
                 style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
               ),
             ),
-            if (onReport != null) IconButton(tooltip: 'Signaler', visualDensity: VisualDensity.compact, icon: const Icon(Icons.flag_outlined, size: 18), onPressed: onReport),
+            if (onReport != null) IconButton(tooltip: tr('Signaler'), visualDensity: VisualDensity.compact, icon: const Icon(Icons.flag_outlined, size: 18), onPressed: onReport),
             ?trailing,
           ]),
           if ((review['comment'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6, right: 8), child: Text(review['comment'] as String)),
@@ -561,7 +562,7 @@ class ReviewTile extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: cs.surfaceContainerHighest.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(12)),
               child: Text.rich(TextSpan(children: [
-                const TextSpan(text: 'Réponse du coach : ', style: TextStyle(fontWeight: FontWeight.w700)),
+                TextSpan(text: tr('Réponse du coach : '), style: TextStyle(fontWeight: FontWeight.w700)),
                 TextSpan(text: '${review['reply']}'),
               ])),
             ),
@@ -608,7 +609,7 @@ class _RequestSheetState extends State<_RequestSheet> {
         'answers': [for (final a in answers) a.text],
       });
       if (mounted) Navigator.pop(context, true);
-    }, success: 'Demande envoyée ! Le Coach IA te suit en attendant la réponse.');
+    }, success: tr('Demande envoyée ! Le Coach IA te suit en attendant la réponse.'));
     if (mounted) setState(() => busy = false);
   }
 
@@ -619,21 +620,21 @@ class _RequestSheetState extends State<_RequestSheet> {
         padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Demande à ${widget.coach['name']}', style: Theme.of(context).textTheme.titleLarge),
+            Text(tr('Demande à ${widget.coach['name']}'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
-              'Le coach reçoit ta demande dans l\'app. S\'il accepte, il devient ton coach tout de suite et ta formule est à régler dans « Mon abonnement »'
-              '${widget.coach['onlinePayment'] == true ? ', par carte ou par les moyens indiqués par le coach' : ''}.',
+              tr('Le coach reçoit ta demande dans l\'app. S\'il accepte, il devient ton coach tout de suite et ta formule est à régler dans « Mon abonnement »'
+              '${widget.coach['onlinePayment'] == true ? ', par carte ou par les moyens indiqués par le coach' : ''}.'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
-            TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Ton numéro WhatsApp', hintText: '06 12 34 56 78')),
+            TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('Ton numéro WhatsApp'), hintText: '06 12 34 56 78')),
             const SizedBox(height: 10),
             if (offers.isNotEmpty) ...[
               DropdownButtonFormField<String>(
                 isExpanded: true,
                 initialValue: offer,
-                decoration: const InputDecoration(labelText: 'Formule'),
+                decoration: InputDecoration(labelText: tr('Formule')),
                 items: [for (final o in offers) DropdownMenuItem(value: o, child: Text(o))],
                 onChanged: (v) => setState(() => offer = v),
               ),
@@ -642,20 +643,20 @@ class _RequestSheetState extends State<_RequestSheet> {
             DropdownButtonFormField<String>(
               isExpanded: true,
               initialValue: goal,
-              decoration: const InputDecoration(labelText: 'Objectif'),
+              decoration: InputDecoration(labelText: tr('Objectif')),
               items: [for (final g in Goal.values) DropdownMenuItem(value: g.label, child: Text(g.label, overflow: TextOverflow.ellipsis))],
               onChanged: (v) => setState(() => goal = v),
             ),
             const SizedBox(height: 10),
-            TextField(controller: health, decoration: const InputDecoration(labelText: 'Santé (blessures, maladies…) facultatif')),
+            TextField(controller: health, decoration: InputDecoration(labelText: tr('Santé (blessures, maladies…) facultatif'))),
             for (var i = 0; i < questions.length; i++) ...[
               const SizedBox(height: 10),
               TextField(controller: answers[i], decoration: InputDecoration(labelText: questions[i])),
             ],
             const SizedBox(height: 10),
-            TextField(controller: message, maxLines: 3, decoration: const InputDecoration(labelText: 'Un mot pour le coach (facultatif)')),
+            TextField(controller: message, maxLines: 3, decoration: InputDecoration(labelText: tr('Un mot pour le coach (facultatif)'))),
             const SizedBox(height: 16),
-            FilledButton(onPressed: busy ? null : send, child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Envoyer ma demande')),
+            FilledButton(onPressed: busy ? null : send, child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr('Envoyer ma demande'))),
           ]),
         ),
       ),
@@ -680,14 +681,14 @@ class _ReviewSheetState extends State<ReviewSheet> {
 
   Future<void> save() async {
     if (rating == 0) {
-      toast(context, 'Choisis une note de 1 à 5 étoiles.');
+      toast(context, tr('Choisis une note de 1 à 5 étoiles.'));
       return;
     }
     setState(() => busy = true);
     await guard(context, () async {
       await AppScope.of(context).api.saveReview(widget.coachId, rating, comment.text);
       if (mounted) Navigator.pop(context, true);
-    }, success: 'Merci pour ton avis !');
+    }, success: tr('Merci pour ton avis !'));
     if (mounted) setState(() => busy = false);
   }
 
@@ -697,22 +698,22 @@ class _ReviewSheetState extends State<ReviewSheet> {
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Noter ${widget.coachName}', style: Theme.of(context).textTheme.titleLarge),
+          Text(tr('Noter ${widget.coachName}'), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 4),
-          Text('Ton avis est publié avec ton prénom et l\'initiale de ton nom. Tu peux le modifier à tout moment.', style: Theme.of(context).textTheme.bodySmall),
+          Text(tr('Ton avis est publié avec ton prénom et l\'initiale de ton nom. Tu peux le modifier à tout moment.'), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (var i = 1; i <= 5; i++)
               IconButton(
-                tooltip: '$i étoile${i > 1 ? 's' : ''}',
+                tooltip: tr('$i étoile${i > 1 ? 's' : ''}'),
                 iconSize: 40,
                 onPressed: () => setState(() => rating = i),
                 icon: Icon(i <= rating ? Icons.star_rounded : Icons.star_outline_rounded, color: const Color(0xFFFFB400)),
               ),
           ]),
-          TextField(controller: comment, maxLines: 4, maxLength: 500, decoration: const InputDecoration(hintText: 'Ce que tu as aimé, tes résultats… (facultatif)')),
+          TextField(controller: comment, maxLines: 4, maxLength: 500, decoration: InputDecoration(hintText: tr('Ce que tu as aimé, tes résultats… (facultatif)'))),
           const SizedBox(height: 8),
-          FilledButton(onPressed: busy ? null : save, child: const Text('Publier mon avis')),
+          FilledButton(onPressed: busy ? null : save, child: Text(tr('Publier mon avis'))),
         ]),
       ),
     );
@@ -726,14 +727,14 @@ class FindCoachScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final u = AppScope.of(context).user!;
     return Scaffold(
-      appBar: AppBar(title: Text(u.coachId == null ? 'Trouver un coach' : 'Changer de coach')),
+      appBar: AppBar(title: Text(u.coachId == null ? tr('Trouver un coach') : tr('Changer de coach'))),
       body: CoachDirectory(header: [
         if (u.coachId != null) ...[
           const AiCoachCard(leaving: true),
           const SizedBox(height: 8),
         ],
         Text(
-          'Choisis un coach et envoie ta demande. ${u.coachId == null ? 'Le Coach IA continue de te suivre' : 'Ton coach actuel continue de te suivre'} jusqu\'à ce que le nouveau accepte.',
+          tr('Choisis un coach et envoie ta demande. ${u.coachId == null ? 'Le Coach IA continue de te suivre' : 'Ton coach actuel continue de te suivre'} jusqu\'à ce que le nouveau accepte.'),
           style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 10),
@@ -799,24 +800,24 @@ class _CoachStatusCardState extends State<CoachStatusCard> {
           ),
         );
     if (req != null && req.pending) {
-      return card(Icons.hourglass_top, accent, 'Demande envoyée à ${req.coachName}', 'En attendant sa réponse, le Coach IA te suit.', [
-        TextButton(onPressed: () => open(CoachProfileScreen(coachId: req.coachId)), child: const Text('Voir')),
+      return card(Icons.hourglass_top, accent, tr('Demande envoyée à ${req.coachName}'), tr('En attendant sa réponse, le Coach IA te suit.'), [
+        TextButton(onPressed: () => open(CoachProfileScreen(coachId: req.coachId)), child: Text(tr('Voir'))),
       ]);
     }
     if (req != null && req.status == 'declined' && u.coachId == null) {
-      return card(Icons.info_outline, Colors.grey, '${req.coachName} n\'a pas pu accepter', 'Choisis un autre coach, ou continue avec le Coach IA.', [
-        TextButton(onPressed: () => open(const FindCoachScreen()), child: const Text('Voir les coachs')),
+      return card(Icons.info_outline, Colors.grey, tr('${req.coachName} n\'a pas pu accepter'), tr('Choisis un autre coach, ou continue avec le Coach IA.'), [
+        TextButton(onPressed: () => open(const FindCoachScreen()), child: Text(tr('Voir les coachs'))),
       ]);
     }
     if (u.followedByAi) {
-      return card(Icons.auto_awesome, stepsColor, 'Suivi par le Coach IA', 'Envie d\'un coach humain ? Compare les coachs et leurs avis.', [
-        TextButton(onPressed: () => open(const FindCoachScreen()), child: const Text('Trouver un coach')),
+      return card(Icons.auto_awesome, stepsColor, tr('Suivi par le Coach IA'), tr('Envie d\'un coach humain ? Compare les coachs et leurs avis.'), [
+        TextButton(onPressed: () => open(const FindCoachScreen()), child: Text(tr('Trouver un coach'))),
       ]);
     }
     if (u.reviewPrompt && !promptDismissed && u.coachId != null) {
-      return card(Icons.star_outline, const Color(0xFFFFB400), 'Comment se passe ton suivi ?', 'Ton avis aide d\'autres clients à choisir leur coach.', [
-        TextButton(onPressed: dismiss, child: const Text('Plus tard')),
-        TextButton(onPressed: () => open(CoachProfileScreen(coachId: u.coachId!)), child: const Text('Noter mon coach')),
+      return card(Icons.star_outline, const Color(0xFFFFB400), tr('Comment se passe ton suivi ?'), tr('Ton avis aide d\'autres clients à choisir leur coach.'), [
+        TextButton(onPressed: dismiss, child: Text(tr('Plus tard'))),
+        TextButton(onPressed: () => open(CoachProfileScreen(coachId: u.coachId!)), child: Text(tr('Noter mon coach'))),
       ]);
     }
     return const SizedBox.shrink();
@@ -839,21 +840,21 @@ class MyCoachCard extends StatelessWidget {
       child: Column(children: [
         if (u.coachId != null)
           ListTile(
-            leading: UserAvatar(name: u.coachName ?? 'Coach', url: u.coachAvatarUrl, size: 40),
-            title: Text(u.brand?.name ?? u.coachName ?? 'Mon coach'),
-            subtitle: const Text('Voir son profil, ses avis, le noter'),
+            leading: UserAvatar(name: u.coachName ?? tr('Coach'), url: u.coachAvatarUrl, size: 40),
+            title: Text(u.brand?.name ?? u.coachName ?? tr('Mon coach')),
+            subtitle: Text(tr('Voir son profil, ses avis, le noter')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => open(CoachProfileScreen(coachId: u.coachId!)),
           )
         else
-          const ListTile(
+          ListTile(
             leading: IconBadge(Icons.auto_awesome, color: stepsColor),
-            title: Text('Coach IA'),
-            subtitle: Text('Ton plan est ajusté automatiquement chaque semaine.'),
+            title: Text(tr('Coach IA')),
+            subtitle: Text(tr('Ton plan est ajusté automatiquement chaque semaine.')),
           ),
         ListTile(
           leading: const Icon(Icons.swap_horiz),
-          title: Text(u.coachId == null ? 'Trouver un coach humain' : 'Changer de coach'),
+          title: Text(u.coachId == null ? tr('Trouver un coach humain') : tr('Changer de coach')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => open(const FindCoachScreen()),
         ),

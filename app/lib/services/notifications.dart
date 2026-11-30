@@ -1,4 +1,5 @@
 // Rappels (eau, séance, pesée, coucher) programmés sur le téléphone Android.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -93,13 +94,13 @@ class Notifications {
       );
 
   String _channelName(String kind) => switch (kind) {
-        'eau' => 'Rappels eau',
-        'seance' => 'Rappels entraînement',
-        'pesee' => 'Rappel pesée',
-        'coucher' => 'Rappel coucher',
-        'bilan' => 'Bilan du vendredi',
-        'alertes' => 'Alertes santé des clients',
-        'messages' => 'Messages',
-        _ => 'Rappels',
+        'eau' => tr('Rappels eau'),
+        'seance' => tr('Rappels entraînement'),
+        'pesee' => tr('Rappel pesée'),
+        'coucher' => tr('Rappel coucher'),
+        'bilan' => tr('Bilan du vendredi'),
+        'alertes' => tr('Alertes santé des clients'),
+        'messages' => tr('Messages'),
+        _ => tr('Rappels'),
       };
 }

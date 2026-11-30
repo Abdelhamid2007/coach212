@@ -1,4 +1,5 @@
 // Génération du plan de repas du jour : filtre santé/allergies puis ajustement des grammages.
+import 'package:coach212/l10n/l10n.dart';
 import 'food_alternatives.dart';
 import 'dishes.dart';
 import 'foods.dart';
@@ -9,18 +10,20 @@ import 'nutrition.dart';
 List<String> incompatibilities(Dish d, Profile p) {
   final out = <String>[];
   for (final a in d.allergens) {
-    if (p.allergies.contains(a)) out.add('Contient : ${a.label}');
+    if (p.allergies.contains(a)) out.add(tr('Contient : ${a.label}'));
   }
-  if (p.has(Condition.coeliaque) && d.allergens.contains(Allergen.gluten)) out.add('Contient du gluten (maladie cœliaque)');
-  if (p.has(Condition.sii) && d.highFodmap) out.add('Riche en FODMAP (SII)');
-  if ((p.has(Condition.reflux) || p.has(Condition.gastrite)) && d.refluxTrigger) out.add('Aliments irritants (reflux / estomac)');
-  if (p.has(Condition.diabete) && d.highGI) out.add('Index glycémique élevé (diabète)');
-  if ((p.has(Condition.hypertension) || p.has(Condition.retentionEau)) && d.salty) out.add('Trop salé');
+  if (p.has(Condition.coeliaque) && d.allergens.contains(Allergen.gluten)) out.add(tr('Contient du gluten (maladie cœliaque)'));
+  if (p.has(Condition.sii) && d.highFodmap) out.add(tr('Riche en FODMAP (SII)'));
+  if ((p.has(Condition.reflux) || p.has(Condition.gastrite)) && d.refluxTrigger) out.add(tr('Aliments irritants (reflux / estomac)'));
+  if (p.has(Condition.diabete) && d.highGI) out.add(tr('Index glycémique élevé (diabète)'));
+  if ((p.has(Condition.hypertension) || p.has(Condition.retentionEau)) && d.salty) out.add(tr('Trop salé'));
   for (final refused in p.refusedFoods) {
     final r = refused.trim().toLowerCase();
     if (r.isEmpty) continue;
-    if (d.ingredients.any((i) => i.food.name.toLowerCase().contains(r)) || d.name.toLowerCase().contains(r)) {
-      out.add('Contient « $refused » (aliment refusé)');
+    // Le client peut avoir écrit l'aliment en français ou dans la langue de l'app.
+    bool hit(String fr, String shown) => fr.toLowerCase().contains(r) || shown.toLowerCase().contains(r);
+    if (d.ingredients.any((i) => hit(i.food.nameFr, i.food.name)) || hit(d.nameFr, d.name)) {
+      out.add(tr('Contient « $refused » (aliment refusé)'));
     }
   }
   return out;
@@ -40,9 +43,10 @@ class PlannedMeal {
   List<Ingredient> get replaced => [for (final i in ingredients) if (i.replaces != null) i];
 
   /// Nom pour le journal : le plat et les alternatives choisies, ex. « Tajine (Dinde au lieu de Blanc de poulet) ».
+  /// Gardé en français (le coach le lit aussi) ; traduit à l'affichage.
   String get logName => replaced.isEmpty
-      ? dish.name
-      : '${dish.name} (${replaced.map((i) => '${i.food.name} au lieu de ${i.replacedFood?.name ?? i.replaces}').join(', ')})';
+      ? dish.nameFr
+      : '${dish.nameFr} (${replaced.map((i) => '${i.food.nameFr} au lieu de ${i.replacedFood?.nameFr ?? i.replaces}').join(', ')})';
 
   PlannedMeal withFoodSwaps(Map<String, String> swaps, Profile p) =>
       swaps.isEmpty ? this : PlannedMeal(slot, dish, applyFoodSwaps(ingredients, swaps, p), targetKcal);
@@ -122,7 +126,7 @@ DayPlan buildDayPlan({
       candidates = compatible.where((d) => d.slots.contains(Slot.dejeuner) && !used.contains(d.id)).toList();
     }
     if (candidates.isEmpty) {
-      notes.add('Aucun plat compatible pour : ${slot.label}. Le coach doit en ajouter un.');
+      notes.add(tr('Aucun plat compatible pour : ${slot.label}. Le coach doit en ajouter un.'));
       continue;
     }
     // Les plats du coach passent en premier, puis rotation selon le jour.
@@ -149,13 +153,13 @@ DayPlan buildDayPlan({
     for (final e in profile.foodSwaps.entries)
       if (e.key != e.value && foodById[e.key] != null && foodById[e.value] != null) '${foodById[e.key]!.name} → ${foodById[e.value]!.name}',
   ];
-  if (active.isNotEmpty) notes.add('Alternatives choisies : ${active.join(', ')}.');
+  if (active.isNotEmpty) notes.add(tr('Alternatives choisies : ${active.join(', ')}.'));
 
-  if (profile.has(Condition.reflux)) notes.add('Reflux : dîner léger, au moins 3 h avant le coucher.');
-  if (day.fasting) notes.add('Jeûne : boire régulièrement entre le ftour et le shour.');
+  if (profile.has(Condition.reflux)) notes.add(tr('Reflux : dîner léger, au moins 3 h avant le coucher.'));
+  if (day.fasting) notes.add(tr('Jeûne : boire régulièrement entre le ftour et le shour.'));
   final total = meals.fold(Macros.zero, (m, e) => m + e.macros);
   if (total.saltG > targets.saltG) {
-    notes.add('Sel estimé ${total.saltG.toStringAsFixed(1)} g : au-dessus de l\'objectif (${targets.saltG} g). Saler moins à la cuisson.');
+    notes.add(tr('Sel estimé ${total.saltG.toStringAsFixed(1)} g : au-dessus de l\'objectif (${targets.saltG} g). Saler moins à la cuisson.'));
   }
   return DayPlan(structure, meals, notes);
 }

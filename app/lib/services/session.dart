@@ -1,9 +1,10 @@
 // État de l'application : utilisateur connecté et données du client chargées.
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show Element, ThemeMode, WidgetsBinding;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/ai_coach.dart';
@@ -437,6 +438,7 @@ class AppSession extends ChangeNotifier {
   DateTime? _pausedAt;
 
   static const _kTheme = 'coach212_theme';
+  static const _kLang = 'coach212_lang';
   static const _kBio = 'coach212_biometric_lock';
   static const _kHealth = 'coach212_health_auto';
   static const _kSource = 'coach212_health_source';
@@ -445,6 +447,8 @@ class AppSession extends ChangeNotifier {
   Future<void> start() async {
     final prefs = await SharedPreferences.getInstance();
     themeMode = ThemeMode.values.firstWhere((m) => m.name == prefs.getString(_kTheme), orElse: () => ThemeMode.system);
+    // Langue : celle choisie sur cet appareil, sinon celle du téléphone (arabe ou anglais), sinon le français.
+    appLang = AppLang.parse(prefs.getString(_kLang) ?? PlatformDispatcher.instance.locale.languageCode);
     biometricLock = prefs.getBool(_kBio) ?? false;
     autoHealthSync = prefs.getBool(_kHealth) ?? false;
     healthSource = prefs.getString(_kSource) ?? 'telephone';
@@ -482,6 +486,13 @@ class AppSession extends ChangeNotifier {
     startWatch();
     await scheduleReminders();
     notifyListeners();
+    _syncLang();
+  }
+
+  /// Le serveur connaît la langue pour que le Coach IA et l'analyse des photos répondent dans cette langue.
+  void _syncLang() {
+    if (user == null) return;
+    api.setLang(appLang.name).catchError((_) {});
   }
 
   // ----- Rappels du client (eau, séance, pesée, coucher) -----
@@ -510,7 +521,7 @@ class AppSession extends ChangeNotifier {
       _remindersKey = key;
       return n;
     } catch (e) {
-      debugPrint('Rappels non programmés : $e');
+      debugPrint(tr('Rappels non programmés : $e'));
       return 0;
     }
   }
@@ -560,11 +571,11 @@ class AppSession extends ChangeNotifier {
           if (seen.contains(key)) continue;
           seen.add(key);
           alerted = true;
-          final first = (a['clientName'] as String? ?? 'Un client').split(' ').first;
+          final first = (a['clientName'] as String? ?? tr('Un client')).split(' ').first;
           final note = (a['note'] as String? ?? '').trim();
           await notifications.showNow(
             '${a['urgent'] == true ? '🚨' : '🩺'} $first : ${a['summary'] ?? 'pas en forme'}',
-            note.isNotEmpty ? '« $note »\nOuvre Coach212 pour adapter son programme ou lui écrire.' : 'Ouvre Coach212 pour adapter son programme ou lui écrire.',
+            note.isNotEmpty ? tr('« $note »\nOuvre Coach212 pour adapter son programme ou lui écrire.') : tr('Ouvre Coach212 pour adapter son programme ou lui écrire.'),
           );
         }
         // Mot de passe oublié par un client (ou un coach, pour le propriétaire).
@@ -574,8 +585,8 @@ class AppSession extends ChangeNotifier {
             if (seen.contains(key)) continue;
             seen.add(key);
             alerted = true;
-            final first = (r['name'] as String? ?? 'Un client').split(' ').first;
-            await notifications.showNow('🔑 $first a oublié son mot de passe', 'Ouvre Coach212 pour lui envoyer un code par WhatsApp.');
+            final first = (r['name'] as String? ?? tr('Un client')).split(' ').first;
+            await notifications.showNow(tr('🔑 $first a oublié son mot de passe'), tr('Ouvre Coach212 pour lui envoyer un code par WhatsApp.'));
           }
         } catch (_) {}
         await prefs.setStringList(_kSeenAlerts, seen.length > 200 ? seen.sublist(seen.length - 200) : seen);
@@ -583,8 +594,8 @@ class AppSession extends ChangeNotifier {
       final n = await api.unread();
       if (_lastUnread != null && n > _lastUnread! && !alerted) {
         await notifications.showNow(
-          u.isCoach ? '💬 Nouveau message d\'un client' : '💬 ${u.coachName ?? 'Ton coach'} t\'a écrit',
-          'Ouvre Coach212 pour lire et répondre.',
+          u.isCoach ? tr('💬 Nouveau message d\'un client') : tr('💬 ${u.coachName ?? 'Ton coach'} t\'a écrit'),
+          tr('Ouvre Coach212 pour lire et répondre.'),
           kind: 'messages',
         );
       }
@@ -732,12 +743,12 @@ class AppSession extends ChangeNotifier {
 
   /// Connexion par empreinte / visage dans l'app Android, sans mot de passe.
   Future<void> loginWithBiometric() async {
-    if (!await biometric.authenticate('Connecte-toi à Coach212')) throw Exception('Vérification annulée.');
+    if (!await biometric.authenticate(tr('Connecte-toi à Coach212'))) throw Exception(tr('Vérification annulée.'));
     final t = await biometric.readToken();
     if (t == null) {
       hasBioToken = false;
       notifyListeners();
-      throw Exception('Empreinte non configurée : connecte-toi avec ton mot de passe.');
+      throw Exception(tr('Empreinte non configurée : connecte-toi avec ton mot de passe.'));
     }
     await api.useToken(t);
     try {
@@ -747,7 +758,7 @@ class AppSession extends ChangeNotifier {
       await biometric.deleteToken();
       hasBioToken = false;
       notifyListeners();
-      throw Exception('Ta session a expiré : connecte-toi une fois avec ton mot de passe.');
+      throw Exception(tr('Ta session a expiré : connecte-toi une fois avec ton mot de passe.'));
     }
     locked = false;
     await _remember();
@@ -755,6 +766,24 @@ class AppSession extends ChangeNotifier {
   }
 
   // ----- Réglages -----
+  Future<void> setLang(AppLang l) async {
+    if (l == appLang) return;
+    appLang = l;
+    notifyListeners();
+    // Les textes sont traduits au moment de construire chaque écran : on reconstruit tout,
+    // sans fermer les écrans ouverts.
+    void rebuild(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(rebuild);
+    }
+    WidgetsBinding.instance.rootElement?.visitChildren(rebuild);
+    await (await SharedPreferences.getInstance()).setString(_kLang, l.name);
+    _syncLang();
+    try {
+      await scheduleReminders(); // textes des rappels dans la nouvelle langue
+    } catch (_) {}
+  }
+
   Future<void> setThemeMode(ThemeMode m) async {
     themeMode = m;
     notifyListeners();
@@ -763,7 +792,7 @@ class AppSession extends ChangeNotifier {
 
   /// Active le verrouillage : on vérifie d'abord l'empreinte / le visage.
   Future<bool> setBiometricLock(bool on) async {
-    if (on && !await biometric.authenticate('Confirme avec ton empreinte ou ton visage')) return false;
+    if (on && !await biometric.authenticate(tr('Confirme avec ton empreinte ou ton visage'))) return false;
     biometricLock = on;
     if (on && api.token != null) {
       await biometric.saveToken(api.token!);
@@ -797,7 +826,7 @@ class AppSession extends ChangeNotifier {
   }
 
   Future<bool> unlock() async {
-    final ok = await biometric.authenticate('Déverrouille Coach212');
+    final ok = await biometric.authenticate(tr('Déverrouille Coach212'));
     if (ok) {
       locked = false;
       notifyListeners();

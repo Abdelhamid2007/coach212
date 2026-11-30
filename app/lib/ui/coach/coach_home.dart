@@ -1,4 +1,5 @@
 // Espace coach : tableau de bord des clients, bibliothèque de plats et modèles.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -46,11 +47,11 @@ class _CoachHomeState extends State<CoachHome> {
     Widget pageIcon(IconData i) => Badge(isLabelVisible: newLeads > 0, label: Text('$newLeads'), child: Icon(i));
     return Scaffold(
       appBar: AppBar(
-        title: Text(const ['Mes clients', 'Mes plats', 'Mes modèles', 'Ma page', 'Abonnements'][tab]),
+        title: Text(['Mes clients', tr('Mes plats'), tr('Mes modèles'), tr('Ma page'), 'Abonnements'][tab]),
         actions: [
           if (s.user!.isAdmin)
             IconButton(
-              tooltip: 'Tableau de bord Coach212',
+              tooltip: tr('Tableau de bord Coach212'),
               icon: const Icon(Icons.admin_panel_settings_outlined),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminScreen())),
             ),
@@ -59,7 +60,7 @@ class _CoachHomeState extends State<CoachHome> {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-              child: Tooltip(message: 'Mon compte', child: UserAvatar(name: s.user!.name, url: s.user!.avatarUrl, size: 36)),
+              child: Tooltip(message: tr('Mon compte'), child: UserAvatar(name: s.user!.name, url: s.user!.avatarUrl, size: 36)),
             ),
           ),
         ],
@@ -71,11 +72,11 @@ class _CoachHomeState extends State<CoachHome> {
             labelType: NavigationRailLabelType.all,
             onDestinationSelected: (i) => setState(() => tab = i),
             destinations: [
-              const NavigationRailDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: Text('Clients')),
-              const NavigationRailDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: Text('Plats')),
-              const NavigationRailDestination(icon: Icon(Icons.library_books_outlined), selectedIcon: Icon(Icons.library_books), label: Text('Modèles')),
-              NavigationRailDestination(icon: pageIcon(Icons.storefront_outlined), selectedIcon: pageIcon(Icons.storefront), label: const Text('Ma page')),
-              const NavigationRailDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: Text('Paiements')),
+              NavigationRailDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: Text(tr('Clients'))),
+              NavigationRailDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: Text(tr('Plats'))),
+              NavigationRailDestination(icon: Icon(Icons.library_books_outlined), selectedIcon: Icon(Icons.library_books), label: Text(tr('Modèles'))),
+              NavigationRailDestination(icon: pageIcon(Icons.storefront_outlined), selectedIcon: pageIcon(Icons.storefront), label: Text(tr('Ma page'))),
+              NavigationRailDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: Text(tr('Paiements'))),
             ],
           ),
         Expanded(
@@ -91,11 +92,11 @@ class _CoachHomeState extends State<CoachHome> {
               selectedIndex: tab,
               onDestinationSelected: (i) => setState(() => tab = i),
               destinations: [
-                const NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Clients'),
-                const NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'Plats'),
-                const NavigationDestination(icon: Icon(Icons.library_books_outlined), selectedIcon: Icon(Icons.library_books), label: 'Modèles'),
-                NavigationDestination(icon: pageIcon(Icons.storefront_outlined), selectedIcon: pageIcon(Icons.storefront), label: 'Ma page'),
-                const NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: 'Paiements'),
+                NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: tr('Clients')),
+                NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: tr('Plats')),
+                NavigationDestination(icon: Icon(Icons.library_books_outlined), selectedIcon: Icon(Icons.library_books), label: tr('Modèles')),
+                NavigationDestination(icon: pageIcon(Icons.storefront_outlined), selectedIcon: pageIcon(Icons.storefront), label: tr('Ma page')),
+                NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: tr('Paiements')),
               ],
             ),
     );
@@ -127,12 +128,12 @@ class _ClientsPageState extends State<_ClientsPage> {
     final out = <String>[];
     final al = c['alert'] as Map?;
     if (al != null) out.add('${al['urgent'] == true ? '🚨' : '🩺'} ${al['summary'] ?? 'Pas en forme'}');
-    if (c['profile'] == null) out.add('Formulaire d\'accueil non rempli');
+    if (c['profile'] == null) out.add(tr('Formulaire d\'accueil non rempli'));
     final log = daysSince(c['lastLog'] as String?);
-    if (c['profile'] != null && (log == null || log >= 3)) out.add(log == null ? 'Aucun journal' : 'Pas de journal depuis $log j');
+    if (c['profile'] != null && (log == null || log >= 3)) out.add(log == null ? tr('Aucun journal') : tr('Pas de journal depuis $log j'));
     final ck = daysSince(c['lastCheckin'] as String?);
-    if (c['profile'] != null && (ck == null || ck > 7)) out.add(ck == null ? 'Aucun bilan' : 'Bilan en retard ($ck j)');
-    if ((c['unread'] as num? ?? 0) > 0) out.add('${c['unread']} message(s) non lu(s)');
+    if (c['profile'] != null && (ck == null || ck > 7)) out.add(ck == null ? tr('Aucun bilan') : tr('Bilan en retard ($ck j)'));
+    if ((c['unread'] as num? ?? 0) > 0) out.add(tr('${c['unread']} message(s) non lu(s)'));
     return out;
   }
 
@@ -150,35 +151,35 @@ class _ClientsPageState extends State<_ClientsPage> {
     final reply = TextEditingController();
     final quick = [
       'Repose-toi bien $first, on met la séance en pause aujourd\'hui. Hydrate-toi et tiens-moi au courant demain.',
-      'Merci de m\'avoir prévenu. On allège ta séance aujourd\'hui : -30 % sur les charges et une série de moins.',
-      'Je t\'appelle dans la journée pour voir comment tu vas.',
-      'Si ça ne s\'améliore pas d\'ici 48 h, consulte un médecin.',
+      tr('Merci de m\'avoir prévenu. On allège ta séance aujourd\'hui : -30 % sur les charges et une série de moins.'),
+      tr('Je t\'appelle dans la journée pour voir comment tu vas.'),
+      tr('Si ça ne s\'améliore pas d\'ici 48 h, consulte un médecin.'),
     ];
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text('Répondre à $first'),
+          title: Text(tr('Répondre à $first')),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${alert['summary'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
-                const Text('Réponses rapides', style: TextStyle(fontSize: 13)),
+                Text(tr('Réponses rapides'), style: TextStyle(fontSize: 13)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   for (final q in quick)
                     ActionChip(label: Text(q, maxLines: 2, overflow: TextOverflow.ellipsis), onPressed: () => set(() => reply.text = q)),
                 ]),
                 const SizedBox(height: 12),
-                TextField(controller: reply, maxLines: 4, minLines: 2, decoration: const InputDecoration(labelText: 'Message au client (facultatif)')),
+                TextField(controller: reply, maxLines: 4, minLines: 2, decoration: InputDecoration(labelText: tr('Message au client (facultatif)'))),
               ]),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Envoyer et marquer traité')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Envoyer et marquer traité'))),
           ],
         ),
       ),
@@ -188,7 +189,7 @@ class _ClientsPageState extends State<_ClientsPage> {
       final text = reply.text.trim();
       await AppScope.of(context).api.handleAlert((alert['id'] as num).toInt(), reply: text.isEmpty ? null : text);
       refresh();
-    }, success: reply.text.trim().isEmpty ? 'Alerte traitée' : 'Réponse envoyée à $first');
+    }, success: reply.text.trim().isEmpty ? tr('Alerte traitée') : tr('Réponse envoyée à $first'));
   }
 
   Future<void> invite() async {
@@ -197,22 +198,22 @@ class _ClientsPageState extends State<_ClientsPage> {
     final form = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Inviter un client'),
+        title: Text(tr('Inviter un client')),
         content: SizedBox(
           width: 380,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom du client', prefixIcon: Icon(Icons.person_outline))),
+            TextField(controller: name, decoration: InputDecoration(labelText: tr('Nom du client'), prefixIcon: Icon(Icons.person_outline))),
             const SizedBox(height: 12),
             TextField(
               controller: phone,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Numéro WhatsApp', prefixIcon: Icon(Icons.chat), helperText: 'Ex. +212 6 12 34 56 78'),
+              decoration: InputDecoration(labelText: tr('Numéro WhatsApp'), prefixIcon: Icon(Icons.chat), helperText: tr('Ex. +212 6 12 34 56 78')),
             ),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Générer le code')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Générer le code'))),
         ],
       ),
     );
@@ -231,7 +232,7 @@ class _ClientsPageState extends State<_ClientsPage> {
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: future,
       builder: (context, snap) {
-        if (snap.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${snap.error}'), TextButton(onPressed: refresh, child: const Text('Réessayer'))]));
+        if (snap.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('${snap.error}'), TextButton(onPressed: refresh, child: Text(tr('Réessayer')))]));
         if (!snap.hasData) return const Center(child: CircularProgressIndicator());
         final all = snap.data!;
         final withAlerts = all.where((c) => alerts(c).isNotEmpty).length;
@@ -247,22 +248,22 @@ class _ClientsPageState extends State<_ClientsPage> {
         return RefreshIndicator(
           onRefresh: () async => refresh(),
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-            Text('Bonjour $first 👋', style: Theme.of(context).textTheme.headlineSmall),
+            Text(tr('Bonjour $first 👋'), style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 4),
-            Text(withAlerts == 0 ? 'Tous tes clients sont à jour.' : '$withAlerts client${withAlerts > 1 ? 's demandent' : ' demande'} ton attention.',
+            Text(withAlerts == 0 ? tr('Tous tes clients sont à jour.') : tr('$withAlerts client${withAlerts > 1 ? 's demandent' : ' demande'} ton attention.'),
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const NoticesBanner(padding: EdgeInsets.only(top: 10)),
             PasswordRequestsCard(key: ValueKey(future)),
             const SizedBox(height: 16),
             Row(children: [
-              _StatTile(icon: Icons.people, label: 'Clients', value: '${all.length}', gradient: true),
+              _StatTile(icon: Icons.people, label: tr('Clients'), value: '${all.length}', gradient: true),
               const SizedBox(width: 10),
-              _StatTile(icon: Icons.warning_amber_rounded, label: 'À suivre', value: '$withAlerts', color: accent),
+              _StatTile(icon: Icons.warning_amber_rounded, label: tr('À suivre'), value: '$withAlerts', color: accent),
               const SizedBox(width: 10),
-              _StatTile(icon: Icons.chat_bubble, label: 'Non lus', value: '$unread', color: waterColor),
+              _StatTile(icon: Icons.chat_bubble, label: tr('Non lus'), value: '$unread', color: waterColor),
             ]),
             if (health.isNotEmpty) ...[
-              const SectionTitle('Alertes santé'),
+              SectionTitle(tr('Alertes santé')),
               for (final c in health) _HealthAlertCard(client: c, onOpen: (tab) => openClient(c, tab: tab), onHandled: () => handle(c)),
             ],
             RiskBoard(clients: all, onOpen: (c, tab) => openClient(c, tab: tab)),
@@ -270,17 +271,17 @@ class _ClientsPageState extends State<_ClientsPage> {
             Row(children: [
               Expanded(
                 child: TextField(
-                  decoration: const InputDecoration(hintText: 'Rechercher un client', prefixIcon: Icon(Icons.search)),
+                  decoration: InputDecoration(hintText: tr('Rechercher un client'), prefixIcon: Icon(Icons.search)),
                   onChanged: (v) => setState(() => query = v),
                 ),
               ),
               const SizedBox(width: 10),
-              FilledButton.icon(onPressed: invite, icon: const Icon(Icons.person_add), label: Text(MediaQuery.sizeOf(context).width < 480 ? 'Inviter' : 'Inviter un client')),
+              FilledButton.icon(onPressed: invite, icon: const Icon(Icons.person_add), label: Text(MediaQuery.sizeOf(context).width < 480 ? tr('Inviter') : tr('Inviter un client'))),
             ]),
             const SizedBox(height: 10),
             Wrap(spacing: 8, children: [
-              ChoiceChip(label: Text('Tous (${all.length})'), selected: filter == 'tous', onSelected: (_) => setState(() => filter = 'tous')),
-              ChoiceChip(label: Text('À suivre ($withAlerts)'), selected: filter == 'alertes', onSelected: (_) => setState(() => filter = 'alertes')),
+              ChoiceChip(label: Text(tr('Tous (${all.length})')), selected: filter == 'tous', onSelected: (_) => setState(() => filter = 'tous')),
+              ChoiceChip(label: Text(tr('À suivre ($withAlerts)')), selected: filter == 'alertes', onSelected: (_) => setState(() => filter = 'alertes')),
             ]),
             const SizedBox(height: 8),
             if (shown.isEmpty)
@@ -289,7 +290,7 @@ class _ClientsPageState extends State<_ClientsPage> {
                 child: Column(children: [
                   Icon(Icons.group_add, size: 56, color: Theme.of(context).colorScheme.outline),
                   const SizedBox(height: 8),
-                  Text(all.isEmpty ? 'Aucun client pour le moment. Crée un code d\'invitation.' : 'Aucun client ne correspond.', textAlign: TextAlign.center),
+                  Text(all.isEmpty ? tr('Aucun client pour le moment. Crée un code d\'invitation.') : tr('Aucun client ne correspond.'), textAlign: TextAlign.center),
                 ]),
               ),
             for (final c in shown) _clientTile(c),
@@ -325,8 +326,8 @@ class _ClientsPageState extends State<_ClientsPage> {
                 Text(
                   [
                     if (weight != null) '$weight kg',
-                    if (profile != null && profile.conditions.isNotEmpty) '${profile.conditions.length} condition(s) de santé',
-                    if (profile != null && profile.allergies.isNotEmpty) '${profile.allergies.length} allergie(s)',
+                    if (profile != null && profile.conditions.isNotEmpty) tr('${profile.conditions.length} condition(s) de santé'),
+                    if (profile != null && profile.allergies.isNotEmpty) tr('${profile.allergies.length} allergie(s)'),
                   ].join(' · '),
                   style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
                 ),
@@ -334,7 +335,7 @@ class _ClientsPageState extends State<_ClientsPage> {
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   if (profile != null) Pill(profile.goal.label, icon: Icons.flag),
                   for (final x in a) Pill(x, color: Colors.deepOrange, icon: Icons.error_outline),
-                  if (a.isEmpty && profile != null) const Pill('À jour', color: stepsColor, icon: Icons.check_circle),
+                  if (a.isEmpty && profile != null) Pill(tr('À jour'), color: stepsColor, icon: Icons.check_circle),
                 ]),
               ]),
             ),
@@ -387,9 +388,9 @@ class _HealthAlertCard extends StatelessWidget {
           ],
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            FilledButton.icon(onPressed: onHandled, icon: const Icon(Icons.reply), label: const Text('Répondre')),
-            OutlinedButton.icon(onPressed: () => onOpen(4), icon: const Icon(Icons.tune), label: const Text('Adapter la séance')),
-            TextButton.icon(onPressed: () => onOpen(5), icon: const Icon(Icons.chat_bubble_outline), label: const Text('Conversation')),
+            FilledButton.icon(onPressed: onHandled, icon: const Icon(Icons.reply), label: Text(tr('Répondre'))),
+            OutlinedButton.icon(onPressed: () => onOpen(4), icon: const Icon(Icons.tune), label: Text(tr('Adapter la séance'))),
+            TextButton.icon(onPressed: () => onOpen(5), icon: const Icon(Icons.chat_bubble_outline), label: Text(tr('Conversation'))),
           ]),
         ]),
       ),
@@ -434,17 +435,17 @@ Future<void> showActivationCode(BuildContext context, {required String code, req
   return showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Code d\'activation'),
+      title: Text(tr('Code d\'activation')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         SelectableText(code, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, letterSpacing: 4)),
         const SizedBox(height: 8),
-        Text('${clientName.isEmpty ? 'Ton client' : clientName} crée son compte (« Je suis client »), puis entre ce code une seule fois pour activer son espace.'),
+        Text(tr('${clientName.isEmpty ? 'Ton client' : clientName} crée son compte (« Je suis client »), puis entre ce code une seule fois pour activer son espace.')),
       ]),
       actions: [
-        TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: msg)), child: const Text('Copier le message')),
+        TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: msg)), child: Text(tr('Copier le message'))),
         FilledButton.icon(
           icon: const Icon(Icons.chat),
-          label: const Text('Envoyer sur WhatsApp'),
+          label: Text(tr('Envoyer sur WhatsApp')),
           onPressed: () => launchUrl(whatsappUrl(digits, msg), mode: LaunchMode.externalApplication),
         ),
       ],

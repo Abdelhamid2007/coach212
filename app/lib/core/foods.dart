@@ -1,15 +1,17 @@
 // Base d'aliments vendus au Maroc, tous halal. Valeurs pour 100 g (cuits si précisé),
 // moyennes issues des tables de composition (CIQUAL / USDA), arrondies.
+import 'package:coach212/l10n/l10n.dart';
 import 'models.dart';
 
 enum GI { bas, moyen, haut }
 
 class Food {
-  const Food(this.id, this.name, this.kcal, this.protein, this.carbs, this.fat,
+  const Food(this.id, this.nameFr, this.kcal, this.protein, this.carbs, this.fat,
       {this.fiber = 0, this.sodiumMg = 0, this.allergens = const {}, this.highFodmap = false,
-      this.gi = GI.bas, this.refluxTrigger = false, this.unit});
+      this.gi = GI.bas, this.refluxTrigger = false, String? unit}) : unitFr = unit;
   final String id;
-  final String name;
+  final String nameFr;
+  String get name => tr(nameFr);
   final double kcal;
   final double protein;
   final double carbs;
@@ -21,7 +23,8 @@ class Food {
   final GI gi;
   final bool refluxTrigger;
   /// Repère pratique, ex. « 1 œuf ≈ 55 g ».
-  final String? unit;
+  final String? unitFr;
+  String? get unit => unitFr == null ? null : tr(unitFr!);
 
   /// Très salé : plus de 600 mg de sodium pour 100 g.
   bool get salty => sodiumMg >= 600;

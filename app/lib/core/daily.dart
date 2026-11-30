@@ -1,4 +1,5 @@
 // Journée du client : horaires du jeûne, heure de coucher, rappels, suivi de progression.
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'models.dart';
@@ -146,23 +147,23 @@ List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl, {DateTime
   final count = (waterMl / 250).ceil().clamp(4, 16);
   final step = (end - start) / math.max(count - 1, 1);
   for (var i = 0; i < count; i++) {
-    out.add(Reminder(formatMinutes((start + step * i).round()), 'Bois un verre d\'eau 💧', 'Objectif du jour : ${(waterMl / 1000).toStringAsFixed(1)} L', 'eau'));
+    out.add(Reminder(formatMinutes((start + step * i).round()), tr('Bois un verre d\'eau 💧'), tr('Objectif du jour : ${(waterMl / 1000).toStringAsFixed(1)} L'), 'eau'));
   }
   if (day.training) {
     final t = parseMinutes(suggestedTrainingTime(p, day, date: date));
-    out.add(Reminder(formatMinutes(t - 60), 'Séance dans 1 h 🏋️', 'Séance ${day.place.label.toLowerCase()} prévue à ${formatMinutes(t)}', 'seance'));
-    out.add(Reminder(formatMinutes(t + 150), 'Séance faite ?', 'Coche ta séance dans l\'app pour ton coach', 'seance'));
+    out.add(Reminder(formatMinutes(t - 60), tr('Séance dans 1 h 🏋️'), tr('Séance ${day.place.label.toLowerCase()} prévue à ${formatMinutes(t)}'), 'seance'));
+    out.add(Reminder(formatMinutes(t + 150), tr('Séance faite ?'), tr('Coche ta séance dans l\'app pour ton coach'), 'seance'));
   }
   if (includeWeighIn && !day.fasting) {
-    out.add(Reminder(formatMinutes(wake + 10), 'Pesée du matin ⚖️', 'À jeun, après être passé aux toilettes', 'pesee'));
+    out.add(Reminder(formatMinutes(wake + 10), tr('Pesée du matin ⚖️'), tr('À jeun, après être passé aux toilettes'), 'pesee'));
   }
   if (date?.weekday == DateTime.friday) {
     // Bilan hebdomadaire du vendredi, vers 10 h (une heure après le réveil pour les lève-tard).
-    out.add(Reminder(formatMinutes(math.max(bilanMinutes, wake + 60)), 'Bilan de la semaine 📸',
-        '4 photos (face, dos, profil droit, profil gauche), poids et mensurations : ton coach ajuste ton plan.', 'bilan'));
+    out.add(Reminder(formatMinutes(math.max(bilanMinutes, wake + 60)), tr('Bilan de la semaine 📸'),
+        tr('4 photos (face, dos, profil droit, profil gauche), poids et mensurations : ton coach ajuste ton plan.'), 'bilan'));
   }
-  out.add(Reminder(formatMinutes(parseMinutes(bedtime(p.wakeTime, p.sleepHours)) - 30), 'Prépare-toi à dormir 😴',
-      'Couche-toi à ${bedtime(p.wakeTime, p.sleepHours)} pour ${p.sleepHours} h de sommeil', 'coucher'));
+  out.add(Reminder(formatMinutes(parseMinutes(bedtime(p.wakeTime, p.sleepHours)) - 30), tr('Prépare-toi à dormir 😴'),
+      tr('Couche-toi à ${bedtime(p.wakeTime, p.sleepHours)} pour ${p.sleepHours} h de sommeil'), 'coucher'));
   out.sort((a, b) => a.time.compareTo(b.time));
   return out;
 }
@@ -261,17 +262,17 @@ CalorieAdjustment? adaptiveAdjustment(Goal goal, List<WeightPoint> points, int c
   switch (goal) {
     case Goal.perteGras || Goal.seche || Goal.recomposition:
       if (goal != Goal.recomposition && pct > -0.25) {
-        return CalorieAdjustment(-step, 'Plateau : ${rate.toStringAsFixed(2)} kg/sem. sur 2-3 semaines. Baisse de $step kcal.');
+        return CalorieAdjustment(-step, tr('Plateau : ${rate.toStringAsFixed(2)} kg/sem. sur 2-3 semaines. Baisse de $step kcal.'));
       }
       if (pct < -1.0) {
-        return CalorieAdjustment(step, 'Perte trop rapide (${rate.toStringAsFixed(2)} kg/sem.). Hausse de $step kcal pour protéger le muscle.');
+        return CalorieAdjustment(step, tr('Perte trop rapide (${rate.toStringAsFixed(2)} kg/sem.). Hausse de $step kcal pour protéger le muscle.'));
       }
     case Goal.priseMuscle || Goal.prisePoids:
-      if (pct < 0.1) return CalorieAdjustment(step, 'Pas de prise de poids (${rate.toStringAsFixed(2)} kg/sem.). Hausse de $step kcal.');
-      if (pct > 0.5) return CalorieAdjustment(-step, 'Prise trop rapide (${rate.toStringAsFixed(2)} kg/sem.). Baisse de $step kcal.');
+      if (pct < 0.1) return CalorieAdjustment(step, tr('Pas de prise de poids (${rate.toStringAsFixed(2)} kg/sem.). Hausse de $step kcal.'));
+      if (pct > 0.5) return CalorieAdjustment(-step, tr('Prise trop rapide (${rate.toStringAsFixed(2)} kg/sem.). Baisse de $step kcal.'));
     case Goal.maintien || Goal.sante || Goal.force || Goal.endurance || Goal.reprise:
       if (pct.abs() > 0.4) {
-        return CalorieAdjustment(rate > 0 ? -step : step, 'Poids qui dérive (${rate.toStringAsFixed(2)} kg/sem.). Ajustement de $step kcal.');
+        return CalorieAdjustment(rate > 0 ? -step : step, tr('Poids qui dérive (${rate.toStringAsFixed(2)} kg/sem.). Ajustement de $step kcal.'));
       }
   }
   return null;
@@ -324,14 +325,14 @@ class Achievement {
 }
 
 List<Achievement> earnedBadges({required int streakDays, required int totalSessions, required double kgChange, required int checkins, int challengesWon = 0}) => [
-      if (streakDays >= 3) const Achievement('streak3', '3 jours d\'affilée', '🔥'),
-      if (streakDays >= 7) const Achievement('streak7', 'Une semaine complète', '🏅'),
-      if (streakDays >= 30) const Achievement('streak30', '30 jours de suite', '🏆'),
-      if (totalSessions >= 1) const Achievement('first', 'Première séance', '💪'),
-      if (totalSessions >= 25) const Achievement('s25', '25 séances', '⚡'),
-      if (kgChange.abs() >= 2) const Achievement('kg2', '2 kg de changement', '📉'),
-      if (kgChange.abs() >= 5) const Achievement('kg5', '5 kg de changement', '🎯'),
-      if (checkins >= 4) const Achievement('ck4', '4 bilans envoyés', '📝'),
-      if (challengesWon >= 1) const Achievement('defi1', 'Premier défi réussi', '🏁'),
-      if (challengesWon >= 5) const Achievement('defi5', '5 défis réussis', '🥇'),
+      if (streakDays >= 3) Achievement('streak3', tr('3 jours d\'affilée'), '🔥'),
+      if (streakDays >= 7) Achievement('streak7', tr('Une semaine complète'), '🏅'),
+      if (streakDays >= 30) Achievement('streak30', tr('30 jours de suite'), '🏆'),
+      if (totalSessions >= 1) Achievement('first', tr('Première séance'), '💪'),
+      if (totalSessions >= 25) Achievement('s25', tr('25 séances'), '⚡'),
+      if (kgChange.abs() >= 2) Achievement('kg2', tr('2 kg de changement'), '📉'),
+      if (kgChange.abs() >= 5) Achievement('kg5', tr('5 kg de changement'), '🎯'),
+      if (checkins >= 4) Achievement('ck4', tr('4 bilans envoyés'), '📝'),
+      if (challengesWon >= 1) Achievement('defi1', tr('Premier défi réussi'), '🏁'),
+      if (challengesWon >= 5) Achievement('defi5', tr('5 défis réussis'), '🥇'),
     ];

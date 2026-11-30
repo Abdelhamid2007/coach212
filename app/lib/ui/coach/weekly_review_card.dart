@@ -1,4 +1,5 @@
 // Bilan hebdomadaire assisté (vue coach) : résumé automatique, photos avant/après et brouillon de réponse.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/weekly_review.dart';
@@ -93,21 +94,21 @@ class _WeeklyReviewCardState extends State<WeeklyReviewCard> {
         initiallyExpanded: (widget.checkin['data'] as Map)['coachComment'] == null,
         shape: const Border(),
         leading: const IconBadge(Icons.auto_awesome, color: accent, size: 32),
-        title: const Text('Résumé automatique', style: TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text('${r.trend.label} · régularité ${r.score}/100', style: TextStyle(color: trendColor, fontWeight: FontWeight.w600, fontSize: 13)),
+        title: Text(tr('Résumé automatique'), style: TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text(tr('${r.trend.label} · régularité ${r.score}/100'), style: TextStyle(color: trendColor, fontWeight: FontWeight.w600, fontSize: 13)),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(spacing: 6, runSpacing: 6, children: [
-            if (r.weekAvg != null) InfoChip(Icons.monitor_weight, 'Moy. ${weightText(r.weekAvg!)} (${r.weighIns} pesée${r.weighIns > 1 ? 's' : ''})'),
+            if (r.weekAvg != null) InfoChip(Icons.monitor_weight, tr('Moy. ${weightText(r.weekAvg!)} (${r.weighIns} pesée${r.weighIns > 1 ? 's' : ''})')),
             if (r.weekDelta != null) InfoChip(Icons.trending_flat, '${weightText(r.weekDelta!, sign: true)} / sem.', color: trendColor),
-            if (r.totalDelta != null) InfoChip(Icons.flag, '${weightText(r.totalDelta!, sign: true)} depuis le début'),
-            InfoChip(Icons.restaurant, 'Journal ${r.foodDays}/7 j'),
-            if (r.foodDays > 0) InfoChip(Icons.local_fire_department, 'Calories OK ${r.kcalOkDays}/${r.foodDays}'),
-            if (r.foodDays > 0) InfoChip(Icons.egg, 'Protéines OK ${r.proteinOkDays}/${r.foodDays}'),
-            if (r.sessionsPlanned > 0) InfoChip(Icons.fitness_center, 'Séances ${r.sessionsDone}/${r.sessionsPlanned}'),
+            if (r.totalDelta != null) InfoChip(Icons.flag, tr('${weightText(r.totalDelta!, sign: true)} depuis le début')),
+            InfoChip(Icons.restaurant, tr('Journal ${r.foodDays}/7 j')),
+            if (r.foodDays > 0) InfoChip(Icons.local_fire_department, tr('Calories OK ${r.kcalOkDays}/${r.foodDays}')),
+            if (r.foodDays > 0) InfoChip(Icons.egg, tr('Protéines OK ${r.proteinOkDays}/${r.foodDays}')),
+            if (r.sessionsPlanned > 0) InfoChip(Icons.fitness_center, tr('Séances ${r.sessionsDone}/${r.sessionsPlanned}')),
             if (r.stepsAvg != null) InfoChip(Icons.directions_walk, '${r.stepsAvg} pas/j', color: stepsColor),
-            InfoChip(Icons.water_drop, 'Eau OK ${r.waterOkDays}/7', color: waterColor),
+            InfoChip(Icons.water_drop, tr('Eau OK ${r.waterOkDays}/7'), color: waterColor),
           ]),
           if (r.measures.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -115,17 +116,17 @@ class _WeeklyReviewCardState extends State<WeeklyReviewCard> {
           ],
           if (r.positives.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Text('Ce qui va bien', style: TextStyle(fontWeight: FontWeight.w700, color: stepsColor)),
+            Text(tr('Ce qui va bien'), style: TextStyle(fontWeight: FontWeight.w700, color: stepsColor)),
             for (final p in r.positives) Text('✅ $p', style: small),
           ],
           if (r.toWork.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Text('À travailler', style: TextStyle(fontWeight: FontWeight.w700, color: accent)),
+            Text(tr('À travailler'), style: TextStyle(fontWeight: FontWeight.w700, color: accent)),
             for (final t in r.toWork) Text('🎯 $t', style: small),
           ],
           if (hasPhotos) ...[
             const SizedBox(height: 12),
-            const Text('Avant / après', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(tr('Avant / après'), style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -139,8 +140,8 @@ class _WeeklyReviewCardState extends State<WeeklyReviewCard> {
             ),
             const SizedBox(height: 6),
             Row(children: [
-              Expanded(child: _Photo(photo: before, label: 'Avant', view: view)),
-              Expanded(child: _Photo(photo: after, label: 'Cette semaine', view: view)),
+              Expanded(child: _Photo(photo: before, label: tr('Avant'), view: view)),
+              Expanded(child: _Photo(photo: after, label: tr('Cette semaine'), view: view)),
             ]),
           ],
         ],
@@ -171,7 +172,7 @@ class _Photo extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
-        Text(photo == null ? '$label : aucune' : '$label · ${frDate(DateTime.parse(photo!['date'] as String), weekday: false)}', style: const TextStyle(fontSize: 12)),
+        Text(photo == null ? tr('$label : aucune') : '$label · ${frDate(DateTime.parse(photo!['date'] as String), weekday: false)}', style: const TextStyle(fontSize: 12)),
       ]),
     );
   }
@@ -188,19 +189,19 @@ Future<void> replyToCheckin(BuildContext context, ClientData client, Map<String,
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, set) => AlertDialog(
-        title: const Text('Réponse au bilan'),
+        title: Text(tr('Réponse au bilan')),
         content: SizedBox(
           width: 520,
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Brouillon préparé à partir de la semaine du client. Modifie-le avant d\'envoyer.', style: TextStyle(fontSize: 12)),
+              Text(tr('Brouillon préparé à partir de la semaine du client. Modifie-le avant d\'envoyer.'), style: TextStyle(fontSize: 12)),
               const SizedBox(height: 8),
               TextField(key: const Key('review-reply'), controller: ctrl, maxLines: 14, minLines: 6, autofocus: true, decoration: const InputDecoration(border: OutlineInputBorder())),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   icon: const Icon(Icons.auto_awesome, size: 18),
-                  label: const Text('Repartir du brouillon automatique'),
+                  label: Text(tr('Repartir du brouillon automatique')),
                   onPressed: () => set(() => ctrl.text = draft),
                 ),
               ),
@@ -208,14 +209,14 @@ Future<void> replyToCheckin(BuildContext context, ClientData client, Map<String,
                 contentPadding: EdgeInsets.zero,
                 value: sendMessage,
                 onChanged: (v) => set(() => sendMessage = v ?? false),
-                title: const Text('Envoyer aussi dans la messagerie'),
+                title: Text(tr('Envoyer aussi dans la messagerie')),
               ),
             ]),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-          FilledButton.icon(icon: const Icon(Icons.send), onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), label: const Text('Envoyer')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler'))),
+          FilledButton.icon(icon: const Icon(Icons.send), onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), label: Text(tr('Envoyer'))),
         ],
       ),
     ),
@@ -224,5 +225,5 @@ Future<void> replyToCheckin(BuildContext context, ClientData client, Map<String,
   await guard(context, () async {
     await client.saveCheckin(DateTime.parse(checkin['date'] as String), {...d, 'coachComment': text, 'coachRepliedAt': DateTime.now().toIso8601String()});
     if (sendMessage) await client.api.sendMessage(client.uid, text);
-  }, success: sendMessage ? 'Réponse envoyée au client' : 'Commentaire enregistré');
+  }, success: sendMessage ? tr('Réponse envoyée au client') : tr('Commentaire enregistré'));
 }

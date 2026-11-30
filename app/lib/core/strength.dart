@@ -1,4 +1,5 @@
 // Suivi de charge : séries enregistrées, dernière performance, records et progression proposée.
+import 'package:coach212/l10n/l10n.dart';
 import 'ai_coach.dart';
 import 'training.dart';
 
@@ -33,7 +34,7 @@ class ExercisePerf {
 }
 
 String formatKg(double w) => w == w.roundToDouble() ? w.toStringAsFixed(0) : w.toStringAsFixed(1).replaceAll('.', ',');
-String formatSet(SetLog s) => s.weight > 0 ? '${formatKg(s.weight)} kg × ${s.reps}' : '${s.reps} reps';
+String formatSet(SetLog s) => s.weight > 0 ? tr('${formatKg(s.weight)} kg × ${s.reps}') : '${s.reps} reps';
 
 /// Historique d'un exercice, du plus ancien au plus récent (une entrée par séance où il a été fait).
 List<ExercisePerf> exerciseHistory(List<Map<String, dynamic>> sessions, String exerciseId) {
@@ -83,11 +84,11 @@ class ExerciseRecords {
   String? beatenBy(SetLog s) {
     if (s.reps <= 0 || isEmpty) return null;
     if (s.weight > 0) {
-      if (s.weight > topWeight && topWeight > 0) return 'charge la plus lourde (${formatKg(s.weight)} kg)';
-      if (best1Rm > 0 && s.oneRm > best1Rm + 0.05) return '1RM estimé ~${s.oneRm.round()} kg';
+      if (s.weight > topWeight && topWeight > 0) return tr('charge la plus lourde (${formatKg(s.weight)} kg)');
+      if (best1Rm > 0 && s.oneRm > best1Rm + 0.05) return tr('1RM estimé ~${s.oneRm.round()} kg');
       return null;
     }
-    if (topWeight == 0 && maxReps > 0 && s.reps > maxReps) return '${s.reps} répétitions';
+    if (topWeight == 0 && maxReps > 0 && s.reps > maxReps) return tr('${s.reps} répétitions');
     return null;
   }
 
@@ -114,7 +115,7 @@ class Suggestion {
   final double weight;
   final int reps;
   final String reason;
-  String get label => weight > 0 ? '${formatKg(weight)} kg × $reps' : '$reps reps';
+  String get label => weight > 0 ? tr('${formatKg(weight)} kg × $reps') : '$reps reps';
 }
 
 /// Palier de charge : 2,5 kg sur les polyarticulaires, 1 kg sur les petits muscles (haltères).
@@ -130,23 +131,23 @@ Suggestion? suggestNext(ProgramExercise pe, ExercisePerf? last) {
   if (!last.weighted) {
     final best = last.maxReps;
     if (sets.length >= target && sets.every((s) => s.reps >= range.max)) {
-      return Suggestion(0, best + 1, 'Toutes les séries au maximum : ajoute une répétition ou un lest.');
+      return Suggestion(0, best + 1, tr('Toutes les séries au maximum : ajoute une répétition ou un lest.'));
     }
-    return Suggestion(0, (best + 1).clamp(range.min, range.max), 'Ajoute une répétition par rapport à la dernière fois.');
+    return Suggestion(0, (best + 1).clamp(range.min, range.max), tr('Ajoute une répétition par rapport à la dernière fois.'));
   }
   final working = sets.fold(0.0, (m, s) => s.weight > m ? s.weight : m);
   final atWorking = sets.where((s) => s.weight >= working).toList();
   final allTop = sets.length >= target && atWorking.length >= target && atWorking.every((s) => s.reps >= range.max);
   if (allTop) {
     final next = working + weightStep(pe.exercise);
-    return Suggestion(next, range.min, 'Haut de la fourchette atteint sur toutes les séries : on monte la charge.');
+    return Suggestion(next, range.min, tr('Haut de la fourchette atteint sur toutes les séries : on monte la charge.'));
   }
   final lowest = atWorking.map((s) => s.reps).reduce((a, b) => a < b ? a : b);
   if (lowest < range.min - 2) {
     final down = (working * 0.9 / 0.5).round() * 0.5;
-    return Suggestion(down, range.min, 'Trop loin de la fourchette la dernière fois : on allège un peu.');
+    return Suggestion(down, range.min, tr('Trop loin de la fourchette la dernière fois : on allège un peu.'));
   }
-  return Suggestion(working, (lowest + 1).clamp(range.min, range.max), 'Même charge, une répétition de plus.');
+  return Suggestion(working, (lowest + 1).clamp(range.min, range.max), tr('Même charge, une répétition de plus.'));
 }
 
 /// Proposition pour la prochaine séance : la charge fixée par le coach IA au dernier bilan si elle est
@@ -154,7 +155,7 @@ Suggestion? suggestNext(ProgramExercise pe, ExercisePerf? last) {
 Suggestion? suggestForSession(ProgramExercise pe, ExercisePerf? last, AiLoad? ai) {
   final at = ai?.setAt?.toLocal();
   if (ai != null && ai.reps > 0 && at != null && (last == null || !last.date.isAfter(DateTime(at.year, at.month, at.day)))) {
-    return Suggestion(ai.weightKg, ai.reps, 'Fixé par ton coach IA au dernier bilan${ai.note.isEmpty ? '' : ' : ${ai.note}'}.');
+    return Suggestion(ai.weightKg, ai.reps, tr('Fixé par ton coach IA au dernier bilan${ai.note.isEmpty ? '' : ' : ${ai.note}'}.'));
   }
   return suggestNext(pe, last);
 }

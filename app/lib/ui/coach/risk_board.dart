@@ -1,4 +1,5 @@
 // Tableau de bord des clients à risque : qui décroche, avec un score et des actions rapides.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/risk.dart';
@@ -41,34 +42,34 @@ class _RiskBoardState extends State<RiskBoard> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text('Relancer $first'),
+          title: Text(tr('Relancer $first')),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(r.factors.map((f) => f.label).join(' · '), style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
-                const Text('Messages rapides', style: TextStyle(fontSize: 13)),
+                Text(tr('Messages rapides'), style: TextStyle(fontSize: 13)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   for (final q in quick)
                     ActionChip(label: Text(q, maxLines: 2, overflow: TextOverflow.ellipsis), onPressed: () => set(() => text.text = q)),
                 ]),
                 const SizedBox(height: 12),
-                TextField(controller: text, maxLines: 5, minLines: 2, decoration: const InputDecoration(labelText: 'Message au client')),
+                TextField(controller: text, maxLines: 5, minLines: 2, decoration: InputDecoration(labelText: tr('Message au client'))),
               ]),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton.icon(onPressed: () => Navigator.pop(ctx, true), icon: const Icon(Icons.send), label: const Text('Envoyer')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+            FilledButton.icon(onPressed: () => Navigator.pop(ctx, true), icon: const Icon(Icons.send), label: Text(tr('Envoyer'))),
           ],
         ),
       ),
     );
     final body = text.text.trim();
     if (ok != true || body.isEmpty || !mounted) return;
-    await guard(context, () => AppScope.of(context).api.sendMessage(c['id'] as String, body), success: 'Message envoyé à $first');
+    await guard(context, () => AppScope.of(context).api.sendMessage(c['id'] as String, body), success: tr('Message envoyé à $first'));
   }
 
   @override
@@ -89,15 +90,15 @@ class _RiskBoardState extends State<RiskBoard> {
         final high = risky.where((x) => x.risk.level == RiskLevel.eleve).length;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SectionTitle(
-            'Clients à risque (${risky.length})',
+            tr('Clients à risque (${risky.length})'),
             trailing: risky.length > 3
-                ? TextButton(onPressed: () => setState(() => showAll = !showAll), child: Text(showAll ? 'Réduire' : 'Voir tout'))
+                ? TextButton(onPressed: () => setState(() => showAll = !showAll), child: Text(showAll ? tr('Réduire') : tr('Voir tout')))
                 : null,
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Text(
-              high > 0 ? '$high client${high > 1 ? 's risquent' : ' risque'} de décrocher : relance-les aujourd\'hui.' : 'Quelques signaux faibles à surveiller.',
+              high > 0 ? tr('$high client${high > 1 ? 's risquent' : ' risque'} de décrocher : relance-les aujourd\'hui.') : tr('Quelques signaux faibles à surveiller.'),
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
             ),
           ),
@@ -160,14 +161,14 @@ class _RiskCard extends StatelessWidget {
           ]),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            FilledButton.icon(onPressed: onNudge, icon: const Icon(Icons.send), label: const Text('Relancer')),
+            FilledButton.icon(onPressed: onNudge, icon: const Icon(Icons.send), label: Text(tr('Relancer'))),
             if (risk.main?.reason != RiskReason.accueil)
               OutlinedButton.icon(
                 onPressed: () => onOpen(nutrition ? 3 : 4),
                 icon: const Icon(Icons.tune),
-                label: Text(nutrition ? 'Adapter la nutrition' : 'Adapter le programme'),
+                label: Text(nutrition ? tr('Adapter la nutrition') : tr('Adapter le programme')),
               ),
-            TextButton.icon(onPressed: () => onOpen(1), icon: const Icon(Icons.event_note), label: const Text('Journal')),
+            TextButton.icon(onPressed: () => onOpen(1), icon: const Icon(Icons.event_note), label: Text(tr('Journal'))),
           ]),
         ]),
       ),
@@ -182,7 +183,7 @@ class _ScoreRing extends StatelessWidget {
   final Color color;
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: 'Score de risque sur 100',
+        message: tr('Score de risque sur 100'),
         child: SizedBox(
           width: 48,
           height: 48,

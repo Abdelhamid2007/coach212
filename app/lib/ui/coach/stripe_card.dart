@@ -1,4 +1,5 @@
 // Onglet Paiements du coach : relier son compte Stripe pour que ses clients paient par carte.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -64,12 +65,12 @@ class _StripeConnectCardState extends State<StripeConnectCard> {
       country = await showDialog<String>(
         context: context,
         builder: (ctx) => SimpleDialog(
-          title: const Text('Pays de ton entreprise'),
+          title: Text(tr('Pays de ton entreprise')),
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Text(
-                'Stripe ouvre des comptes pour les entreprises de ces pays. Une activité enregistrée seulement au Maroc ne peut pas avoir de compte Stripe : garde alors les autres moyens de paiement.',
+                tr('Stripe ouvre des comptes pour les entreprises de ces pays. Une activité enregistrée seulement au Maroc ne peut pas avoir de compte Stripe : garde alors les autres moyens de paiement.'),
                 style: TextStyle(fontSize: 13),
               ),
             ),
@@ -100,11 +101,11 @@ class _StripeConnectCardState extends State<StripeConnectCard> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Délier ton compte Stripe ?'),
-        content: const Text('Tes clients ne pourront plus payer par carte dans l\'app. Ton compte Stripe et l\'argent déjà reçu restent à toi.'),
+        title: Text(tr('Délier ton compte Stripe ?')),
+        content: Text(tr('Tes clients ne pourront plus payer par carte dans l\'app. Ton compte Stripe et l\'argent déjà reçu restent à toi.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Délier')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Délier'))),
         ],
       ),
     );
@@ -112,7 +113,7 @@ class _StripeConnectCardState extends State<StripeConnectCard> {
     await guard(context, () async {
       await AppScope.of(context).api.disconnectStripe();
       await load();
-    }, success: 'Compte Stripe délié');
+    }, success: tr('Compte Stripe délié'));
   }
 
   @override
@@ -130,23 +131,23 @@ class _StripeConnectCardState extends State<StripeConnectCard> {
       'ready' => (
           Icons.verified,
           stepsColor,
-          'Paiement par carte actif',
-          'Tes clients paient leur formule par carte dans l\'app et l\'abonnement est prolongé tout seul. Coach212 encaisse le paiement, '
+          tr('Paiement par carte actif'),
+          tr('Tes clients paient leur formule par carte dans l\'app et l\'abonnement est prolongé tout seul. Coach212 encaisse le paiement, '
               '${fee > 0 ? 'garde sa commission de ${fee.toString().replaceAll('.', ',')} % ' : 'ne prend aucune commission '}'
-              'et Stripe te verse le reste sur ton compte bancaire.',
+              'et Stripe te verse le reste sur ton compte bancaire.'),
         ),
-      'review' => (Icons.hourglass_top, accent, 'Stripe vérifie ton compte', 'Ça prend en général quelques minutes à 2 jours. Touche « Vérifier » pour voir si c\'est validé.'),
-      'incomplete' => (Icons.pending_actions, accent, 'Inscription Stripe à terminer', 'Il manque des informations sur Stripe (identité, IBAN…). Continue là où tu t\'es arrêté.'),
+      'review' => (Icons.hourglass_top, accent, tr('Stripe vérifie ton compte'), tr('Ça prend en général quelques minutes à 2 jours. Touche « Vérifier » pour voir si c\'est validé.')),
+      'incomplete' => (Icons.pending_actions, accent, tr('Inscription Stripe à terminer'), tr('Il manque des informations sur Stripe (identité, IBAN…). Continue là où tu t\'es arrêté.')),
       _ => (
           Icons.credit_card,
           waterColor,
-          'Paiement par carte (Stripe)',
+          tr('Paiement par carte (Stripe)'),
           available
-              ? 'Tes clients paient en ligne. Coach212 encaisse par Stripe, garde sa commission${fee > 0 ? ' (${fee.toString().replaceAll('.', ',')} %)' : ''} et te reverse le reste sur ton compte Stripe, puis ton compte bancaire. '
-                  'Stripe demande une entreprise ou un statut dans un pays pris en charge (pas le Maroc). Les virements, Cashplus et espèces restent possibles.'
+              ? tr('Tes clients paient en ligne. Coach212 encaisse par Stripe, garde sa commission${fee > 0 ? ' (${fee.toString().replaceAll('.', ',')} %)' : ''} et te reverse le reste sur ton compte Stripe, puis ton compte bancaire. '
+                  'Stripe demande une entreprise ou un statut dans un pays pris en charge (pas le Maroc). Les virements, Cashplus et espèces restent possibles.')
               : admin
-                  ? 'Pas encore activé : ajoute les secrets STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET au Worker Cloudflare (README, « Paiement par carte avec Stripe »). Le bouton ci-dessous marchera ensuite pour tous les coachs.'
-                  : 'Bientôt disponible : Coach212 active le paiement par carte. Tu pourras alors relier ton compte Stripe ici. En attendant, tes clients paient par virement, Cashplus ou espèces.',
+                  ? tr('Pas encore activé : ajoute les secrets STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET au Worker Cloudflare (README, « Paiement par carte avec Stripe »). Le bouton ci-dessous marchera ensuite pour tous les coachs.')
+                  : tr('Bientôt disponible : Coach212 active le paiement par carte. Tu pourras alors relier ton compte Stripe ici. En attendant, tes clients paient par virement, Cashplus ou espèces.'),
         ),
     };
     return Card(
@@ -166,21 +167,21 @@ class _StripeConnectCardState extends State<StripeConnectCard> {
             ),
             if (status != 'none')
               PopupMenuButton<String>(
-                tooltip: 'Plus',
+                tooltip: tr('Plus'),
                 onSelected: (_) => disconnect(),
-                itemBuilder: (_) => const [PopupMenuItem(value: 'delier', child: Text('Délier mon compte Stripe'))],
+                itemBuilder: (_) => [PopupMenuItem(value: 'delier', child: Text(tr('Délier mon compte Stripe')))],
               ),
           ]),
           Wrap(alignment: WrapAlignment.end, spacing: 4, children: [
             if (status == 'ready')
               TextButton.icon(
                 icon: const Icon(Icons.open_in_new, size: 18),
-                label: const Text('Tableau de bord Stripe'),
+                label: Text(tr('Tableau de bord Stripe')),
                 onPressed: busy ? null : openDashboard,
               ),
-            if (status == 'review' || status == 'incomplete') TextButton(onPressed: busy ? null : () => check(), child: const Text('Vérifier')),
-            if (status == 'incomplete') FilledButton.tonal(onPressed: busy ? null : connect, child: const Text('Continuer sur Stripe')),
-            if (status == 'none') FilledButton.tonal(onPressed: busy || !available ? null : connect, child: const Text('Relier mon compte Stripe')),
+            if (status == 'review' || status == 'incomplete') TextButton(onPressed: busy ? null : () => check(), child: Text(tr('Vérifier'))),
+            if (status == 'incomplete') FilledButton.tonal(onPressed: busy ? null : connect, child: Text(tr('Continuer sur Stripe'))),
+            if (status == 'none') FilledButton.tonal(onPressed: busy || !available ? null : connect, child: Text(tr('Relier mon compte Stripe'))),
           ]),
         ]),
       ),

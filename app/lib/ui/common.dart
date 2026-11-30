@@ -1,4 +1,5 @@
 // Thème, accès à la session et petits composants réutilisés.
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -366,7 +367,7 @@ Future<void> guard(BuildContext context, Future<void> Function() action, {String
     await action();
     if (success != null && context.mounted) toast(context, success);
   } catch (e) {
-    if (context.mounted) toast(context, e is ApiException ? e.message : 'Erreur : $e');
+    if (context.mounted) toast(context, e is ApiException ? e.message : tr('Erreur : $e'));
   }
 }
 
@@ -471,7 +472,7 @@ class _DishPhotoState extends State<DishPhoto> {
     if (!mounted) return;
     try {
       final api = AppScope.of(context).api;
-      final query = widget.dish.name.split(RegExp(r'[,(:]')).first.replaceAll('Ftour', '').trim();
+      final query = widget.dish.name.split(RegExp(r'[,(:]')).first.replaceAll(tr('Ftour'), '').trim();
       final results = await api.searchImages('$query maroc');
       final fallback = results.isEmpty ? await api.searchImages(query) : results;
       final found = fallback.isEmpty ? '' : fallback.first['thumb'] as String;
@@ -499,7 +500,28 @@ class _DishPhotoState extends State<DishPhoto> {
 
 String prettyJson(Object o) => const JsonEncoder.withIndent('  ').convert(o);
 
-const weekdaysFr = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-const monthsFr = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+List<String> get weekdaysFr => ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+List<String> get monthsFr => ['janv.', tr('févr.'), 'mars', 'avr.', 'mai', 'juin', 'juil.', tr('août'), 'sept.', 'oct.', 'nov.', 'déc.'];
 String frDate(DateTime d, {bool weekday = true}) => '${weekday ? '${weekdaysFr[d.weekday - 1]} ' : ''}${d.day} ${monthsFr[d.month - 1]}';
 String hhmm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+/// Choix de la langue de l'app (Mon compte, écran de connexion).
+class LanguagePicker extends StatelessWidget {
+  const LanguagePicker({super.key, this.compact = false});
+  /// Version courte (FR · ع · EN) pour l'écran de connexion.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return SegmentedButton<AppLang>(
+      showSelectedIcon: !compact,
+      segments: [
+        for (final l in AppLang.values)
+          ButtonSegment(value: l, label: Text(compact ? l.short : l.nativeName, key: ValueKey('lang_${l.name}'))),
+      ],
+      selected: {appLang},
+      onSelectionChanged: (v) => s.setLang(v.first),
+    );
+  }
+}

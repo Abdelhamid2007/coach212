@@ -1,3 +1,4 @@
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/session.dart';
@@ -40,7 +41,7 @@ class _ClientHomeState extends State<ClientHome> {
       MealsTab(client: c, date: date),
       TrainingTab(client: c, date: date),
       ProgressTab(client: c),
-      if (s.user!.coachId != null) MessagesScreen(otherId: s.user!.coachId!, otherName: s.user!.coachName ?? 'Coach', embedded: true),
+      if (s.user!.coachId != null) MessagesScreen(otherId: s.user!.coachId!, otherName: s.user!.coachName ?? tr('Coach'), embedded: true),
     ];
     final today = DateTime.now();
     final isToday = isoDate(date) == isoDate(today);
@@ -53,7 +54,7 @@ class _ClientHomeState extends State<ClientHome> {
         title: tab <= 2
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => date = date.subtract(const Duration(days: 1)))),
-                Flexible(child: Text(isToday ? 'Aujourd\'hui' : frDate(date), overflow: TextOverflow.ellipsis)),
+                Flexible(child: Text(isToday ? tr('Aujourd\'hui') : frDate(date), overflow: TextOverflow.ellipsis)),
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.chevron_right),
@@ -62,25 +63,25 @@ class _ClientHomeState extends State<ClientHome> {
               ])
             : tab == 4
                 ? Row(children: [
-                    UserAvatar(name: s.user!.coachName ?? 'Coach', url: s.user!.coachAvatarUrl, size: 36),
+                    UserAvatar(name: s.user!.coachName ?? tr('Coach'), url: s.user!.coachAvatarUrl, size: 36),
                     const SizedBox(width: 10),
                     Flexible(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.user!.coachName ?? 'Mon coach', overflow: TextOverflow.ellipsis),
+                        Text(s.user!.coachName ?? tr('Mon coach'), overflow: TextOverflow.ellipsis),
                         if (brand != null && brand.name != s.user!.coachName)
                           Text(brand.name, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
                       ]),
                     ),
                   ])
-                : const Text('Ma progression'),
+                : Text(tr('Ma progression')),
         actions: [
-          IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: c.load),
+          IconButton(tooltip: tr('Actualiser'), icon: const Icon(Icons.refresh), onPressed: c.load),
           Padding(
             padding: const EdgeInsets.only(right: 12, left: 4),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsScreen(client: c))),
-              child: Tooltip(message: 'Mon compte', child: UserAvatar(name: s.user!.name, url: s.user!.avatarUrl, size: 36)),
+              child: Tooltip(message: tr('Mon compte'), child: UserAvatar(name: s.user!.name, url: s.user!.avatarUrl, size: 36)),
             ),
           ),
         ],
@@ -95,11 +96,11 @@ class _ClientHomeState extends State<ClientHome> {
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today), label: 'Jour'),
-          const NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'Repas'),
-          const NavigationDestination(icon: Icon(Icons.fitness_center_outlined), selectedIcon: Icon(Icons.fitness_center), label: 'Séance'),
-          const NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Progrès'),
-          if (s.user!.coachId != null) const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Coach'),
+          NavigationDestination(icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today), label: tr('Jour')),
+          NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: tr('Repas')),
+          NavigationDestination(icon: Icon(Icons.fitness_center_outlined), selectedIcon: Icon(Icons.fitness_center), label: tr('Séance')),
+          NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: tr('Progrès')),
+          if (s.user!.coachId != null) NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: tr('Coach')),
         ],
       ),
     );

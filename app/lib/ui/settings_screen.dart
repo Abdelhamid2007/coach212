@@ -1,4 +1,5 @@
 // Mon compte : photo de visage, apparence, connexion par empreinte / visage, synchro santé.
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
@@ -22,9 +23,9 @@ Future<Uint8List?> pickFacePhoto(BuildContext context) async {
     context: context,
     builder: (ctx) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Padding(padding: EdgeInsets.fromLTRB(24, 0, 24, 8), child: Text('Photo de visage, bien éclairée et de face', style: TextStyle(fontWeight: FontWeight.w700))),
-        ListTile(leading: const IconBadge(Icons.photo_camera), title: const Text('Prendre un selfie'), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
-        ListTile(leading: const IconBadge(Icons.photo_library), title: const Text('Choisir dans la galerie'), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+        Padding(padding: EdgeInsets.fromLTRB(24, 0, 24, 8), child: Text(tr('Photo de visage, bien éclairée et de face'), style: TextStyle(fontWeight: FontWeight.w700))),
+        ListTile(leading: const IconBadge(Icons.photo_camera), title: Text(tr('Prendre un selfie')), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+        ListTile(leading: const IconBadge(Icons.photo_library), title: Text(tr('Choisir dans la galerie')), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
         const SizedBox(height: 12),
       ]),
     ),
@@ -44,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
     final u = s.user;
     if (u == null) return const Scaffold();
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon compte')),
+      appBar: AppBar(title: Text(tr('Mon compte'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 32), children: [
         // ---------- Identité ----------
         Card(
@@ -57,12 +58,12 @@ class SettingsScreen extends StatelessWidget {
                   right: 0,
                   bottom: 0,
                   child: IconButton.filled(
-                    tooltip: 'Changer ma photo',
+                    tooltip: tr('Changer ma photo'),
                     icon: const Icon(Icons.photo_camera, size: 20),
                     onPressed: () => guard(context, () async {
                       final bytes = await pickFacePhoto(context);
                       if (bytes != null) await s.setMyAvatar(bytes);
-                    }, success: 'Photo mise à jour'),
+                    }, success: tr('Photo mise à jour')),
                   ),
                 ),
               ]),
@@ -70,34 +71,34 @@ class SettingsScreen extends StatelessWidget {
               Text(u.name, style: Theme.of(context).textTheme.titleLarge),
               Text(u.email, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               const SizedBox(height: 8),
-              Pill(u.isCoach ? 'Coach' : 'Client${(u.brand?.name ?? u.coachName) == null ? '' : ' de ${u.brand?.name ?? u.coachName}'}', icon: u.isCoach ? Icons.verified : Icons.person),
+              Pill(u.isCoach ? tr('Coach') : tr('Client${(u.brand?.name ?? u.coachName) == null ? '' : ' de ${u.brand?.name ?? u.coachName}'}'), icon: u.isCoach ? Icons.verified : Icons.person),
               if (u.avatarUrl == null) ...[
                 const SizedBox(height: 12),
                 Text(
-                  u.isCoach ? 'Ajoute une photo : tes clients te reconnaîtront.' : 'Ajoute une photo de visage : ton coach te reconnaîtra tout de suite.',
+                  u.isCoach ? tr('Ajoute une photo : tes clients te reconnaîtront.') : tr('Ajoute une photo de visage : ton coach te reconnaîtra tout de suite.'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ] else
-                TextButton(onPressed: () => guard(context, s.removeMyAvatar), child: const Text('Retirer la photo')),
+                TextButton(onPressed: () => guard(context, s.removeMyAvatar), child: Text(tr('Retirer la photo'))),
             ]),
           ),
         ),
 
         // ---------- Marque et abonnement (coach) ----------
         if (u.isCoach) ...[
-          const SectionTitle('Ma marque'),
+          SectionTitle(tr('Ma marque')),
           const BrandCard(),
           if (u.subscription != null) ...[
-            const SectionTitle('Mon abonnement Coach212'),
+            SectionTitle(tr('Mon abonnement Coach212')),
             SubscriptionCard(sub: u.subscription!),
           ],
           if (u.isAdmin)
             Card(
               child: ListTile(
                 leading: const IconBadge(Icons.admin_panel_settings),
-                title: const Text('Tableau de bord Coach212'),
-                subtitle: const Text('Tous les coachs, leurs chiffres et leurs abonnements'),
+                title: Text(tr('Tableau de bord Coach212')),
+                subtitle: Text(tr('Tous les coachs, leurs chiffres et leurs abonnements')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminScreen())),
               ),
@@ -106,28 +107,32 @@ class SettingsScreen extends StatelessWidget {
 
         // ---------- Mon coach (client) ----------
         if (!u.isCoach && u.hasClientSpace) ...[
-          const SectionTitle('Mon coach'),
+          SectionTitle(tr('Mon coach')),
           const MyCoachCard(),
         ],
 
         // ---------- Sécurité ----------
-        const SectionTitle('Connexion rapide'),
+        SectionTitle(tr('Connexion rapide')),
         const _SecurityCard(),
 
         // ---------- Identifiants : nom, email, mot de passe, code de secours ----------
-        const SectionTitle('Identifiants'),
+        SectionTitle(tr('Identifiants')),
         const CredentialsCard(),
 
+        // ---------- Langue ----------
+        SectionTitle(tr('Langue')),
+        const Card(child: Padding(padding: EdgeInsets.all(16), child: LanguagePicker())),
+
         // ---------- Apparence ----------
-        const SectionTitle('Apparence'),
+        SectionTitle(tr('Apparence')),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto), label: Text('Auto')),
-                ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode), label: Text('Clair')),
-                ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode), label: Text('Sombre')),
+              segments: [
+                ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto), label: Text(tr('Auto'))),
+                ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode), label: Text(tr('Clair'))),
+                ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode), label: Text(tr('Sombre'))),
               ],
               selected: {s.themeMode},
               onSelectionChanged: (v) => s.setThemeMode(v.first),
@@ -137,16 +142,16 @@ class SettingsScreen extends StatelessWidget {
 
         // ---------- Santé ----------
         if (client != null && s.health.supported) ...[
-          const SectionTitle('Montre et santé'),
+          SectionTitle(tr('Montre et santé')),
           const Card(child: HealthSourceTile()),
           Card(
             child: SwitchListTile(
               secondary: const IconBadge(Icons.directions_walk, color: stepsColor),
-              title: const Text('Synchro automatique des pas'),
-              subtitle: const Text('Toutes les 30 secondes quand l\'app est ouverte. Astuce : ouvre Samsung Health pour que ta montre envoie ses données tout de suite.'),
+              title: Text(tr('Synchro automatique des pas')),
+              subtitle: Text(tr('Toutes les 30 secondes quand l\'app est ouverte. Astuce : ouvre Samsung Health pour que ta montre envoie ses données tout de suite.')),
               value: s.autoHealthSync,
               onChanged: (on) => guard(context, () async {
-                if (on && !await s.health.connect()) throw Exception('Autorise Coach212 dans Health Connect.');
+                if (on && !await s.health.connect()) throw Exception(tr('Autorise Coach212 dans Health Connect.'));
                 await s.setAutoHealthSync(on);
                 on ? s.startHealthAutoSync() : s.stopHealthAutoSync();
               }),
@@ -159,8 +164,8 @@ class SettingsScreen extends StatelessWidget {
           Card(
             child: ListTile(
               leading: const IconBadge(Icons.menu_book, color: stepsColor),
-              title: const Text('Guides illustrés'),
-              subtitle: const Text('Se peser, mensurations, photos, matériel'),
+              title: Text(tr('Guides illustrés')),
+              subtitle: Text(tr('Se peser, mensurations, photos, matériel')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuidesScreen(profile: client!.profile))),
             ),
@@ -169,8 +174,8 @@ class SettingsScreen extends StatelessWidget {
           Card(
             child: ListTile(
               leading: const IconBadge(Icons.credit_card, color: waterColor),
-              title: const Text('Mon abonnement'),
-              subtitle: const Text('Échéance, paiements, comment payer'),
+              title: Text(tr('Mon abonnement')),
+              subtitle: Text(tr('Échéance, paiements, comment payer')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
             ),
@@ -179,8 +184,8 @@ class SettingsScreen extends StatelessWidget {
           Card(
             child: ListTile(
               leading: const IconBadge(Icons.edit_note),
-              title: const Text('Modifier mon profil'),
-              subtitle: const Text('Mensurations, santé, objectif, horaires'),
+              title: Text(tr('Modifier mon profil')),
+              subtitle: Text(tr('Mensurations, santé, objectif, horaires')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client!, editing: true))),
             ),
@@ -188,7 +193,7 @@ class SettingsScreen extends StatelessWidget {
         Card(
           child: ListTile(
             leading: const IconBadge(Icons.logout, color: Colors.red),
-            title: const Text('Se déconnecter'),
+            title: Text(tr('Se déconnecter')),
             onTap: () {
               Navigator.of(context).popUntil((r) => r.isFirst);
               s.logout();
@@ -213,7 +218,7 @@ class _SecurityCard extends StatefulWidget {
 
 class _SecurityCardState extends State<_SecurityCard> {
   bool? bioAvailable;
-  String bioLabel = 'Empreinte ou visage';
+  String bioLabel = tr('Empreinte ou visage');
 
   @override
   void didChangeDependencies() {
@@ -239,25 +244,25 @@ class _SecurityCardState extends State<_SecurityCard> {
       return Card(
         child: SwitchListTile(
           secondary: const IconBadge(Icons.fingerprint),
-          title: Text('Déverrouiller avec : $bioLabel'),
+          title: Text(tr('Déverrouiller avec : $bioLabel')),
           subtitle: Text(bioAvailable == false
-              ? 'Aucune empreinte ou visage enregistré dans les réglages du téléphone.'
-              : 'Demandé à l\'ouverture de l\'app et après 3 minutes d\'absence.'),
+              ? tr('Aucune empreinte ou visage enregistré dans les réglages du téléphone.')
+              : tr('Demandé à l\'ouverture de l\'app et après 3 minutes d\'absence.')),
           value: s.biometricLock,
           onChanged: bioAvailable == false
               ? null
               : (on) => guard(context, () async {
-                    if (!await s.setBiometricLock(on)) throw Exception('Vérification annulée.');
-                  }, success: on ? 'Déverrouillage biométrique activé' : 'Déverrouillage biométrique désactivé'),
+                    if (!await s.setBiometricLock(on)) throw Exception(tr('Vérification annulée.'));
+                  }, success: on ? tr('Déverrouillage biométrique activé') : tr('Déverrouillage biométrique désactivé')),
         ),
       );
     }
     if (!s.passkeys.supported) {
-      return const Card(
+      return Card(
         child: ListTile(
           leading: IconBadge(Icons.fingerprint),
-          title: Text('Empreinte / visage'),
-          subtitle: Text('Ce navigateur ne gère pas la connexion biométrique. Utilise Chrome, Edge ou Safari récents, ou l\'app Android.'),
+          title: Text(tr('Empreinte / visage')),
+          subtitle: Text(tr('Ce navigateur ne gère pas la connexion biométrique. Utilise Chrome, Edge ou Safari récents, ou l\'app Android.')),
         ),
       );
     }
@@ -271,22 +276,22 @@ class _SecurityCardState extends State<_SecurityCard> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Connexion par empreinte ou visage', style: TextStyle(fontWeight: FontWeight.w700)),
-                Text(n == 0 ? 'Pas encore activée sur ce compte' : '$n appareil${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''}',
+                Text(tr('Connexion par empreinte ou visage'), style: TextStyle(fontWeight: FontWeight.w700)),
+                Text(n == 0 ? tr('Pas encore activée sur ce compte') : tr('$n appareil${n > 1 ? 's' : ''} enregistré${n > 1 ? 's' : ''}'),
                     style: Theme.of(context).textTheme.bodySmall),
               ]),
             ),
           ]),
           const SizedBox(height: 8),
           Text(
-            'Windows Hello, Touch ID, Face ID ou l\'empreinte de ton téléphone. Ton empreinte reste sur ton appareil : Coach212 ne la reçoit jamais.',
+            tr('Windows Hello, Touch ID, Face ID ou l\'empreinte de ton téléphone. Ton empreinte reste sur ton appareil : Coach212 ne la reçoit jamais.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
           FilledButton.tonalIcon(
             icon: const Icon(Icons.add),
-            label: Text(n == 0 ? 'Activer sur cet appareil' : 'Ajouter cet appareil'),
-            onPressed: () => guard(context, () => s.addPasskey('Navigateur'), success: 'C\'est prêt : la prochaine fois, connecte-toi avec ton empreinte ou ton visage.'),
+            label: Text(n == 0 ? tr('Activer sur cet appareil') : tr('Ajouter cet appareil')),
+            onPressed: () => guard(context, () => s.addPasskey(tr('Navigateur')), success: tr('C\'est prêt : la prochaine fois, connecte-toi avec ton empreinte ou ton visage.')),
           ),
         ]),
       ),

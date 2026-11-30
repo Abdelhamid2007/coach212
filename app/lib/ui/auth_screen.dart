@@ -1,4 +1,5 @@
 // Connexion, style néobanque : fond sombre, grand bouton empreinte, compte mémorisé.
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show TextInput;
@@ -46,7 +47,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> submit() async {
     final s = AppScope.of(context);
     if (mode == _Mode.client && !consent) {
-      toast(context, 'Merci d\'accepter le traitement de tes données de santé.');
+      toast(context, tr('Merci d\'accepter le traitement de tes données de santé.'));
       return;
     }
     await _run(() async {
@@ -105,13 +106,16 @@ class _AuthScreenState extends State<AuthScreen> {
               final wide = c.maxWidth >= 900;
               final panel = welcomeBack ? _welcomeBack(context, r) : _form(context);
               if (wide) {
-                return Row(children: [
-                  Expanded(child: Padding(padding: const EdgeInsets.all(56), child: _pitch(context, wide: true))),
-                  SizedBox(
-                    width: 480,
-                    child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(32), child: _GlassCard(child: panel))),
-                  ),
-                  const SizedBox(width: 48),
+                return Stack(children: [
+                  Row(children: [
+                    Expanded(child: Padding(padding: const EdgeInsets.all(56), child: _pitch(context, wide: true))),
+                    SizedBox(
+                      width: 480,
+                      child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(32), child: _GlassCard(child: panel))),
+                    ),
+                    const SizedBox(width: 48),
+                  ]),
+                  const PositionedDirectional(top: 16, end: 24, child: LanguagePicker(compact: true)),
                 ]);
               }
               return Center(
@@ -135,7 +139,11 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _logoRow() => const Row(children: [BrandLockup(size: 40, color: Colors.white)]);
+  Widget _logoRow() => const Row(children: [
+        Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: BrandLockup(size: 40, color: Colors.white))),
+        SizedBox(width: 12),
+        LanguagePicker(compact: true),
+      ]);
 
   Widget _pitch(BuildContext context, {required bool wide}) {
     return Column(
@@ -144,18 +152,18 @@ class _AuthScreenState extends State<AuthScreen> {
       children: [
         if (wide) ...[_logoRow(), const SizedBox(height: 48)],
         Text(
-          'Ton coaching.\nTa nutrition.\nTes progrès.',
+          tr('Ton coaching.\nTa nutrition.\nTes progrès.'),
           style: TextStyle(color: Colors.white, fontSize: wide ? 54 : 34, height: 1.08, fontWeight: FontWeight.w800, letterSpacing: -1.2),
         ),
         const SizedBox(height: 12),
-        Text('Au même endroit, avec ton coach.', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: wide ? 18 : 15)),
+        Text(tr('Au même endroit, avec ton coach.'), style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: wide ? 18 : 15)),
         if (wide) ...[
           const SizedBox(height: 40),
-          Wrap(spacing: 10, runSpacing: 10, children: const [
-            _Feature(Icons.restaurant_menu, 'Repas marocains et halal'),
-            _Feature(Icons.monitor_weight, 'Poids et % de gras'),
-            _Feature(Icons.watch, 'Montre connectée'),
-            _Feature(Icons.fingerprint, 'Empreinte ou visage'),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            _Feature(Icons.restaurant_menu, tr('Repas marocains et halal')),
+            _Feature(Icons.monitor_weight, tr('Poids et % de gras')),
+            _Feature(Icons.watch, tr('Montre connectée')),
+            _Feature(Icons.fingerprint, tr('Empreinte ou visage')),
           ]),
         ],
       ],
@@ -181,7 +189,7 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
       ),
       const SizedBox(height: 20),
-      Text('Bon retour,', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 16)),
+      Text(tr('Bon retour,'), textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 16)),
       Text(r.firstName, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -1)),
       const SizedBox(height: 8),
       Center(
@@ -200,17 +208,17 @@ class _AuthScreenState extends State<AuthScreen> {
         Center(child: _PulseButton(onTap: busy ? null : quickLogin, busy: busy)),
         const SizedBox(height: 16),
         Text(
-          s.canBiometricLogin ? 'Touche pour te connecter avec ton empreinte ou ton visage' : 'Connexion avec Windows Hello, Touch ID ou ton empreinte',
+          s.canBiometricLogin ? tr('Touche pour te connecter avec ton empreinte ou ton visage') : tr('Connexion avec Windows Hello, Touch ID ou ton empreinte'),
           textAlign: TextAlign.center,
           style: TextStyle(color: muted),
         ),
         const SizedBox(height: 28),
-        _GhostButton(label: 'Utiliser mon mot de passe', icon: Icons.password, onTap: () => setState(() => usePassword = true)),
+        _GhostButton(label: tr('Utiliser mon mot de passe'), icon: Icons.password, onTap: () => setState(() => usePassword = true)),
       ] else ...[
         AutofillGroup(
           child: _GlassField(
             controller: password,
-            label: 'Mot de passe',
+            label: tr('Mot de passe'),
             icon: Icons.lock_outline,
             obscure: hidePassword,
             onToggleObscure: () => setState(() => hidePassword = !hidePassword),
@@ -221,10 +229,10 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
         _ForgotLink(onTap: () => forgotPassword(r.email)),
         const SizedBox(height: 4),
-        _PrimaryButton(label: 'Se connecter', busy: busy, onTap: () => rememberedPasswordLogin(r)),
+        _PrimaryButton(label: tr('Se connecter'), busy: busy, onTap: () => rememberedPasswordLogin(r)),
         if (quick) ...[
           const SizedBox(height: 12),
-          _GhostButton(label: 'Empreinte ou visage', icon: Icons.fingerprint, onTap: busy ? null : () => setState(() => usePassword = false)),
+          _GhostButton(label: tr('Empreinte ou visage'), icon: Icons.fingerprint, onTap: busy ? null : () => setState(() => usePassword = false)),
         ],
       ],
       const SizedBox(height: 28),
@@ -235,8 +243,8 @@ class _AuthScreenState extends State<AuthScreen> {
             if (mounted) setState(() => fullForm = true);
           },
           child: Text.rich(TextSpan(children: [
-            TextSpan(text: 'Ce n\'est pas toi ? ', style: TextStyle(color: muted)),
-            const TextSpan(text: 'Changer de compte', style: TextStyle(color: _mint, fontWeight: FontWeight.w700)),
+            TextSpan(text: tr('Ce n\'est pas toi ? '), style: TextStyle(color: muted)),
+            TextSpan(text: tr('Changer de compte'), style: TextStyle(color: _mint, fontWeight: FontWeight.w700)),
           ])),
         ),
       ),
@@ -250,20 +258,20 @@ class _AuthScreenState extends State<AuthScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _Tabs(
         value: mode.index,
-        labels: const ['Connexion', 'Je suis client', 'Coach'],
+        labels: ['Connexion', tr('Je suis client'), 'Coach'],
         onChanged: (i) => setState(() => mode = _Mode.values[i]),
       ),
       const SizedBox(height: 20),
       Text(
-        switch (mode) { _Mode.login => 'Content de te revoir', _Mode.client => 'Rejoins ton coach', _Mode.coach => 'Espace coach' },
+        switch (mode) { _Mode.login => tr('Content de te revoir'), _Mode.client => tr('Rejoins ton coach'), _Mode.coach => tr('Espace coach') },
         style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4),
       ),
       const SizedBox(height: 4),
       Text(
         switch (mode) {
-          _Mode.login => 'Connecte-toi pour retrouver ton suivi.',
-          _Mode.client => 'Crée ton compte. Tu l\'activeras avec le code envoyé par ton coach.',
-          _Mode.coach => 'Crée ton espace coach : 14 jours d\'essai gratuit, sans carte bancaire.',
+          _Mode.login => tr('Connecte-toi pour retrouver ton suivi.'),
+          _Mode.client => tr('Crée ton compte. Tu l\'activeras avec le code envoyé par ton coach.'),
+          _Mode.coach => tr('Crée ton espace coach : 14 jours d\'essai gratuit, sans carte bancaire.'),
         },
         style: TextStyle(color: muted),
       ),
@@ -272,12 +280,12 @@ class _AuthScreenState extends State<AuthScreen> {
       AutofillGroup(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (mode != _Mode.login) ...[
-            _GlassField(controller: name, label: 'Nom complet', icon: Icons.person_outline, autofillHints: const [AutofillHints.name]),
+            _GlassField(controller: name, label: tr('Nom complet'), icon: Icons.person_outline, autofillHints: const [AutofillHints.name]),
             const SizedBox(height: 12),
           ],
           _GlassField(
             controller: email,
-            label: 'Email',
+            label: tr('Email'),
             icon: Icons.alternate_email,
             keyboard: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.username, AutofillHints.email],
@@ -285,7 +293,7 @@ class _AuthScreenState extends State<AuthScreen> {
           const SizedBox(height: 12),
           _GlassField(
             controller: password,
-            label: 'Mot de passe (8 caractères min.)',
+            label: tr('Mot de passe (8 caractères min.)'),
             icon: Icons.lock_outline,
             obscure: hidePassword,
             onToggleObscure: () => setState(() => hidePassword = !hidePassword),
@@ -297,7 +305,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mode == _Mode.login) _ForgotLink(onTap: () => forgotPassword(email.text.trim())),
       if (mode == _Mode.coach) ...[
         const SizedBox(height: 12),
-        _GlassField(controller: brandName, label: 'Nom de ton activité (facultatif)', icon: Icons.storefront_outlined),
+        _GlassField(controller: brandName, label: tr('Nom de ton activité (facultatif)'), icon: Icons.storefront_outlined),
       ],
       if (mode == _Mode.client) ...[
         const SizedBox(height: 8),
@@ -309,23 +317,23 @@ class _AuthScreenState extends State<AuthScreen> {
           activeColor: _mint,
           checkColor: _onMint,
           title: Text(
-            'J\'accepte que mes données de santé (poids, mesures, photos, maladies, allergies) soient enregistrées '
-            'et visibles uniquement par moi et mon coach.',
+            tr('J\'accepte que mes données de santé (poids, mesures, photos, maladies, allergies) soient enregistrées '
+            'et visibles uniquement par moi et mon coach.'),
             style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.75)),
           ),
         ),
       ],
       SizedBox(height: mode == _Mode.login ? 4 : 20),
-      _PrimaryButton(label: mode == _Mode.login ? 'Se connecter' : 'Créer mon compte', busy: busy, onTap: submit),
+      _PrimaryButton(label: mode == _Mode.login ? tr('Se connecter') : tr('Créer mon compte'), busy: busy, onTap: submit),
       if (mode == _Mode.login && s.canPasskeyLogin) ...[
         const SizedBox(height: 12),
-        _GhostButton(label: 'Empreinte ou visage', icon: Icons.fingerprint, onTap: busy ? null : quickLogin),
+        _GhostButton(label: tr('Empreinte ou visage'), icon: Icons.fingerprint, onTap: busy ? null : quickLogin),
       ],
       const SizedBox(height: 16),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(Icons.lock, size: 13, color: muted),
         const SizedBox(width: 6),
-        Flexible(child: Text('Données chiffrées, visibles par toi et ton coach', style: TextStyle(color: muted, fontSize: 12), textAlign: TextAlign.center)),
+        Flexible(child: Text(tr('Données chiffrées, visibles par toi et ton coach'), style: TextStyle(color: muted, fontSize: 12), textAlign: TextAlign.center)),
       ]),
     ]);
   }
@@ -463,7 +471,7 @@ class _GlassField extends StatelessWidget {
         suffixIcon: onToggleObscure == null
             ? null
             : IconButton(
-                tooltip: obscure ? 'Afficher' : 'Masquer',
+                tooltip: obscure ? tr('Afficher') : tr('Masquer'),
                 icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Colors.white54),
                 onPressed: onToggleObscure,
               ),
@@ -488,7 +496,7 @@ class _ForgotLink extends StatelessWidget {
         child: TextButton(
           onPressed: onTap,
           style: TextButton.styleFrom(foregroundColor: Colors.white.withValues(alpha: 0.8)),
-          child: const Text('Mot de passe oublié ?'),
+          child: Text(tr('Mot de passe oublié ?')),
         ),
       );
 }
@@ -560,7 +568,7 @@ class _PulseButtonState extends State<_PulseButton> with SingleTickerProviderSta
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Empreinte ou visage',
+      label: tr('Empreinte ou visage'),
       child: GestureDetector(
         onTap: widget.onTap,
         child: SizedBox(

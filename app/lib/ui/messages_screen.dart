@@ -1,4 +1,5 @@
 // Messagerie coach ↔ client (actualisation toutes les 5 secondes), avec messages vocaux.
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -79,7 +80,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
     await guard(context, () async => ok = await r.start());
     if (!mounted) return;
     if (!ok) {
-      toast(context, 'Micro indisponible : autorise le micro pour enregistrer un vocal.');
+      toast(context, tr('Micro indisponible : autorise le micro pour enregistrer un vocal.'));
       return;
     }
     setState(() => recording = true);
@@ -107,9 +108,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
     await guard(context, () async {
       final clip = await r.stop();
       if (clip == null || clip.duration < const Duration(milliseconds: 600)) {
-        throw 'Vocal trop court : appuie sur le micro, parle, puis envoie.';
+        throw tr('Vocal trop court : appuie sur le micro, parle, puis envoie.');
       }
-      if (clip.bytes.length > voiceMaxBytes) throw 'Vocal trop long (3 minutes max.)';
+      if (clip.bytes.length > voiceMaxBytes) throw tr('Vocal trop long (3 minutes max.)');
       await api.sendVoice(widget.otherId, clip.bytes, clip.mimeType, clip.duration);
       await _poll();
     });
@@ -123,7 +124,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final body = Column(children: [
       Expanded(
         child: messages.isEmpty
-            ? Center(child: Text('Écris ton premier message à ${widget.otherName}.'))
+            ? Center(child: Text(tr('Écris ton premier message à ${widget.otherName}.')))
             : ListView.builder(
                 controller: scroll,
                 padding: const EdgeInsets.all(12),
@@ -161,16 +162,16 @@ class _MessagesScreenState extends State<MessagesScreen> {
           padding: const EdgeInsets.all(8),
           child: recording
               ? Row(children: [
-                  IconButton(key: const Key('voice-cancel'), tooltip: 'Annuler le vocal', onPressed: () => _stopVoice(send: false), icon: const Icon(Icons.delete_outline)),
+                  IconButton(key: const Key('voice-cancel'), tooltip: tr('Annuler le vocal'), onPressed: () => _stopVoice(send: false), icon: const Icon(Icons.delete_outline)),
                   const Icon(Icons.fiber_manual_record, color: Colors.red, size: 16),
                   const SizedBox(width: 6),
-                  Expanded(child: Text('Enregistrement… ${_mmss(recorder!.elapsed)} / ${_mmss(voiceMaxDuration)}')),
-                  IconButton.filled(key: const Key('voice-send'), tooltip: 'Envoyer le vocal', onPressed: () => _stopVoice(send: true), icon: const Icon(Icons.send)),
+                  Expanded(child: Text(tr('Enregistrement… ${_mmss(recorder!.elapsed)} / ${_mmss(voiceMaxDuration)}'))),
+                  IconButton.filled(key: const Key('voice-send'), tooltip: tr('Envoyer le vocal'), onPressed: () => _stopVoice(send: true), icon: const Icon(Icons.send)),
                 ])
               : Row(children: [
-                  Expanded(child: TextField(controller: input, minLines: 1, maxLines: 4, decoration: const InputDecoration(hintText: 'Message…'), onSubmitted: (_) => _send())),
+                  Expanded(child: TextField(controller: input, minLines: 1, maxLines: 4, decoration: InputDecoration(hintText: tr('Message…')), onSubmitted: (_) => _send())),
                   const SizedBox(width: 4),
-                  IconButton(key: const Key('voice-record'), tooltip: 'Message vocal', onPressed: sending ? null : _startVoice, icon: const Icon(Icons.mic_none)),
+                  IconButton(key: const Key('voice-record'), tooltip: tr('Message vocal'), onPressed: sending ? null : _startVoice, icon: const Icon(Icons.mic_none)),
                   IconButton.filled(onPressed: sending ? null : _send, icon: const Icon(Icons.send)),
                 ]),
         ),
@@ -246,7 +247,7 @@ class _VoiceBubbleState extends State<VoiceBubble> {
       width: 230,
       child: Row(children: [
         IconButton(
-          tooltip: playing ? 'Pause' : 'Écouter',
+          tooltip: playing ? tr('Pause') : tr('Écouter'),
           onPressed: loading ? null : _toggle,
           icon: loading
               ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: c))

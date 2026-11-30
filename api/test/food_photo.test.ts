@@ -106,6 +106,21 @@ describe('route /food-photo', () => {
     spy.mockRestore();
   });
 
+  it('répond dans la langue du client (réglage du compte)', async () => {
+    const { send, client, raw } = await setup();
+    let system = '';
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_u: any, init: any) => {
+      system = JSON.parse(init.body).system;
+      return new Response(JSON.stringify(message(assiette)), { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+    await send(client);
+    expect(system).not.toContain('LANGUE');
+    raw.exec("UPDATE users SET lang='ar' WHERE id='cli1'");
+    await send(client);
+    expect(system).toContain('en arabe');
+    spy.mockRestore();
+  });
+
   it('réservé au client lui-même, et clé obligatoire', async () => {
     const { send, coach } = await setup();
     expect((await send(coach)).status).toBe(403);

@@ -1,5 +1,6 @@
 // « Comment te sens-tu aujourd'hui ? » : le client signale fièvre, fatigue…,
 // reçoit des recommandations immédiates, et son coach est prévenu.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
@@ -18,9 +19,9 @@ class WellbeingCard extends StatelessWidget {
         final notified = await client.reportWellbeing(date, w, urgent: w.urgent);
         if (!context.mounted) return;
         if (w.feelsFine) {
-          toast(context, 'Super, bonne journée ! 💪');
+          toast(context, tr('Super, bonne journée ! 💪'));
         } else {
-          toast(context, notified ? 'Ton coach a été prévenu. Regarde tes recommandations.' : 'Recommandations prêtes.');
+          toast(context, notified ? tr('Ton coach a été prévenu. Regarde tes recommandations.') : tr('Recommandations prêtes.'));
           if (w.skipTraining && ctx.training) {
             // La séance prévue n'est pas adaptée : on propose tout de suite le repos.
             await _offerRest(context);
@@ -33,11 +34,11 @@ class WellbeingCard extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.hotel, color: sleepColor),
-        title: const Text('Remplacer ta séance par du repos ?'),
-        content: const Text('Dans ton état, mieux vaut ne pas t\'entraîner aujourd\'hui. Ta séance sera retirée de ta journée et tes objectifs seront recalculés.'),
+        title: Text(tr('Remplacer ta séance par du repos ?')),
+        content: Text(tr('Dans ton état, mieux vaut ne pas t\'entraîner aujourd\'hui. Ta séance sera retirée de ta journée et tes objectifs seront recalculés.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Garder ma séance')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Oui, repos')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Garder ma séance'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Oui, repos'))),
         ],
       ),
     );
@@ -48,7 +49,7 @@ class WellbeingCard extends StatelessWidget {
         final ctx = client.dayContext(date);
         ctx.place = TrainingPlace.aucun;
         await client.updateDayLog(date, {'context': ctx.toJson()});
-      }, success: 'Séance remplacée par du repos');
+      }, success: tr('Séance remplacée par du repos'));
 
   Future<void> _edit(BuildContext context) async {
     final w = await showModalBottomSheet<Wellbeing>(
@@ -75,8 +76,8 @@ class WellbeingCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Comment te sens-tu aujourd\'hui ?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  Text('Ton programme s\'adapte et ton coach est prévenu.', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+                  Text(tr('Comment te sens-tu aujourd\'hui ?'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text(tr('Ton programme s\'adapte et ton coach est prévenu.'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
                 ]),
               ),
             ]),
@@ -85,14 +86,14 @@ class WellbeingCard extends StatelessWidget {
               Expanded(
                 child: FilledButton.tonal(
                   onPressed: () => _save(context, Wellbeing()),
-                  child: const Text('😀  En forme', overflow: TextOverflow.ellipsis),
+                  child: Text(tr('😀  En forme'), overflow: TextOverflow.ellipsis),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => _edit(context),
-                  child: const Text('🤒  Pas en forme', overflow: TextOverflow.ellipsis),
+                  child: Text(tr('🤒  Pas en forme'), overflow: TextOverflow.ellipsis),
                 ),
               ),
             ]),
@@ -105,9 +106,9 @@ class WellbeingCard extends StatelessWidget {
       return Card(
         child: ListTile(
           leading: const IconBadge(Icons.sentiment_very_satisfied, color: stepsColor),
-          title: const Text('En forme aujourd\'hui 💪'),
-          subtitle: const Text('Un souci dans la journée ? Signale-le ici.'),
-          trailing: TextButton(onPressed: () => _edit(context), child: const Text('Modifier')),
+          title: Text(tr('En forme aujourd\'hui 💪')),
+          subtitle: Text(tr('Un souci dans la journée ? Signale-le ici.')),
+          trailing: TextButton(onPressed: () => _edit(context), child: Text(tr('Modifier'))),
         ),
       );
     }
@@ -124,12 +125,12 @@ class WellbeingCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Ton état aujourd\'hui', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text(tr('Ton état aujourd\'hui'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   for (final s in Symptom.values)
                     if (w.symptoms.contains(s)) Pill('${s.emoji} ${s.label}', color: color),
-                  Pill(w.intensity == Intensity.forte ? 'Intensité forte' : 'Intensité légère', color: cs.onSurfaceVariant),
+                  Pill(w.intensity == Intensity.forte ? tr('Intensité forte') : tr('Intensité légère'), color: cs.onSurfaceVariant),
                 ]),
               ]),
             ),
@@ -142,25 +143,25 @@ class WellbeingCard extends StatelessWidget {
           Row(children: [
             Icon(Icons.notifications_active, size: 16, color: stepsColor),
             const SizedBox(width: 6),
-            Expanded(child: Text('Ton coach a été prévenu et peut adapter ton programme.', style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant))),
+            Expanded(child: Text(tr('Ton coach a été prévenu et peut adapter ton programme.'), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant))),
           ]),
           const Divider(height: 24),
-          const Text('Mes recommandations', style: TextStyle(fontWeight: FontWeight.w800)),
+          Text(tr('Mes recommandations'), style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (final a in advice) _AdviceTile(a),
           if (w.skipTraining && client.dayContext(date).training) ...[
             const SizedBox(height: 4),
             SizedBox(
               width: double.infinity,
-              child: FilledButton.icon(onPressed: () => _setRest(context), icon: const Icon(Icons.hotel), label: const Text('Passer ma séance en repos')),
+              child: FilledButton.icon(onPressed: () => _setRest(context), icon: const Icon(Icons.hotel), label: Text(tr('Passer ma séance en repos'))),
             ),
           ],
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 4, children: [
             if (onMessageCoach != null)
-              TextButton.icon(onPressed: onMessageCoach, icon: const Icon(Icons.chat_bubble_outline), label: const Text('Écrire à mon coach')),
-            TextButton.icon(onPressed: () => _edit(context), icon: const Icon(Icons.edit), label: const Text('Modifier')),
-            TextButton.icon(onPressed: () => _save(context, Wellbeing()), icon: const Icon(Icons.check_circle_outline), label: const Text('Ça va mieux')),
+              TextButton.icon(onPressed: onMessageCoach, icon: const Icon(Icons.chat_bubble_outline), label: Text(tr('Écrire à mon coach'))),
+            TextButton.icon(onPressed: () => _edit(context), icon: const Icon(Icons.edit), label: Text(tr('Modifier'))),
+            TextButton.icon(onPressed: () => _save(context, Wellbeing()), icon: const Icon(Icons.check_circle_outline), label: Text(tr('Ça va mieux'))),
           ]),
         ]),
       ),
@@ -217,9 +218,9 @@ class _WellbeingSheetState extends State<_WellbeingSheet> {
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Qu\'est-ce qui ne va pas ?', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(tr('Qu\'est-ce qui ne va pas ?'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text('Coche tout ce qui s\'applique.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(tr('Coche tout ce qui s\'applique.'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 14),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final s in Symptom.values)
@@ -231,12 +232,12 @@ class _WellbeingSheetState extends State<_WellbeingSheet> {
                 ),
           ]),
           const SizedBox(height: 18),
-          const Text('Intensité', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text(tr('Intensité'), style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           SegmentedButton<Intensity>(
-            segments: const [
-              ButtonSegment(value: Intensity.legere, label: Text('Léger'), icon: Icon(Icons.sentiment_neutral)),
-              ButtonSegment(value: Intensity.forte, label: Text('Fort'), icon: Icon(Icons.sentiment_very_dissatisfied)),
+            segments: [
+              ButtonSegment(value: Intensity.legere, label: Text(tr('Léger')), icon: Icon(Icons.sentiment_neutral)),
+              ButtonSegment(value: Intensity.forte, label: Text(tr('Fort')), icon: Icon(Icons.sentiment_very_dissatisfied)),
             ],
             selected: {intensity},
             onSelectionChanged: (v) => setState(() => intensity = v.first),
@@ -247,7 +248,7 @@ class _WellbeingSheetState extends State<_WellbeingSheet> {
             maxLines: 3,
             minLines: 2,
             maxLength: 500,
-            decoration: const InputDecoration(labelText: 'Précisions pour ton coach (facultatif)', hintText: 'Ex. 38,5 °C depuis hier soir, mal au genou droit…'),
+            decoration: InputDecoration(labelText: tr('Précisions pour ton coach (facultatif)'), hintText: tr('Ex. 38,5 °C depuis hier soir, mal au genou droit…')),
           ),
           const SizedBox(height: 8),
           FilledButton.icon(
@@ -255,7 +256,7 @@ class _WellbeingSheetState extends State<_WellbeingSheet> {
                 ? null
                 : () => Navigator.pop(context, Wellbeing(symptoms: symptoms, intensity: intensity, note: note.text.trim(), at: DateTime.now())),
             icon: const Icon(Icons.send),
-            label: const Text('Envoyer et voir mes conseils'),
+            label: Text(tr('Envoyer et voir mes conseils')),
           ),
         ]),
       ),
