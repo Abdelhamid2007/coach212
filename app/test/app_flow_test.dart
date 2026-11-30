@@ -371,6 +371,48 @@ void main() {
     expect(find.text('Envoyer sur WhatsApp'), findsOneWidget);
   });
 
+  testWidgets('coach : page de vente, puis demande acceptée avec code WhatsApp', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.leads.add({
+      'id': 'lead1', 'name': 'Sara Alaoui', 'phone': '+212612345678', 'status': 'new', 'createdAt': '2026-11-29T10:00:00.000Z',
+      'age': 29, 'sex': 'Femme', 'weight': 72.5, 'goal': 'Perte de gras', 'offer': 'Premium', 'health': 'Asthme léger',
+      'answers': [{'question': 'Ton plus grand frein ?', 'answer': 'Le temps'}],
+    });
+    await startAs(tester, fake, 'coach1');
+    expect(find.text('1'), findsWidgets); // pastille de l'onglet
+    await tapText(tester, 'Ma page');
+    expect(find.text('Demandes à traiter (1)'), findsOneWidget);
+
+    // Création de la page : adresse, titre, formule d'exemple, témoignage.
+    await tapText(tester, 'Créer ma page');
+    await tester.enterText(find.widgetWithText(TextField, 'Adresse de ta page'), 'coach-test');
+    await tester.enterText(find.widgetWithText(TextField, 'Titre accrocheur'), 'Perds 8 kg en 12 semaines');
+    await tapText(tester, 'Ajouter un témoignage');
+    await tester.enterText(find.widgetWithText(TextField, 'Ce qu\'il dit'), 'Top coach');
+    await tapText(tester, 'Ajouter une question');
+    await tester.enterText(find.widgetWithText(TextField, 'Question 1'), 'Ton plus grand frein ?');
+    await tapText(tester, 'Enregistrer et publier');
+    expect(fake.coachPage!['slug'], 'coach-test');
+    expect(fake.coachPage!['published'], true);
+    final data = fake.coachPage!['data'] as Map;
+    expect(data['headline'], 'Perds 8 kg en 12 semaines');
+    expect((data['offers'] as List).single['price'], 600);
+    expect((data['testimonials'] as List).single['text'], 'Top coach');
+    expect(data['questions'], ['Ton plus grand frein ?']);
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('En ligne'), findsOneWidget);
+    expect(find.text('http://api/p/coach-test'), findsOneWidget);
+
+    // La demande : réponses visibles, puis acceptation -> code d'activation à envoyer.
+    await tapText(tester, 'Sara Alaoui');
+    expect(find.textContaining('Le temps', findRichText: true), findsOneWidget);
+    await tapText(tester, 'Accepter et envoyer le code');
+    expect(find.text('LEAD2345'), findsOneWidget);
+    expect(find.text('Envoyer sur WhatsApp'), findsOneWidget);
+    expect(fake.leads.single['status'], 'accepted');
+  });
+
   testWidgets('état de forme : fièvre -> conseils, repos et coach prévenu', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     fake.addUser('client1', 'client', coachId: 'coach1');
