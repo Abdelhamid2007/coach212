@@ -442,4 +442,22 @@ void main() {
     expect(find.textContaining(': 51/100'), findsOneWidget);
     expect(find.textContaining('1 à éviter'), findsOneWidget);
   });
+
+  testWidgets('coach : clients à risque et relance rapide', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    fake.risk = [{'id': 'client1', 'logDays7': 0, 'sessions14': 0, 'lastWeighIn': null, 'weights': []}];
+    await startAs(tester, fake, 'coach1', size: const Size(1280, 900));
+    expect(find.text('Clients à risque (1)'), findsOneWidget);
+    expect(find.text('Risque élevé'), findsOneWidget);
+    expect(find.text('N\'a jamais rempli son journal'), findsOneWidget);
+    await tapText(tester, 'Relancer');
+    expect(find.text('Relancer Client'), findsOneWidget);
+    await tapText(tester, 'Envoyer');
+    expect(fake.messages.last['to'], 'client1');
+    expect(fake.messages.last['body'] as String, contains('journal'));
+    await tapText(tester, 'Adapter le programme');
+    expect(find.text('Envoyer au client'), findsOneWidget);
+  });
 }
