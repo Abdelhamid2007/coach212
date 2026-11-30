@@ -1,5 +1,7 @@
 // Modèles de données partagés par l'espace client et l'espace coach.
 
+import 'schedule.dart';
+
 enum Sex { homme, femme }
 
 enum Goal {
@@ -168,6 +170,7 @@ class Profile {
     this.ramadanActive = false,
     this.stepsGoal,
     Map<String, String>? foodSwaps,
+    this.weekPlan,
   })  : foodSwaps = foodSwaps ?? {},
         equipment = equipment ?? [Equipment.aucun],
         allergies = allergies ?? [],
@@ -213,6 +216,8 @@ class Profile {
   int? stepsGoal;
   /// Alternatives choisies par le client pour tous ses repas (aliment introuvable → remplaçant).
   Map<String, String> foodSwaps;
+  /// Planning de la semaine choisi dans les réglages (null = jours répartis automatiquement).
+  WeekPlan? weekPlan;
 
   bool has(Condition c) => conditions.contains(c);
 
@@ -249,6 +254,7 @@ class Profile {
         'ramadanActive': ramadanActive,
         if (stepsGoal != null) 'stepsGoal': stepsGoal,
         if (foodSwaps.isNotEmpty) 'foodSwaps': foodSwaps,
+        if (weekPlan != null) 'weekPlan': weekPlan!.toJson(),
       };
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
@@ -287,6 +293,7 @@ class Profile {
           for (final e in ((j['foodSwaps'] as Map?) ?? const {}).entries)
             if (e.key is String && e.value is String) e.key as String: e.value as String,
         },
+        weekPlan: WeekPlan.fromJson(j['weekPlan']),
       );
 }
 

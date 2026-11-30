@@ -108,6 +108,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ],
       );
 
+  /// Nombre de séances par semaine : le planning de la semaine (s'il existe) suit.
+  void setTrainingDays(int n) {
+    p.trainingDaysPerWeek = n;
+    final plan = p.weekPlan;
+    if (plan == null || plan.trainingDays.length == n) return;
+    final possible = daysWithSlot(p, plan);
+    plan.trainingDays = suggestTrainingDays(possible.isEmpty ? {1, 2, 3, 4, 5, 6, 7} : possible, n, keep: plan.trainingDays);
+  }
+
   Future<void> save() async {
     p.refusedFoods = refused.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     setState(() => saving = true);
@@ -147,9 +156,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           _num('Poids actuel', p.weightKg, (v) => p.weightKg = v, suffix: 'kg'),
           DropdownButtonFormField<String>(
             isExpanded: true,
-            initialValue: moroccanCities.containsKey(p.city) ? p.city : 'Casablanca',
-            decoration: const InputDecoration(labelText: 'Ville (pour les horaires du jeûne)'),
-            items: [for (final c in moroccanCities.keys) DropdownMenuItem(value: c, child: Text(c))],
+            initialValue: cities.containsKey(p.city) ? p.city : 'Casablanca',
+            decoration: const InputDecoration(labelText: 'Ville (heure locale, prières et jeûne)'),
+            items: [
+              for (final e in cities.entries)
+                DropdownMenuItem(value: e.key, child: Text(e.value.country == 'Maroc' ? e.key : '${e.key} (${e.value.country})')),
+            ],
             onChanged: (v) => setState(() => p.city = v!),
           ),
           if (!widget.editing) ...[
@@ -282,7 +294,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           _chips(Equipment.values.where((e) => e != Equipment.salleComplete).toList(), p.equipment, (e) => e.label),
           Row(children: [
             const Text('Séances par semaine'),
-            Expanded(child: Slider(value: p.trainingDaysPerWeek.toDouble(), min: 1, max: 6, divisions: 5, label: '${p.trainingDaysPerWeek}', onChanged: (v) => setState(() => p.trainingDaysPerWeek = v.round()))),
+            Expanded(child: Slider(value: p.trainingDaysPerWeek.toDouble(), min: 1, max: 6, divisions: 5, label: '${p.trainingDaysPerWeek}', onChanged: (v) => setState(() => setTrainingDays(v.round())))),
             Text('${p.trainingDaysPerWeek}'),
           ]),
           const SizedBox(height: 8),
