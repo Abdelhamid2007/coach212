@@ -30,6 +30,14 @@ class FakeBackend {
   final brands = <String, Map<String, dynamic>>{};
   final subscriptions = <String, Map<String, dynamic>>{};
   final admins = <String>{};
+  /// Marketplace : coachs de l'annuaire, demande envoyée, avis et profil annuaire du coach.
+  final directory = <Map<String, dynamic>>[];
+  Map<String, dynamic>? lastRequest;
+  Map<String, dynamic>? lastReview;
+  Map<String, dynamic> listing = {
+    'listed': false, 'visible': false, 'missing': ['Publie ta page de vente'], 'specialties': <String>[], 'languages': <String>[], 'modes': <String>[],
+    'rating': null, 'reviews': 0, 'options': {'specialties': ['Perte de poids', 'Ramadan'], 'languages': ['Darija', 'Français']},
+  };
 
   /// Produits connus du faux Limpide (code -> fiche), avec l'alerte calculée par le Worker.
   final products = <String, Map<String, dynamic>>{
@@ -75,6 +83,10 @@ class FakeBackend {
           return json({
             ...u,
             'coach': coachId == null ? null : {'id': coachId, 'name': users[coachId]?['name'], 'brand': brands[coachId]},
+            if (u['role'] != 'coach') ...{
+              'coachMode': coachId != null ? 'humain' : u['coachMode'],
+              'coachRequest': lastRequest == null ? null : {'id': 'r1', 'status': 'new', 'coachId': lastRequest!['coachId'], 'coachName': 'Coach Yassine'},
+            },
             if (u['role'] == 'coach') ...{'brand': brands[u['id']], 'subscription': subscriptions[u['id']], 'isAdmin': admins.contains(u['id'])},
           });
         }
@@ -106,6 +118,48 @@ class FakeBackend {
           subscriptions[seg[2]] = sub;
           return json(sub);
         }
+        if (path == '/marketplace/coaches') {
+          final sp = req.url.queryParameters['specialty'];
+          return json({
+            'coaches': directory.where((c) => sp == null || ((c['listing'] as Map)['specialties'] as List).contains(sp)).toList(),
+            'specialties': ['Perte de poids', 'Ramadan'], 'languages': ['Darija'], 'cities': ['Casablanca'],
+          });
+        }
+        if (seg.length == 4 && seg[0] == 'marketplace' && seg[3] == 'request') {
+          lastRequest = {'coachId': seg[2], ...body as Map<String, dynamic>};
+          users[currentUser]!['coachMode'] ??= 'ia';
+          return json({'id': 'r1', 'status': 'new'});
+        }
+        if (seg.length == 4 && seg[0] == 'marketplace' && seg[3] == 'review') {
+          lastReview = {'coachId': seg[2], ...body as Map<String, dynamic>};
+          return json({'id': 'rv1', ...lastReview!});
+        }
+        if (seg.length == 3 && seg[0] == 'marketplace') {
+          final c = directory.firstWhere((c) => c['id'] == seg[2]);
+          final mine = users[currentUser]?['coachId'] == seg[2];
+          return json({
+            ...c, 'listed': true,
+            'page': {'headline': c['headline'], 'bio': 'Coach diplômé', 'offers': [{'name': 'Premium', 'price': 900, 'period': 'mois', 'features': ['Suivi WhatsApp']}], 'testimonials': [], 'questions': ['Ton plus grand frein ?']},
+            'reviewList': [{'id': 'rv0', 'rating': 5, 'comment': 'Super coach', 'author': 'Nadia B.', 'followed': 'suivi 3 mois', 'reply': null, 'updatedAt': '2026-11-01 10:00:00'}],
+            'request': lastRequest?['coachId'] == seg[2] ? {'status': 'new'} : null,
+            'myReview': lastReview, 'canReview': {'ok': mine, 'days': mine ? 40 : 0},
+          });
+        }
+        if (path == '/me/coach/ia') {
+          final u = users[currentUser]!
+            ..['coachId'] = null
+            ..['coachMode'] = 'ia';
+          return json({'token': 'jeton-ia', 'user': u});
+        }
+        if (path == '/me/coach-request') {
+          lastRequest = null;
+          return json({'ok': true});
+        }
+        if (path == '/coach/listing') {
+          if (req.method == 'PUT') listing = {...listing, ...body as Map<String, dynamic>, 'visible': body['listed'] == true, 'missing': <String>[]};
+          return json(listing);
+        }
+        if (path == '/coach/reviews') return json({'rating': 4.8, 'count': 1, 'reviews': []});
         if (path == '/dishes') return json([]);
         if (seg.first == 'templates') {
           if (req.method == 'PUT') {
@@ -150,6 +204,11 @@ class FakeBackend {
         if (path == '/coach/leads') return json(leads);
         if (path.startsWith('/coach/leads/')) {
           final lead = leads.firstWhere((l) => l['id'] == seg[2]);
+          if (seg[3] == 'accept' && lead['source'] == 'annuaire') {
+            lead['status'] = 'accepted';
+            users[lead['clientId']]?['coachId'] = currentUser;
+            return json({'attached': true, 'clientId': lead['clientId'], 'name': lead['name'], 'phone': lead['phone'], 'subscription': 'Premium'});
+          }
           if (seg[3] == 'accept') {
             lead['status'] = 'accepted';
             lead['inviteCode'] = 'LEAD2345';

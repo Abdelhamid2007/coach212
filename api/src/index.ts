@@ -969,6 +969,7 @@ app.get('/admin/overview', async (c) => {
     subscription: subscriptionJson(r, d),
     clients: r.clients, activeClients: r.active_clients, pendingInvites: r.pending_invites,
     messagesWeek: r.messages_week, lastMessage: r.last_message,
+    listed: !!r.listed, hiddenFromDirectory: !!r.hidden_by_admin,
   })));
   const count = (a: string) => coaches.filter((x) => x.subscription.access === a).length;
   return c.json({

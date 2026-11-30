@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/api.dart';
 import '../coach/brand_cards.dart';
 import '../common.dart';
+import '../marketplace/marketplace.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -59,7 +60,14 @@ class _AdminScreenState extends State<AdminScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Coach212 : tous les coachs'),
-        actions: [IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: refresh)],
+        actions: [
+          IconButton(
+            tooltip: 'Avis signalés',
+            icon: const Icon(Icons.rate_review_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminReviewsScreen())),
+          ),
+          IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: refresh),
+        ],
       ),
       body: FutureBuilder<Map<String, dynamic>>(
         future: future,
@@ -171,6 +179,10 @@ class _CoachTile extends StatelessWidget {
                 Wrap(spacing: 6, runSpacing: 4, children: [
                   Pill(planLabel(sub.plan), icon: Icons.workspace_premium),
                   Pill(label, color: color),
+                  if (coach['hiddenFromDirectory'] == true)
+                    const Pill('Masqué de l\'annuaire', icon: Icons.visibility_off, color: Colors.grey)
+                  else if (coach['listed'] == true)
+                    const Pill('Dans l\'annuaire', icon: Icons.travel_explore, color: waterColor),
                 ]),
                 const SizedBox(height: 6),
                 Text(
@@ -202,6 +214,7 @@ class _ManageSheetState extends State<_ManageSheet> {
   late CoachSubscription sub = CoachSubscription.fromJson(widget.coach['subscription'])!;
   late String plan = sub.plan == 'essai' || sub.plan == 'fondateur' ? 'solo' : sub.plan;
   bool busy = false;
+  late final bool hidden = widget.coach['hiddenFromDirectory'] == true;
 
   static String iso(DateTime d) => d.toIso8601String().substring(0, 10);
 
@@ -219,6 +232,15 @@ class _ManageSheetState extends State<_ManageSheet> {
       sub = await AppScope.of(context).api.adminUpdateSubscription(widget.coach['id'] as String, changes);
       if (mounted) Navigator.pop(context, true);
     }, success: done);
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> setHidden(bool v) async {
+    setState(() => busy = true);
+    await guard(context, () async {
+      await AppScope.of(context).api.adminSetCoachHidden(widget.coach['id'] as String, v);
+      if (mounted) Navigator.pop(context, true);
+    }, success: v ? 'Coach masqué de l\'annuaire' : 'Coach de nouveau visible dans l\'annuaire');
     if (mounted) setState(() => busy = false);
   }
 
@@ -260,6 +282,14 @@ class _ManageSheetState extends State<_ManageSheet> {
             ),
           ]),
           const Divider(height: 28),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Masquer de l\'annuaire'),
+            subtitle: const Text('Les clients ne le trouvent plus ; ses clients actuels gardent leur suivi.'),
+            value: hidden,
+            onChanged: busy ? null : setHidden,
+          ),
+          const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton.icon(
               icon: const Icon(Icons.hourglass_bottom),
@@ -286,6 +316,75 @@ class _ManageSheetState extends State<_ManageSheet> {
               ),
           ]),
         ]),
+      ),
+    );
+  }
+}
+
+/// Modération des avis : signalés d'abord, puis tous les avis récents.
+class AdminReviewsScreen extends StatefulWidget {
+  const AdminReviewsScreen({super.key});
+  @override
+  State<AdminReviewsScreen> createState() => _AdminReviewsScreenState();
+}
+
+class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
+  bool reportedOnly = true;
+  Future<List<Map<String, dynamic>>>? future;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    future ??= AppScope.of(context).api.adminReviews(reported: reportedOnly);
+  }
+
+  void reload() {
+    if (!mounted) return;
+    setState(() {
+      future = AppScope.of(context).api.adminReviews(reported: reportedOnly);
+    });
+  }
+
+  Future<void> setHidden(Map<String, dynamic> r, bool hidden) async {
+    await guard(context, () async {
+      await AppScope.of(context).api.adminSetReviewHidden(r['id'] as String, hidden);
+      reload();
+    }, success: hidden ? 'Avis masqué' : 'Avis conservé');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Avis des clients')),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: future,
+        builder: (context, snap) {
+          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          final list = snap.data!;
+          return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 32), children: [
+            Wrap(spacing: 8, children: [
+              ChoiceChip(label: const Text('Signalés'), selected: reportedOnly, onSelected: (_) => setState(() { reportedOnly = true; reload(); })),
+              ChoiceChip(label: const Text('Tous'), selected: !reportedOnly, onSelected: (_) => setState(() { reportedOnly = false; reload(); })),
+            ]),
+            if (list.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('Aucun avis à vérifier.'))),
+            for (final r in list) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 10, left: 4),
+                child: Text('Sur ${r['coachName']}${r['reportReason'] != null && '${r['reportReason']}'.isNotEmpty ? ' · signalé : « ${r['reportReason']} »' : r['reportedAt'] != null ? ' · signalé' : ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+              ReviewTile(review: r),
+              Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
+                if (r['hidden'] == true) const Pill('Masqué', color: Colors.grey),
+                if (r['hidden'] != true)
+                  TextButton.icon(onPressed: () => setHidden(r, true), icon: const Icon(Icons.visibility_off), label: const Text('Masquer')),
+                if (r['hidden'] == true || r['reportedAt'] != null)
+                  TextButton.icon(onPressed: () => setHidden(r, false), icon: const Icon(Icons.check), label: Text(r['hidden'] == true ? 'Rétablir' : 'Garder')),
+              ]),
+            ],
+          ]);
+        },
       ),
     );
   }

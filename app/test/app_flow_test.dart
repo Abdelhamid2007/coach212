@@ -326,13 +326,15 @@ void main() {
     expect(find.text('Dos'), findsOneWidget);
   });
 
-  testWidgets('client sans code : espace grisé puis activation', (tester) async {
+  testWidgets('client sans code : choix du coach, puis activation avec un code', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     fake.addUser('client1', 'client');
     fake.profiles['client1'] = Profile().toJson();
     await startAs(tester, fake, 'client1');
-    expect(find.text('Active ton espace'), findsOneWidget);
+    expect(find.text('Choisis ton coach'), findsOneWidget);
     expect(find.text('Mode du jour'), findsNothing);
+    await tapText(tester, 'J\'ai un code de mon coach');
+    expect(find.text('Active ton espace'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'faux1');
     await tapText(tester, 'Activer mon espace');
     expect(find.text('Active ton espace'), findsOneWidget);
@@ -340,6 +342,83 @@ void main() {
     await tapText(tester, 'Activer mon espace');
     expect(find.text('Active ton espace'), findsNothing);
     expect(find.textContaining('kcal restantes'), findsOneWidget);
+  });
+
+  testWidgets('marketplace : le client choisit le Coach IA', (tester) async {
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.profiles['client1'] = Profile().toJson();
+    await startAs(tester, fake, 'client1');
+    await tapText(tester, 'Commencer avec le Coach IA');
+    expect(fake.users['client1']!['coachMode'], 'ia');
+    expect(find.textContaining('kcal restantes'), findsOneWidget);
+    expect(find.text('Suivi par le Coach IA'), findsOneWidget);
+    // Pas d'onglet « Coach » (messagerie) sans coach humain.
+    expect(find.widgetWithText(NavigationDestination, 'Coach'), findsNothing);
+  });
+
+  testWidgets('marketplace : annuaire, fiche coach et demande envoyée', (tester) async {
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.profiles['client1'] = Profile().toJson();
+    fake.directory.addAll([
+      {
+        'id': 'coach1', 'name': 'Coach Yassine', 'coachName': 'Yassine El Amrani', 'avatarUrl': null, 'city': 'Casablanca', 'headline': 'Perds 8 kg en 12 semaines',
+        'listing': {'specialties': ['Ramadan'], 'languages': ['Darija'], 'modes': ['en_ligne']}, 'priceFrom': 400, 'rating': 4.8, 'reviews': 12, 'isNew': false,
+      },
+      {
+        'id': 'coach2', 'name': 'Fit by Sara', 'coachName': 'Sara', 'avatarUrl': null, 'city': 'Rabat', 'headline': 'Coaching femmes',
+        'listing': {'specialties': ['Perte de poids'], 'languages': ['Français'], 'modes': ['presentiel']}, 'priceFrom': 300, 'rating': null, 'reviews': 0, 'isNew': true,
+      },
+    ]);
+    await startAs(tester, fake, 'client1');
+    await tester.scrollUntilVisible(find.text('Fit by Sara'), 200, scrollable: _vertical());
+    expect(find.text('Coach Yassine'), findsOneWidget);
+    expect(find.text('4,8'), findsOneWidget);
+    expect(find.text('Nouveau'), findsOneWidget);
+    await tester.scrollUntilVisible(find.widgetWithText(FilterChip, 'Ramadan'), -200, scrollable: _vertical());
+    await tester.tap(find.widgetWithText(FilterChip, 'Ramadan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fit by Sara'), findsNothing);
+    await tapText(tester, 'Coach Yassine');
+    expect(find.text('Super coach'), findsOneWidget);
+    await tapText(tester, 'Choisir ce coach');
+    await tester.enterText(find.widgetWithText(TextField, 'Ton numéro WhatsApp'), '0612345678');
+    await tester.enterText(find.widgetWithText(TextField, 'Ton plus grand frein ?'), 'Le temps');
+    await tapText(tester, 'Envoyer ma demande');
+    expect(fake.lastRequest, containsPair('phone', '0612345678'));
+    expect(fake.lastRequest!['offer'], 'Premium');
+    expect(fake.lastRequest!['answers'], ['Le temps']);
+    // En attendant la réponse, le client est suivi par le Coach IA.
+    expect(find.text('Demande envoyée'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('kcal restantes'), findsOneWidget);
+    expect(find.text('Demande envoyée à Coach Yassine'), findsOneWidget);
+  });
+
+  testWidgets('marketplace : le coach règle son profil annuaire et accepte une demande de l\'annuaire', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client9', 'client');
+    fake.coachPage = {'slug': 'coach-test', 'published': true, 'data': {}};
+    fake.leads.add({
+      'id': 'l1', 'name': 'Sara Alaoui', 'phone': '+212612345678', 'status': 'new', 'source': 'annuaire', 'clientId': 'client9',
+      'createdAt': DateTime.now().toUtc().toIso8601String(), 'goal': 'Perte de gras', 'offer': 'Premium', 'answers': [],
+    });
+    await startAs(tester, fake, 'coach1');
+    await tapText(tester, 'Ma page');
+    expect(find.text('Annuaire Coach212'), findsOneWidget);
+    await tapText(tester, 'Mon profil annuaire');
+    await tapText(tester, 'Apparaître dans l\'annuaire');
+    await tapText(tester, 'Ramadan');
+    await tapText(tester, 'Enregistrer');
+    expect(fake.listing['listed'], true);
+    expect(fake.listing['specialties'], ['Ramadan']);
+    expect(find.text('Visible'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Sara Alaoui'), 200, scrollable: _vertical());
+    expect(find.text('Via l\'annuaire'), findsOneWidget);
+    await tapText(tester, 'Sara Alaoui');
+    await tapText(tester, 'Accepter');
+    expect(fake.users['client9']!['coachId'], 'coach1');
+    expect(find.textContaining('est maintenant ton client'), findsOneWidget);
   });
 
   testWidgets('pas : cible personnelle et progression', (tester) async {
