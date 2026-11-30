@@ -82,7 +82,7 @@ void main() {
               expect(w.exercises.map((e) => e.exerciseId).toSet().length, w.exercises.length, reason: '$reason ${w.name} doublon');
               for (final e in w.exercises) {
                 expect(e.exercise.availableWith(eq), isTrue, reason: '$reason ${e.exerciseId}');
-                expect(e.youtubeId, isNotNull, reason: '$reason ${e.exerciseId}');
+                if (!exercisesAwaitingVideo.contains(e.exerciseId)) expect(e.youtubeId, isNotNull, reason: '$reason ${e.exerciseId}');
               }
             }
           }

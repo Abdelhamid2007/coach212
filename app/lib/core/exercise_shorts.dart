@@ -15,6 +15,7 @@ const exerciseShorts = <String, String>{
   'rowing_barre': '964MYRcPy9Q',
   'tirage_elastique': 'rdJBmkzlsYI',
   'superman': 'KvmuA38dzhY',
+  'bird_dog': '8icQiQOMS8g',
   'dm_halteres': '3fhTuxU-5uQ',
   'elevations_lat': 'UylM-fV3Arc',
   'curl_halteres': '5k7knrgjzIQ',

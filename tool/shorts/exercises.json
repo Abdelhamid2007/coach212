@@ -468,5 +468,122 @@
       "Treadmill Walking",
       "Treadmill"
     ]
+  },
+  {
+    "exercise_id": "bird_dog",
+    "exercise_name": "Bird dog",
+    "name_en": "Bird Dog",
+    "aliases_en": [
+      "Bird Dog Exercise"
+    ]
+  },
+  {
+    "exercise_id": "pike_sureleve",
+    "exercise_name": "Pompes piquées pieds surélevés",
+    "name_en": "Elevated Pike Push-Up",
+    "aliases_en": [
+      "Feet Elevated Pike Push Up",
+      "Decline Pike Push Up"
+    ],
+    "exclude_en": [
+      "wall",
+      "handstand"
+    ]
+  },
+  {
+    "exercise_id": "elevations_lat_poulie",
+    "exercise_name": "Élévations latérales à la poulie",
+    "name_en": "Cable Lateral Raise",
+    "aliases_en": [
+      "Cable Side Raise"
+    ],
+    "exclude_en": [
+      "dumbbell",
+      "machine"
+    ]
+  },
+  {
+    "exercise_id": "oiseau",
+    "exercise_name": "Oiseau (buste penché)",
+    "name_en": "Bent Over Reverse Fly",
+    "aliases_en": [
+      "Dumbbell Reverse Fly",
+      "Rear Delt Fly"
+    ],
+    "exclude_en": [
+      "cable",
+      "machine",
+      "pec deck"
+    ]
+  },
+  {
+    "exercise_id": "curl_barre",
+    "exercise_name": "Curl barre",
+    "name_en": "Barbell Curl",
+    "aliases_en": [
+      "Barbell Bicep Curl"
+    ],
+    "exclude_en": [
+      "preacher",
+      "ez",
+      "reverse"
+    ]
+  },
+  {
+    "exercise_id": "curl_serviette",
+    "exercise_name": "Curl à la serviette",
+    "name_en": "Towel Bicep Curl",
+    "aliases_en": [
+      "Isometric Towel Curl"
+    ]
+  },
+  {
+    "exercise_id": "leg_curl_glisse",
+    "exercise_name": "Leg curl glissé au sol",
+    "name_en": "Sliding Leg Curl",
+    "aliases_en": [
+      "Towel Hamstring Curl",
+      "Slider Leg Curl"
+    ],
+    "exclude_en": [
+      "machine",
+      "lying",
+      "seated"
+    ]
+  },
+  {
+    "exercise_id": "sdt_une_jambe",
+    "exercise_name": "Soulevé de terre sur une jambe",
+    "name_en": "Single Leg Romanian Deadlift",
+    "aliases_en": [
+      "Single Leg RDL",
+      "Bodyweight Single Leg Deadlift"
+    ],
+    "exclude_en": [
+      "barbell"
+    ]
+  },
+  {
+    "exercise_id": "pont_fessier_unilateral",
+    "exercise_name": "Pont fessier sur une jambe",
+    "name_en": "Single Leg Glute Bridge",
+    "aliases_en": [
+      "One Leg Glute Bridge"
+    ],
+    "exclude_en": [
+      "hip thrust"
+    ]
+  },
+  {
+    "exercise_id": "mollets_unilateral",
+    "exercise_name": "Mollets sur une jambe (marche)",
+    "name_en": "Single Leg Calf Raise",
+    "aliases_en": [
+      "One Leg Calf Raise"
+    ],
+    "exclude_en": [
+      "seated",
+      "machine"
+    ]
   }
 ]

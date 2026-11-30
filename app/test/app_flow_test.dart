@@ -87,6 +87,9 @@ void main() {
 
     // Séance, Progrès, Coach
     await tapText(tester, 'Séance');
+    // Le programme est sous la séance du jour (avec ses boutons « remplacer ») : on fait défiler.
+    await tester.scrollUntilVisible(find.textContaining('Programme proposé'), 300,
+        scrollable: find.ancestor(of: find.byType(Card).first, matching: find.byType(Scrollable)).first);
     expect(find.textContaining('Programme'), findsWidgets);
     await tapText(tester, 'Progrès');
     expect(find.text('Poids'), findsOneWidget);

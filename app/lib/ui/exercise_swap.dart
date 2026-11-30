@@ -20,7 +20,12 @@ class SwapChoice {
 Future<SwapChoice?> pickAlternative(BuildContext context, ProgramExercise pe, Set<Equipment> eq,
     {bool offerKeep = false, bool keepByDefault = false, Set<String> inWorkout = const {}, String? warning}) {
   final original = pe.replaces ?? pe.exerciseId;
-  final options = exerciseAlternatives(original, eq).where((a) => a.exercise.id != pe.exerciseId).toList();
+  // Matériel proposé : celui du client, ou rien du tout (séance à la maison, salle mal équipée).
+  const none = {Equipment.aucun};
+  final bodyweightOnly = eq.every((e) => e == Equipment.aucun);
+  var withoutEquipment = bodyweightOnly;
+  List<Alternative> options() =>
+      exerciseAlternatives(original, withoutEquipment ? none : eq, limit: 8).where((a) => a.exercise.id != pe.exerciseId).toList();
   var keep = keepByDefault;
   return showModalBottomSheet<SwapChoice>(
     context: context,
@@ -40,6 +45,33 @@ Future<SwapChoice?> pickAlternative(BuildContext context, ProgramExercise pe, Se
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(warning, style: TextStyle(color: Colors.orange.shade800, fontSize: 13)),
               ),
+            if (!bodyweightOnly)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(spacing: 8, children: [
+                  ChoiceChip(
+                    key: const ValueKey('swap_mine'),
+                    label: const Text('Avec mon matériel'),
+                    selected: !withoutEquipment,
+                    onSelected: (_) => setLocal(() => withoutEquipment = false),
+                  ),
+                  ChoiceChip(
+                    key: const ValueKey('swap_none'),
+                    label: const Text('Sans matériel'),
+                    selected: withoutEquipment,
+                    onSelected: (_) => setLocal(() => withoutEquipment = true),
+                  ),
+                ]),
+              ),
+            if (offerKeep)
+              SwitchListTile(
+                key: const ValueKey('swap_keep'),
+                contentPadding: EdgeInsets.zero,
+                value: keep,
+                onChanged: (v) => setLocal(() => keep = v),
+                title: const Text('Aussi pour les prochaines séances'),
+                subtitle: const Text('Sinon, seulement pour cette séance. Ton coach le verra.'),
+              ),
             const SizedBox(height: 8),
             if (pe.replaces != null)
               Card(
@@ -51,9 +83,9 @@ Future<SwapChoice?> pickAlternative(BuildContext context, ProgramExercise pe, Se
                   onTap: () => Navigator.pop(ctx, SwapChoice(original, keep: keep)),
                 ),
               ),
-            if (options.isEmpty)
-              const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('Aucun autre exercice possible avec ton matériel pour ces muscles.'))),
-            for (final a in options)
+            if (options().isEmpty)
+              const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('Aucun autre exercice possible avec ce matériel pour ces muscles.'))),
+            for (final a in options())
               Card(
                 child: ListTile(
                   key: ValueKey('swap_${a.exercise.id}'),
@@ -61,21 +93,12 @@ Future<SwapChoice?> pickAlternative(BuildContext context, ProgramExercise pe, Se
                   title: Text(a.exercise.name),
                   subtitle: Text([
                     a.reason,
-                    a.exercise.equipment.isEmpty ? 'poids du corps' : _equipmentLabel(a.exercise, eq),
+                    a.exercise.equipment.isEmpty ? 'sans matériel' : _equipmentLabel(a.exercise, eq),
                     if (inWorkout.contains(a.exercise.id)) 'déjà dans la séance',
                   ].join(' · ')),
                   trailing: ExerciseVideoButton(exercise: ProgramExercise(a.exercise.id, pe.sets, pe.reps, pe.restSec)),
                   onTap: () => Navigator.pop(ctx, SwapChoice(a.exercise.id, keep: keep)),
                 ),
-              ),
-            if (offerKeep)
-              SwitchListTile(
-                key: const ValueKey('swap_keep'),
-                contentPadding: EdgeInsets.zero,
-                value: keep,
-                onChanged: (v) => setLocal(() => keep = v),
-                title: const Text('Aussi pour les prochaines séances'),
-                subtitle: const Text('Ma salle n\'a pas cet appareil. Ton coach le verra.'),
               ),
           ]),
         ),

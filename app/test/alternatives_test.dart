@@ -17,10 +17,27 @@ void main() {
     test('chaque exercice a un geste et au moins une alternative en salle', () {
       for (final e in exercises) {
         expect(exerciseMovement[e.id], isNotNull, reason: e.id);
-        // Les mollets debout se font sans appareil : rien à remplacer.
-        if (e.id == 'mollets') continue;
         expect(exerciseAlternatives(e.id, {...gym, Equipment.elastiques}), isNotEmpty, reason: e.id);
       }
+    });
+
+    test('à la maison sans matériel : chaque exercice à appareil a un remplaçant pour les mêmes muscles', () {
+      for (final e in exercises.where((e) => e.equipment.isNotEmpty)) {
+        final alt = exerciseAlternatives(e.id, home);
+        expect(alt, isNotEmpty, reason: e.id);
+        expect(alt.first.score, greaterThanOrEqualTo(2), reason: '${e.id} → ${alt.first.exercise.id}');
+        expect(alt.every((a) => a.exercise.equipment.isEmpty), isTrue, reason: e.id);
+      }
+      expect(exerciseAlternatives('curl_halteres', home).first.exercise.id, 'curl_serviette');
+      expect(exerciseAlternatives('leg_curl', home).first.exercise.id, 'leg_curl_glisse');
+      expect(exerciseAlternatives('hip_thrust', home).first.exercise.id, isIn(['pont_fessier', 'pont_fessier_unilateral']));
+      expect(exerciseAlternatives('dm_halteres', home).first.exercise.id, isIn(['pike_pushup', 'pike_sureleve']));
+    });
+
+    test('matériel du jour : à la maison, pas de machines de salle', () {
+      final p = Profile()..place = TrainingPlace.salle..equipment = [Equipment.halteres];
+      expect(dayEquipment(p, TrainingPlace.salle), contains(Equipment.salleComplete));
+      expect(dayEquipment(p, TrainingPlace.maison), {Equipment.halteres, Equipment.aucun});
     });
 
     test('presse à cuisses : squats d\'abord, puis fentes', () {
@@ -41,10 +58,11 @@ void main() {
       expect(alt.every((a) => a.exercise.availableWith(home)), isTrue);
       expect(alt.map((a) => a.exercise.id), contains('rowing_serviette'));
       expect(exerciseAlternatives('tirage_vertical', gym).first.exercise.id, 'tractions');
-      // Leg curl en salle : soulevé de terre roumain (geste proche).
-      final legCurl = exerciseAlternatives('leg_curl', gym);
-      expect(legCurl.first.exercise.id, 'sdt_roumain');
-      expect(legCurl.first.reason, startsWith('Mouvement proche'));
+      // Leg curl en salle : leg curl glissé (même geste), puis soulevés de terre (geste proche).
+      final legCurl = exerciseAlternatives('leg_curl', gym).map((a) => a.exercise.id).toList();
+      expect(legCurl.first, 'leg_curl_glisse');
+      expect(legCurl, containsAll(['sdt_roumain', 'sdt_une_jambe']));
+      expect(exerciseAlternatives('leg_curl', gym)[1].reason, startsWith('Mouvement proche'));
     });
 
     test('remplacer garde séries, reps et repos, et revenir annule', () {
@@ -129,5 +147,39 @@ void main() {
     final next = client.workoutFor(day)!;
     expect(next.exercises.single.exerciseId, 'goblet_squat');
     expect(next.exercises.single.replaces, 'presse');
+  });
+
+  testWidgets('séance du jour : bouton ⇄ visible avant de démarrer, remplacement pour aujourd\'hui à la maison', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.currentUser = 'client1';
+    final client = ClientData(Api(client: fake.client, baseUrl: 'http://api'), 'client1')
+      ..profile = (Profile()..place = TrainingPlace.maison..equipment = [Equipment.aucun])
+      ..program = Program('P', [Workout('Jambes', [ProgramExercise('presse', 3, '10-12', 90), ProgramExercise('leg_curl', 3, '12', 60)])]);
+    final day = [for (var i = 0; i < 7; i++) DateTime(2026, 12, 1 + i)].firstWhere((d) => client.dayContext(d).training);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ListenableBuilder(listenable: client, builder: (_, _) => TrainingTab(client: client, date: day)))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Un appareil manque ?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('day_swap_leg_curl')));
+    await tester.pumpAndSettle();
+    // Client sans matériel : seulement des exercices au poids du corps, le leg curl glissé en premier.
+    expect(find.text('Remplacer « Leg curl »'), findsOneWidget);
+    expect(find.byKey(const ValueKey('swap_none')), findsNothing);
+    expect(find.byKey(const ValueKey('swap_leg_curl')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('swap_leg_curl_glisse')));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(client.daySwaps(day), {'leg_curl': 'leg_curl_glisse'});
+    expect(client.swaps, isEmpty);
+    expect(client.workoutFor(day)!.exercises.map((e) => e.exerciseId), ['presse', 'leg_curl_glisse']);
+    expect(find.text('Leg curl glissé au sol'), findsWidgets);
+    expect(find.textContaining('remplace Leg curl'), findsOneWidget);
+    // Le lendemain d'entraînement, le programme revient au leg curl (remplacement du jour seulement).
+    final other = [for (var i = 1; i < 8; i++) day.add(Duration(days: i))].firstWhere((d) => client.dayContext(d).training);
+    expect(client.workoutFor(other)!.exercises.map((e) => e.exerciseId), contains('leg_curl'));
   });
 }

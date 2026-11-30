@@ -196,7 +196,7 @@ class ClientData extends ChangeNotifier {
     if (prog.workouts.isEmpty) return null;
     // Séance suivante dans la rotation : nombre de séances déjà faites.
     final done = sessions.where((s) => (s['date'] as String).compareTo(isoDate(date)) < 0).length;
-    final w = applySwaps(prog.workouts[done % prog.workouts.length], swaps);
+    final w = applySwaps(prog.workouts[done % prog.workouts.length], {...swaps, ...daySwaps(date)});
     final lighten = ctx.fasting && (coachRules['fastingLight'] ?? true) == true;
     return lighten ? adaptWorkoutForDay(w, ctx) : w;
   }
@@ -303,6 +303,22 @@ class ClientData extends ChangeNotifier {
     }
     notifyListeners();
     await api.saveRecord(uid, 'swap', swapRecordId, isoDate(DateTime.now()), {'swaps': swaps});
+  }
+
+  /// Remplacements valables seulement ce jour-là (appareil occupé, séance à la maison…).
+  Map<String, String> daySwaps(DateTime date) => {
+        for (final e in ((dayLog(isoDate(date))['swaps'] as Map?) ?? const {}).entries)
+          if (e.key is String && e.value is String) e.key as String: e.value as String,
+      };
+
+  /// Remplace un exercice de la séance du jour : pour ce jour seulement, ou aussi pour les prochaines séances ([keep]).
+  /// Comme pendant la séance, désactiver [keep] retire aussi le remplacement gardé.
+  Future<void> swapForDay(DateTime date, String original, String replacement, {required bool keep}) async {
+    final day = daySwaps(date)..remove(original);
+    if (!keep && replacement != original) day[original] = replacement;
+    await updateDayLog(date, {'swaps': day});
+    final kept = keep && replacement != original ? replacement : null;
+    if (swaps[original] != kept) await setSwap(original, kept);
   }
 
   Future<void> saveSession(DateTime date, Map<String, dynamic> data) async {
