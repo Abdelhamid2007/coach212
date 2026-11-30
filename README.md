@@ -23,6 +23,7 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - Fiche client : profil et santé, journal des 14 derniers jours avec score de régularité, progrès, bilans à commenter.
 - Nutrition : objectifs personnalisés (ou calcul automatique), ajustement suggéré à appliquer, structure de repas, plats imposés par créneau (avec alerte si incompatible avec la santé du client), note pour le client, aperçu du plan.
 - Entraînement : programme généré depuis le profil, modifiable (séries, reps, repos, exercices), historique des séances.
+- **Ma page (page de vente)** : page publique à partager (`https://<api>/p/<adresse>`) avec présentation, formules en DH, témoignages et questionnaire d'entrée (objectif, mensurations, niveau, santé, formule, questions du coach). Chaque demande arrive dans l'onglet « Ma page » ; « Accepter » crée le code d'activation et ouvre le message WhatsApp habituel. Brouillon visible seulement par le coach (bouton « Voir »).
 - Bibliothèque de plats : création de recettes avec ingrédients en grammes, macros/allergènes/FODMAP calculés, recherche de photo.
 
 > Les adaptations santé ne remplacent pas l'avis d'un médecin. Les horaires du jeûne sont estimés (fajr 19°, maghrib + 5 min) : à vérifier avec le calendrier officiel.

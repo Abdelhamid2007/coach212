@@ -174,6 +174,15 @@ class Api {
   Future<List<Map<String, dynamic>>> clients() async => (await get('/coach/clients') as List).cast<Map<String, dynamic>>();
   Future<String> newInvite({String? name, String? phone}) async => (await post('/coach/invites', {'name': name, 'phone': phone}))['code'] as String;
 
+  // ----- Page de vente du coach et demandes reçues -----
+  Future<Map<String, dynamic>> coachPage() async => await get('/coach/page') as Map<String, dynamic>;
+  Future<Map<String, dynamic>> saveCoachPage({required String slug, required bool published, required Map<String, dynamic> data}) async =>
+      await put('/coach/page', {'slug': slug, 'published': published, 'data': data}) as Map<String, dynamic>;
+  Future<List<Map<String, dynamic>>> leads() async => (await get('/coach/leads') as List).cast<Map<String, dynamic>>();
+  /// Accepte une demande : renvoie le code d'activation à envoyer sur WhatsApp.
+  Future<Map<String, dynamic>> acceptLead(String id) async => await post('/coach/leads/${Uri.encodeComponent(id)}/accept') as Map<String, dynamic>;
+  Future<void> declineLead(String id) => post('/coach/leads/${Uri.encodeComponent(id)}/decline');
+
   Future<List<Map<String, dynamic>>> messages(String other, {int after = 0}) async =>
       (await get('/messages/$other?after=$after') as List).cast<Map<String, dynamic>>();
   Future<void> sendMessage(String other, String body) => post('/messages/$other', {'body': body});
