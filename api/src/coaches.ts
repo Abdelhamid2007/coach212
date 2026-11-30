@@ -67,10 +67,32 @@ export function subscriptionJson(row: CoachRow, today: string) {
   };
 }
 
-/** Prix mensuels indicatifs en dirhams (à ajuster ; aucun paiement réel pour l'instant). */
+/** Prix mensuels par défaut en dirhams (modifiables par le propriétaire dans les réglages de la plateforme). */
 export const PLAN_PRICES: Record<string, number> = { essai: 0, fondateur: 0, solo: 299, pro: 599 };
 
+/** Formules payantes qu'un coach peut régler par carte. */
+export const PAID_PLANS = ['solo', 'pro'] as const;
+
 /** Revenu mensuel estimé : abonnements actifs et non expirés uniquement. */
-export function monthlyRevenue(rows: Pick<CoachRow, 'plan' | 'status' | 'trial_ends_at' | 'paid_until'>[], today: string) {
-  return rows.reduce((sum, r) => sum + (access(r, today) === 'actif' ? PLAN_PRICES[r.plan] ?? 0 : 0), 0);
+export function monthlyRevenue(rows: Pick<CoachRow, 'plan' | 'status' | 'trial_ends_at' | 'paid_until'>[], today: string, prices: Record<string, number> = PLAN_PRICES) {
+  return rows.reduce((sum, r) => sum + (access(r, today) === 'actif' ? prices[r.plan] ?? 0 : 0), 0);
+}
+
+export function addMonths(date: string, months: number) {
+  const d = new Date(date + 'T00:00:00Z');
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Nouvelle échéance après un paiement de `months` mois : on repart de l'échéance actuelle si
+ * l'abonnement payé court encore (le coach ne perd aucun jour), sinon d'aujourd'hui.
+ */
+export function extendPaidUntil(row: Pick<CoachRow, 'status' | 'paid_until'>, months: number, today: string) {
+  const from = row.status === 'actif' && row.paid_until && row.paid_until > today ? row.paid_until : today;
+  return addMonths(from, months);
 }

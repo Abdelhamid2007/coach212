@@ -207,7 +207,7 @@ button{font:inherit;font-weight:700;background:#7c5cff;color:#fff;border:0;borde
 // ---------- Commandes ----------
 
 const newOid = () => `C212${crypto.randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase()}`;
-const payToken = (env: CmiEnv, oid: string) => hmac(env.JWT_SECRET, `cmi-pay:${oid}`);
+export const payToken = (env: CmiEnv, oid: string) => hmac(env.JWT_SECRET, `cmi-pay:${oid}`);
 const origin = (c: any) => new URL(c.req.url).origin;
 
 async function createOrder(c: any, o: { purpose: 'subscription' | 'test'; clientId: string | null; coachId: string; row: any; amountCents: number; months: number }) {
@@ -292,7 +292,7 @@ export async function handleCmiCallback(env: CmiEnv, p: Record<string, string>) 
 }
 
 /** Lit un corps application/x-www-form-urlencoded sans rien perdre (champs en double : le premier). */
-async function formParams(c: any) {
+export async function formParams(c: any) {
   const out: Record<string, string> = {};
   const text = await c.req.text();
   for (const [k, v] of new URLSearchParams(text)) if (!(k in out)) out[k] = v;
@@ -345,6 +345,11 @@ export function cmiPublicRoutes() {
   r.on(['GET', 'POST'], '/cmi/retour', (c) => {
     const ok = c.req.query('etat') === 'ok';
     const back = c.env.APP_URL ? `\n\nRetourne dans Coach212 : ${c.env.APP_URL}` : '\n\nTu peux fermer cette page et revenir dans l\'app Coach212.';
+    if (c.req.query('pour') === 'abonnement') {
+      return ok
+        ? c.html(renderNotice('Merci, ton paiement est reçu !', `Ton abonnement Coach212 est activé dans quelques secondes. Dans l'app, ouvre « Mon compte » pour le voir.${back}`))
+        : c.html(renderNotice('Paiement non abouti', `Le paiement a été refusé ou annulé : aucun montant n'a été prélevé. Tu peux réessayer depuis « Mon compte ».${back}`));
+    }
     if (ok) return c.html(renderNotice('Merci, ton paiement est reçu !', `Ton abonnement est prolongé dans quelques secondes. Ton coach est prévenu.${back}`));
     return c.html(renderNotice('Paiement non abouti', `Le paiement a été refusé ou annulé : aucun montant n'a été prélevé. Tu peux réessayer depuis « Mon abonnement ».${back}`));
   });
