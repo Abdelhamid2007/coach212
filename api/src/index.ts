@@ -9,7 +9,7 @@ import { cleanPage, parseLead, renderNotice, renderPage, slugify, validSlug, typ
 import { parseSplit, storedSplit } from './training';
 import { access, addDays, canGrow, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
 import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LANGUAGES, listingMissing, matches, NEW_COACH_REVIEWS, parseListing, priceFrom, REVIEW_PROMPT_DAYS, reviewEligibility, reviewerName, roundRating, sortDirectory, SPECIALTIES, type DirectoryEntry, type Link } from './marketplace';
-import { AiCoachError, CLIENT_RUN_DAYS } from './ai_coach';
+import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
 import { adjustmentJson, aiActive, aiHistory, revertAdjustment, runAiCoach, runWeeklyAiCoach } from './ai_coach_db';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
@@ -1213,6 +1213,13 @@ app.post('/users/:uid/ai-coach/run', async (c) => {
     console.error('Coach IA', e);
     return c.json({ error: "L'analyse n'a pas pu se faire, réessaie plus tard" }, 502);
   }
+});
+
+// Le coach vérifie que la clé Anthropic fonctionne (petit appel, sans données de client).
+app.post('/coach/ai-check', async (c) => {
+  if (c.get('user').role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  if (!c.env.ANTHROPIC_API_KEY) return c.json({ ok: false, error: 'Aucune clé ANTHROPIC_API_KEY sur le Worker coach212-api.' });
+  return c.json(await checkClaude(c.env.ANTHROPIC_API_KEY, c.env.AI_MODEL || DEFAULT_MODEL));
 });
 
 app.post('/users/:uid/ai-coach/:id/revert', async (c) => {

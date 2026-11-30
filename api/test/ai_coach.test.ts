@@ -8,6 +8,7 @@ import {
   applyGuardrails,
   baselineTargets,
   buildClientSummary,
+  checkClaude,
   claudeClient,
   effectiveTargets,
   parseProposal,
@@ -166,6 +167,22 @@ describe('appel à l\'API Claude', () => {
   });
 });
 
+describe('test de la clé', () => {
+  const answer = (status: number, body: object) => (async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })) as any;
+  it('dit si la clé marche ou pourquoi elle ne marche pas', async () => {
+    const ok = await checkClaude('k', undefined, answer(200, {
+      id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', stop_sequence: null,
+      content: [{ type: 'text', text: 'OK' }], usage: { input_tokens: 1, output_tokens: 1 },
+    }));
+    expect(ok).toEqual({ ok: true, model: 'claude-opus-5-5' });
+    const bad = await checkClaude('k', undefined, answer(401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }));
+    expect(bad.ok).toBe(false);
+    expect((bad as any).error).toContain('Clé refusée');
+    const credit = await checkClaude('k', undefined, answer(400, { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low' } }));
+    expect((credit as any).error).toContain('Crédit insuffisant');
+  });
+});
+
 const SECRET = 'secret-de-test';
 async function setup(withKey = false) {
   const DB = fakeD1();
@@ -245,6 +262,8 @@ describe('coach IA de bout en bout', () => {
     r = await call('/users/cli1/ai-coach/run', { method: 'POST' });
     expect(r.status).toBe(503);
     expect(((await r.json()) as any).error).toContain('ANTHROPIC_API_KEY');
+    expect(await (await call('/coach/ai-check', { method: 'POST' })).json()).toMatchObject({ ok: false });
+    expect((await call('/coach/ai-check', { method: 'POST' }, client)).status).toBe(403);
     // Annulation : le client sans coach peut annuler le dernier ajustement.
     raw.prepare(`INSERT INTO ai_adjustments (user_id,trigger,status,before_targets,after_targets,reason) VALUES ('solo','cron','applied',?,?,'x')`)
       .run(JSON.stringify(before), JSON.stringify({ ...before, kcal: 2100 }));

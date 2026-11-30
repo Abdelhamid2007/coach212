@@ -285,6 +285,7 @@ class FakeBackend {
         }
         if (suspended && seg.first == 'users') return json({'error': 'Accès suspendu : abonnement à régler', 'code': 'subscription_suspended'}, 402);
         if (seg.first == 'images') return json([]);
+        if (path == '/coach/ai-check') return json({'ok': true, 'model': 'claude-opus-5-5'});
         if (seg.first == 'users') {
           final uid = seg[1];
           switch (seg[2]) {

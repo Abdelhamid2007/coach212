@@ -57,6 +57,27 @@ class _AiCoachCardState extends State<AiCoachCard> {
         }
       }, success: 'Analyse terminée');
 
+  Future<void> _checkKey() async {
+    setState(() => busy = true);
+    String msg;
+    try {
+      final problem = await widget.client.api.aiCheck();
+      msg = problem ?? 'La clé fonctionne : l\'IA répond.';
+    } catch (e) {
+      msg = 'Test impossible : $e';
+    }
+    if (!mounted) return;
+    setState(() => busy = false);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Test de la clé'),
+        content: Text(msg),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      ),
+    );
+  }
+
   Future<void> _revert(AiAdjustment a) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -145,6 +166,7 @@ class _AiCoachCardState extends State<AiCoachCard> {
                 icon: busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome),
                 label: Text(busy ? 'Analyse en cours…' : coach ? 'Analyser maintenant' : 'Analyser ma semaine'),
               ),
+            if (coach && s.configured) TextButton.icon(onPressed: busy ? null : _checkKey, icon: const Icon(Icons.key), label: const Text('Tester la clé')),
             if (canDecide && s.lastApplied != null && s.lastApplied == latest)
               TextButton.icon(onPressed: busy ? null : () => _revert(latest!), icon: const Icon(Icons.undo), label: const Text('Annuler ce changement')),
             if (older.isNotEmpty)
