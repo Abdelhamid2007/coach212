@@ -1,0 +1,215 @@
+{"fr":"Modifier","ar":"تعديل","en":"Edit"}
+{"fr":"Copier","ar":"نسخ","en":"Copy"}
+{"fr":"Ajouter au journal · ~{} kcal","ar":"إضافة إلى السجل · ~{0} سعرة","en":"Add to log · ~{0} kcal"}
+{"fr":"Ajouté au journal","ar":"أضيف إلى السجل","en":"Added to log"}
+{"fr":"Aucun aliment reconnu sur cette photo.","ar":"لم يتم التعرف على أي غذاء في هذه الصورة.","en":"No food recognised in this photo."}
+{"fr":"Calories d'après photo","ar":"السعرات من الصورة","en":"Calories from a photo"}
+{"fr":"Calories d'après une photo","ar":"السعرات انطلاقا من صورة","en":"Calories from a photo"}
+{"fr":"Coche au moins un aliment.","ar":"أشّر على غذاء واحد على الأقل.","en":"Tick at least one food."}
+{"fr":"Erreur : {}","ar":"خطأ: {0}","en":"Error: {0}"}
+{"fr":"Estimation à vérifier","ar":"تقدير يجب التحقق منه","en":"Estimate to check"}
+{"fr":"Ex. : sans huile, jus sans sucre, 200 g de poulet, c'est du thon","ar":"مثلا: بدون زيت، عصير بدون سكر، 200 غ من الدجاج، إنه تون","en":"E.g.: no oil, unsweetened juice, 200 g of chicken, it's tuna"}
+{"fr":"L'IA s'est trompée ?","ar":"هل أخطأ الذكاء الاصطناعي؟","en":"Did the AI get it wrong?"}
+{"fr":"Plat, assiette, fruit, portion de viande ou boisson : photographie-le de haut, en entier, avec l'assiette ou le verre visible.","ar":"طبق، صحن، فاكهة، حصة لحم أو مشروب: صوّره من الأعلى، كاملا، مع ظهور الصحن أو الكأس.","en":"Dish, plate, fruit, portion of meat or drink: photograph it from above, whole, with the plate or glass visible."}
+{"fr":"Prendre la photo","ar":"التقاط الصورة","en":"Take the photo"}
+{"fr":"Reconnaissance des aliments et estimation des portions…","ar":"التعرف على الأغذية وتقدير الحصص…","en":"Recognising foods and estimating portions…"}
+{"fr":"Relancer l'analyse avec cette précision","ar":"إعادة التحليل بهذا التوضيح","en":"Re-run the analysis with this detail"}
+{"fr":"Reprendre une photo","ar":"إعادة التقاط صورة","en":"Retake the photo"}
+{"fr":"Total : ~{} kcal · P {} g · G {} g · L {} g","ar":"المجموع: ~{0} سعرة · ب {1} غ · ن {2} غ · د {3} غ","en":"Total: ~{0} kcal · P {1} g · C {2} g · F {3} g"}
+{"fr":"{} aliments ajoutés au journal","ar":"أضيف {0} أغذية إلى السجل","en":"{0} foods added to the log"}
+{"fr":"~{} kcal · P {} · G {} · L {}","ar":"~{0} سعرة · ب {1} · ن {2} · د {3}","en":"~{0} kcal · P {1} · C {2} · F {3}"}
+{"fr":"Ajouter","ar":"إضافة","en":"Add"}
+{"fr":"Ajouté","ar":"تمت الإضافة","en":"Added"}
+{"fr":"Ajusté à {} kcal","ar":"معدّل إلى {0} سعرة","en":"Adjusted to {0} kcal"}
+{"fr":"Alternatives à {}","ar":"بدائل {0}","en":"Alternatives to {0}"}
+{"fr":"Aucune alternative compatible avec ton profil. Demande à ton coach.","ar":"لا يوجد بديل يناسب ملفك. اسأل مدربك.","en":"No alternative compatible with your profile. Ask your coach."}
+{"fr":"Ce repas","ar":"هذه الوجبة","en":"This meal"}
+{"fr":"Chercher un aliment","ar":"البحث عن غذاء","en":"Search for a food"}
+{"fr":"Choisis une alternative : la quantité est recalculée pour garder {} que {} de {}. Seuls les aliments compatibles avec ta santé et tes allergies sont proposés.","ar":"اختر بديلا: تُعاد حساب الكمية للحفاظ على {0} مثل {1} من {2}. لا تُقترح إلا الأغذية المناسبة لصحتك وحساسيتك.","en":"Choose an alternative: the amount is recalculated to keep {0} as {1} of {2}. Only foods compatible with your health and allergies are suggested."}
+{"fr":"les mêmes apports","ar":"نفس المدخول","en":"the same intake"}
+{"fr":"Estimé d'après une photo","ar":"مقدّر من صورة","en":"Estimated from a photo"}
+{"fr":"J'ai mangé ça","ar":"أكلت هذا","en":"I ate this"}
+{"fr":"Journal du jour","ar":"سجل اليوم","en":"Today's log"}
+{"fr":"Liste de courses (7 jours)","ar":"لائحة المشتريات (7 أيام)","en":"Shopping list (7 days)"}
+{"fr":"Note du coach","ar":"ملاحظة المدرب","en":"Coach's note"}
+{"fr":"P {} · G {} · L {}","ar":"ب {0} · ن {1} · د {2}","en":"P {0} · C {1} · F {2}"}
+{"fr":"Pas de {} ?","ar":"لا يوجد {0}؟","en":"No {0}?"}
+{"fr":"Photo du repas","ar":"صورة الوجبة","en":"Meal photo"}
+{"fr":"Plan : {} kcal · {} g prot. · {} g gluc. · {} g lip. · sel {} g","ar":"الخطة: {0} سعرة · {1} غ بروتين · {2} غ نشويات · {3} غ دهون · ملح {4} غ","en":"Plan: {0} kcal · {1} g protein · {2} g carbs · {3} g fat · salt {4} g"}
+{"fr":"Remplacer : {}","ar":"استبدال: {0}","en":"Swap: {0}"}
+{"fr":"Repas ajouté au journal","ar":"أضيفت الوجبة إلى السجل","en":"Meal added to log"}
+{"fr":"Retour à {} dans tous les repas","ar":"العودة إلى {0} في كل الوجبات","en":"Back to {0} in all meals"}
+{"fr":"Revenir à {}","ar":"العودة إلى {0}","en":"Back to {0}"}
+{"fr":"Rien de noté pour le moment.","ar":"لا شيء مسجل حاليا.","en":"Nothing logged yet."}
+{"fr":"Scanner","ar":"مسح","en":"Scan"}
+{"fr":"Tous mes repas","ar":"كل وجباتي","en":"All my meals"}
+{"fr":"Un aliment introuvable ? Touche-le pour choisir une alternative.","ar":"غذاء غير متوفر؟ المسه لاختيار بديل.","en":"Can't find a food? Tap it to choose an alternative."}
+{"fr":"Vérifier mon panier","ar":"فحص سلتي","en":"Check my basket"}
+{"fr":"mêmes calories","ar":"نفس السعرات","en":"the same calories"}
+{"fr":"très salé","ar":"مالح جدا","en":"very salty"}
+{"fr":"{} dans tous les repas","ar":"{0} في كل الوجبات","en":"{0} in all meals"}
+{"fr":"{} kcal · P {} g · G {} g · L {} g","ar":"{0} سعرة · ب {1} غ · ن {2} غ · د {3} غ","en":"{0} kcal · P {1} g · C {2} g · F {3} g"}
+{"fr":"{} kcal · P {} · G {} · L {}{}{}","ar":"{0} سعرة · ب {1} · ن {2} · د {3}{4}{5}","en":"{0} kcal · P {1} · C {2} · F {3}{4}{5}"}
+{"fr":" · estimé","ar":" · مقدّر","en":" · estimated"}
+{"fr":"{} {} (au lieu de {})","ar":"{0} {1} (بدل {2})","en":"{0} {1} (instead of {2})"}
+{"fr":"{} au lieu de {}","ar":"{0} بدل {1}","en":"{0} instead of {1}"}
+{"fr":"{} ({})","ar":"{0} ({1})","en":"{0} ({1})"}
+{"fr":"{} · {} kcal","ar":"{0} · {1} سعرة","en":"{0} · {1} kcal"}
+{"fr":"⚠️ allergène","ar":"⚠️ مسبب للحساسية","en":"⚠️ allergen"}
+{"fr":"% de masse grasse","ar":"نسبة الدهون","en":"Body fat %"}
+{"fr":"Ajoute au moins deux pesées pour voir la courbe.","ar":"أضف وزنين على الأقل لرؤية المنحنى.","en":"Add at least two weigh-ins to see the chart."}
+{"fr":"Ajoute les 4 photos (face, dos, côté gauche, côté droit) pour envoyer ton bilan.","ar":"أضف الصور الأربع (أمام، خلف، جانب أيسر، جانب أيمن) لإرسال تقييمك.","en":"Add the 4 photos (front, back, left side, right side) to send your check-in."}
+{"fr":"Analyse de tes photos par l'IA","ar":"تحليل صورك بالذكاء الاصطناعي","en":"AI analysis of your photos"}
+{"fr":"Aucun bilan pour le moment.","ar":"لا يوجد تقييم حاليا.","en":"No check-in yet."}
+{"fr":"Aucune photo pour cette vue. Chaque semaine : face, dos, côté gauche et côté droit, avec la même lumière.","ar":"لا توجد صورة لهذه الزاوية. كل أسبوع: أمام، خلف، جانب أيسر وجانب أيمن، بنفس الإضاءة.","en":"No photo for this view. Each week: front, back, left side and right side, in the same light."}
+{"fr":"Avant · {}","ar":"قبل · {0}","en":"Before · {0}"}
+{"fr":"Bilan de la semaine","ar":"تقييم الأسبوع","en":"Weekly check-in"}
+{"fr":"Bilan envoyé","ar":"تم إرسال التقييم","en":"Check-in sent"}
+{"fr":"Bilans hebdomadaires","ar":"التقييمات الأسبوعية","en":"Weekly check-ins"}
+{"fr":"Bras (cm)","ar":"الذراع (سم)","en":"Arm (cm)"}
+{"fr":"C'est une estimation visuelle approximative (à ±3 à 5 points près), utile surtout pour suivre la tendance d'une semaine à l'autre.","ar":"هذا تقدير بصري تقريبي (بفارق ±3 إلى 5 نقاط)، مفيد خاصة لتتبع المنحى من أسبوع لآخر.","en":"This is a rough visual estimate (within ±3 to 5 points), mostly useful to follow the trend week to week."}
+{"fr":"Coach : {}","ar":"المدرب: {0}","en":"Coach: {0}"}
+{"fr":"Comment bien mesurer ?","ar":"كيف تقيس بشكل صحيح؟","en":"How to measure properly?"}
+{"fr":"Comment s'est passée ta semaine ?","ar":"كيف كان أسبوعك؟","en":"How was your week?"}
+{"fr":"Cuisse (cm)","ar":"الفخذ (سم)","en":"Thigh (cm)"}
+{"fr":"Envoyer le bilan","ar":"إرسال التقييم","en":"Send check-in"}
+{"fr":"Faim","ar":"الجوع","en":"Hunger"}
+{"fr":"Faire mon bilan","ar":"إجراء تقييمي","en":"Do my check-in"}
+{"fr":"Hanches (cm)","ar":"الوركان (سم)","en":"Hips (cm)"}
+{"fr":"Historique des mesures","ar":"سجل القياسات","en":"Measurement history"}
+{"fr":"Indique ton poids","ar":"أدخل وزنك","en":"Enter your weight"}
+{"fr":"Indique ton tour de taille","ar":"أدخل محيط خصرك","en":"Enter your waist"}
+{"fr":"J'accepte","ar":"أوافق","en":"I agree"}
+{"fr":"Les photos sont envoyées à l'IA (Anthropic) seulement pour cette analyse, sans ton nom. Tu peux changer d'avis à tout moment dans la carte « Mon coach IA ».","ar":"تُرسل الصور إلى الذكاء الاصطناعي (Anthropic) فقط لهذا التحليل، بدون اسمك. يمكنك تغيير رأيك في أي وقت من بطاقة «مدربي الذكي».","en":"Photos are sent to the AI (Anthropic) only for this analysis, without your name. You can change your mind anytime in the “My AI coach” card."}
+{"fr":"Mesures","ar":"القياسات","en":"Measurements"}
+{"fr":"Mesures du jour","ar":"قياسات اليوم","en":"Today's measurements"}
+{"fr":"Mesures enregistrées","ar":"تم حفظ القياسات","en":"Measurements saved"}
+{"fr":"Modifier la réponse","ar":"تعديل الرد","en":"Edit the reply"}
+{"fr":"Non, sans photos","ar":"لا، بدون صور","en":"No, without photos"}
+{"fr":"Nouvelles mesures","ar":"قياسات جديدة","en":"New measurements"}
+{"fr":"Photos","ar":"الصور","en":"Photos"}
+{"fr":"Poids","ar":"الوزن","en":"Weight"}
+{"fr":"Poids (kg)","ar":"الوزن (كغ)","en":"Weight (kg)"}
+{"fr":"Poids ce matin à jeun (kg) *","ar":"الوزن هذا الصباح على الريق (كغ) *","en":"Weight this morning, fasted (kg) *"}
+{"fr":"Poitrine (cm)","ar":"الصدر (سم)","en":"Chest (cm)"}
+{"fr":"Pour des photos comparables :","ar":"لصور قابلة للمقارنة:","en":"For comparable photos:"}
+{"fr":"Qualité du sommeil","ar":"جودة النوم","en":"Sleep quality"}
+{"fr":"Respect du plan","ar":"احترام الخطة","en":"Sticking to the plan"}
+{"fr":"Répondre (brouillon prêt)","ar":"الرد (المسودة جاهزة)","en":"Reply (draft ready)"}
+{"fr":"Semaine du {}","ar":"أسبوع {0}","en":"Week of {0}"}
+{"fr":"Semaine {}/4","ar":"الأسبوع {0}/4","en":"Week {0}/4"}
+{"fr":"Stress","ar":"التوتر","en":"Stress"}
+{"fr":"Ta semaine","ar":"أسبوعك","en":"Your week"}
+{"fr":"Taille + cou (+ hanches pour les femmes) donnent le % de masse grasse.","ar":"الخصر + العنق (+ الوركان للنساء) تعطي نسبة الدهون.","en":"Waist + neck (+ hips for women) give the body fat %."}
+{"fr":"Taille {} cm","ar":"الخصر {0} سم","en":"Waist {0} cm"}
+{"fr":"Ton coach IA analyse ton bilan : résultat dans l'onglet Progrès dans une minute.","ar":"مدربك الذكي يحلل تقييمك: النتيجة في تبويب التقدم خلال دقيقة.","en":"Your AI coach is analysing your check-in: result in the Progress tab in a minute."}
+{"fr":"Ton coach IA peut regarder tes 4 photos de la semaine et celles de la semaine d'avant pour voir ce qui change et estimer ton % de masse grasse.","ar":"يمكن لمدربك الذكي أن ينظر إلى صورك الأربع لهذا الأسبوع والأسبوع السابق ليرى ما تغيّر ويقدّر نسبة الدهون.","en":"Your AI coach can look at your 4 photos this week and last week to see what's changing and estimate your body fat %."}
+{"fr":"Tour de cou (cm)","ar":"محيط العنق (سم)","en":"Neck (cm)"}
+{"fr":"Tour de taille (cm, au nombril)","ar":"محيط الخصر (سم، عند السرة)","en":"Waist (cm, at the navel)"}
+{"fr":"Tour de taille (cm, au nombril) *","ar":"محيط الخصر (سم، عند السرة) *","en":"Waist (cm, at the navel) *"}
+{"fr":"{} % MG","ar":"{0} % دهون","en":"{0} % BF"}
+{"fr":"{} % MG (US Navy)","ar":"{0} % دهون (US Navy)","en":"{0} % BF (US Navy)"}
+{"fr":"Énergie","ar":"الطاقة","en":"Energy"}
+{"fr":"Énergie {}/5 · Sommeil {}/5 · Faim {}/5 · Stress {}/5 · Plan {}/5{}","ar":"الطاقة {0}/5 · النوم {1}/5 · الجوع {2}/5 · التوتر {3}/5 · الخطة {4}/5{5}","en":"Energy {0}/5 · Sleep {1}/5 · Hunger {2}/5 · Stress {3}/5 · Plan {4}/5{5}"}
+{"fr":"• même lumière (face à une fenêtre, ou toujours le même éclairage)\n• même moment (le matin à jeun, avant de manger)\n• même pose, même distance, téléphone à hauteur de poitrine\n• même tenue près du corps","ar":"• نفس الإضاءة (أمام نافذة، أو دائما نفس الإضاءة)\n• نفس التوقيت (الصباح على الريق، قبل الأكل)\n• نفس الوضعية ونفس المسافة، الهاتف في مستوى الصدر\n• نفس اللباس الملتصق بالجسم","en":"• same light (facing a window, or always the same lighting)\n• same time (morning, fasted, before eating)\n• same pose, same distance, phone at chest height\n• same close-fitting outfit"}
+{"fr":"Accès à la caméra refusé. Autorise-le dans les réglages, ou tape le code ci-dessous.","ar":"تم رفض الوصول إلى الكاميرا. اسمح به في الإعدادات، أو اكتب الرمز أدناه.","en":"Camera access denied. Allow it in settings, or type the code below."}
+{"fr":"Additifs à surveiller","ar":"مضافات يجب الانتباه لها","en":"Additives to watch"}
+{"fr":"Ajouter au journal","ar":"إضافة إلى السجل","en":"Add to log"}
+{"fr":"Ajouter quand même","ar":"إضافة رغم ذلك","en":"Add anyway"}
+{"fr":"Analyser le panier ({}/20)","ar":"تحليل السلة ({0}/20)","en":"Analyse basket ({0}/20)"}
+{"fr":"Caméra indisponible{}. Tape le code ci-dessous.","ar":"الكاميرا غير متاحة{0}. اكتب الرمز أدناه.","en":"Camera unavailable{0}. Type the code below."}
+{"fr":" dans ce navigateur","ar":" في هذا المتصفح","en":" in this browser"}
+{"fr":"Code {}","ar":"الرمز {0}","en":"Code {0}"}
+{"fr":"Données Open Food Facts (ODbL), analyse Limpide.","ar":"بيانات Open Food Facts (ODbL)، تحليل Limpide.","en":"Open Food Facts data (ODbL), Limpide analysis."}
+{"fr":"Déjà dans le panier","ar":"موجود في السلة","en":"Already in the basket"}
+{"fr":"Halal douteux : {}","ar":"حلال مشكوك فيه: {0}","en":"Questionable halal: {0}"}
+{"fr":"Indique une quantité en grammes.","ar":"أدخل كمية بالغرام.","en":"Enter an amount in grams."}
+{"fr":"Non halal : {}","ar":"غير حلال: {0}","en":"Not halal: {0}"}
+{"fr":"Note moyenne du panier sur 100\n{} produits analysés{}","ar":"معدل تنقيط السلة على 100\n{0} منتجات محللة{1}","en":"Average basket score out of 100\n{0} products analysed{1}"}
+{"fr":", {} introuvable{}","ar":"، {0} غير موجود","en":", {0} not found"}
+{"fr":"Note {}/100 · {}","ar":"التنقيط {0}/100 · {1}","en":"Score {0}/100 · {1}"}
+{"fr":"Nouveau panier","ar":"سلة جديدة","en":"New basket"}
+{"fr":"Nutri-Score {}","ar":"Nutri-Score {0}","en":"Nutri-Score {0}"}
+{"fr":"Ou tape le code-barres","ar":"أو اكتب الرمز الشريطي","en":"Or type the barcode"}
+{"fr":"Pour 100 g","ar":"لكل 100 غ","en":"Per 100 g"}
+{"fr":"Produit introuvable","ar":"منتج غير موجود","en":"Product not found"}
+{"fr":"Produit non alimentaire","ar":"منتج غير غذائي","en":"Non-food product"}
+{"fr":"Produit {}","ar":"المنتج {0}","en":"Product {0}"}
+{"fr":"Produit à éviter pour toi","ar":"منتج يُفضّل أن تتجنبه","en":"Product to avoid for you"}
+{"fr":"Quantité","ar":"الكمية","en":"Amount"}
+{"fr":"Rien à signaler pour toi","ar":"لا شيء يُذكر بالنسبة لك","en":"Nothing to flag for you"}
+{"fr":"Scanne les produits de ton panier (jusqu'à 20), puis lance l'analyse : note moyenne, produits à éviter, ultra-transformés, halal et allergènes.","ar":"امسح منتجات سلتك (حتى 20)، ثم ابدأ التحليل: المعدل، المنتجات التي يجب تجنبها، المصنّعة جدا، الحلال والمسببات للحساسية.","en":"Scan the products in your basket (up to 20), then run the analysis: average score, products to avoid, ultra-processed, halal and allergens."}
+{"fr":"Scanner un produit","ar":"مسح منتج","en":"Scan a product"}
+{"fr":"Tes allergènes présents : {}","ar":"مسببات الحساسية لديك الموجودة: {0}","en":"Your allergens present: {0}"}
+{"fr":"Ultra-transformés (NOVA 4) : {}","ar":"مصنّعة جدا (NOVA 4): {0}","en":"Ultra-processed (NOVA 4): {0}"}
+{"fr":"Valeurs nutritionnelles manquantes : ajoute plutôt l'aliment depuis la liste.","ar":"القيم الغذائية ناقصة: أضف الغذاء من اللائحة بدلا من ذلك.","en":"Nutrition values missing: add the food from the list instead."}
+{"fr":"Valider","ar":"تأكيد","en":"Confirm"}
+{"fr":"Vise le code-barres du produit","ar":"وجّه الكاميرا نحو الرمز الشريطي","en":"Point at the product's barcode"}
+{"fr":"{}\n\nTon coach sera informé si tu l'ajoutes quand même.","ar":"{0}\n\nسيتم إخبار مدربك إذا أضفته رغم ذلك.","en":"{0}\n\nYour coach will be told if you add it anyway."}
+{"fr":"{} médiocre","ar":"{0} ضعيف","en":"{0} poor"}
+{"fr":"{} · protéines {} · glucides {} (sucres {}) · lipides {} · sel {}","ar":"{0} · بروتين {1} · نشويات {2} (سكريات {3}) · دهون {4} · ملح {5}","en":"{0} · protein {1} · carbs {2} (sugars {3}) · fat {4} · salt {5}"}
+{"fr":"{} à éviter pour toi","ar":"{0} يُفضّل تجنبها","en":"{0} to avoid for you"}
+{"fr":"Abonnement","ar":"الاشتراك","en":"Subscription"}
+{"fr":"Accès suspendu","ar":"الولوج موقوف","en":"Access suspended"}
+{"fr":"Comment payer","ar":"طريقة الأداء","en":"How to pay"}
+{"fr":"Copié","ar":"تم النسخ","en":"Copied"}
+{"fr":"Dernier jour payé aujourd'hui","ar":"آخر يوم مؤدى هو اليوم","en":"Last paid day is today"}
+{"fr":"Du {} au {}","ar":"من {0} إلى {1}","en":"From {0} to {1}"}
+{"fr":"Impossible d'ouvrir la page de paiement","ar":"تعذّر فتح صفحة الأداء","en":"Couldn't open the payment page"}
+{"fr":"J'ai payé","ar":"لقد أديت","en":"I've paid"}
+{"fr":"Mes paiements","ar":"مدفوعاتي","en":"My payments"}
+{"fr":"Message au coach (facultatif)","ar":"رسالة إلى المدرب (اختياري)","en":"Message to the coach (optional)"}
+{"fr":"Montant : {}","ar":"المبلغ: {0}","en":"Amount: {0}"}
+{"fr":"Numéro du virement ou du chèque","ar":"رقم التحويل أو الشيك","en":"Transfer or cheque number"}
+{"fr":"Paiement en attente de confirmation","ar":"أداء في انتظار التأكيد","en":"Payment awaiting confirmation"}
+{"fr":"Paiement envoyé : ton coach va le confirmer.","ar":"تم إرسال الأداء: سيؤكده مدربك.","en":"Payment sent: your coach will confirm it."}
+{"fr":"Paiement non reçu : ton accès est suspendu.","ar":"لم يتم التوصل بالأداء: ولوجك موقوف.","en":"Payment not received: your access is suspended."}
+{"fr":"Paiement par carte en cours","ar":"أداء بالبطاقة جارٍ","en":"Card payment in progress"}
+{"fr":"Paiement sécurisé 3D Secure par le CMI, versé directement à ton coach.","ar":"أداء آمن 3D Secure عبر CMI، يُدفع مباشرة لمدربك.","en":"3D Secure payment by CMI, paid directly to your coach."}
+{"fr":"Paiement sécurisé par Stripe, versé directement à ton coach.","ar":"أداء آمن عبر Stripe، يُدفع مباشرة لمدربك.","en":"Secure payment by Stripe, paid directly to your coach."}
+{"fr":"Payer","ar":"أداء","en":"Pay"}
+{"fr":"Payer la prochaine période par carte","ar":"أداء الفترة القادمة بالبطاقة","en":"Pay the next period by card"}
+{"fr":"Payer {} par carte","ar":"أداء {0} بالبطاقة","en":"Pay {0} by card"}
+{"fr":"Payé jusqu'au {} ({} j)","ar":"مؤدى حتى {0} ({1} يوم)","en":"Paid until {0} ({1} d)"}
+{"fr":"Prévenir mon coach","ar":"إخبار مدربي","en":"Tell my coach"}
+{"fr":"Référence (facultatif)","ar":"المرجع (اختياري)","en":"Reference (optional)"}
+{"fr":"Ton abonnement est à régler ({}).","ar":"يجب أداء اشتراكك ({0}).","en":"Your subscription is due ({0})."}
+{"fr":"Ton abonnement se termine aujourd'hui.","ar":"ينتهي اشتراكك اليوم.","en":"Your subscription ends today."}
+{"fr":"Ton abonnement se termine dans {} jour{}.","ar":"ينتهي اشتراكك بعد {0} يوم.","en":"Your subscription ends in {0} day(s)."}
+{"fr":"Ton accès à tes repas, séances et progrès est en pause. Tes données sont gardées : tout revient dès que ton coach confirme ton paiement.","ar":"ولوجك إلى وجباتك وحصصك وتقدمك متوقف مؤقتا. بياناتك محفوظة: يعود كل شيء بمجرد تأكيد مدربك للأداء.","en":"Your access to meals, sessions and progress is paused. Your data is kept: everything comes back as soon as your coach confirms your payment."}
+{"fr":"Ton coach a suspendu ton accès.","ar":"أوقف مدربك ولوجك.","en":"Your coach has suspended your access."}
+{"fr":"Ton coach est prévenu. Il confirmera ton paiement.","ar":"تم إخبار مدربك. سيؤكد أداءك.","en":"Your coach has been told. They'll confirm your payment."}
+{"fr":"Ton coach n'a pas encore configuré d'abonnement pour toi. Ton accès est libre.","ar":"لم يُعدّ مدربك بعد اشتراكا لك. ولوجك حر.","en":"Your coach hasn't set up a subscription for you yet. Your access is free."}
+{"fr":"Une fois payé sur la page {}, ton abonnement est prolongé tout seul (quelques secondes).","ar":"بعد الأداء على صفحة {0}، يُمدَّد اشتراكك تلقائيا (بضع ثوان).","en":"Once paid on the {0} page, your subscription is extended automatically (a few seconds)."}
+{"fr":"du CMI","ar":"CMI","en":"CMI"}
+{"fr":"Voir","ar":"عرض","en":"View"}
+{"fr":"{} · {}. Ton coach va le confirmer.","ar":"{0} · {1}. سيؤكده مدربك.","en":"{0} · {1}. Your coach will confirm it."}
+{"fr":"Échéance dépassée depuis le {}. Règle vite pour garder ton accès.","ar":"تجاوزت الأجل منذ {0}. أدِّ بسرعة للحفاظ على ولوجك.","en":"Overdue since {0}. Pay soon to keep your access."}
+{"fr":"Coche tout ce qui s'applique.","ar":"أشّر على كل ما ينطبق.","en":"Tick everything that applies."}
+{"fr":"Comment te sens-tu aujourd'hui ?","ar":"كيف تشعر اليوم؟","en":"How do you feel today?"}
+{"fr":"Dans ton état, mieux vaut ne pas t'entraîner aujourd'hui. Ta séance sera retirée de ta journée et tes objectifs seront recalculés.","ar":"في حالتك، من الأفضل ألا تتدرب اليوم. ستُزال حصتك من يومك وتُعاد حساب أهدافك.","en":"In your state, it's better not to train today. Your session will be removed from your day and your goals recalculated."}
+{"fr":"En forme aujourd'hui 💪","ar":"في حالة جيدة اليوم 💪","en":"Feeling good today 💪"}
+{"fr":"Envoyer et voir mes conseils","ar":"إرسال ورؤية نصائحي","en":"Send and see my advice"}
+{"fr":"Ex. 38,5 °C depuis hier soir, mal au genou droit…","ar":"مثلا: 38,5 °م منذ البارحة، ألم في الركبة اليمنى…","en":"E.g. 38.5 °C since last night, sore right knee…"}
+{"fr":"Garder ma séance","ar":"الاحتفاظ بحصتي","en":"Keep my session"}
+{"fr":"Intensité","ar":"الشدة","en":"Intensity"}
+{"fr":"Intensité forte","ar":"شدة قوية","en":"Strong intensity"}
+{"fr":"Intensité légère","ar":"شدة خفيفة","en":"Mild intensity"}
+{"fr":"Mes recommandations","ar":"توصياتي","en":"My recommendations"}
+{"fr":"Oui, repos","ar":"نعم، راحة","en":"Yes, rest"}
+{"fr":"Passer ma séance en repos","ar":"تحويل حصتي إلى راحة","en":"Turn my session into rest"}
+{"fr":"Précisions pour ton coach (facultatif)","ar":"توضيحات لمدربك (اختياري)","en":"Details for your coach (optional)"}
+{"fr":"Qu'est-ce qui ne va pas ?","ar":"ما الذي لا يسير على ما يرام؟","en":"What's wrong?"}
+{"fr":"Recommandations prêtes.","ar":"التوصيات جاهزة.","en":"Recommendations ready."}
+{"fr":"Remplacer ta séance par du repos ?","ar":"تعويض حصتك بالراحة؟","en":"Replace your session with rest?"}
+{"fr":"Super, bonne journée ! 💪","ar":"رائع، يوم سعيد! 💪","en":"Great, have a good day! 💪"}
+{"fr":"Séance remplacée par du repos","ar":"تم تعويض الحصة بالراحة","en":"Session replaced with rest"}
+{"fr":"Ton coach a été prévenu et peut adapter ton programme.","ar":"تم إخبار مدربك ويمكنه تكييف برنامجك.","en":"Your coach has been told and can adapt your program."}
+{"fr":"Ton coach a été prévenu. Regarde tes recommandations.","ar":"تم إخبار مدربك. اطلع على توصياتك.","en":"Your coach has been told. Have a look at your recommendations."}
+{"fr":"Ton programme s'adapte et ton coach est prévenu.","ar":"برنامجك يتكيف ومدربك على علم.","en":"Your program adapts and your coach is told."}
+{"fr":"Ton état aujourd'hui","ar":"حالتك اليوم","en":"How you are today"}
+{"fr":"Un souci dans la journée ? Signale-le ici.","ar":"مشكلة خلال اليوم؟ أخبرنا هنا.","en":"Something wrong today? Report it here."}
+{"fr":"Ça va mieux","ar":"أنا أحسن","en":"Feeling better"}
+{"fr":"Écrire à mon coach","ar":"مراسلة مدربي","en":"Write to my coach"}
+{"fr":"😀  En forme","ar":"😀  في حالة جيدة","en":"😀  Feeling good"}
+{"fr":"🤒  Pas en forme","ar":"🤒  لست في حالة جيدة","en":"🤒  Not feeling well"}

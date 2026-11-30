@@ -1,0 +1,129 @@
+{"fr":"Formules","ar":"العروض","en":"Plans"}
+{"fr":"Nom","ar":"الاسم","en":"Name"}
+{"fr":"Copier le message","ar":"نسخ الرسالة","en":"Copy the message"}
+{"fr":"Envoyer sur WhatsApp","ar":"إرسال عبر واتساب","en":"Send on WhatsApp"}
+{"fr":"En ligne","ar":"عن بعد","en":"Online"}
+{"fr":"En présentiel","ar":"حضوريا","en":"In person"}
+{"fr":"Formule","ar":"العرض","en":"Plan"}
+{"fr":"Présentation","ar":"تقديم","en":"About"}
+{"fr":" ({} avis)","ar":" ({0} تقييم)","en":" ({0} reviews)"}
+{"fr":"Aucun coach ne correspond pour le moment. Essaie d'autres filtres, ou commence avec le Coach IA.","ar":"لا يوجد مدرب مطابق حاليا. جرّب مرشحات أخرى، أو ابدأ مع المدرب الذكي.","en":"No coach matches right now. Try other filters, or start with the AI Coach."}
+{"fr":"Avis vérifiés ({})","ar":"تقييمات موثقة ({0})","en":"Verified reviews ({0})"}
+{"fr":"Bienvenue {}","ar":"مرحبا {0}","en":"Welcome {0}"}
+{"fr":"C'est ton coach","ar":"هذا مدربك","en":"This is your coach"}
+{"fr":"Ce que tu as aimé, tes résultats… (facultatif)","ar":"ما أعجبك، نتائجك… (اختياري)","en":"What you liked, your results… (optional)"}
+{"fr":"Changer de coach","ar":"تغيير المدرب","en":"Change coach"}
+{"fr":"Choisir ce coach","ar":"اختيار هذا المدرب","en":"Choose this coach"}
+{"fr":"Choisis et publiés par le coach sur sa page.","ar":"اختارها المدرب ونشرها على صفحته.","en":"Chosen and published by the coach on their page."}
+{"fr":"Choisis ton coach","ar":"اختر مدربك","en":"Choose your coach"}
+{"fr":"Choisis un autre coach, ou continue avec le Coach IA.","ar":"اختر مدربا آخر، أو تابع مع المدرب الذكي.","en":"Choose another coach, or continue with the AI Coach."}
+{"fr":"Choisis un coach et envoie ta demande. {} jusqu'à ce que le nouveau accepte.","ar":"اختر مدربا وأرسل طلبك. {0} إلى أن يقبل المدرب الجديد.","en":"Choose a coach and send your request. {0} until the new one accepts."}
+{"fr":"Le Coach IA continue de te suivre","ar":"يواصل المدرب الذكي متابعتك","en":"The AI Coach keeps following you"}
+{"fr":"Ton coach actuel continue de te suivre","ar":"يواصل مدربك الحالي متابعتك","en":"Your current coach keeps following you"}
+{"fr":"Choisis une note de 1 à 5 étoiles.","ar":"اختر تقييما من 1 إلى 5 نجوم.","en":"Choose a rating from 1 to 5 stars."}
+{"fr":"Commencer avec le Coach IA","ar":"البدء مع المدرب الذكي","en":"Start with the AI Coach"}
+{"fr":"Comment se passe ton suivi ?","ar":"كيف تسير متابعتك؟","en":"How is your coaching going?"}
+{"fr":"Demande annulée","ar":"تم إلغاء الطلب","en":"Request cancelled"}
+{"fr":"Demande envoyée","ar":"تم إرسال الطلب","en":"Request sent"}
+{"fr":"Demande envoyée ! Le Coach IA te suit en attendant la réponse.","ar":"تم إرسال الطلب! يتابعك المدرب الذكي في انتظار الرد.","en":"Request sent! The AI Coach follows you while you wait for the answer."}
+{"fr":"Demande envoyée à {}","ar":"تم إرسال الطلب إلى {0}","en":"Request sent to {0}"}
+{"fr":"Demande à {}","ar":"طلب إلى {0}","en":"Request to {0}"}
+{"fr":"En attendant sa réponse, le Coach IA te suit.","ar":"في انتظار رده، يتابعك المدرب الذكي.","en":"While waiting for their answer, the AI Coach follows you."}
+{"fr":"Envie d'un coach humain ? Compare les coachs et leurs avis.","ar":"تريد مدربا بشريا؟ قارن بين المدربين وتقييماتهم.","en":"Want a human coach? Compare coaches and their reviews."}
+{"fr":"Envoyer ma demande","ar":"إرسال طلبي","en":"Send my request"}
+{"fr":"Gratuit","ar":"مجاني","en":"Free"}
+{"fr":"J'ai un code de mon coach","ar":"لدي رمز من مدربي","en":"I have a code from my coach"}
+{"fr":"Laisse le Coach IA te suivre gratuitement, ou choisis un coach parmi les coachs inscrits, notés par leurs clients.","ar":"دع المدرب الذكي يتابعك مجانا، أو اختر مدربا من بين المدربين المسجلين، المقيَّمين من زبنائهم.","en":"Let the AI Coach follow you for free, or choose a coach among the registered coaches, rated by their clients."}
+{"fr":"Le Coach IA prend le relais tout de suite. Tes données (journal, progrès, photos) restent à toi ; ton coach actuel ne les verra plus. Tu pourras le noter pendant 90 jours.","ar":"يتولى المدرب الذكي المتابعة فورا. بياناتك (السجل، التقدم، الصور) تبقى لك؛ ولن يراها مدربك الحالي بعد الآن. يمكنك تقييمه خلال 90 يوما.","en":"The AI Coach takes over right away. Your data (log, progress, photos) stays yours; your current coach won't see it any more. You can rate them for 90 days."}
+{"fr":"Le Coach IA te suit. Bienvenue !","ar":"المدرب الذكي يتابعك. مرحبا!","en":"The AI Coach is following you. Welcome!"}
+{"fr":"Le coach reçoit ta demande dans l'app. S'il accepte, il devient ton coach tout de suite et ta formule est à régler dans « Mon abonnement »{}.","ar":"يتوصل المدرب بطلبك في التطبيق. إذا قبل، يصبح مدربك فورا وتؤدي عرضك في «اشتراكي»{0}.","en":"The coach receives your request in the app. If they accept, they become your coach right away and your plan is paid in “My subscription”{0}."}
+{"fr":", par carte ou par les moyens indiqués par le coach","ar":"، بالبطاقة أو بالوسائل التي يحددها المدرب","en":", by card or by the methods the coach lists"}
+{"fr":"Merci pour ton avis !","ar":"شكرا على تقييمك!","en":"Thanks for your review!"}
+{"fr":"Merci, Coach212 va vérifier cet avis.","ar":"شكرا، سيتحقق Coach212 من هذا التقييم.","en":"Thanks, Coach212 will check this review."}
+{"fr":"Mieux notés","ar":"الأعلى تقييما","en":"Top rated"}
+{"fr":"Modifier mon avis","ar":"تعديل تقييمي","en":"Edit my review"}
+{"fr":"Nom, ville, spécialité…","ar":"الاسم، المدينة، التخصص…","en":"Name, city, speciality…"}
+{"fr":"Noter ce coach","ar":"تقييم هذا المدرب","en":"Rate this coach"}
+{"fr":"Noter mon coach","ar":"تقييم مدربي","en":"Rate my coach"}
+{"fr":"Noter {}","ar":"تقييم {0}","en":"Rate {0}"}
+{"fr":"Nouveau","ar":"جديد","en":"New"}
+{"fr":"Nouveau · {} avis","ar":"جديد · {0} تقييم","en":"New · {0} reviews"}
+{"fr":"Ou un coach humain","ar":"أو مدرب بشري","en":"Or a human coach"}
+{"fr":"Paiement par carte","ar":"الأداء بالبطاقة","en":"Card payment"}
+{"fr":"Paiement par carte dans l'app","ar":"الأداء بالبطاقة داخل التطبيق","en":"Card payment in the app"}
+{"fr":"Pas encore d'avis. Seuls les clients suivis au moins 14 jours par ce coach peuvent le noter.","ar":"لا توجد تقييمات بعد. فقط الزبناء الذين تابعهم هذا المدرب 14 يوما على الأقل يمكنهم تقييمه.","en":"No reviews yet. Only clients coached for at least 14 days by this coach can rate them."}
+{"fr":"Passer au Coach IA","ar":"الانتقال إلى المدرب الذكي","en":"Switch to the AI Coach"}
+{"fr":"Plan repas marocain et séances adaptés à ton profil, ajustés automatiquement chaque semaine selon tes progrès.","ar":"خطة وجبات مغربية وحصص مكيّفة مع ملفك، تُعدّل تلقائيا كل أسبوع حسب تقدمك.","en":"Moroccan meal plan and sessions tailored to your profile, adjusted automatically every week based on your progress."}
+{"fr":"Pourquoi ? (faux avis, insulte…)","ar":"لماذا؟ (تقييم مزيف، إهانة…)","en":"Why? (fake review, insult…)"}
+{"fr":"Prix croissant","ar":"السعر تصاعديا","en":"Price: low to high"}
+{"fr":"Profil du coach","ar":"ملف المدرب","en":"Coach profile"}
+{"fr":"Publier mon avis","ar":"نشر تقييمي","en":"Post my review"}
+{"fr":"Quitter {} ?","ar":"مغادرة {0}؟","en":"Leave {0}?"}
+{"fr":"ton coach","ar":"مدربك","en":"your coach"}
+{"fr":"Renvoyer une demande","ar":"إعادة إرسال طلب","en":"Send a new request"}
+{"fr":"Réponse du coach : ","ar":"رد المدرب: ","en":"Coach's reply: "}
+{"fr":"Santé (blessures, maladies…) facultatif","ar":"الصحة (إصابات، أمراض…) اختياري","en":"Health (injuries, conditions…) optional"}
+{"fr":"Signaler","ar":"إبلاغ","en":"Report"}
+{"fr":"Signaler cet avis ?","ar":"الإبلاغ عن هذا التقييم؟","en":"Report this review?"}
+{"fr":"Suivi par le Coach IA","ar":"تحت متابعة المدرب الذكي","en":"Followed by the AI Coach"}
+{"fr":"Ton avis aide d'autres clients à choisir leur coach.","ar":"تقييمك يساعد زبناء آخرين على اختيار مدربهم.","en":"Your review helps other clients choose their coach."}
+{"fr":"Ton avis est publié avec ton prénom et l'initiale de ton nom. Tu peux le modifier à tout moment.","ar":"يُنشر تقييمك باسمك الشخصي والحرف الأول من اسمك العائلي. يمكنك تعديله في أي وقت.","en":"Your review is posted with your first name and last initial. You can edit it anytime."}
+{"fr":"Ton numéro WhatsApp","ar":"رقم واتساب الخاص بك","en":"Your WhatsApp number"}
+{"fr":"Ton plan est ajusté automatiquement chaque semaine.","ar":"تُعدّل خطتك تلقائيا كل أسبوع.","en":"Your plan is adjusted automatically every week."}
+{"fr":"Trouver un coach","ar":"إيجاد مدرب","en":"Find a coach"}
+{"fr":"Trouver un coach humain","ar":"إيجاد مدرب بشري","en":"Find a human coach"}
+{"fr":"Tu peux le noter quand tu veux, après 14 jours de suivi.","ar":"يمكنك تقييمه متى شئت، بعد 14 يوما من المتابعة.","en":"You can rate them whenever you like, after 14 days of coaching."}
+{"fr":"Témoignages du coach","ar":"شهادات المدرب","en":"Coach's testimonials"}
+{"fr":"Un mot pour le coach (facultatif)","ar":"كلمة للمدرب (اختياري)","en":"A note for the coach (optional)"}
+{"fr":"Voir les coachs","ar":"رؤية المدربين","en":"See the coaches"}
+{"fr":"Voir son profil, ses avis, le noter","ar":"رؤية ملفه وتقييماته وتقييمه","en":"See their profile and reviews, rate them"}
+{"fr":"dès","ar":"ابتداء من","en":"from"}
+{"fr":"{} n'a pas pu accepter","ar":"لم يتمكن {0} من القبول","en":"{0} couldn't accept"}
+{"fr":"{} va l'examiner. En attendant, le Coach IA te suit.","ar":"سيدرسه {0}. في الأثناء، يتابعك المدرب الذكي.","en":"{0} will review it. Meanwhile, the AI Coach follows you."}
+{"fr":"{} étoile{}","ar":"{0} نجوم","en":"{0} star(s)"}
+{"fr":"Activer","ar":"تفعيل","en":"Turn on"}
+{"fr":"C'est envoyé","ar":"تم الإرسال","en":"Sent"}
+{"fr":"C'est noté","ar":"تم التسجيل","en":"Noted"}
+{"fr":"C'est prêt : la prochaine fois, plus besoin de mot de passe.","ar":"جاهز: في المرة القادمة، لا حاجة لكلمة السر.","en":"All set: next time, no password needed."}
+{"fr":"Changer d'email","ar":"تغيير البريد الإلكتروني","en":"Change email"}
+{"fr":"Changer de mot de passe","ar":"تغيير كلمة السر","en":"Change password"}
+{"fr":"Changer mon mot de passe","ar":"تغيير كلمة سري","en":"Change my password"}
+{"fr":"Code de secours","ar":"رمز الطوارئ","en":"Backup code"}
+{"fr":"Code pour un nouveau mot de passe","ar":"رمز لكلمة سر جديدة","en":"Code for a new password"}
+{"fr":"Code reçu ou code de secours","ar":"الرمز المستلم أو رمز الطوارئ","en":"Received code or backup code"}
+{"fr":"Connecte-toi d'une touche avec ton empreinte ou ton visage. L'app te le demandera aussi à l'ouverture, comme une app bancaire.","ar":"سجّل الدخول بلمسة واحدة ببصمتك أو وجهك. سيطلبه التطبيق أيضا عند الفتح، مثل تطبيق بنكي.","en":"Sign in with one tap using your fingerprint or face. The app will also ask for it on opening, like a banking app."}
+{"fr":"Connecte-toi sur cet appareil avec Windows Hello, Touch ID, Face ID ou ton empreinte. Ton empreinte reste sur l'appareil.","ar":"سجّل الدخول على هذا الجهاز بـ Windows Hello أو Touch ID أو Face ID أو بصمتك. بصمتك تبقى على الجهاز.","en":"Sign in on this device with Windows Hello, Touch ID, Face ID or your fingerprint. Your fingerprint stays on the device."}
+{"fr":"Créer le code","ar":"إنشاء الرمز","en":"Create the code"}
+{"fr":"Créé. Tu peux en créer un nouveau : l'ancien ne marchera plus.","ar":"تم الإنشاء. يمكنك إنشاء رمز جديد: القديم لن يعمل بعد ذلك.","en":"Created. You can create a new one: the old one will stop working."}
+{"fr":"Dès que tu reçois le code par WhatsApp, entre-le ici. Il est valable 24 h.","ar":"بمجرد توصلك بالرمز عبر واتساب، أدخله هنا. صالح لمدة 24 ساعة.","en":"As soon as you get the code on WhatsApp, enter it here. It's valid for 24 h."}
+{"fr":"Email changé","ar":"تم تغيير البريد الإلكتروني","en":"Email changed"}
+{"fr":"Email changé. Tu restes propriétaire de Coach212.","ar":"تم تغيير البريد الإلكتروني. تبقى مالك Coach212.","en":"Email changed. You remain the owner of Coach212."}
+{"fr":"Entre l'email de ton compte : ton coach est prévenu et t'envoie un code par WhatsApp. Pour un compte coach, c'est l'équipe Coach212 qui l'envoie.","ar":"أدخل البريد الإلكتروني لحسابك: يُخبَر مدربك ويرسل لك رمزا عبر واتساب. بالنسبة لحساب مدرب، فريق Coach212 هو من يرسله.","en":"Enter your account email: your coach is told and sends you a code on WhatsApp. For a coach account, the Coach212 team sends it."}
+{"fr":"Entre l'email de ton compte.","ar":"أدخل البريد الإلكتروني لحسابك.","en":"Enter your account email."}
+{"fr":"Entre le code reçu (ou ton code de secours) et choisis un nouveau mot de passe.","ar":"أدخل الرمز المستلم (أو رمز الطوارئ) واختر كلمة سر جديدة.","en":"Enter the code you received (or your backup code) and choose a new password."}
+{"fr":"Envoie-le à {}. Valable 24 h, une seule fois. Envoie-le seulement à la bonne personne.","ar":"أرسله إلى {0}. صالح 24 ساعة، مرة واحدة. أرسله فقط إلى الشخص المعني.","en":"Send it to {0}. Valid for 24 h, single use. Only send it to the right person."}
+{"fr":"la personne","ar":"الشخص","en":"the person"}
+{"fr":"Envoyer un code","ar":"إرسال رمز","en":"Send a code"}
+{"fr":"Garde-le en lieu sûr (notes du téléphone, gestionnaire de mots de passe). Il ne sera plus affiché.","ar":"احتفظ به في مكان آمن (ملاحظات الهاتف، مدير كلمات السر). لن يُعرض مرة أخرى.","en":"Keep it somewhere safe (phone notes, password manager). It won't be shown again."}
+{"fr":"Ignorer","ar":"تجاهل","en":"Ignore"}
+{"fr":"Il remplace ton mot de passe si tu l'oublies (« Mot de passe oublié ? » puis « J'ai déjà un code »). Il ne sert qu'une fois.","ar":"يعوّض كلمة سرك إذا نسيتها («نسيت كلمة السر؟» ثم «لدي رمز»). يُستعمل مرة واحدة فقط.","en":"It replaces your password if you forget it (“Forgot your password?” then “I already have a code”). It works only once."}
+{"fr":"J'ai déjà un code","ar":"لدي رمز","en":"I already have a code"}
+{"fr":"Je n'ai pas encore de code","ar":"ليس لدي رمز بعد","en":"I don't have a code yet"}
+{"fr":"Mon nom","ar":"اسمي","en":"My name"}
+{"fr":"Mot de passe actuel","ar":"كلمة السر الحالية","en":"Current password"}
+{"fr":"Mot de passe changé","ar":"تم تغيير كلمة السر","en":"Password changed"}
+{"fr":"Mot de passe oublié","ar":"نسيت كلمة السر","en":"Forgot password"}
+{"fr":"Ne plus taper ton mot de passe ?","ar":"لا تريد كتابة كلمة السر بعد الآن؟","en":"Stop typing your password?"}
+{"fr":"Nom mis à jour","ar":"تم تحديث الاسم","en":"Name updated"}
+{"fr":"Nouveau mot de passe (8 caractères min.)","ar":"كلمة سر جديدة (8 أحرف على الأقل)","en":"New password (8 characters min.)"}
+{"fr":"Nouveau mot de passe : 8 caractères minimum.","ar":"كلمة السر الجديدة: 8 أحرف على الأقل.","en":"New password: 8 characters minimum."}
+{"fr":"Nouvel email","ar":"البريد الإلكتروني الجديد","en":"New email"}
+{"fr":"Pas de souci.","ar":"لا مشكل.","en":"No problem."}
+{"fr":"Pour changer ton mot de passe si tu l'oublies, sans l'aide de personne.","ar":"لتغيير كلمة سرك إذا نسيتها، دون مساعدة أحد.","en":"To change your password if you forget it, without anyone's help."}
+{"fr":"Salut{} 👋\nVoici ton code pour choisir un nouveau mot de passe sur Coach212 : *{}*\n\nDans l'app : « Mot de passe oublié ? » puis « J'ai déjà un code ». Il est valable 24 h et ne sert qu'une fois.","ar":"مرحبا{0} 👋\nهذا رمزك لاختيار كلمة سر جديدة على Coach212: *{1}*\n\nفي التطبيق: «نسيت كلمة السر؟» ثم «لدي رمز». صالح 24 ساعة ويُستعمل مرة واحدة.","en":"Hi{0} 👋\nHere's your code to choose a new password on Coach212: *{1}*\n\nIn the app: “Forgot your password?” then “I already have a code”. It's valid for 24 h and works only once."}
+{"fr":"Tes autres appareils seront déconnectés. Celui-ci reste connecté.","ar":"سيتم تسجيل خروج أجهزتك الأخرى. هذا الجهاز يبقى متصلا.","en":"Your other devices will be signed out. This one stays signed in."}
+{"fr":"Ton code de secours","ar":"رمز الطوارئ الخاص بك","en":"Your backup code"}
+{"fr":"Tu te connecteras avec la nouvelle adresse.","ar":"ستسجل الدخول بالعنوان الجديد.","en":"You'll sign in with the new address."}
+{"fr":"Tu te connecteras avec la nouvelle adresse. Tu restes propriétaire de Coach212 et gardes ton tableau de bord.","ar":"ستسجل الدخول بالعنوان الجديد. تبقى مالك Coach212 وتحتفظ بلوحة التحكم.","en":"You'll sign in with the new address. You remain the owner of Coach212 and keep your dashboard."}
+{"fr":"Vérification annulée. Tu peux l'activer dans Mon compte.","ar":"تم إلغاء التحقق. يمكنك تفعيله في حسابي.","en":"Verification cancelled. You can turn it on in My account."}
+{"fr":"{} a oublié son mot de passe","ar":"{0} نسي كلمة السر","en":"{0} forgot their password"}

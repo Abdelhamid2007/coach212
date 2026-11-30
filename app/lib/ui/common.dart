@@ -472,7 +472,7 @@ class _DishPhotoState extends State<DishPhoto> {
     if (!mounted) return;
     try {
       final api = AppScope.of(context).api;
-      final query = widget.dish.name.split(RegExp(r'[,(:]')).first.replaceAll(tr('Ftour'), '').trim();
+      final query = widget.dish.nameFr.split(RegExp(r'[,(:]')).first.replaceAll('Ftour', '').trim();
       final results = await api.searchImages('$query maroc');
       final fallback = results.isEmpty ? await api.searchImages(query) : results;
       final found = fallback.isEmpty ? '' : fallback.first['thumb'] as String;
@@ -500,8 +500,8 @@ class _DishPhotoState extends State<DishPhoto> {
 
 String prettyJson(Object o) => const JsonEncoder.withIndent('  ').convert(o);
 
-List<String> get weekdaysFr => ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-List<String> get monthsFr => ['janv.', tr('févr.'), 'mars', 'avr.', 'mai', 'juin', 'juil.', tr('août'), 'sept.', 'oct.', 'nov.', 'déc.'];
+List<String> get weekdaysFr => const ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map(tr).toList();
+List<String> get monthsFr => const ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'].map(tr).toList();
 String frDate(DateTime d, {bool weekday = true}) => '${weekday ? '${weekdaysFr[d.weekday - 1]} ' : ''}${d.day} ${monthsFr[d.month - 1]}';
 String hhmm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 

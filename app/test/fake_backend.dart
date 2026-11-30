@@ -163,6 +163,10 @@ class FakeBackend {
           notices[currentUser]?.removeWhere((n) => '${n['id']}' == seg[2]);
           return json({'ok': true});
         }
+        if (path == '/me/lang' && req.method == 'PUT') {
+          users[currentUser]!['lang'] = body?['lang'];
+          return json({'ok': true});
+        }
         if (path == '/me') {
           if (deleted.contains(currentUser)) return json({'error': 'Ce compte a été supprimé'}, 401);
           final u = users[currentUser]!;

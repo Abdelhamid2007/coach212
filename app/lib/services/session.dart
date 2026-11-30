@@ -448,7 +448,7 @@ class AppSession extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     themeMode = ThemeMode.values.firstWhere((m) => m.name == prefs.getString(_kTheme), orElse: () => ThemeMode.system);
     // Langue : celle choisie sur cet appareil, sinon celle du téléphone (arabe ou anglais), sinon le français.
-    appLang = AppLang.parse(prefs.getString(_kLang) ?? PlatformDispatcher.instance.locale.languageCode);
+    appLang = AppLang.parse(prefs.getString(_kLang) ?? WidgetsBinding.instance.platformDispatcher.locale.languageCode);
     biometricLock = prefs.getBool(_kBio) ?? false;
     autoHealthSync = prefs.getBool(_kHealth) ?? false;
     healthSource = prefs.getString(_kSource) ?? 'telephone';

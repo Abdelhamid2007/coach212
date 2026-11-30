@@ -1,0 +1,197 @@
+{"fr":"Cou","ar":"العنق","en":"Neck"}
+{"fr":"Cuisse","ar":"الفخذ","en":"Thigh"}
+{"fr":"Poitrine","ar":"الصدر","en":"Chest"}
+{"fr":"Ajuster le plan automatiquement chaque semaine","ar":"تعديل الخطة تلقائيا كل أسبوع","en":"Adjust the plan automatically every week"}
+{"fr":"Analyse de mes photos par l'IA","ar":"تحليل صوري بالذكاء الاصطناعي","en":"AI analysis of my photos"}
+{"fr":"Analyse des photos activée","ar":"تم تفعيل تحليل الصور","en":"Photo analysis turned on"}
+{"fr":"Analyse lancée","ar":"بدأ التحليل","en":"Analysis started"}
+{"fr":"Analyser ma semaine","ar":"تحليل أسبوعي","en":"Analyse my week"}
+{"fr":"Analyser maintenant","ar":"التحليل الآن","en":"Analyse now"}
+{"fr":"Annuler ce changement","ar":"إلغاء هذا التغيير","en":"Undo this change"}
+{"fr":"Annuler cet ajustement ?","ar":"إلغاء هذا التعديل؟","en":"Undo this adjustment?"}
+{"fr":"Annuler l'ajustement","ar":"إلغاء التعديل","en":"Undo the adjustment"}
+{"fr":"Aucune analyse pour l'instant. {}","ar":"لا يوجد تحليل حاليا. {0}","en":"No analysis yet. {0}"}
+{"fr":"Elle se fera au bilan du vendredi du client (rattrapage le dimanche).","ar":"سيتم عند تقييم الجمعة للزبون (استدراك يوم الأحد).","en":"It will run at the client's Friday check-in (catch-up on Sunday)."}
+{"fr":"Pèse-toi 2 à 3 matins par semaine, note tes repas et tes séances, puis fais ton bilan le vendredi : l'IA ajustera ton plan et tes charges.","ar":"زن نفسك 2 إلى 3 صباحات في الأسبوع، سجّل وجباتك وحصصك، ثم قم بتقييمك يوم الجمعة: سيعدّل الذكاء الاصطناعي خطتك وحمولاتك.","en":"Weigh yourself 2 to 3 mornings a week, log your meals and sessions, then do your check-in on Friday: the AI will adjust your plan and loads."}
+{"fr":"Bientôt disponible.","ar":"متاح قريبا.","en":"Coming soon."}
+{"fr":"Bilan chaque vendredi : nutrition et charges ajustées selon tes résultats","ar":"تقييم كل جمعة: التغذية والحمولات تُعدّل حسب نتائجك","en":"Check-in every Friday: nutrition and loads adjusted to your results"}
+{"fr":"Calories, protéines, lipides, glucides et repas, avec garde-fous santé. Tu peux annuler chaque changement.","ar":"السعرات والبروتين والدهون والنشويات والوجبات، مع ضمانات صحية. يمكنك إلغاء كل تغيير.","en":"Calories, protein, fat, carbs and meals, with health safeguards. You can undo every change."}
+{"fr":"Chargement…","ar":"جارٍ التحميل…","en":"Loading…"}
+{"fr":"Cibles d'avant remises","ar":"تمت إعادة الأهداف السابقة","en":"Previous targets restored"}
+{"fr":"Coach IA","ar":"المدرب الذكي","en":"AI Coach"}
+{"fr":"Coach IA activé","ar":"تم تفعيل المدرب الذكي","en":"AI Coach turned on"}
+{"fr":"Coach IA désactivé","ar":"تم إيقاف المدرب الذكي","en":"AI Coach turned off"}
+{"fr":"Comparaison semaine après semaine et % de masse grasse estimé (approximatif).","ar":"مقارنة أسبوعا بعد أسبوع ونسبة دهون مقدّرة (تقريبية).","en":"Week-by-week comparison and estimated body fat % (approximate)."}
+{"fr":"Désactivé pour ce client","ar":"غير مفعل لهذا الزبون","en":"Off for this client"}
+{"fr":"Entraînement : {}","ar":"التدريب: {0}","en":"Training: {0}"}
+{"fr":"Estimation visuelle approximative, utile surtout pour la tendance.","ar":"تقدير بصري تقريبي، مفيد خاصة للمنحى.","en":"Rough visual estimate, mostly useful for the trend."}
+{"fr":"Garde-fous : {}","ar":"الضمانات: {0}","en":"Safeguards: {0}"}
+{"fr":"Historique ({})","ar":"السجل ({0})","en":"History ({0})"}
+{"fr":"Indisponible pour l'instant","ar":"غير متاح حاليا","en":"Unavailable for now"}
+{"fr":"La clé de l'API Anthropic n'est pas encore branchée sur le serveur : aucune analyse ne sera faite.","ar":"مفتاح Anthropic API غير مربوط بعد بالخادم: لن يتم أي تحليل.","en":"The Anthropic API key isn't connected on the server yet: no analysis will run."}
+{"fr":"La clé fonctionne : l'IA répond.","ar":"المفتاح يعمل: الذكاء الاصطناعي يجيب.","en":"The key works: the AI is responding."}
+{"fr":"Les cibles et charges d'avant sont remises :\n{}","ar":"تمت إعادة الأهداف والحمولات السابقة:\n{0}","en":"The previous targets and loads are restored:\n{0}"}
+{"fr":"Masquer l'historique","ar":"إخفاء السجل","en":"Hide history"}
+{"fr":"Masse grasse estimée sur photos : {}","ar":"نسبة الدهون المقدّرة من الصور: {0}","en":"Body fat estimated from photos: {0}"}
+{"fr":"Masse grasse estimée sur photos : {}\nEstimation visuelle approximative (±3 à 5 points) : regarde surtout la tendance.","ar":"نسبة الدهون المقدّرة من الصور: {0}\nتقدير بصري تقريبي (±3 إلى 5 نقاط): انظر خاصة إلى المنحى.","en":"Body fat estimated from photos: {0}\nRough visual estimate (±3 to 5 points): look mainly at the trend."}
+{"fr":"Message au client : {}","ar":"رسالة إلى الزبون: {0}","en":"Message to the client: {0}"}
+{"fr":"Mon coach IA","ar":"مدربي الذكي","en":"My AI coach"}
+{"fr":"Non","ar":"لا","en":"No"}
+{"fr":"Photos : accord demandé au client à son prochain bilan.","ar":"الصور: سيُطلب إذن الزبون في تقييمه القادم.","en":"Photos: the client will be asked for consent at their next check-in."}
+{"fr":"Photos : le client a refusé leur analyse (pas d'estimation de masse grasse).","ar":"الصور: رفض الزبون تحليلها (بدون تقدير لنسبة الدهون).","en":"Photos: the client declined their analysis (no body fat estimate)."}
+{"fr":"Photos : le client accepte leur analyse par l'IA.","ar":"الصور: يقبل الزبون تحليلها بالذكاء الاصطناعي.","en":"Photos: the client accepts their analysis by the AI."}
+{"fr":"Photos : {}","ar":"الصور: {0}","en":"Photos: {0}"}
+{"fr":"Prochain bilan le {} vers 10 h","ar":"التقييم القادم يوم {0} حوالي الساعة 10","en":"Next check-in on {0} around 10 am"}
+{"fr":"Tes photos ne seront plus envoyées à l'IA","ar":"لن تُرسل صورك بعد الآن إلى الذكاء الاصطناعي","en":"Your photos will no longer be sent to the AI"}
+{"fr":"Test de la clé","ar":"اختبار المفتاح","en":"Key test"}
+{"fr":"Test impossible : {}","ar":"تعذّر الاختبار: {0}","en":"Test failed: {0}"}
+{"fr":"Tester la clé","ar":"اختبار المفتاح","en":"Test the key"}
+{"fr":"7 jours à 10 000 pas","ar":"7 أيام بـ 10 000 خطوة","en":"7 days at 10,000 steps"}
+{"fr":"Arrêter","ar":"إيقاف","en":"Stop"}
+{"fr":"Arrêter ce défi ?","ar":"إيقاف هذا التحدي؟","en":"Stop this challenge?"}
+{"fr":"Arrêter le défi","ar":"إيقاف التحدي","en":"Stop the challenge"}
+{"fr":"Aucun défi en cours","ar":"لا يوجد تحدٍّ جارٍ","en":"No challenge in progress"}
+{"fr":"Commencer demain","ar":"البدء غدا","en":"Start tomorrow"}
+{"fr":"Durée","ar":"المدة","en":"Duration"}
+{"fr":"Défi de {} jours","ar":"تحدٍّ لمدة {0} أيام","en":"{0}-day challenge"}
+{"fr":"Défi lancé pour {}","ar":"تم إطلاق التحدي لـ {0}","en":"Challenge launched for {0}"}
+{"fr":"Défi lancé pour {} clients","ar":"تم إطلاق التحدي لـ {0} زبناء","en":"Challenge launched for {0} clients"}
+{"fr":"Défis","ar":"التحديات","en":"Challenges"}
+{"fr":"Défis de ton coach","ar":"تحديات مدربك","en":"Your coach's challenges"}
+{"fr":"Défis · {} réussi{}","ar":"التحديات · {0} ناجح","en":"Challenges · {0} completed"}
+{"fr":"Fait aujourd'hui","ar":"أُنجز اليوم","en":"Done today"}
+{"fr":"Jours réussis demandés : {} / {}","ar":"الأيام الناجحة المطلوبة: {0} / {1}","en":"Successful days required: {0} / {1}"}
+{"fr":"Lancer le défi","ar":"إطلاق التحدي","en":"Launch the challenge"}
+{"fr":"Lancer pour tous mes clients","ar":"إطلاق لكل زبنائي","en":"Launch for all my clients"}
+{"fr":"Lancer un défi","ar":"إطلاق تحدٍّ","en":"Launch a challenge"}
+{"fr":"Le client coche chaque jour où il a tenu le défi (ex. zéro soda, 10 min d'étirements).","ar":"يؤشر الزبون على كل يوم التزم فيه بالتحدي (مثلا: بدون مشروبات غازية، 10 د من التمدد).","en":"The client ticks each day they kept the challenge (e.g. zero soda, 10 min of stretching)."}
+{"fr":"Mot d'encouragement (facultatif)","ar":"كلمة تشجيع (اختياري)","en":"Words of encouragement (optional)"}
+{"fr":"Nom du défi","ar":"اسم التحدي","en":"Challenge name"}
+{"fr":"Objectif par jour","ar":"الهدف في اليوم","en":"Daily goal"}
+{"fr":"Sinon le défi commence aujourd'hui","ar":"وإلا يبدأ التحدي اليوم","en":"Otherwise the challenge starts today"}
+{"fr":"Séances demandées : {}","ar":"الحصص المطلوبة: {0}","en":"Sessions required: {0}"}
+{"fr":"Type de défi","ar":"نوع التحدي","en":"Challenge type"}
+{"fr":"Un défi de 7 jours (pas, eau, séances…) motive et garde le client actif.","ar":"تحدٍّ لمدة 7 أيام (خطوات، ماء، حصص…) يحفّز الزبون ويبقيه نشيطا.","en":"A 7-day challenge (steps, water, sessions…) motivates the client and keeps them active."}
+{"fr":"{} jours bien hydraté","ar":"{0} أيام بترطيب جيد","en":"{0} days well hydrated"}
+{"fr":"{} jours de journal","ar":"{0} أيام من السجل","en":"{0} days of logging"}
+{"fr":"{} jours à {} pas","ar":"{0} أيام بـ {1} خطوة","en":"{0} days at {1} steps"}
+{"fr":"{} nuits de {} h","ar":"{0} ليالٍ من {1} ساعات","en":"{0} nights of {1} h"}
+{"fr":"« {} » disparaîtra de l'espace du client.","ar":"سيختفي «{0}» من فضاء الزبون.","en":"“{0}” will disappear from the client's space."}
+{"fr":"🏁 Nouveau défi : {}\n{}, du {} au {}.{}\nTu suis ta progression dans l'onglet Jour. Courage 💪","ar":"🏁 تحدٍّ جديد: {0}\n{1}، من {2} إلى {3}.{4}\nتابع تقدمك في تبويب اليوم. بالتوفيق 💪","en":"🏁 New challenge: {0}\n{1}, from {2} to {3}.{4}\nFollow your progress in the Today tab. You've got this 💪"}
+{"fr":"Matériel","ar":"المعدات","en":"Equipment"}
+{"fr":"Appareil absent ou occupé ? Choisis un exercice qui travaille les mêmes muscles. Séries, répétitions et repos restent les mêmes.","ar":"الآلة غير موجودة أو مشغولة؟ اختر تمرينا يشغّل نفس العضلات. المجموعات والتكرارات والراحة تبقى كما هي.","en":"Machine missing or busy? Choose an exercise that works the same muscles. Sets, reps and rest stay the same."}
+{"fr":"Aucun autre exercice possible avec ce matériel pour ces muscles.","ar":"لا يوجد تمرين آخر ممكن بهذه المعدات لهذه العضلات.","en":"No other exercise possible with this equipment for these muscles."}
+{"fr":"Aussi pour les prochaines séances","ar":"أيضا للحصص القادمة","en":"Also for upcoming sessions"}
+{"fr":"Avec mon matériel","ar":"بمعداتي","en":"With my equipment"}
+{"fr":"Exercice prévu par le programme","ar":"التمرين المبرمج في البرنامج","en":"Exercise planned in the program"}
+{"fr":"Remplacer « {} »","ar":"استبدال «{0}»","en":"Swap “{0}”"}
+{"fr":"Sans matériel","ar":"بدون معدات","en":"No equipment"}
+{"fr":"Sinon, seulement pour cette séance. Ton coach le verra.","ar":"وإلا، فقط لهذه الحصة. سيراه مدربك.","en":"Otherwise, only for this session. Your coach will see it."}
+{"fr":"déjà dans la séance","ar":"موجود في الحصة","en":"already in the session"}
+{"fr":"sans matériel","ar":"بدون معدات","en":"no equipment"}
+{"fr":"Chercher des vidéos sur YouTube","ar":"البحث عن فيديوهات في يوتيوب","en":"Search for videos on YouTube"}
+{"fr":"Chercher sur YouTube","ar":"البحث في يوتيوب","en":"Search on YouTube"}
+{"fr":"Colle le lien d'une vidéo YouTube. Laisse vide pour garder la vidéo de démonstration par défaut.","ar":"الصق رابط فيديو يوتيوب. اتركه فارغا للاحتفاظ بفيديو الشرح الافتراضي.","en":"Paste a YouTube video link. Leave empty to keep the default demo video."}
+{"fr":"Impossible d'ouvrir la vidéo","ar":"تعذّر فتح الفيديو","en":"Couldn't open the video"}
+{"fr":"Lien YouTube","ar":"رابط يوتيوب","en":"YouTube link"}
+{"fr":"Lien invalide","ar":"رابط غير صالح","en":"Invalid link"}
+{"fr":"Vidéo : {}","ar":"فيديو: {0}","en":"Video: {0}"}
+{"fr":"Voir la vidéo","ar":"مشاهدة الفيديو","en":"Watch the video"}
+{"fr":"3 à 4 fois par semaine","ar":"3 إلى 4 مرات في الأسبوع","en":"3 to 4 times a week"}
+{"fr":"4 photos à chaque bilan : face, dos, côté gauche et côté droit. Elles montrent ce que la balance ne voit pas.","ar":"4 صور في كل تقييم: أمام، خلف، جانب أيسر وجانب أيمن. تُظهر ما لا يراه الميزان.","en":"4 photos at each check-in: front, back, left side and right side. They show what the scale can't see."}
+{"fr":"8 à 16 kg pour commencer : swings, squats gobelet, fentes.","ar":"8 إلى 16 كغ للبداية: أرجحة، سكوات الكأس، طعنات.","en":"8 to 16 kg to start: swings, goblet squats, lunges."}
+{"fr":"Après être passé aux toilettes, avant de boire ou de manger. Pendant le Ramadan : au réveil, avant le shour.","ar":"بعد دخول المرحاض، قبل الشرب أو الأكل. خلال رمضان: عند الاستيقاظ، قبل السحور.","en":"After using the toilet, before drinking or eating. During Ramadan: on waking, before suhoor."}
+{"fr":"Au niveau des mamelons, bras le long du corps, après une expiration normale.","ar":"في مستوى الحلمتين، الذراعان على جانبي الجسم، بعد زفير عادي.","en":"At nipple level, arms by your sides, after a normal breath out."}
+{"fr":"Au niveau du nombril, ventre relâché : ne le rentre pas. Mesure à la fin d'une expiration normale.","ar":"في مستوى السرة، البطن مرتخٍ: لا تشده. قس في نهاية زفير عادي.","en":"At navel level, stomach relaxed: don't suck it in. Measure at the end of a normal breath out."}
+{"fr":"Balance de cuisine","ar":"ميزان المطبخ","en":"Kitchen scale"}
+{"fr":"Barres, machines et poulies : ton programme en profite pleinement.","ar":"أعمدة وآلات وبكرات: يستفيد برنامجك منها بالكامل.","en":"Barbells, machines and cables: your program makes full use of them."}
+{"fr":"Bien se peser","ar":"الوزن بشكل صحيح","en":"Weighing yourself properly"}
+{"fr":"C'est complet : tu peux envoyer ton bilan.","ar":"اكتمل: يمكنك إرسال تقييمك.","en":"All done: you can send your check-in."}
+{"fr":"Carrelage ou parquet, jamais sur un tapis. Toujours la même balance, au même endroit.","ar":"زليج أو باركيه، أبدا على زربية. دائما نفس الميزان في نفس المكان.","en":"Tiles or wooden floor, never on a rug. Always the same scale, in the same place."}
+{"fr":"Chaussures de sport","ar":"حذاء رياضي","en":"Training shoes"}
+{"fr":"Coach212 calcule une moyenne : plus tu te pèses régulièrement, plus la tendance est fiable.","ar":"يحسب Coach212 معدلا: كلما وزنت نفسك بانتظام، كان المنحى أكثر موثوقية.","en":"Coach212 calculates an average: the more regularly you weigh yourself, the more reliable the trend."}
+{"fr":"Continuer mon bilan","ar":"متابعة تقييمي","en":"Continue my check-in"}
+{"fr":"Cou + taille (+ hanches pour les femmes) suffisent pour calculer ton pourcentage de gras (méthode US Navy).","ar":"العنق + الخصر (+ الوركان للنساء) تكفي لحساب نسبة الدهون (طريقة US Navy).","en":"Neck + waist (+ hips for women) are enough to calculate your body fat percentage (US Navy method)."}
+{"fr":"Côté droit","ar":"الجانب الأيمن","en":"Right side"}
+{"fr":"Côté gauche","ar":"الجانب الأيسر","en":"Left side"}
+{"fr":"Dans ton profil","ar":"في ملفك","en":"In your profile"}
+{"fr":"Debout, détendu, ne contracte pas. De face et de dos : bras légèrement écartés. De côté : bras le long du corps.","ar":"واقفا، مسترخيا، لا تشد عضلاتك. من الأمام والخلف: الذراعان مفتوحتان قليلا. من الجانب: الذراعان على جانبي الجسم.","en":"Standing, relaxed, don't flex. Front and back: arms slightly out. Side: arms by your sides."}
+{"fr":"Face","ar":"الأمام","en":"Front"}
+{"fr":"Face à une fenêtre en journée, ou toujours le même éclairage. Pas de lumière forte au-dessus de la tête.","ar":"أمام نافذة في النهار، أو دائما نفس الإضاءة. بدون ضوء قوي فوق الرأس.","en":"Facing a window during the day, or always the same lighting. No harsh light overhead."}
+{"fr":"Gourde graduée","ar":"قنينة مدرّجة","en":"Marked water bottle"}
+{"fr":"Guide photo","ar":"دليل الصور","en":"Photo guide"}
+{"fr":"Guides","ar":"الأدلة","en":"Guides"}
+{"fr":"Idéalement réglables (de 2 à 20 kg) : un seul achat pour tout le corps.","ar":"من الأفضل أن تكون قابلة للتعديل (من 2 إلى 20 كغ): شراء واحد لكل الجسم.","en":"Ideally adjustable (2 to 20 kg): one purchase for the whole body."}
+{"fr":"Indispensable","ar":"ضروري","en":"Essential"}
+{"fr":"Juste sous la pomme d'Adam, ruban légèrement incliné vers l'avant. Regarde droit devant, épaules relâchées.","ar":"تحت تفاحة آدم مباشرة، الشريط مائل قليلا إلى الأمام. انظر أمامك، الكتفان مرتخيتان.","en":"Just below the Adam's apple, tape slightly tilted forward. Look straight ahead, shoulders relaxed."}
+{"fr":"Le matin, au réveil","ar":"في الصباح عند الاستيقاظ","en":"In the morning, on waking"}
+{"fr":"Le poids varie de 0,5 à 2 kg d'un jour à l'autre (eau, sel, glucides, cycle, digestion). Regarde la courbe orange, pas le point du jour.","ar":"يتغير الوزن من 0,5 إلى 2 كغ من يوم لآخر (ماء، ملح، نشويات، دورة، هضم). انظر إلى المنحنى البرتقالي، لا إلى نقطة اليوم.","en":"Weight varies by 0.5 to 2 kg from day to day (water, salt, carbs, cycle, digestion). Look at the orange curve, not today's point."}
+{"fr":"Légers, moyens et forts. Parfaits pour l'échauffement, le dos et les fessiers, et pour voyager.","ar":"خفيفة ومتوسطة وقوية. مثالية للإحماء والظهر والأرداف وللسفر.","en":"Light, medium and strong. Perfect for warming up, back and glutes, and for travelling."}
+{"fr":"Mensurations","ar":"القياسات","en":"Measurements"}
+{"fr":"Mesure deux fois","ar":"قس مرتين","en":"Measure twice"}
+{"fr":"Minuterie ou trépied","ar":"مؤقت أو حامل","en":"Timer or tripod"}
+{"fr":"Mètre ruban souple","ar":"شريط قياس مرن","en":"Soft tape measure"}
+{"fr":"Même cadrage","ar":"نفس التأطير","en":"Same framing"}
+{"fr":"Même lumière","ar":"نفس الإضاءة","en":"Same light"}
+{"fr":"Même tenue","ar":"نفس اللباس","en":"Same outfit"}
+{"fr":"Pas de panique","ar":"لا داعي للقلق","en":"Don't panic"}
+{"fr":"Photo : {}","ar":"صورة: {0}","en":"Photo: {0}"}
+{"fr":"Photos de la semaine","ar":"صور الأسبوع","en":"This week's photos"}
+{"fr":"Pieds au centre du plateau, poids réparti sur les deux jambes, regard droit devant, sans bouger.","ar":"القدمان في وسط الميزان، الوزن موزع على الرجلين، النظر إلى الأمام، دون حركة.","en":"Feet in the middle of the scale, weight on both legs, looking straight ahead, without moving."}
+{"fr":"Pieds bien placés","ar":"قدمان في المكان الصحيح","en":"Feet well placed"}
+{"fr":"Plat ou inclinable : développé couché, rowing, step-ups, dips.","ar":"مسطح أو قابل للإمالة: ضغط الصدر، التجديف، الصعود، الديبس.","en":"Flat or incline: bench press, rows, step-ups, dips."}
+{"fr":"Plus tard","ar":"لاحقا","en":"Later"}
+{"fr":"Pose le téléphone (trépied, étagère) et utilise la minuterie de 10 secondes, ou demande à quelqu'un.","ar":"ضع الهاتف (حامل، رف) واستعمل المؤقت 10 ثوان، أو اطلب من أحد.","en":"Set the phone down (tripod, shelf) and use the 10-second timer, or ask someone."}
+{"fr":"Posture naturelle","ar":"وضعية طبيعية","en":"Natural posture"}
+{"fr":"Pour des photos de la semaine toujours cadrées pareil. Une étagère et la minuterie suffisent aussi.","ar":"لصور أسبوعية بنفس التأطير دائما. رف ومؤقت يكفيان أيضا.","en":"For weekly photos always framed the same way. A shelf and the timer work too."}
+{"fr":"Pour l'entraînement","ar":"للتدريب","en":"For training"}
+{"fr":"Pour le suivi","ar":"للمتابعة","en":"For tracking"}
+{"fr":"Pour les exercices au sol, les abdos et les étirements. Utile à la maison comme en salle.","ar":"للتمارين الأرضية والبطن والتمدد. مفيد في المنزل كما في القاعة.","en":"For floor exercises, abs and stretching. Useful at home and at the gym."}
+{"fr":"Pour suivre facilement ton eau de la journée (1 verre = 250 ml).","ar":"لتتبع ماءك اليومي بسهولة (1 كأس = 250 مل).","en":"To easily track your water for the day (1 glass = 250 ml)."}
+{"fr":"Prendre ses mensurations","ar":"أخذ القياسات","en":"Taking your measurements"}
+{"fr":"Prends les 4 vues : face, dos, côté gauche et côté droit. Même lumière, même tenue que la semaine dernière.","ar":"التقط الزوايا الأربع: أمام، خلف، جانب أيسر وجانب أيمن. نفس الإضاءة ونفس اللباس كالأسبوع الماضي.","en":"Take the 4 views: front, back, left side and right side. Same light, same outfit as last week."}
+{"fr":"Privé","ar":"خاص","en":"Private"}
+{"fr":"Précis à 0,1 kg. Garde toujours le même, posé sur un sol dur.","ar":"دقيق إلى 0,1 كغ. استعمل دائما نفس الميزان على أرض صلبة.","en":"Accurate to 0.1 kg. Always use the same one, on a hard floor."}
+{"fr":"Pèse-personne numérique","ar":"ميزان رقمي","en":"Digital bathroom scale"}
+{"fr":"Ruban de couturière de 150 cm, non élastique, pour la taille, le cou, les hanches, les bras et les cuisses.","ar":"شريط خياطة 150 سم، غير مطاطي، للخصر والعنق والوركين والذراعين والفخذين.","en":"150 cm sewing tape, non-stretch, for waist, neck, hips, arms and thighs."}
+{"fr":"Salle complète","ar":"قاعة كاملة","en":"Full gym"}
+{"fr":"Sans vêtements ou en sous-vêtements, toujours la même chose.","ar":"بدون ملابس أو بالملابس الداخلية، دائما نفس الشيء.","en":"Without clothes or in underwear, always the same."}
+{"fr":"Se peser","ar":"الوزن","en":"Weighing yourself"}
+{"fr":"Short et brassière ou t-shirt ajusté, toujours la même tenue. Fond neutre (mur clair).","ar":"شورت وصدرية رياضية أو قميص ملتصق، دائما نفس اللباس. خلفية محايدة (حائط فاتح).","en":"Shorts and sports bra or fitted t-shirt, always the same outfit. Neutral background (light wall)."}
+{"fr":"Si les deux mesures diffèrent de plus de 0,5 cm, mesure une troisième fois et garde la moyenne.","ar":"إذا اختلف القياسان بأكثر من 0,5 سم، قس مرة ثالثة واحتفظ بالمعدل.","en":"If the two measurements differ by more than 0.5 cm, measure a third time and keep the average."}
+{"fr":"Sol dur et plat","ar":"أرض صلبة ومستوية","en":"Hard, flat floor"}
+{"fr":"Stables pour la musculation, amorties pour la marche et la course.","ar":"ثابتة لتقوية العضلات، ومريحة للمشي والجري.","en":"Stable for strength training, cushioned for walking and running."}
+{"fr":"Support ou trépied pour téléphone","ar":"حامل للهاتف","en":"Phone stand or tripod"}
+{"fr":"Taille (nombril)","ar":"الخصر (السرة)","en":"Waist (navel)"}
+{"fr":"Tapis de sol","ar":"بساط أرضي","en":"Exercise mat"}
+{"fr":"Tenue près du corps","ar":"لباس ملتصق بالجسم","en":"Close-fitting outfit"}
+{"fr":"Tes photos ne sont visibles que par toi et ton coach.","ar":"صورك لا يراها إلا أنت ومدربك.","en":"Your photos are only visible to you and your coach."}
+{"fr":"Tes repas sont donnés en grammes : pèse les aliments crus les premières semaines pour apprendre les portions.","ar":"وجباتك معطاة بالغرام: زن الأغذية نيئة في الأسابيع الأولى لتتعلم الحصص.","en":"Your meals are given in grams: weigh foods raw for the first few weeks to learn portion sizes."}
+{"fr":"Toujours dans les mêmes conditions : c'est la tendance qui compte, pas un chiffre isolé.","ar":"دائما في نفس الظروف: المنحى هو المهم، لا رقم معزول.","en":"Always in the same conditions: the trend is what counts, not a single number."}
+{"fr":"Téléphone à hauteur de la taille, à 2 ou 3 mètres, en vertical. Corps entier, de la tête aux pieds.","ar":"الهاتف في مستوى الخصر، على بعد 2 أو 3 أمتار، عموديا. الجسم كاملا من الرأس إلى القدمين.","en":"Phone at waist height, 2 or 3 metres away, portrait. Whole body, head to toe."}
+{"fr":"Une fois par semaine, le même jour, le matin. Le ruban est bien à plat, ajusté sans serrer : la peau ne doit pas plisser.","ar":"مرة في الأسبوع، نفس اليوم، في الصباح. الشريط مستوٍ، ملامس دون شد: يجب ألا يتجعد الجلد.","en":"Once a week, the same day, in the morning. The tape lies flat, snug but not tight: the skin shouldn't wrinkle."}
+{"fr":"{} : photo envoyée","ar":"{0}: تم إرسال الصورة","en":"{0}: photo sent"}
+{"fr":"À fixer dans un encadrement de porte. Pour le dos et les bras ; avec un élastique pour t'aider au début.","ar":"يُثبّت في إطار الباب. للظهر والذراعين؛ مع مطاط لمساعدتك في البداية.","en":"Fits in a door frame. For back and arms; with a band to help you at first."}
+{"fr":"À l'endroit le plus large des fesses, pieds joints.","ar":"في أعرض نقطة من الأرداف، القدمان متلاصقتان.","en":"At the widest point of the buttocks, feet together."}
+{"fr":"À mi-chemin entre l'épaule et le coude, bras relâché le long du corps. Toujours le même bras.","ar":"في منتصف المسافة بين الكتف والمرفق، الذراع مرتخية على جانب الجسم. دائما نفس الذراع.","en":"Halfway between shoulder and elbow, arm relaxed by your side. Always the same arm."}
+{"fr":"À mi-hauteur entre le pli de l'aine et le genou, jambe relâchée. Toujours la même jambe.","ar":"في منتصف المسافة بين ثنية الفخذ والركبة، الرجل مرتخية. دائما نفس الرجل.","en":"Halfway between the groin crease and the knee, leg relaxed. Always the same leg."}
+{"fr":"Annuler le vocal","ar":"إلغاء الرسالة الصوتية","en":"Cancel voice message"}
+{"fr":"Enregistrement… {} / {}","ar":"تسجيل… {0} / {1}","en":"Recording… {0} / {1}"}
+{"fr":"Envoyer le vocal","ar":"إرسال الرسالة الصوتية","en":"Send voice message"}
+{"fr":"Message vocal","ar":"رسالة صوتية","en":"Voice message"}
+{"fr":"Message…","ar":"رسالة…","en":"Message…"}
+{"fr":"Micro indisponible : autorise le micro pour enregistrer un vocal.","ar":"الميكروفون غير متاح: اسمح بالميكروفون لتسجيل رسالة صوتية.","en":"Microphone unavailable: allow the microphone to record a voice message."}
+{"fr":"Pause","ar":"إيقاف مؤقت","en":"Pause"}
+{"fr":"Vocal trop court : appuie sur le micro, parle, puis envoie.","ar":"الرسالة الصوتية قصيرة جدا: اضغط على الميكروفون، تكلم، ثم أرسل.","en":"Voice message too short: tap the mic, speak, then send."}
+{"fr":"Vocal trop long (3 minutes max.)","ar":"الرسالة الصوتية طويلة جدا (3 دقائق كحد أقصى)","en":"Voice message too long (3 minutes max.)"}
+{"fr":"Écouter","ar":"استماع","en":"Play"}
+{"fr":"Écris ton premier message à {}.","ar":"اكتب أول رسالة إلى {0}.","en":"Write your first message to {0}."}
+{"fr":"1RM estimé (trait plein) et charge max (pointillés), en kg","ar":"1RM المقدّر (خط متصل) والحمولة القصوى (منقط)، بالكغ","en":"Estimated 1RM (solid line) and max load (dotted), in kg"}
+{"fr":"Charge max {} kg","ar":"الحمولة القصوى {0} كغ","en":"Max load {0} kg"}
+{"fr":"Dernière fois : {}","ar":"آخر مرة: {0}","en":"Last time: {0}"}
+{"fr":"Historique","ar":"السجل","en":"History"}
+{"fr":"La courbe apparaîtra après deux séances avec cet exercice.","ar":"سيظهر المنحنى بعد حصتين بهذا التمرين.","en":"The chart will appear after two sessions with this exercise."}
+{"fr":"Meilleure série, en répétitions","ar":"أفضل مجموعة، بالتكرارات","en":"Best set, in reps"}
+{"fr":"Record {} reps","ar":"رقم قياسي {0} تكرار","en":"Record {0} reps"}
+{"fr":"{} séance{}","ar":"{0} حصة","en":"{0} session(s)"}
+{"fr":"~{} kg","ar":"~{0} كغ","en":"~{0} kg"}

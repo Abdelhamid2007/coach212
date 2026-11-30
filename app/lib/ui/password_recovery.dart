@@ -9,7 +9,7 @@ import '../services/api.dart';
 import 'coach/coach_home.dart' show whatsappDigits, whatsappUrl;
 import 'common.dart';
 
-String _message(Object e) => e is ApiException ? e.message : e.toString().replaceFirst(tr('Exception: '), '');
+String _message(Object e) => e is ApiException ? e.message : e.toString().replaceFirst('Exception: ', '');
 
 // ---------------------------------------------------------------------------
 // Écran « Mot de passe oublié » (avant connexion)

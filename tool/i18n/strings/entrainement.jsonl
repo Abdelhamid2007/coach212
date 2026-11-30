@@ -1,0 +1,194 @@
+{"fr":"10 par côté","ar":"10 لكل جهة","en":"10 per side"}
+{"fr":"10 par jambe","ar":"10 لكل رجل","en":"10 per leg"}
+{"fr":"12 par jambe","ar":"12 لكل رجل","en":"12 per leg"}
+{"fr":"8-10 par jambe","ar":"8-10 لكل رجل","en":"8-10 per leg"}
+{"fr":"{} min","ar":"{0} د","en":"{0} min"}
+{"fr":"{} s","ar":"{0} ث","en":"{0} s"}
+{"fr":"{}-{} s","ar":"{0}-{1} ث","en":"{0}-{1} s"}
+{"fr":"15 min","ar":"15 د","en":"15 min"}
+{"fr":"20 min","ar":"20 د","en":"20 min"}
+{"fr":"10 min","ar":"10 د","en":"10 min"}
+{"fr":"5 min","ar":"5 د","en":"5 min"}
+{"fr":"30 s","ar":"30 ث","en":"30 s"}
+{"fr":"40 s","ar":"40 ث","en":"40 s"}
+{"fr":"45 s","ar":"45 ث","en":"45 s"}
+{"fr":"30-45 s","ar":"30-45 ث","en":"30-45 s"}
+{"fr":"Après le ftour, rythme tranquille","ar":"بعد الفطور، بإيقاع هادئ","en":"After ftour, easy pace"}
+{"fr":"Bas du corps","ar":"الجزء السفلي","en":"Lower body"}
+{"fr":"Bas du corps A","ar":"الجزء السفلي A","en":"Lower body A"}
+{"fr":"Bas du corps B","ar":"الجزء السفلي B","en":"Lower body B"}
+{"fr":"Haut du corps","ar":"الجزء العلوي","en":"Upper body"}
+{"fr":"Haut du corps A","ar":"الجزء العلوي A","en":"Upper body A"}
+{"fr":"Haut du corps B","ar":"الجزء العلوي B","en":"Upper body B"}
+{"fr":"Corps entier A","ar":"الجسم كاملا A","en":"Full body A"}
+{"fr":"Corps entier B","ar":"الجسم كاملا B","en":"Full body B"}
+{"fr":"Corps entier C","ar":"الجسم كاملا C","en":"Full body C"}
+{"fr":"Corps entier {}","ar":"الجسم كاملا {0}","en":"Full body {0}"}
+{"fr":"Circuit A","ar":"دورة A","en":"Circuit A"}
+{"fr":"Circuit B","ar":"دورة B","en":"Circuit B"}
+{"fr":"Circuit C","ar":"دورة C","en":"Circuit C"}
+{"fr":"Ramadan A","ar":"رمضان A","en":"Ramadan A"}
+{"fr":"Ramadan B","ar":"رمضان B","en":"Ramadan B"}
+{"fr":"Ramadan C","ar":"رمضان C","en":"Ramadan C"}
+{"fr":"Poussée","ar":"الدفع","en":"Push"}
+{"fr":"Poussée {}","ar":"الدفع {0}","en":"Push {0}"}
+{"fr":"Tirage","ar":"السحب","en":"Pull"}
+{"fr":"Tirage {}","ar":"السحب {0}","en":"Pull {0}"}
+{"fr":"Jambes","ar":"الأرجل","en":"Legs"}
+{"fr":"Jambes {}","ar":"الأرجل {0}","en":"Legs {0}"}
+{"fr":"Bras","ar":"الذراعان","en":"Arms"}
+{"fr":"Pectoraux","ar":"الصدر","en":"Chest"}
+{"fr":"Dos","ar":"الظهر","en":"Back"}
+{"fr":"Épaules","ar":"الكتفان","en":"Shoulders"}
+{"fr":"Cardio et gainage","ar":"كارديو وتثبيت (جينَاج)","en":"Cardio and core"}
+{"fr":"Fessiers et ischios","ar":"الأرداف والعضلات الخلفية للفخذ","en":"Glutes and hamstrings"}
+{"fr":"Quadriceps et fessiers","ar":"عضلات الفخذ الأمامية والأرداف","en":"Quads and glutes"}
+{"fr":"Bas du corps et fessiers, salle complète. 3 séances par semaine (dont une haut du corps).","ar":"الجزء السفلي والأرداف، قاعة كاملة. 3 حصص في الأسبوع (منها حصة للجزء العلوي).","en":"Lower body and glutes, full gym. 3 sessions a week (one of them upper body)."}
+{"fr":"Blessures signalées : {}. Vérifie les exercices.","ar":"إصابات مصرّح بها: {0}. تحقق من التمارين.","en":"Reported injuries: {0}. Check the exercises."}
+{"fr":"Blessures signalées : {}. Le coach doit vérifier les exercices.","ar":"إصابات مصرّح بها: {0}. على المدرب التحقق من التمارين.","en":"Reported injuries: {0}. The coach should check the exercises."}
+{"fr":"Calories = dépense","ar":"السعرات = الاستهلاك","en":"Calories = expenditure"}
+{"fr":"Calories et macros selon l'objectif du client","ar":"السعرات والمغذيات حسب هدف الزبون","en":"Calories and macros based on the client's goal"}
+{"fr":"Cardio modéré","ar":"كارديو معتدل","en":"Moderate cardio"}
+{"fr":"Cardio modéré en fin de séance","ar":"كارديو معتدل في نهاية الحصة","en":"Moderate cardio at the end of the session"}
+{"fr":"Charge : augmenter dès que le haut de la fourchette est atteint sur toutes les séries.","ar":"الحمولة: زِد بمجرد بلوغ الحد الأعلى للمجال في كل المجموعات.","en":"Load: increase as soon as you reach the top of the range on every set."}
+{"fr":"Débutant maison · corps entier 3 j","ar":"مبتدئ في المنزل · الجسم كاملا 3 أيام","en":"Home beginner · full body 3 d"}
+{"fr":"Débutant, sans matériel. 3 séances corps entier par semaine, 35 à 45 min.","ar":"مبتدئ، بدون معدات. 3 حصص للجسم كاملا في الأسبوع، من 35 إلى 45 دقيقة.","en":"Beginner, no equipment. 3 full-body sessions a week, 35 to 45 min."}
+{"fr":"Déficit de 20 %, protéines élevées, plats marocains légers.","ar":"عجز 20 %، بروتين مرتفع، أطباق مغربية خفيفة.","en":"20 % deficit, high protein, light Moroccan dishes."}
+{"fr":"Dépense {}{} %","ar":"الاستهلاك {0}{1} %","en":"Expenditure {0}{1} %"}
+{"fr":"Enchaîner les exercices avec peu de repos. Viser 10 000 pas les autres jours.","ar":"سلسل التمارين براحة قليلة. استهدف 10 000 خطوة في الأيام الأخرى.","en":"Chain the exercises with little rest. Aim for 10,000 steps on other days."}
+{"fr":"Estomac sensible · 5 petits repas","ar":"معدة حساسة · 5 وجبات صغيرة","en":"Sensitive stomach · 5 small meals"}
+{"fr":"Garder 2 répétitions en réserve. Ajouter 1 à 2 répétitions chaque semaine avant d'ajouter une série.","ar":"احتفظ بتكرارين في الاحتياط. أضف تكرارا أو اثنين كل أسبوع قبل إضافة مجموعة.","en":"Keep 2 reps in reserve. Add 1 to 2 reps each week before adding a set."}
+{"fr":"Intermédiaire, salle complète. Haut / bas du corps, 4 séances par semaine.","ar":"متوسط، قاعة كاملة. علوي / سفلي، 4 حصص في الأسبوع.","en":"Intermediate, full gym. Upper / lower body, 4 sessions a week."}
+{"fr":"Le modèle a {} séances, le client prévoit {} séance(s) par semaine.","ar":"يحتوي النموذج على {0} حصص، والزبون يخطط لـ {1} حصة (حصص) في الأسبوع.","en":"The template has {0} sessions, the client plans {1} session(s) a week."}
+{"fr":"Léger déficit (−5 %), protéines très élevées.","ar":"عجز خفيف (−5 %)، بروتين مرتفع جدا.","en":"Slight deficit (−5 %), very high protein."}
+{"fr":"Léger surplus (+10 %), glucides autour des séances.","ar":"فائض خفيف (+10 %)، النشويات حول الحصص.","en":"Slight surplus (+10 %), carbs around sessions."}
+{"fr":"Légumes à volonté. Huile d'olive mesurée (1 c. à soupe par repas). Thé sans sucre. Pain d'orge ou complet plutôt que pain blanc.","ar":"الخضر بلا حدود. زيت الزيتون بمقدار (ملعقة كبيرة في كل وجبة). أتاي بدون سكر. خبز الشعير أو الكامل بدل الخبز الأبيض.","en":"Unlimited vegetables. Measured olive oil (1 tbsp per meal). Unsweetened tea. Barley or whole-wheat bread rather than white bread."}
+{"fr":"Manger lentement, dîner au moins 3 h avant le coucher. Éviter épices fortes, friture et boissons gazeuses. Ne remplace pas l'avis d'un médecin.","ar":"كُل ببطء، وتعشّ قبل النوم بـ 3 ساعات على الأقل. تجنب التوابل الحارة والمقليات والمشروبات الغازية. لا يعوّض رأي الطبيب.","en":"Eat slowly, have dinner at least 3 h before bed. Avoid strong spices, fried food and fizzy drinks. Not a substitute for medical advice."}
+{"fr":"Marche inclinée","ar":"مشي على منحدر","en":"Incline walk"}
+{"fr":"Pas de séance à jeun en fin de journée. Boire 500 ml d'eau pendant la séance.","ar":"لا حصة وأنت صائم في آخر النهار. اشرب 500 مل من الماء خلال الحصة.","en":"No fasted session late in the day. Drink 500 ml of water during the session."}
+{"fr":"Perte de gras · 3 repas + 1 snack","ar":"خسارة الدهون · 3 وجبات + وجبة خفيفة","en":"Fat loss · 3 meals + 1 snack"}
+{"fr":"Perte de gras · haltères maison 3 j","ar":"خسارة الدهون · دمبلز في المنزل 3 أيام","en":"Fat loss · home dumbbells 3 d"}
+{"fr":"Perte de gras à la maison avec haltères. 3 séances avec cardio en fin de séance.","ar":"خسارة الدهون في المنزل بالدمبلز. 3 حصص مع كارديو في النهاية.","en":"Fat loss at home with dumbbells. 3 sessions with cardio at the end."}
+{"fr":"Plan repas","ar":"خطة الوجبات","en":"Meal plan"}
+{"fr":"Prise de muscle · 3 repas + 2 snacks","ar":"بناء العضلات · 3 وجبات + وجبتان خفيفتان","en":"Muscle gain · 3 meals + 2 snacks"}
+{"fr":"Prise de muscle, salle complète. Poussée / tirage / jambes, 3 séances par semaine.","ar":"بناء العضلات، قاعة كاملة. دفع / سحب / أرجل، 3 حصص في الأسبوع.","en":"Muscle gain, full gym. Push / pull / legs, 3 sessions a week."}
+{"fr":"Progression : +2,5 kg sur les gros exercices quand toutes les séries sont réussies.","ar":"التقدم: +2,5 كغ في التمارين الكبرى عند نجاح كل المجموعات.","en":"Progression: +2.5 kg on the big lifts when every set is completed."}
+{"fr":"Protéines à chaque repas. Garder les féculents surtout au déjeuner et les jours d'entraînement.","ar":"بروتين في كل وجبة. احتفظ بالنشويات خاصة في الغداء وأيام التدريب.","en":"Protein at every meal. Keep starches mostly for lunch and training days."}
+{"fr":"Ramadan : séances courtes (30 min) à faire 1 h 30 après le ftour, intensité modérée.","ar":"رمضان: حصص قصيرة (30 د) ساعة ونصف بعد الفطور، بشدة معتدلة.","en":"Ramadan: short sessions (30 min) 1.5 h after ftour, moderate intensity."}
+{"fr":"Ramadan · ftour, snack, shour","ar":"رمضان · فطور، وجبة خفيفة، سحور","en":"Ramadan · ftour, snack, suhoor"}
+{"fr":"Ramadan · séances courtes 3 j","ar":"رمضان · حصص قصيرة 3 أيام","en":"Ramadan · short sessions 3 d"}
+{"fr":"Recomposition · 3 repas","ar":"إعادة تشكيل الجسم · 3 وجبات","en":"Recomposition · 3 meals"}
+{"fr":"Reprise ou grossesse : adapte l'intensité avec un avis médical.","ar":"عودة أو حمل: كيّف الشدة مع رأي طبي.","en":"Comeback or pregnancy: adapt intensity with medical advice."}
+{"fr":"Retour au calme","ar":"العودة إلى الهدوء","en":"Cool-down"}
+{"fr":"Rompre le jeûne avec dattes et eau, puis la soupe. Limiter chebakia et friture. Boire 2 L entre ftour et shour.","ar":"افطر بالتمر والماء ثم الحساء. قلّل من الشباكية والمقليات. اشرب لترين بين الفطور والسحور.","en":"Break the fast with dates and water, then soup. Limit chebakia and fried food. Drink 2 L between ftour and suhoor."}
+{"fr":"Salle · fessiers et bas du corps 3 j","ar":"القاعة · الأرداف والجزء السفلي 3 أيام","en":"Gym · glutes and lower body 3 d"}
+{"fr":"Salle · haut / bas 4 j","ar":"القاعة · علوي / سفلي 4 أيام","en":"Gym · upper / lower 4 d"}
+{"fr":"Salle · poussée / tirage / jambes 3 j","ar":"القاعة · دفع / سحب / أرجل 3 أيام","en":"Gym · push / pull / legs 3 d"}
+{"fr":"Suit l'objectif du client. Ftour en deux temps, shour rassasiant.","ar":"يتبع هدف الزبون. فطور على مرحلتين، وسحور مُشبع.","en":"Follows the client's goal. Ftour in two parts, filling suhoor."}
+{"fr":"Suit l'objectif du client. Plats doux et low-FODMAP, petites portions.","ar":"يتبع هدف الزبون. أطباق خفيفة وlow-FODMAP، حصص صغيرة.","en":"Follows the client's goal. Gentle low-FODMAP dishes, small portions."}
+{"fr":"Un plat du modèle n'existe plus ({}) : il est ignoré.","ar":"طبق من النموذج لم يعد موجودا ({0}): تم تجاهله.","en":"A dish in the template no longer exists ({0}): it is skipped."}
+{"fr":"Un snack 1 h avant la séance (banane, dattes). Viser une prise de 0,25 à 0,5 kg par semaine.","ar":"وجبة خفيفة قبل الحصة بساعة (موز، تمر). استهدف زيادة 0,25 إلى 0,5 كغ في الأسبوع.","en":"A snack 1 h before the session (banana, dates). Aim to gain 0.25 to 0.5 kg a week."}
+{"fr":"lipides {} g/kg","ar":"الدهون {0} غ/كغ","en":"fat {0} g/kg"}
+{"fr":"protéines {} g/kg","ar":"البروتين {0} غ/كغ","en":"protein {0} g/kg"}
+{"fr":"{} : {} retiré (matériel absent).","ar":"{0}: تمت إزالة {1} (معدات غير متوفرة).","en":"{0}: {1} removed (equipment missing)."}
+{"fr":"{} : {}. Ce plat ne sera pas proposé.","ar":"{0}: {1}. لن يُقترح هذا الطبق.","en":"{0}: {1}. This dish won't be suggested."}
+{"fr":"2 à 3 j/sem.","ar":"2 إلى 3 أيام/أسبوع","en":"2 to 3 d/week"}
+{"fr":"3 ou 6 j/sem.","ar":"3 أو 6 أيام/أسبوع","en":"3 or 6 d/week"}
+{"fr":"4 j/sem.","ar":"4 أيام/أسبوع","en":"4 d/week"}
+{"fr":"5 j/sem.","ar":"5 أيام/أسبوع","en":"5 d/week"}
+{"fr":"40 à 50 min","ar":"40 إلى 50 د","en":"40 to 50 min"}
+{"fr":"45 à 60 min","ar":"45 إلى 60 د","en":"45 to 60 min"}
+{"fr":"50 à 60 min","ar":"50 إلى 60 د","en":"50 to 60 min"}
+{"fr":"60 à 75 min","ar":"60 إلى 75 د","en":"60 to 75 min"}
+{"fr":"Alternance haut du corps et bas du corps. Cycle de 2 séances, en A / B à partir de 4 séances par semaine.","ar":"تناوب بين الجزء العلوي والسفلي. دورة من حصتين، بصيغة A / B ابتداء من 4 حصص في الأسبوع.","en":"Alternating upper and lower body. 2-session cycle, A / B from 4 sessions a week."}
+{"fr":"Auto","ar":"تلقائي","en":"Auto"}
+{"fr":"Automatique","ar":"تلقائي","en":"Automatic"}
+{"fr":"Avant du pied sur une marche, descendre le talon puis monter haut.","ar":"مقدمة القدم على درجة، أنزل الكعب ثم اصعد عاليا.","en":"Ball of the foot on a step, lower the heel then rise up high."}
+{"fr":"Bird dog","ar":"بيرد دوغ (Bird dog)","en":"Bird dog"}
+{"fr":"Burpees","ar":"بوربي (Burpees)","en":"Burpees"}
+{"fr":"Buste penché, bras écartés sur les côtés, coudes légèrement fléchis.","ar":"الجذع مائل، الذراعان مفتوحتان إلى الجانبين، المرفقان مثنيان قليلا.","en":"Torso bent forward, arms out to the sides, elbows slightly bent."}
+{"fr":"Corps gainé, poitrine jusqu'au sol.","ar":"الجسم مشدود، والصدر حتى الأرض.","en":"Body braced, chest down to the floor."}
+{"fr":"Crunch","ar":"كرانش (Crunch)","en":"Crunch"}
+{"fr":"Curl barre","ar":"ثني الذراعين بالعمود","en":"Barbell curl"}
+{"fr":"Curl haltères","ar":"ثني الذراعين بالدمبلز","en":"Dumbbell curl"}
+{"fr":"Curl à l'élastique","ar":"ثني الذراعين بالمطاط","en":"Band curl"}
+{"fr":"Curl à la serviette","ar":"ثني الذراعين بالفوطة","en":"Towel curl"}
+{"fr":"Cycle de {} séances pour {} séance{} par semaine : les séances s'enchaînent dans l'ordre, d'une semaine à l'autre.","ar":"دورة من {0} حصص لـ {1} حصة (حصص) في الأسبوع: تتوالى الحصص بالترتيب من أسبوع لآخر.","en":"Cycle of {0} sessions for {1} session(s) a week: sessions follow in order, from one week to the next."}
+{"fr":"Dead bug","ar":"ديد باغ (Dead bug)","en":"Dead bug"}
+{"fr":"Dips entre deux chaises","ar":"ديبس بين كرسيين","en":"Dips between two chairs"}
+{"fr":"Dos plat, pencher le buste en tendant la jambe arrière.","ar":"الظهر مستقيم، أمِل الجذع مع مدّ الرجل الخلفية.","en":"Flat back, hinge the torso while extending the back leg."}
+{"fr":"Débutant : garder 2 répétitions en réserve, apprendre la technique.","ar":"مبتدئ: احتفظ بتكرارين في الاحتياط وتعلّم التقنية.","en":"Beginner: keep 2 reps in reserve, learn the technique."}
+{"fr":"Développé couché barre","ar":"ضغط الصدر بالعمود (مستلقٍ)","en":"Barbell bench press"}
+{"fr":"Développé couché haltères","ar":"ضغط الصدر بالدمبلز (مستلقٍ)","en":"Dumbbell bench press"}
+{"fr":"Développé incliné haltères","ar":"ضغط الصدر المائل بالدمبلز","en":"Incline dumbbell press"}
+{"fr":"Développé militaire haltères","ar":"ضغط الكتفين بالدمبلز","en":"Dumbbell shoulder press"}
+{"fr":"Extension triceps à la poulie","ar":"تمديد الترايسبس بالبكرة","en":"Cable triceps extension"}
+{"fr":"Face pull","ar":"فيس بول (Face pull)","en":"Face pull"}
+{"fr":"Fentes alternées","ar":"الطعنات بالتناوب","en":"Alternating lunges"}
+{"fr":"Full body","ar":"الجسم كاملا","en":"Full body"}
+{"fr":"Full body (corps entier)","ar":"الجسم كاملا (Full body)","en":"Full body"}
+{"fr":"Gainage (planche)","ar":"التثبيت (بلانك)","en":"Plank"}
+{"fr":"Goblet squat","ar":"سكوات الكأس (Goblet squat)","en":"Goblet squat"}
+{"fr":"Haut / bas","ar":"علوي / سفلي","en":"Upper / lower"}
+{"fr":"Haut / bas du corps","ar":"الجزء العلوي / السفلي","en":"Upper / lower body"}
+{"fr":"Hip thrust","ar":"دفع الورك (Hip thrust)","en":"Hip thrust"}
+{"fr":"Jeûne : intensité modérée{}","ar":"صيام: شدة معتدلة{0}","en":"Fasting: moderate intensity{0}"}
+{"fr":"Jumping jacks","ar":"جامبينغ جاكس","en":"Jumping jacks"}
+{"fr":"Kettlebell swing","ar":"أرجحة الكيتلبل","en":"Kettlebell swing"}
+{"fr":"Leg curl","ar":"ثني الرجلين (Leg curl)","en":"Leg curl"}
+{"fr":"Leg curl glissé au sol","ar":"ثني الرجلين بالانزلاق على الأرض","en":"Sliding floor leg curl"}
+{"fr":"Marche rapide","ar":"مشي سريع","en":"Brisk walk"}
+{"fr":"Matériel limité : certaines séances sont complétées par du gainage et du poids du corps.","ar":"معدات محدودة: بعض الحصص مكمّلة بالتثبيت وتمارين وزن الجسم.","en":"Limited equipment: some sessions are completed with core work and bodyweight exercises."}
+{"fr":"Mollets debout","ar":"السمانة واقفا","en":"Standing calf raises"}
+{"fr":"Mollets sur une jambe (marche)","ar":"السمانة على رجل واحدة (على درجة)","en":"Single-leg calf raises (on a step)"}
+{"fr":"Mountain climbers","ar":"متسلق الجبال (Mountain climbers)","en":"Mountain climbers"}
+{"fr":"Oiseau (buste penché)","ar":"رفرفة خلفية (الجذع مائل)","en":"Reverse fly (bent over)"}
+{"fr":"PPL + Bras","ar":"دفع/سحب/أرجل + ذراعان","en":"PPL + Arms"}
+{"fr":"PPL","ar":"دفع/سحب/أرجل","en":"PPL"}
+{"fr":"Pectoraux, dos, épaules, bras, jambes : un groupe musculaire par séance. Séances courtes mais plus de jours.","ar":"صدر، ظهر، أكتاف، ذراعان، أرجل: مجموعة عضلية في كل حصة. حصص قصيرة لكن أيام أكثر.","en":"Chest, back, shoulders, arms, legs: one muscle group per session. Shorter sessions but more days."}
+{"fr":"Pieds sur une chaise, hanches hautes, tête vers le sol.","ar":"القدمان على كرسي، الوركان مرفوعان، الرأس نحو الأرض.","en":"Feet on a chair, hips high, head towards the floor."}
+{"fr":"Pompes","ar":"الضغط (Pompes)","en":"Push-ups"}
+{"fr":"Pompes mains serrées","ar":"الضغط باليدين متقاربتين","en":"Close-grip push-ups"}
+{"fr":"Pompes mains surélevées","ar":"الضغط باليدين على مكان مرتفع","en":"Incline push-ups (hands elevated)"}
+{"fr":"Pompes piquées (pike push-up)","ar":"ضغط بايك (Pike push-up)","en":"Pike push-ups"}
+{"fr":"Pompes piquées pieds surélevés","ar":"ضغط بايك بالقدمين مرفوعتين","en":"Feet-elevated pike push-ups"}
+{"fr":"Pont fessier","ar":"جسر الأرداف","en":"Glute bridge"}
+{"fr":"Pont fessier sur une jambe","ar":"جسر الأرداف على رجل واحدة","en":"Single-leg glute bridge"}
+{"fr":"Poussée (pecs, épaules, triceps), tirage (dos, biceps), jambes, puis une séance bras. Cycle de 4 séances.","ar":"دفع (صدر، أكتاف، ترايسبس)، سحب (ظهر، بايسبس)، أرجل، ثم حصة للذراعين. دورة من 4 حصص.","en":"Push (chest, shoulders, triceps), pull (back, biceps), legs, then an arms session. 4-session cycle."}
+{"fr":"Poussée (pecs, épaules, triceps), tirage (dos, biceps), jambes. Cycle de 3 séances, en A / B à partir de 6 séances par semaine.","ar":"دفع (صدر، أكتاف، ترايسبس)، سحب (ظهر، بايسبس)، أرجل. دورة من 3 حصص، بصيغة A / B ابتداء من 6 حصص في الأسبوع.","en":"Push (chest, shoulders, triceps), pull (back, biceps), legs. 3-session cycle, A / B from 6 sessions a week."}
+{"fr":"Presse à cuisses","ar":"ضغط الأرجل بالآلة","en":"Leg press"}
+{"fr":"Programme {} · {} j/sem.","ar":"برنامج {0} · {1} أيام/أسبوع","en":"{0} program · {1} d/week"}
+{"fr":"Programme {} · {} · {} j/sem.","ar":"برنامج {0} · {1} · {2} أيام/أسبوع","en":"{0} program · {1} · {2} d/week"}
+{"fr":"Push / Pull / Legs","ar":"دفع / سحب / أرجل","en":"Push / Pull / Legs"}
+{"fr":"Push / Pull / Legs + Bras","ar":"دفع / سحب / أرجل + ذراعان","en":"Push / Pull / Legs + Arms"}
+{"fr":"Relevés de jambes","ar":"رفع الرجلين","en":"Leg raises"}
+{"fr":"Reprise : intensité basse, augmenter progressivement. Avis médical si blessure.","ar":"عودة: شدة منخفضة ثم زيادة تدريجية. رأي طبي في حالة إصابة.","en":"Comeback: low intensity, increase gradually. Medical advice if injured."}
+{"fr":"Rowing barre","ar":"التجديف بالعمود","en":"Barbell row"}
+{"fr":"Rowing haltère un bras","ar":"التجديف بالدمبل بذراع واحدة","en":"One-arm dumbbell row"}
+{"fr":"Rowing inversé sous une table","ar":"التجديف المعكوس تحت طاولة","en":"Inverted row under a table"}
+{"fr":"Selon le nombre de séances par semaine : corps entier (1 à 3), haut / bas (4), poussée / tirage / jambes (5 et 6).","ar":"حسب عدد الحصص في الأسبوع: الجسم كاملا (1 إلى 3)، علوي / سفلي (4)، دفع / سحب / أرجل (5 و6).","en":"Based on sessions per week: full body (1 to 3), upper / lower (4), push / pull / legs (5 and 6)."}
+{"fr":"Serviette sous un pied, tirer fort avec les bras pendant que la jambe résiste.","ar":"الفوطة تحت القدم، اسحب بقوة بذراعيك بينما تقاوم الرجل.","en":"Towel under one foot, pull hard with your arms while the leg resists."}
+{"fr":"Soulevé de terre roumain","ar":"الرفعة الميتة الرومانية","en":"Romanian deadlift"}
+{"fr":"Soulevé de terre sur une jambe","ar":"الرفعة الميتة على رجل واحدة","en":"Single-leg deadlift"}
+{"fr":"Squat barre","ar":"سكوات بالعمود","en":"Barbell squat"}
+{"fr":"Squat bulgare","ar":"السكوات البلغاري","en":"Bulgarian split squat"}
+{"fr":"Squat poids du corps","ar":"سكوات بوزن الجسم","en":"Bodyweight squat"}
+{"fr":"Superman au sol","ar":"سوبرمان على الأرض","en":"Floor superman"}
+{"fr":"Sur le dos, talons sur une serviette, bassin levé : ramener les talons vers les fesses.","ar":"على الظهر، الكعبان على فوطة، الحوض مرفوع: اسحب الكعبين نحو الأرداف.","en":"On your back, heels on a towel, hips up: pull your heels towards your glutes."}
+{"fr":"Tapis de course (inclinaison)","ar":"آلة المشي (مع ميلان)","en":"Treadmill (incline)"}
+{"fr":"Tenir en secondes au lieu de répétitions.","ar":"اثبت بالثواني بدل التكرارات.","en":"Hold for seconds instead of reps."}
+{"fr":"Tirage horizontal à l'élastique","ar":"السحب الأفقي بالمطاط","en":"Band seated row"}
+{"fr":"Tirage vertical","ar":"السحب العمودي","en":"Lat pulldown"}
+{"fr":"Tout le corps à chaque séance. Idéal quand on a peu de jours : chaque muscle travaille 2 à 3 fois par semaine.","ar":"الجسم كله في كل حصة. مثالي عندما تكون الأيام قليلة: كل عضلة تعمل 2 إلى 3 مرات في الأسبوع.","en":"The whole body every session. Ideal with few days: each muscle works 2 to 3 times a week."}
+{"fr":"Tractions","ar":"العقلة","en":"Pull-ups"}
+{"fr":"Un muscle / jour","ar":"عضلة / يوم","en":"One muscle / day"}
+{"fr":"Un muscle par jour","ar":"عضلة في كل يوم","en":"One muscle per day"}
+{"fr":"Vélo / elliptique","ar":"دراجة / آلة إهليلجية","en":"Bike / elliptical"}
+{"fr":"selon tes jours","ar":"حسب أيامك","en":"depending on your days"}
+{"fr":"{} (adaptée jeûne)","ar":"{0} (مكيّفة للصيام)","en":"{0} (fasting version)"}
+{"fr":"{} exercice bonne exécution","ar":"{0} تمرين الأداء الصحيح","en":"{0} exercise proper form"}
+{"fr":"{} · {} par séance","ar":"{0} · {1} لكل حصة","en":"{0} · {1} per session"}
+{"fr":"À quatre pattes, bras et jambe opposés tendus, dos plat.","ar":"على أربع، الذراع والرجل المتقابلتان ممدودتان، الظهر مستقيم.","en":"On all fours, opposite arm and leg extended, flat back."}
+{"fr":"Écarté à la poulie","ar":"فتح الصدر بالبكرة","en":"Cable fly"}
+{"fr":"Élévations latérales","ar":"الرفع الجانبي","en":"Lateral raises"}
+{"fr":"Élévations latérales à la poulie","ar":"الرفع الجانبي بالبكرة","en":"Cable lateral raises"}

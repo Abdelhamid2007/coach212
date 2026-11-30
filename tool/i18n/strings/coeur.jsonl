@@ -1,0 +1,193 @@
+{"fr":"Ajustement annulé","ar":"تم إلغاء التعديل","en":"Adjustment cancelled"}
+{"fr":"Analyse en cours…","ar":"جارٍ التحليل…","en":"Analysis in progress…"}
+{"fr":"Analyse impossible","ar":"تعذّر التحليل","en":"Analysis failed"}
+{"fr":"Calories","ar":"السعرات","en":"Calories"}
+{"fr":"Glucides","ar":"النشويات","en":"Carbs"}
+{"fr":"Lipides","ar":"الدهون","en":"Fat"}
+{"fr":"Protéines","ar":"البروتين","en":"Protein"}
+{"fr":"Pas d'ajustement","ar":"بدون تعديل","en":"No adjustment"}
+{"fr":"Plan ajusté","ar":"تم تعديل الخطة","en":"Plan adjusted"}
+{"fr":"Plan gardé","ar":"تم الإبقاء على الخطة","en":"Plan kept"}
+{"fr":"Repas : {} → {}","ar":"الوجبات: {0} ← {1}","en":"Meals: {0} → {1}"}
+{"fr":"automatique","ar":"تلقائي","en":"automatic"}
+{"fr":"{}{} reps × {} séries","ar":"{0}{1} تكرار × {2} مجموعات","en":"{0}{1} reps × {2} sets"}
+{"fr":"Mouvement proche · {}","ar":"حركة قريبة · {0}","en":"Similar movement · {0}"}
+{"fr":"Même mouvement","ar":"نفس الحركة","en":"Same movement"}
+{"fr":"Mêmes muscles · {}","ar":"نفس العضلات · {0}","en":"Same muscles · {0}"}
+{"fr":"corps entier","ar":"الجسم كاملا","en":"full body"}
+{"fr":"épaules","ar":"الكتفان","en":"shoulders"}
+{"fr":"pectoraux","ar":"الصدر","en":"chest"}
+{"fr":"dos","ar":"الظهر","en":"back"}
+{"fr":"biceps","ar":"البايسبس","en":"biceps"}
+{"fr":"triceps","ar":"الترايسبس","en":"triceps"}
+{"fr":"quadriceps","ar":"عضلات الفخذ الأمامية","en":"quads"}
+{"fr":"ischio-jambiers","ar":"العضلات الخلفية للفخذ","en":"hamstrings"}
+{"fr":"fessiers","ar":"الأرداف","en":"glutes"}
+{"fr":"mollets","ar":"السمانة","en":"calves"}
+{"fr":"abdos","ar":"البطن","en":"abs"}
+{"fr":"cardio","ar":"كارديو","en":"cardio"}
+{"fr":"Commence le {}/{}","ar":"يبدأ في {0}/{1}","en":"Starts on {0}/{1}"}
+{"fr":"Dernier jour","ar":"آخر يوم","en":"Last day"}
+{"fr":"Défi libre (le client coche)","ar":"تحدٍّ حر (الزبون يؤشر)","en":"Free challenge (client ticks)"}
+{"fr":"Défi réussi 🏆","ar":"تحدٍّ ناجح 🏆","en":"Challenge completed 🏆"}
+{"fr":"Eau par jour","ar":"الماء في اليوم","en":"Water per day"}
+{"fr":"Journal alimentaire rempli","ar":"سجل غذائي مملوء","en":"Food log filled in"}
+{"fr":"Pas par jour","ar":"خطوات في اليوم","en":"Steps per day"}
+{"fr":"Remplir son journal alimentaire {} jours sur {}","ar":"ملء السجل الغذائي {0} أيام من {1}","en":"Fill in the food log {0} days out of {1}"}
+{"fr":"Sommeil par nuit","ar":"النوم في الليلة","en":"Sleep per night"}
+{"fr":"Séances sur la période","ar":"الحصص خلال الفترة","en":"Sessions over the period"}
+{"fr":"Terminé","ar":"منتهٍ","en":"Finished"}
+{"fr":"séances","ar":"حصص","en":"sessions"}
+{"fr":"jours","ar":"أيام","en":"days"}
+{"fr":"pas","ar":"خطوات","en":"steps"}
+{"fr":"{} L d'eau par jour, {} jours sur {}","ar":"{0} لتر من الماء في اليوم، {1} أيام من {2}","en":"{0} L of water a day, {1} days out of {2}"}
+{"fr":"{} h de sommeil par nuit, {} nuits sur {}","ar":"{0} ساعات نوم في الليلة، {1} ليالٍ من {2}","en":"{0} h of sleep a night, {1} nights out of {2}"}
+{"fr":"{} jours restants","ar":"{0} أيام متبقية","en":"{0} days left"}
+{"fr":"{} pas par jour, {} jours sur {}","ar":"{0} خطوة في اليوم، {1} أيام من {2}","en":"{0} steps a day, {1} days out of {2}"}
+{"fr":"{} séances en {} jours","ar":"{0} حصص في {1} أيام","en":"{0} sessions in {1} days"}
+{"fr":"À cocher chaque jour réussi, {} jours sur {}","ar":"أشّر على كل يوم ناجح، {0} أيام من {1}","en":"Tick each successful day, {0} days out of {1}"}
+{"fr":"2 kg de changement","ar":"تغيير 2 كغ","en":"2 kg changed"}
+{"fr":"25 séances","ar":"25 حصة","en":"25 sessions"}
+{"fr":"3 jours d'affilée","ar":"3 أيام متتالية","en":"3 days in a row"}
+{"fr":"30 jours de suite","ar":"30 يوما متتاليا","en":"30 days in a row"}
+{"fr":"4 bilans envoyés","ar":"4 تقييمات مرسلة","en":"4 check-ins sent"}
+{"fr":"4 photos (face, dos, profil droit, profil gauche), poids et mensurations : ton coach ajuste ton plan.","ar":"4 صور (أمام، خلف، جانب أيمن، جانب أيسر)، الوزن والقياسات: مدربك يعدّل خطتك.","en":"4 photos (front, back, right side, left side), weight and measurements: your coach adjusts your plan."}
+{"fr":"5 défis réussis","ar":"5 تحديات ناجحة","en":"5 challenges completed"}
+{"fr":"5 kg de changement","ar":"تغيير 5 كغ","en":"5 kg changed"}
+{"fr":"Bilan de la semaine 📸","ar":"تقييم الأسبوع 📸","en":"Weekly check-in 📸"}
+{"fr":"Bois un verre d'eau 💧","ar":"اشرب كأس ماء 💧","en":"Drink a glass of water 💧"}
+{"fr":"Coche ta séance dans l'app pour ton coach","ar":"أشّر على حصتك في التطبيق لمدربك","en":"Tick your session in the app for your coach"}
+{"fr":"Couche-toi à {} pour {} h de sommeil","ar":"نم على الساعة {0} لتحصل على {1} ساعات من النوم","en":"Go to bed at {0} for {1} h of sleep"}
+{"fr":"Objectif du jour : {} L","ar":"هدف اليوم: {0} لتر","en":"Today's goal: {0} L"}
+{"fr":"Pas de prise de poids ({} kg/sem.). Hausse de {} kcal.","ar":"لا زيادة في الوزن ({0} كغ/أسبوع). زيادة {1} سعرة.","en":"No weight gain ({0} kg/week). Up {1} kcal."}
+{"fr":"Perte trop rapide ({} kg/sem.). Hausse de {} kcal pour protéger le muscle.","ar":"خسارة سريعة جدا ({0} كغ/أسبوع). زيادة {1} سعرة لحماية العضلات.","en":"Losing too fast ({0} kg/week). Up {1} kcal to protect muscle."}
+{"fr":"Pesée du matin ⚖️","ar":"وزن الصباح ⚖️","en":"Morning weigh-in ⚖️"}
+{"fr":"Plateau : {} kg/sem. sur 2-3 semaines. Baisse de {} kcal.","ar":"ثبات: {0} كغ/أسبوع خلال 2-3 أسابيع. خفض {1} سعرة.","en":"Plateau: {0} kg/week over 2-3 weeks. Down {1} kcal."}
+{"fr":"Poids qui dérive ({} kg/sem.). Ajustement de {} kcal.","ar":"الوزن ينحرف ({0} كغ/أسبوع). تعديل {1} سعرة.","en":"Weight drifting ({0} kg/week). Adjusting {1} kcal."}
+{"fr":"Premier défi réussi","ar":"أول تحدٍّ ناجح","en":"First challenge completed"}
+{"fr":"Première séance","ar":"الحصة الأولى","en":"First session"}
+{"fr":"Prise trop rapide ({} kg/sem.). Baisse de {} kcal.","ar":"زيادة سريعة جدا ({0} كغ/أسبوع). خفض {1} سعرة.","en":"Gaining too fast ({0} kg/week). Down {1} kcal."}
+{"fr":"Prépare-toi à dormir 😴","ar":"استعد للنوم 😴","en":"Get ready for bed 😴"}
+{"fr":"Séance dans 1 h 🏋️","ar":"الحصة بعد ساعة 🏋️","en":"Session in 1 h 🏋️"}
+{"fr":"Séance faite ?","ar":"هل أنجزت الحصة؟","en":"Session done?"}
+{"fr":"Séance {} prévue à {}","ar":"حصة {0} مبرمجة على الساعة {1}","en":"{0} session planned at {1}"}
+{"fr":"salle","ar":"في القاعة","en":"gym"}
+{"fr":"maison","ar":"في المنزل","en":"home"}
+{"fr":"Une semaine complète","ar":"أسبوع كامل","en":"A full week"}
+{"fr":"À jeun, après être passé aux toilettes","ar":"على الريق، بعد دخول المرحاض","en":"On an empty stomach, after using the toilet"}
+{"fr":"Aliment refusé","ar":"غذاء مرفوض","en":"Refused food"}
+{"fr":"Contient : {}","ar":"يحتوي على: {0}","en":"Contains: {0}"}
+{"fr":"Fromages","ar":"الأجبان","en":"Cheeses"}
+{"fr":"Fruits","ar":"الفواكه","en":"Fruit"}
+{"fr":"Féculents et pains","ar":"النشويات والخبز","en":"Starches and breads"}
+{"fr":"Gluten (maladie cœliaque)","ar":"غلوتين (الداء البطني)","en":"Gluten (coeliac disease)"}
+{"fr":"Index glycémique élevé (diabète)","ar":"مؤشر سكري مرتفع (السكري)","en":"High glycaemic index (diabetes)"}
+{"fr":"Irritant (reflux / estomac)","ar":"مهيّج (ارتجاع / معدة)","en":"Irritating (reflux / stomach)"}
+{"fr":"Laitages","ar":"مشتقات الحليب","en":"Dairy"}
+{"fr":"Légumes","ar":"الخضر","en":"Vegetables"}
+{"fr":"Légumineuses","ar":"القطاني","en":"Legumes"}
+{"fr":"Matières grasses et oléagineux","ar":"الدهون والمكسرات","en":"Fats, nuts and seeds"}
+{"fr":"Riche en FODMAP (SII)","ar":"غني بـ FODMAP (القولون العصبي)","en":"High in FODMAP (IBS)"}
+{"fr":"Trop salé","ar":"مالح جدا","en":"Too salty"}
+{"fr":"Viandes, poissons et œufs","ar":"اللحوم والأسماك والبيض","en":"Meat, fish and eggs"}
+{"fr":"même poids","ar":"نفس الوزن","en":"the same weight"}
+{"fr":"mêmes glucides","ar":"نفس النشويات","en":"the same carbs"}
+{"fr":"mêmes lipides","ar":"نفس الدهون","en":"the same fat"}
+{"fr":"mêmes protéines","ar":"نفس البروتين","en":"the same protein"}
+{"fr":"Aliment","ar":"غذاء","en":"Food"}
+{"fr":"Approximatif","ar":"تقريبي","en":"Approximate"}
+{"fr":"Fiable","ar":"موثوق","en":"Reliable"}
+{"fr":"À vérifier","ar":"يجب التحقق","en":"To check"}
+{"fr":"3 repas équilibrés.","ar":"3 وجبات متوازنة.","en":"3 balanced meals."}
+{"fr":"Bureau : 3 repas et un snack facile à emporter.","ar":"المكتب: 3 وجبات ووجبة خفيفة سهلة الحمل.","en":"Office: 3 meals and an easy-to-carry snack."}
+{"fr":"Calories relevées au minimum de sécurité ({} kcal).","ar":"تم رفع السعرات إلى الحد الأدنى الآمن ({0} سعرة).","en":"Calories raised to the safe minimum ({0} kcal)."}
+{"fr":"Estomac sensible : petites portions plus fréquentes.","ar":"معدة حساسة: حصص صغيرة ومتكررة أكثر.","en":"Sensitive stomach: smaller, more frequent portions."}
+{"fr":"Glucides limités à 40 % des calories (glycémie).","ar":"النشويات محدودة في 40 % من السعرات (سكر الدم).","en":"Carbs limited to 40 % of calories (blood sugar)."}
+{"fr":"Glucides prioritaires autour des séances de cardio.","ar":"الأولوية للنشويات حول حصص الكارديو.","en":"Carbs prioritised around cardio sessions."}
+{"fr":"Glycémie : repas répartis sur la journée.","ar":"سكر الدم: وجبات موزعة على اليوم.","en":"Blood sugar: meals spread over the day."}
+{"fr":"Grossesse / allaitement : pas de déficit calorique. Suivi avec le médecin ou la sage-femme.","ar":"حمل / رضاعة: بدون عجز في السعرات. متابعة مع الطبيب أو القابلة.","en":"Pregnancy / breastfeeding: no calorie deficit. Follow-up with the doctor or midwife."}
+{"fr":"Jeûne : ftour, un snack dans la soirée, puis shour.","ar":"صيام: فطور، وجبة خفيفة في الليل، ثم سحور.","en":"Fasting: ftour, a snack in the evening, then suhoor."}
+{"fr":"Léger déficit car IMC supérieur à 27.","ar":"عجز خفيف لأن مؤشر كتلة الجسم أعلى من 27.","en":"Slight deficit because BMI is above 27."}
+{"fr":"Maladie rénale : quantité de protéines à valider avec le néphrologue.","ar":"مرض الكلى: كمية البروتين يجب تأكيدها مع طبيب الكلى.","en":"Kidney disease: protein amount to be confirmed with your nephrologist."}
+{"fr":"Minimum de 50 g de glucides conservé.","ar":"تم الإبقاء على حد أدنى 50 غ من النشويات.","en":"A minimum of 50 g of carbs is kept."}
+{"fr":"Plus de repas pour atteindre les calories facilement.","ar":"وجبات أكثر لبلوغ السعرات بسهولة.","en":"More meals to reach your calories easily."}
+{"fr":"Sel limité à 3,75 g/jour.","ar":"الملح محدود في 3,75 غ/اليوم.","en":"Salt limited to 3.75 g/day."}
+{"fr":"Ton choix dans le profil.","ar":"اختيارك في الملف الشخصي.","en":"Your choice in your profile."}
+{"fr":"Un snack autour de la séance.","ar":"وجبة خفيفة حول الحصة.","en":"A snack around your session."}
+{"fr":"Aliments irritants (reflux / estomac)","ar":"أغذية مهيّجة (ارتجاع / معدة)","en":"Irritating foods (reflux / stomach)"}
+{"fr":"Alternatives choisies : {}.","ar":"البدائل المختارة: {0}.","en":"Chosen alternatives: {0}."}
+{"fr":"Aucun plat compatible pour : {}. Le coach doit en ajouter un.","ar":"لا يوجد طبق مناسب لـ: {0}. على المدرب إضافة طبق.","en":"No compatible dish for: {0}. The coach needs to add one."}
+{"fr":"Contient du gluten (maladie cœliaque)","ar":"يحتوي على الغلوتين (الداء البطني)","en":"Contains gluten (coeliac disease)"}
+{"fr":"Contient « {} » (aliment refusé)","ar":"يحتوي على «{0}» (غذاء مرفوض)","en":"Contains “{0}” (refused food)"}
+{"fr":"Jeûne : boire régulièrement entre le ftour et le shour.","ar":"صيام: اشرب بانتظام بين الفطور والسحور.","en":"Fasting: drink regularly between ftour and suhoor."}
+{"fr":"Reflux : dîner léger, au moins 3 h avant le coucher.","ar":"ارتجاع: عشاء خفيف، قبل النوم بـ 3 ساعات على الأقل.","en":"Reflux: light dinner, at least 3 h before bed."}
+{"fr":"Sel estimé {} g : au-dessus de l'objectif ({} g). Saler moins à la cuisson.","ar":"الملح المقدّر {0} غ: فوق الهدف ({1} غ). قلّل الملح في الطبخ.","en":"Estimated salt {0} g: above the goal ({1} g). Use less salt when cooking."}
+{"fr":"Avec modération","ar":"باعتدال","en":"In moderation"}
+{"fr":"Halal : ingrédients inconnus","ar":"حلال: مكونات غير معروفة","en":"Halal: unknown ingredients"}
+{"fr":"Halal certifié","ar":"حلال معتمد","en":"Certified halal"}
+{"fr":"Halal douteux","ar":"حلال مشكوك فيه","en":"Questionable halal"}
+{"fr":"Non halal","ar":"غير حلال","en":"Not halal"}
+{"fr":"Rien de non halal détecté","ar":"لم يُكتشف أي مكون غير حلال","en":"Nothing non-halal detected"}
+{"fr":"Rien à signaler","ar":"لا شيء يُذكر","en":"Nothing to report"}
+{"fr":"À éviter","ar":"يُفضَّل تجنبه","en":"Avoid"}
+{"fr":"1RM estimé ~{} kg","ar":"1RM المقدّر ~{0} كغ","en":"Estimated 1RM ~{0} kg"}
+{"fr":"Ajoute une répétition par rapport à la dernière fois.","ar":"أضف تكرارا واحدا مقارنة بالمرة السابقة.","en":"Add one rep compared to last time."}
+{"fr":"Fixé par ton coach IA au dernier bilan{}.","ar":"حدده مدربك الذكي في آخر تقييم{0}.","en":"Set by your AI coach at the last check-in{0}."}
+{"fr":"Haut de la fourchette atteint sur toutes les séries : on monte la charge.","ar":"تم بلوغ الحد الأعلى في كل المجموعات: نرفع الحمولة.","en":"Top of the range reached on every set: increase the load."}
+{"fr":"Même charge, une répétition de plus.","ar":"نفس الحمولة، تكرار إضافي.","en":"Same load, one more rep."}
+{"fr":"Toutes les séries au maximum : ajoute une répétition ou un lest.","ar":"كل المجموعات في الحد الأقصى: أضف تكرارا أو ثقلا.","en":"Every set maxed out: add a rep or some weight."}
+{"fr":"Trop loin de la fourchette la dernière fois : on allège un peu.","ar":"بعيد جدا عن المجال في المرة السابقة: نخفف قليلا.","en":"Too far from the range last time: lighten a little."}
+{"fr":"charge la plus lourde ({} kg)","ar":"أثقل حمولة ({0} كغ)","en":"heaviest load ({0} kg)"}
+{"fr":"{} kg × {}","ar":"{0} كغ × {1}","en":"{0} kg × {1}"}
+{"fr":"{} répétitions","ar":"{0} تكرارات","en":"{0} reps"}
+{"fr":"Ajoute environ {} d'eau à ton objectif, par petites gorgées. Bouillons et tisanes comptent.","ar":"أضف حوالي {0} من الماء إلى هدفك، برشفات صغيرة. المرق والأعشاب تُحتسب.","en":"Add about {0} of water to your goal, in small sips. Broths and herbal teas count."}
+{"fr":"500 ml à 1 L","ar":"500 مل إلى لتر","en":"500 ml to 1 L"}
+{"fr":"Aliments riches en fer et magnésium (lentilles, épinards, chocolat noir, amandes), une bouillotte, et une marche douce si tu peux.","ar":"أغذية غنية بالحديد والمغنيسيوم (عدس، سبانخ، شوكولاتة سوداء، لوز)، قربة ماء ساخن، ومشي خفيف إن استطعت.","en":"Iron- and magnesium-rich foods (lentils, spinach, dark chocolate, almonds), a hot-water bottle, and a gentle walk if you can."}
+{"fr":"Avec de la fièvre, le sport augmente le risque de complications. Reprends seulement après 24 h sans fièvre, par une séance légère.","ar":"مع الحمى، الرياضة تزيد خطر المضاعفات. عُد فقط بعد 24 ساعة بدون حمى، بحصة خفيفة.","en":"With a fever, exercise increases the risk of complications. Only resume after 24 h without fever, with a light session."}
+{"fr":"Bois plus que d'habitude","ar":"اشرب أكثر من المعتاد","en":"Drink more than usual"}
+{"fr":"Calme les fringales","ar":"هدّئ نوبات الجوع","en":"Tame the cravings"}
+{"fr":"Couche-toi plus tôt ce soir","ar":"نم مبكرا هذه الليلة","en":"Go to bed earlier tonight"}
+{"fr":"Courbatures fortes","ar":"آلام عضلية قوية","en":"Severe soreness"}
+{"fr":"Douleur / blessure","ar":"ألم / إصابة","en":"Pain / injury"}
+{"fr":"Fais vérifier cette douleur","ar":"افحص هذا الألم","en":"Get this pain checked"}
+{"fr":"Fatigue","ar":"تعب","en":"Fatigue"}
+{"fr":"Fièvre","ar":"حمى","en":"Fever"}
+{"fr":"Fort","ar":"قوي","en":"Strong"}
+{"fr":"Fringales","ar":"نوبات جوع","en":"Cravings"}
+{"fr":"Garde ta séance mais baisse les charges de 20 à 30 % et fais 1 série de moins par exercice. Arrête si tu te sens mal.","ar":"احتفظ بحصتك لكن اخفض الحمولات بـ 20 إلى 30 % وقم بمجموعة أقل في كل تمرين. توقف إن شعرت بتوعك.","en":"Keep your session but lower the loads by 20 to 30 % and do 1 fewer set per exercise. Stop if you feel unwell."}
+{"fr":"Journée de récupération","ar":"يوم استرجاع","en":"Recovery day"}
+{"fr":"La déshydratation donne souvent fatigue et maux de tête : bois un grand verre d'eau maintenant, puis régulièrement.","ar":"الجفاف يسبب غالبا التعب والصداع: اشرب كأس ماء كبيرة الآن، ثم بانتظام.","en":"Dehydration often causes fatigue and headaches: drink a large glass of water now, then regularly."}
+{"fr":"Léger","ar":"خفيف","en":"Mild"}
+{"fr":"Mal dormi","ar":"نوم سيئ","en":"Slept badly"}
+{"fr":"Maux de tête","ar":"صداع","en":"Headache"}
+{"fr":"Ménage la zone douloureuse","ar":"ارفق بالمنطقة المؤلمة","en":"Spare the painful area"}
+{"fr":"Ménage ton estomac","ar":"ارفق بمعدتك","en":"Go easy on your stomach"}
+{"fr":"Pas d'entraînement aujourd'hui","ar":"لا تدريب اليوم","en":"No training today"}
+{"fr":"Pas d'exercice qui sollicite la zone qui fait mal. Glace 15 min, 3 fois par jour. Ton coach va adapter ta séance.","ar":"لا تمارين تُجهد المنطقة المؤلمة. ثلج 15 دقيقة، 3 مرات في اليوم. مدربك سيكيّف حصتك.","en":"No exercise that loads the painful area. Ice for 15 min, 3 times a day. Your coach will adapt your session."}
+{"fr":"Pendant les règles","ar":"خلال الدورة الشهرية","en":"During your period"}
+{"fr":"Petits repas fades : riz blanc, banane, compote, pain grillé, poulet vapeur. Évite friture, épices, café et crudités aujourd'hui.","ar":"وجبات صغيرة خفيفة: أرز أبيض، موز، كومبوت، خبز محمص، دجاج على البخار. تجنب المقليات والتوابل والقهوة والخضر النيئة اليوم.","en":"Small bland meals: white rice, banana, stewed fruit, toast, steamed chicken. Avoid fried food, spices, coffee and raw vegetables today."}
+{"fr":"Prends 10 minutes pour toi","ar":"خذ 10 دقائق لنفسك","en":"Take 10 minutes for yourself"}
+{"fr":"Prends un en-cas protéiné (yaourt, œuf, poignée d'amandes) et un grand verre d'eau. Les fringales viennent souvent d'un repas trop léger ou d'un manque de sommeil.","ar":"تناول وجبة خفيفة غنية بالبروتين (ياغورت، بيضة، حفنة لوز) وكأس ماء كبيرة. نوبات الجوع تأتي غالبا من وجبة خفيفة جدا أو قلة النوم.","en":"Have a protein snack (yogurt, egg, handful of almonds) and a large glass of water. Cravings often come from a meal that was too light or lack of sleep."}
+{"fr":"Protéines à chaque repas et glucides complets (avoine, pain complet). Limite le café après 14 h pour mieux dormir ce soir.","ar":"بروتين في كل وجبة ونشويات كاملة (شوفان، خبز كامل). قلّل القهوة بعد الثانية زوالا لتنام أفضل الليلة.","en":"Protein at every meal and whole carbs (oats, whole-wheat bread). Limit coffee after 2 pm to sleep better tonight."}
+{"fr":"Quand consulter un médecin","ar":"متى تستشير طبيبا","en":"When to see a doctor"}
+{"fr":"Repas simples et nourrissants","ar":"وجبات بسيطة ومغذية","en":"Simple, nourishing meals"}
+{"fr":"Respiration 4-6 (inspire 4 s, expire 6 s) pendant 5 min, puis une marche dehors. Ton coach est là si tu veux en parler.","ar":"تنفس 4-6 (شهيق 4 ث، زفير 6 ث) لمدة 5 دقائق، ثم مشي في الخارج. مدربك موجود إن أردت الحديث.","en":"4-6 breathing (inhale 4 s, exhale 6 s) for 5 min, then a walk outside. Your coach is here if you want to talk."}
+{"fr":"Rhume / toux","ar":"زكام / سعال","en":"Cold / cough"}
+{"fr":"Règles douloureuses","ar":"دورة شهرية مؤلمة","en":"Painful period"}
+{"fr":"Récupération active","ar":"استرجاع نشيط","en":"Active recovery"}
+{"fr":"Si la fièvre dépasse 39 °C, dure plus de 3 jours, ou s'accompagne de difficultés à respirer, douleur dans la poitrine ou raideur de la nuque : consulte sans attendre.","ar":"إذا تجاوزت الحمى 39 °م، أو دامت أكثر من 3 أيام، أو رافقتها صعوبة في التنفس أو ألم في الصدر أو تصلب في الرقبة: استشر طبيبا دون انتظار.","en":"If the fever goes above 39 °C, lasts more than 3 days, or comes with difficulty breathing, chest pain or a stiff neck: see a doctor right away."}
+{"fr":"Si les troubles durent plus de 48 h, s'il y a du sang, ou si tu n'arrives pas à boire : consulte un médecin.","ar":"إذا دامت الاضطرابات أكثر من 48 ساعة، أو كان هناك دم، أو لم تستطع الشرب: استشر طبيبا.","en":"If the symptoms last more than 48 h, there is blood, or you can't keep fluids down: see a doctor."}
+{"fr":"Soupes, légumes cuits, œufs, poisson, riz. Ne saute pas de repas : ce n'est pas le jour pour un gros déficit calorique.","ar":"حساء، خضر مطبوخة، بيض، سمك، أرز. لا تتخطَّ الوجبات: ليس اليوم يوم عجز كبير في السعرات.","en":"Soups, cooked vegetables, eggs, fish, rice. Don't skip meals: today is not the day for a big calorie deficit."}
+{"fr":"Stress / moral bas","ar":"ضغط / معنويات منخفضة","en":"Stress / low mood"}
+{"fr":"Séance allégée","ar":"حصة مخففة","en":"Lighter session"}
+{"fr":"Ton corps a besoin de récupérer : remplace la séance par 20 à 30 min de marche tranquille ou des étirements doux.","ar":"جسمك يحتاج للاسترجاع: عوّض الحصة بـ 20 إلى 30 دقيقة من المشي الهادئ أو تمارين تمدد خفيفة.","en":"Your body needs to recover: replace the session with 20 to 30 min of easy walking or gentle stretching."}
+{"fr":"Travaille d'autres groupes musculaires, ajoute 10 min d'étirements et une marche légère pour faire circuler le sang.","ar":"اشتغل على مجموعات عضلية أخرى، وأضف 10 دقائق من التمدد ومشيا خفيفا لتنشيط الدورة الدموية.","en":"Work other muscle groups, add 10 min of stretching and a light walk to get the blood flowing."}
+{"fr":"Troubles digestifs","ar":"اضطرابات هضمية","en":"Digestive issues"}
+{"fr":"Une douleur forte, un gonflement ou une articulation qui bloque doivent être vus par un médecin ou un kiné.","ar":"ألم قوي أو انتفاخ أو مفصل مقفل يجب أن يفحصه طبيب أو أخصائي ترويض.","en":"Severe pain, swelling or a locked joint should be seen by a doctor or physio."}
+{"fr":"Vise 30 à 60 min de sommeil en plus : écrans éteints 1 h avant, chambre fraîche et sombre. Une sieste de 20 min est permise.","ar":"استهدف 30 إلى 60 دقيقة نوم إضافية: أطفئ الشاشات قبل ساعة، غرفة باردة ومظلمة. قيلولة 20 دقيقة مسموحة.","en":"Aim for 30 to 60 min more sleep: screens off 1 h before, cool dark room. A 20-min nap is fine."}
+{"fr":"Vérifie ton hydratation","ar":"تحقق من ترطيبك","en":"Check your hydration"}
+{"fr":"Énergie stable","ar":"طاقة مستقرة","en":"Steady energy"}
+{"fr":"Ajoute environ {} d'eau à ton objectif, par petites gorgées. Bouillons et tisanes comptent.{}","ar":"أضف حوالي {0} من الماء إلى هدفك، على شكل رشفات صغيرة. الحساء والأعشاب تُحتسب أيضًا.{1}","en":"Add about {0} of water to your goal, in small sips. Broths and herbal teas count.{1}"}
+{"fr":"500 ml à 1 L","ar":"500 مل إلى 1 لتر","en":"500 ml to 1 L"}
+{"fr":"500 ml","ar":"500 مل","en":"500 ml"}
+{"fr":" En cas de diarrhée, une solution de réhydratation (pharmacie) est idéale.","ar":" في حالة الإسهال، محلول الإماهة (من الصيدلية) هو الأفضل.","en":" If you have diarrhea, an oral rehydration solution (pharmacy) is ideal."}

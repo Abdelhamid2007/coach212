@@ -1,0 +1,247 @@
+{"fr":"Impossible de charger tes données.\n{}","ar":"تعذّر تحميل بياناتك.\n{0}","en":"Couldn't load your data.\n{0}"}
+{"fr":"Réessayer","ar":"أعد المحاولة","en":"Try again"}
+{"fr":"Se déconnecter","ar":"تسجيل الخروج","en":"Log out"}
+{"fr":"Coach","ar":"مدرب","en":"Coach"}
+{"fr":"Erreur {}","ar":"خطأ {0}","en":"Error {0}"}
+{"fr":"La clé ne fonctionne pas","ar":"المفتاح لا يعمل","en":"The key doesn't work"}
+{"fr":"6 mois","ar":"6 أشهر","en":"6 months"}
+{"fr":"Accès libre","ar":"ولوج حر","en":"Free access"}
+{"fr":"Autre","ar":"أخرى","en":"Other"}
+{"fr":"Carte (CMI)","ar":"بطاقة (CMI)","en":"Card (CMI)"}
+{"fr":"Carte (Stripe)","ar":"بطاقة (Stripe)","en":"Card (Stripe)"}
+{"fr":"Chèque","ar":"شيك","en":"Cheque"}
+{"fr":"En retard","ar":"متأخر","en":"Late"}
+{"fr":"Espèces","ar":"نقدا","en":"Cash"}
+{"fr":"Impayé","ar":"غير مؤدى","en":"Unpaid"}
+{"fr":"Suspendu","ar":"موقوف","en":"Suspended"}
+{"fr":"Virement","ar":"تحويل بنكي","en":"Bank transfer"}
+{"fr":"À jour","ar":"محيَّن","en":"Up to date"}
+{"fr":"Échéance proche","ar":"الأجل قريب","en":"Due soon"}
+{"fr":"Empreinte digitale","ar":"البصمة","en":"Fingerprint"}
+{"fr":"Empreinte ou visage","ar":"البصمة أو الوجه","en":"Fingerprint or face"}
+{"fr":"Reconnaissance faciale","ar":"التعرف على الوجه","en":"Face recognition"}
+{"fr":"Activité","ar":"نشاط","en":"Activity"}
+{"fr":"Amazfit (Zepp)","ar":"Amazfit (Zepp)","en":"Amazfit (Zepp)"}
+{"fr":"App Fitbit > Profil > Paramètres de l'app > Health Connect : active le partage.","ar":"تطبيق Fitbit > الملف > إعدادات التطبيق > Health Connect: فعّل المشاركة.","en":"Fitbit app > Profile > App settings > Health Connect: turn on sharing."}
+{"fr":"App Mi Fitness > Profil > cherche « Health Connect » dans les paramètres et active le partage.","ar":"تطبيق Mi Fitness > الملف > ابحث عن «Health Connect» في الإعدادات وفعّل المشاركة.","en":"Mi Fitness app > Profile > look for “Health Connect” in settings and turn on sharing."}
+{"fr":"App Polar Flow > Paramètres > Applications connectées > Health Connect : active le partage.","ar":"تطبيق Polar Flow > الإعدادات > التطبيقات المرتبطة > Health Connect: فعّل المشاركة.","en":"Polar Flow app > Settings > Connected apps > Health Connect: turn on sharing."}
+{"fr":"App Withings > Paramètres > Applications partenaires > Health Connect : active le partage.","ar":"تطبيق Withings > الإعدادات > التطبيقات الشريكة > Health Connect: فعّل المشاركة.","en":"Withings app > Settings > Partner apps > Health Connect: turn on sharing."}
+{"fr":"App Zepp > Profil > Ajouter des comptes > Health Connect : active le partage.","ar":"تطبيق Zepp > الملف > إضافة حسابات > Health Connect: فعّل المشاركة.","en":"Zepp app > Profile > Add accounts > Health Connect: turn on sharing."}
+{"fr":"Autre montre","ar":"ساعة أخرى","en":"Other watch"}
+{"fr":"Basket","ar":"كرة السلة","en":"Basketball"}
+{"fr":"Choisis « Téléphone seul » pour les pas, et saisis tes séances dans l'onglet Séance.","ar":"اختر «الهاتف فقط» للخطوات، وأدخل حصصك في تبويب الحصة.","en":"Choose “Phone only” for steps, and enter your sessions in the Session tab."}
+{"fr":"Course","ar":"الجري","en":"Running"}
+{"fr":"Dans Coach212 : Mon compte > Samsung Health > active la synchro automatique.","ar":"في Coach212: حسابي > Samsung Health > فعّل المزامنة التلقائية.","en":"In Coach212: My account > Samsung Health > turn on automatic sync."}
+{"fr":"Danse","ar":"الرقص","en":"Dance"}
+{"fr":"Elliptique","ar":"الآلة الإهليلجية","en":"Elliptical"}
+{"fr":"Escaliers","ar":"الأدراج","en":"Stairs"}
+{"fr":"Football","ar":"كرة القدم","en":"Football"}
+{"fr":"Garde ton téléphone sur toi : il compte les pas sans GPS ni internet.","ar":"احتفظ بهاتفك معك: يحسب الخطوات بدون GPS ولا إنترنت.","en":"Keep your phone on you: it counts steps without GPS or internet."}
+{"fr":"Garmin","ar":"Garmin","en":"Garmin"}
+{"fr":"Garmin Connect ne partage qu'une partie de ses données avec Health Connect, selon la version de l'app.","ar":"Garmin Connect لا يشارك إلا جزءا من بياناته مع Health Connect، حسب نسخة التطبيق.","en":"Garmin Connect only shares part of its data with Health Connect, depending on the app version."}
+{"fr":"Google Pixel Watch / Fitbit","ar":"Google Pixel Watch / Fitbit","en":"Google Pixel Watch / Fitbit"}
+{"fr":"Huawei / Honor","ar":"Huawei / Honor","en":"Huawei / Honor"}
+{"fr":"Huawei Santé n'envoie pas ses données à Health Connect : Coach212 ne peut pas les lire.","ar":"Huawei Health لا يرسل بياناته إلى Health Connect: لا يمكن لـ Coach212 قراءتها.","en":"Huawei Health doesn't send its data to Health Connect: Coach212 can't read it."}
+{"fr":"La montre se synchronise avec Samsung Health sur ton téléphone (app Galaxy Wearable).","ar":"تتزامن الساعة مع Samsung Health على هاتفك (تطبيق Galaxy Wearable).","en":"The watch syncs with Samsung Health on your phone (Galaxy Wearable app)."}
+{"fr":"Lance tes séances depuis la montre pour avoir calories et rythme cardiaque.","ar":"ابدأ حصصك من الساعة لتحصل على السعرات ونبض القلب.","en":"Start your sessions from the watch to get calories and heart rate."}
+{"fr":"Marche","ar":"المشي","en":"Walking"}
+{"fr":"Musculation","ar":"تقوية العضلات","en":"Strength training"}
+{"fr":"Natation","ar":"السباحة","en":"Swimming"}
+{"fr":"Ouvre Samsung Health (ou ton app sport) > Paramètres > Health Connect, puis autorise le partage.","ar":"افتح Samsung Health (أو تطبيق الرياضة) > الإعدادات > Health Connect، ثم اسمح بالمشاركة.","en":"Open Samsung Health (or your sports app) > Settings > Health Connect, then allow sharing."}
+{"fr":"Ouvre l'app de ta montre et cherche « Health Connect » dans ses paramètres.","ar":"افتح تطبيق ساعتك وابحث عن «Health Connect» في إعداداته.","en":"Open your watch's app and look for “Health Connect” in its settings."}
+{"fr":"Pendant le sport, lance l'exercice sur la montre : la séance arrivera avec ses calories et son rythme cardiaque.","ar":"خلال الرياضة، ابدأ التمرين على الساعة: ستصل الحصة مع سعراتها ونبض القلب.","en":"During exercise, start the workout on the watch: the session will come through with its calories and heart rate."}
+{"fr":"Pilates","ar":"بيلاتس","en":"Pilates"}
+{"fr":"Polar","ar":"Polar","en":"Polar"}
+{"fr":"Rameur","ar":"آلة التجديف","en":"Rowing"}
+{"fr":"Randonnée","ar":"المشي الجبلي","en":"Hiking"}
+{"fr":"Samsung Galaxy Watch","ar":"Samsung Galaxy Watch","en":"Samsung Galaxy Watch"}
+{"fr":"Samsung Health > Paramètres > Health Connect : autorise tout (pas, calories, cœur, exercices, sommeil).","ar":"Samsung Health > الإعدادات > Health Connect: اسمح بكل شيء (خطوات، سعرات، قلب، تمارين، نوم).","en":"Samsung Health > Settings > Health Connect: allow everything (steps, calories, heart, exercise, sleep)."}
+{"fr":"Si l'option existe, active le partage des pas, calories, cœur et exercices.","ar":"إذا كان الخيار موجودا، فعّل مشاركة الخطوات والسعرات والقلب والتمارين.","en":"If the option exists, turn on sharing of steps, calories, heart and exercise."}
+{"fr":"Si l'option n'existe pas dans ta version, mets l'app à jour ou passe par le mode « Téléphone seul ».","ar":"إذا لم يكن الخيار موجودا في نسختك، حدّث التطبيق أو استعمل وضع «الهاتف فقط».","en":"If the option isn't in your version, update the app or use “Phone only” mode."}
+{"fr":"Sinon, choisis « Téléphone seul » pour les pas, et saisis tes séances dans l'onglet Séance.","ar":"وإلا، اختر «الهاتف فقط» للخطوات، وأدخل حصصك في تبويب الحصة.","en":"Otherwise, choose “Phone only” for steps, and enter your sessions in the Session tab."}
+{"fr":"Sports de combat","ar":"رياضات القتال","en":"Combat sports"}
+{"fr":"Tennis","ar":"التنس","en":"Tennis"}
+{"fr":"Téléphone seul (Samsung Health, Google Fit…)","ar":"الهاتف فقط (Samsung Health، Google Fit…)","en":"Phone only (Samsung Health, Google Fit…)"}
+{"fr":"Vélo","ar":"الدراجة","en":"Cycling"}
+{"fr":"Vérifie dans Garmin Connect > Paramètres > Applications connectées si « Health Connect » est proposé.","ar":"تحقق في Garmin Connect > الإعدادات > التطبيقات المرتبطة هل «Health Connect» متاح.","en":"Check in Garmin Connect > Settings > Connected apps whether “Health Connect” is offered."}
+{"fr":"Withings","ar":"Withings","en":"Withings"}
+{"fr":"Xiaomi / Redmi (Mi Fitness)","ar":"Xiaomi / Redmi (Mi Fitness)","en":"Xiaomi / Redmi (Mi Fitness)"}
+{"fr":"Yoga","ar":"اليوغا","en":"Yoga"}
+{"fr":"Alertes santé des clients","ar":"تنبيهات صحة الزبناء","en":"Client health alerts"}
+{"fr":"Bilan du vendredi","ar":"تقييم الجمعة","en":"Friday check-in"}
+{"fr":"Messages","ar":"الرسائل","en":"Messages"}
+{"fr":"Rappel coucher","ar":"تذكير النوم","en":"Bedtime reminder"}
+{"fr":"Rappel pesée","ar":"تذكير الوزن","en":"Weigh-in reminder"}
+{"fr":"Rappels","ar":"التذكيرات","en":"Reminders"}
+{"fr":"Rappels eau","ar":"تذكيرات الماء","en":"Water reminders"}
+{"fr":"Rappels entraînement","ar":"تذكيرات التدريب","en":"Workout reminders"}
+{"fr":"Passkeys indisponibles","ar":"مفاتيح المرور غير متاحة","en":"Passkeys unavailable"}
+{"fr":"Cet appareil est déjà enregistré.","ar":"هذا الجهاز مسجل مسبقا.","en":"This device is already registered."}
+{"fr":"Empreinte / visage indisponible sur cet appareil.","ar":"البصمة / الوجه غير متاح على هذا الجهاز.","en":"Fingerprint / face unavailable on this device."}
+{"fr":"Vérification annulée ou refusée.","ar":"تم إلغاء التحقق أو رفضه.","en":"Verification cancelled or refused."}
+{"fr":"Confirme avec ton empreinte ou ton visage","ar":"أكّد ببصمتك أو وجهك","en":"Confirm with your fingerprint or face"}
+{"fr":"Connecte-toi à Coach212","ar":"سجّل الدخول إلى Coach212","en":"Sign in to Coach212"}
+{"fr":"Déverrouille Coach212","ar":"افتح Coach212","en":"Unlock Coach212"}
+{"fr":"Empreinte non configurée : connecte-toi avec ton mot de passe.","ar":"البصمة غير مفعلة: سجّل الدخول بكلمة السر.","en":"Fingerprint not set up: sign in with your password."}
+{"fr":"Ouvre Coach212 pour adapter son programme ou lui écrire.","ar":"افتح Coach212 لتكييف برنامجه أو مراسلته.","en":"Open Coach212 to adapt their program or message them."}
+{"fr":"Ouvre Coach212 pour lire et répondre.","ar":"افتح Coach212 للقراءة والرد.","en":"Open Coach212 to read and reply."}
+{"fr":"Ouvre Coach212 pour lui envoyer un code par WhatsApp.","ar":"افتح Coach212 لإرسال رمز له عبر واتساب.","en":"Open Coach212 to send them a code on WhatsApp."}
+{"fr":"Rappels non programmés : {}","ar":"لم تتم برمجة التذكيرات: {0}","en":"Reminders not scheduled: {0}"}
+{"fr":"Ta session a expiré : connecte-toi une fois avec ton mot de passe.","ar":"انتهت جلستك: سجّل الدخول مرة واحدة بكلمة السر.","en":"Your session has expired: sign in once with your password."}
+{"fr":"Un client","ar":"زبون","en":"A client"}
+{"fr":"Vérification annulée.","ar":"تم إلغاء التحقق.","en":"Verification cancelled."}
+{"fr":"« {} »\nOuvre Coach212 pour adapter son programme ou lui écrire.","ar":"«{0}»\nافتح Coach212 لتكييف برنامجه أو مراسلته.","en":"“{0}”\nOpen Coach212 to adapt their program or message them."}
+{"fr":"💬 Nouveau message d'un client","ar":"💬 رسالة جديدة من زبون","en":"💬 New message from a client"}
+{"fr":"💬 {} t'a écrit","ar":"💬 {0} راسلك","en":"💬 {0} wrote to you"}
+{"fr":"Ton coach","ar":"مدربك","en":"Your coach"}
+{"fr":"🔑 {} a oublié son mot de passe","ar":"🔑 {0} نسي كلمة السر","en":"🔑 {0} forgot their password"}
+{"fr":"Afficher","ar":"إظهار","en":"Show"}
+{"fr":"Bon à savoir","ar":"من المفيد أن تعرف","en":"Good to know"}
+{"fr":"C'est définitif : tes données ne pourront pas être récupérées.","ar":"هذا نهائي: لن يمكن استرجاع بياناتك.","en":"This is permanent: your data can't be recovered."}
+{"fr":"Ce qui sera effacé","ar":"ما سيتم حذفه","en":"What will be deleted"}
+{"fr":"Confirmer","ar":"تأكيد","en":"Confirm"}
+{"fr":"Efface définitivement ton compte et tes données","ar":"يحذف حسابك وبياناتك نهائيا","en":"Permanently deletes your account and data"}
+{"fr":"Fermer","ar":"إغلاق","en":"Close"}
+{"fr":"Je comprends que mon compte et mes données seront supprimés définitivement.","ar":"أفهم أن حسابي وبياناتي ستُحذف نهائيا.","en":"I understand that my account and data will be permanently deleted."}
+{"fr":"Les paiements déjà encaissés restent dans l'historique de tes clients, sans ton nom. Les paiements en attente sont annulés.","ar":"المدفوعات المحصلة تبقى في سجل زبنائك بدون اسمك. والمدفوعات المعلقة تُلغى.","en":"Payments already collected stay in your clients' history, without your name. Pending payments are cancelled."}
+{"fr":"Masquer","ar":"إخفاء","en":"Hide"}
+{"fr":"Si tu as laissé un avis, il reste affiché sans ton nom (signé « Client »).","ar":"إذا تركت تقييما، فسيبقى ظاهرا بدون اسمك (موقّع «زبون»).","en":"If you left a review, it stays visible without your name (signed “Client”)."}
+{"fr":"Suppression impossible pour le moment. Réessaie.","ar":"الحذف غير ممكن حاليا. أعد المحاولة.","en":"Deletion isn't possible right now. Try again."}
+{"fr":"Supprimer définitivement","ar":"حذف نهائي","en":"Delete permanently"}
+{"fr":"Supprimer mon compte","ar":"حذف حسابي","en":"Delete my account"}
+{"fr":"Ta connexion par empreinte ou visage.","ar":"الدخول بالبصمة أو الوجه.","en":"Your fingerprint or face sign-in."}
+{"fr":"Ta page de vente, ta fiche dans l'annuaire et les avis reçus.","ar":"صفحة البيع، بطاقتك في الدليل والتقييمات المستلمة.","en":"Your sales page, your directory listing and the reviews you received."}
+{"fr":"Tes clients sont prévenus et passent au Coach IA. Ils gardent leurs données et leur programme, et peuvent choisir un autre coach.","ar":"يتم إخبار زبنائك وينتقلون إلى المدرب الذكي. يحتفظون ببياناتهم وبرنامجهم، ويمكنهم اختيار مدرب آخر.","en":"Your clients are notified and move to the AI Coach. They keep their data and program, and can choose another coach."}
+{"fr":"Tes conversations et messages vocaux avec tes clients.","ar":"محادثاتك ورسائلك الصوتية مع زبنائك.","en":"Your conversations and voice messages with your clients."}
+{"fr":"Tes conversations et messages vocaux avec ton coach.","ar":"محادثاتك ورسائلك الصوتية مع مدربك.","en":"Your conversations and voice messages with your coach."}
+{"fr":"Tes photos de progression et ta photo de profil.","ar":"صور تقدمك وصورة ملفك.","en":"Your progress photos and profile photo."}
+{"fr":"Tes plats, tes modèles, tes formules et tes réglages de paiement.","ar":"أطباقك ونماذجك وعروضك وإعدادات الدفع.","en":"Your dishes, templates, plans and payment settings."}
+{"fr":"Ton abonnement s'arrête. Les paiements déjà faits restent chez ton coach pour sa comptabilité, sans ton nom ni ton email.","ar":"يتوقف اشتراكك. تبقى المدفوعات السابقة عند مدربك لمحاسبته، بدون اسمك ولا بريدك.","en":"Your subscription stops. Payments already made stay with your coach for their accounts, without your name or email."}
+{"fr":"Ton adresse email est libérée : tu pourras recréer un compte plus tard.","ar":"يصبح بريدك الإلكتروني حرا: يمكنك إنشاء حساب لاحقا.","en":"Your email address is freed up: you can create an account again later."}
+{"fr":"Ton compte Stripe est délié de Coach212 (il reste à toi chez Stripe).","ar":"يُفصل حسابك في Stripe عن Coach212 (يبقى لك عند Stripe).","en":"Your Stripe account is unlinked from Coach212 (it stays yours at Stripe)."}
+{"fr":"Ton compte et tes données ont été supprimés. Merci d'avoir utilisé Coach212.","ar":"تم حذف حسابك وبياناتك. شكرا لاستعمالك Coach212.","en":"Your account and data have been deleted. Thanks for using Coach212."}
+{"fr":"Ton journal, tes mesures, tes séances, tes charges et tes plans.","ar":"سجلك وقياساتك وحصصك وحمولاتك وخططك.","en":"Your log, measurements, sessions, loads and plans."}
+{"fr":"Ton mot de passe","ar":"كلمة السر","en":"Your password"}
+{"fr":"Ton profil, tes informations de santé et tes objectifs.","ar":"ملفك ومعلوماتك الصحية وأهدافك.","en":"Your profile, health information and goals."}
+{"fr":"{} est prévenu que tu as supprimé ton compte.","ar":"تم إخبار {0} بأنك حذفت حسابك.","en":"{0} is notified that you deleted your account."}
+{"fr":"Active ton espace","ar":"فعّل فضاءك","en":"Activate your space"}
+{"fr":"Activer mon espace","ar":"تفعيل فضائي","en":"Activate my space"}
+{"fr":"Bonjour {}","ar":"مرحبا {0}","en":"Hello {0}"}
+{"fr":"Entre le code reçu de ton coach.","ar":"أدخل الرمز الذي توصلت به من مدربك.","en":"Enter the code you received from your coach."}
+{"fr":"Jour","ar":"اليوم","en":"Today"}
+{"fr":"Mon compte","ar":"حسابي","en":"My account"}
+{"fr":"Pas encore de code ? Demande-le à ton coach : il le génère depuis son espace et te l'envoie sur WhatsApp.","ar":"ليس لديك رمز بعد؟ اطلبه من مدربك: يولّده من فضائه ويرسله لك عبر واتساب.","en":"No code yet? Ask your coach: they generate it from their space and send it to you on WhatsApp."}
+{"fr":"Progrès","ar":"التقدم","en":"Progress"}
+{"fr":"Repas","ar":"الوجبات","en":"Meals"}
+{"fr":"Séance","ar":"الحصة","en":"Session"}
+{"fr":"Ton compte est créé. Entre le code d'activation que ton coach t'a envoyé (par WhatsApp) : tu ne le saisis qu'une seule fois.","ar":"تم إنشاء حسابك. أدخل رمز التفعيل الذي أرسله لك مدربك (عبر واتساب): تدخله مرة واحدة فقط.","en":"Your account is created. Enter the activation code your coach sent you (on WhatsApp): you only enter it once."}
+{"fr":"Ton espace est activé. Bienvenue !","ar":"تم تفعيل فضائك. مرحبا!","en":"Your space is activated. Welcome!"}
+{"fr":"Au même endroit, avec ton coach.","ar":"في مكان واحد، مع مدربك.","en":"All in one place, with your coach."}
+{"fr":"Bon retour,","ar":"مرحبا بعودتك،","en":"Welcome back,"}
+{"fr":"Ce n'est pas toi ? ","ar":"لست أنت؟ ","en":"Not you? "}
+{"fr":"Changer de compte","ar":"تغيير الحساب","en":"Switch account"}
+{"fr":"Connecte-toi pour retrouver ton suivi.","ar":"سجّل الدخول لتجد متابعتك.","en":"Sign in to get back to your progress."}
+{"fr":"Connexion avec Windows Hello, Touch ID ou ton empreinte","ar":"الدخول بـ Windows Hello أو Touch ID أو بصمتك","en":"Sign in with Windows Hello, Touch ID or your fingerprint"}
+{"fr":"Content de te revoir","ar":"سعداء برؤيتك من جديد","en":"Good to see you again"}
+{"fr":"Crée ton compte. Tu l'activeras avec le code envoyé par ton coach.","ar":"أنشئ حسابك. ستفعّله بالرمز الذي يرسله مدربك.","en":"Create your account. You'll activate it with the code your coach sends you."}
+{"fr":"Crée ton espace coach : 14 jours d'essai gratuit, sans carte bancaire.","ar":"أنشئ فضاءك كمدرب: 14 يوما تجربة مجانية، بدون بطاقة بنكية.","en":"Create your coach space: 14-day free trial, no credit card."}
+{"fr":"Créer mon compte","ar":"إنشاء حسابي","en":"Create my account"}
+{"fr":"Données chiffrées, visibles par toi et ton coach","ar":"بيانات مشفرة، يراها أنت ومدربك فقط","en":"Encrypted data, visible to you and your coach"}
+{"fr":"Email","ar":"البريد الإلكتروني","en":"Email"}
+{"fr":"Espace coach","ar":"فضاء المدرب","en":"Coach space"}
+{"fr":"J'accepte que mes données de santé (poids, mesures, photos, maladies, allergies) soient enregistrées et visibles uniquement par moi et mon coach.","ar":"أوافق على تسجيل بياناتي الصحية (الوزن، القياسات، الصور، الأمراض، الحساسية) وأن لا يراها إلا أنا ومدربي.","en":"I agree that my health data (weight, measurements, photos, conditions, allergies) are stored and visible only to me and my coach."}
+{"fr":"Je suis client","ar":"أنا زبون","en":"I'm a client"}
+{"fr":"Merci d'accepter le traitement de tes données de santé.","ar":"المرجو قبول معالجة بياناتك الصحية.","en":"Please accept the processing of your health data."}
+{"fr":"Montre connectée","ar":"ساعة ذكية","en":"Smartwatch"}
+{"fr":"Mot de passe","ar":"كلمة السر","en":"Password"}
+{"fr":"Mot de passe (8 caractères min.)","ar":"كلمة السر (8 أحرف على الأقل)","en":"Password (8 characters min.)"}
+{"fr":"Mot de passe oublié ?","ar":"نسيت كلمة السر؟","en":"Forgot your password?"}
+{"fr":"Nom complet","ar":"الاسم الكامل","en":"Full name"}
+{"fr":"Nom de ton activité (facultatif)","ar":"اسم نشاطك (اختياري)","en":"Your business name (optional)"}
+{"fr":"Poids et % de gras","ar":"الوزن ونسبة الدهون","en":"Weight and body fat %"}
+{"fr":"Rejoins ton coach","ar":"التحق بمدربك","en":"Join your coach"}
+{"fr":"Repas marocains et halal","ar":"وجبات مغربية وحلال","en":"Moroccan, halal meals"}
+{"fr":"Se connecter","ar":"تسجيل الدخول","en":"Sign in"}
+{"fr":"Ton coaching.\nTa nutrition.\nTes progrès.","ar":"تدريبك.\nتغذيتك.\nتقدّمك.","en":"Your coaching.\nYour nutrition.\nYour progress."}
+{"fr":"Touche pour te connecter avec ton empreinte ou ton visage","ar":"المس لتسجيل الدخول ببصمتك أو وجهك","en":"Tap to sign in with your fingerprint or face"}
+{"fr":"Utiliser mon mot de passe","ar":"استعمال كلمة السر","en":"Use my password"}
+{"fr":"lundi","ar":"الاثنين","en":"Monday"}
+{"fr":"mardi","ar":"الثلاثاء","en":"Tuesday"}
+{"fr":"mercredi","ar":"الأربعاء","en":"Wednesday"}
+{"fr":"jeudi","ar":"الخميس","en":"Thursday"}
+{"fr":"vendredi","ar":"الجمعة","en":"Friday"}
+{"fr":"samedi","ar":"السبت","en":"Saturday"}
+{"fr":"dimanche","ar":"الأحد","en":"Sunday"}
+{"fr":"janv.","ar":"يناير","en":"Jan"}
+{"fr":"févr.","ar":"فبراير","en":"Feb"}
+{"fr":"mars","ar":"مارس","en":"Mar"}
+{"fr":"avr.","ar":"أبريل","en":"Apr"}
+{"fr":"mai","ar":"ماي","en":"May"}
+{"fr":"juin","ar":"يونيو","en":"Jun"}
+{"fr":"juil.","ar":"يوليوز","en":"Jul"}
+{"fr":"août","ar":"غشت","en":"Aug"}
+{"fr":"sept.","ar":"شتنبر","en":"Sep"}
+{"fr":"oct.","ar":"أكتوبر","en":"Oct"}
+{"fr":"nov.","ar":"نونبر","en":"Nov"}
+{"fr":"déc.","ar":"دجنبر","en":"Dec"}
+{"fr":"Déverrouiller avec : {}","ar":"فتح القفل بـ: {0}","en":"Unlock with: {0}"}
+{"fr":"Ton espace Coach212","ar":"فضاؤك في Coach212","en":"Your Coach212 space"}
+{"fr":"Activer sur cet appareil","ar":"تفعيل على هذا الجهاز","en":"Turn on for this device"}
+{"fr":"Ajoute une photo : tes clients te reconnaîtront.","ar":"أضف صورة: سيتعرف عليك زبناؤك.","en":"Add a photo: your clients will recognise you."}
+{"fr":"Ajoute une photo de visage : ton coach te reconnaîtra tout de suite.","ar":"أضف صورة لوجهك: سيتعرف عليك مدربك مباشرة.","en":"Add a face photo: your coach will recognise you right away."}
+{"fr":"Ajouter cet appareil","ar":"إضافة هذا الجهاز","en":"Add this device"}
+{"fr":"Apparence","ar":"المظهر","en":"Appearance"}
+{"fr":"Aucune empreinte ou visage enregistré dans les réglages du téléphone.","ar":"لا توجد بصمة أو وجه مسجل في إعدادات الهاتف.","en":"No fingerprint or face registered in the phone's settings."}
+{"fr":"Autorise Coach212 dans Health Connect.","ar":"اسمح لـ Coach212 في Health Connect.","en":"Allow Coach212 in Health Connect."}
+{"fr":"C'est prêt : la prochaine fois, connecte-toi avec ton empreinte ou ton visage.","ar":"جاهز: في المرة القادمة، سجّل الدخول ببصمتك أو وجهك.","en":"All set: next time, sign in with your fingerprint or face."}
+{"fr":"Ce navigateur ne gère pas la connexion biométrique. Utilise Chrome, Edge ou Safari récents, ou l'app Android.","ar":"هذا المتصفح لا يدعم الدخول البيومتري. استعمل نسخة حديثة من Chrome أو Edge أو Safari، أو تطبيق أندرويد.","en":"This browser doesn't support biometric sign-in. Use a recent Chrome, Edge or Safari, or the Android app."}
+{"fr":"Changer ma photo","ar":"تغيير صورتي","en":"Change my photo"}
+{"fr":"Clair","ar":"فاتح","en":"Light"}
+{"fr":"Sombre","ar":"داكن","en":"Dark"}
+{"fr":"Client{}","ar":"زبون{0}","en":"Client{0}"}
+{"fr":" de {}","ar":" لدى {0}","en":" of {0}"}
+{"fr":"Connexion par empreinte ou visage","ar":"الدخول بالبصمة أو الوجه","en":"Fingerprint or face sign-in"}
+{"fr":"Connexion rapide","ar":"دخول سريع","en":"Quick sign-in"}
+{"fr":"Demandé à l'ouverture de l'app et après 3 minutes d'absence.","ar":"يُطلب عند فتح التطبيق وبعد 3 دقائق من الغياب.","en":"Asked when opening the app and after 3 minutes away."}
+{"fr":"Déverrouillage biométrique activé","ar":"تم تفعيل الفتح البيومتري","en":"Biometric unlock turned on"}
+{"fr":"Déverrouillage biométrique désactivé","ar":"تم إيقاف الفتح البيومتري","en":"Biometric unlock turned off"}
+{"fr":"Empreinte / visage","ar":"البصمة / الوجه","en":"Fingerprint / face"}
+{"fr":"Identifiants","ar":"بيانات الدخول","en":"Sign-in details"}
+{"fr":"Langue","ar":"اللغة","en":"Language"}
+{"fr":"Ma marque","ar":"علامتي","en":"My brand"}
+{"fr":"Mensurations, santé, objectif, horaires","ar":"القياسات، الصحة، الهدف، المواعيد","en":"Measurements, health, goal, schedule"}
+{"fr":"Modifier mon profil","ar":"تعديل ملفي","en":"Edit my profile"}
+{"fr":"Mon abonnement Coach212","ar":"اشتراكي في Coach212","en":"My Coach212 subscription"}
+{"fr":"Montre et santé","ar":"الساعة والصحة","en":"Watch and health"}
+{"fr":"Pas encore activée sur ce compte","ar":"غير مفعلة بعد على هذا الحساب","en":"Not yet turned on for this account"}
+{"fr":"Photo de visage, bien éclairée et de face","ar":"صورة للوجه، بإضاءة جيدة ومن الأمام","en":"Face photo, well lit and front-on"}
+{"fr":"Photo mise à jour","ar":"تم تحديث الصورة","en":"Photo updated"}
+{"fr":"Prendre un selfie","ar":"التقاط صورة ذاتية","en":"Take a selfie"}
+{"fr":"Choisir dans la galerie","ar":"الاختيار من المعرض","en":"Choose from gallery"}
+{"fr":"Retirer la photo","ar":"إزالة الصورة","en":"Remove photo"}
+{"fr":"Synchro automatique des pas","ar":"مزامنة تلقائية للخطوات","en":"Automatic step sync"}
+{"fr":"Tableau de bord Coach212","ar":"لوحة تحكم Coach212","en":"Coach212 dashboard"}
+{"fr":"Tous les coachs, leurs chiffres et leurs abonnements","ar":"كل المدربين وأرقامهم واشتراكاتهم","en":"All coaches, their figures and subscriptions"}
+{"fr":"Mon coach","ar":"مدربي","en":"My coach"}
+{"fr":"Guides illustrés","ar":"أدلة مصورة","en":"Illustrated guides"}
+{"fr":"Se peser, mensurations, photos, matériel","ar":"الوزن، القياسات، الصور، المعدات","en":"Weighing, measurements, photos, equipment"}
+{"fr":"Mon abonnement","ar":"اشتراكي","en":"My subscription"}
+{"fr":"Toutes les 30 secondes quand l'app est ouverte. Astuce : ouvre Samsung Health pour que ta montre envoie ses données tout de suite.","ar":"كل 30 ثانية عندما يكون التطبيق مفتوحا. نصيحة: افتح Samsung Health لترسل ساعتك بياناتها مباشرة.","en":"Every 30 seconds while the app is open. Tip: open Samsung Health so your watch sends its data right away."}
+{"fr":"Windows Hello, Touch ID, Face ID ou l'empreinte de ton téléphone. Ton empreinte reste sur ton appareil : Coach212 ne la reçoit jamais.","ar":"Windows Hello أو Touch ID أو Face ID أو بصمة هاتفك. بصمتك تبقى على جهازك: Coach212 لا يتوصل بها أبدا.","en":"Windows Hello, Touch ID, Face ID or your phone's fingerprint. Your fingerprint stays on your device: Coach212 never receives it."}
+{"fr":"{} appareil{} enregistré{}","ar":"{0} جهاز مسجل","en":"{0} device(s) registered"}
+{"fr":"Navigateur","ar":"المتصفح","en":"Browser"}
+{"fr":"Échéance, paiements, comment payer","ar":"الأجل، المدفوعات، طريقة الأداء","en":"Due date, payments, how to pay"}
+{"fr":"Aucune séance enregistrée par la montre aujourd'hui.","ar":"لا توجد حصة سجلتها الساعة اليوم.","en":"No session recorded by the watch today."}
+{"fr":"Autorisation non accordée.","ar":"لم يتم منح الإذن.","en":"Permission not granted."}
+{"fr":"Autoriser Coach212 dans Health Connect","ar":"السماح لـ Coach212 في Health Connect","en":"Allow Coach212 in Health Connect"}
+{"fr":"Avec quoi suis-tu ton activité ?","ar":"بماذا تتابع نشاطك؟","en":"What do you track your activity with?"}
+{"fr":"Connecté : synchro toutes les 30 secondes","ar":"متصل: مزامنة كل 30 ثانية","en":"Connected: syncing every 30 seconds"}
+{"fr":"Cœur et séances","ar":"القلب والحصص","en":"Heart and sessions"}
+{"fr":"Max {} bpm","ar":"الأقصى {0} نبضة/د","en":"Max {0} bpm"}
+{"fr":"Partage limité ou absent","ar":"مشاركة محدودة أو غير موجودة","en":"Limited or no sharing"}
+{"fr":"Repos {} bpm","ar":"راحة {0} نبضة/د","en":"Resting {0} bpm"}
+{"fr":"Source des données","ar":"مصدر البيانات","en":"Data source"}
+{"fr":"Tire l'écran vers le bas pour actualiser. Ouvre Samsung Health pour que la montre envoie ses données tout de suite.","ar":"اسحب الشاشة إلى الأسفل للتحديث. افتح Samsung Health لترسل الساعة بياناتها مباشرة.","en":"Pull down to refresh. Open Samsung Health so the watch sends its data right away."}
+{"fr":"max {} bpm","ar":"الأقصى {0} نبضة/د","en":"max {0} bpm"}
+{"fr":"moy. {} bpm","ar":"المتوسط {0} نبضة/د","en":"avg {0} bpm"}
+{"fr":"Auto","ar":"تلقائي","en":"Auto"}
