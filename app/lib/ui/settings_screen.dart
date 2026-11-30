@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/session.dart';
+import 'account_deletion.dart';
 import 'admin/admin_screen.dart';
 import 'coach/brand_cards.dart';
 import 'common.dart';
@@ -189,6 +190,11 @@ class SettingsScreen extends StatelessWidget {
             },
           ),
         ),
+        // Le compte propriétaire de Coach212 ne se supprime pas depuis l'app.
+        if (!u.isAdmin) ...[
+          const SizedBox(height: 24),
+          const DeleteAccountTile(),
+        ],
       ]),
     );
   }

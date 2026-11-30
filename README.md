@@ -42,6 +42,13 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
   - Relances automatiques chaque jour à 9 h (heure du Maroc) via la tâche planifiée du Worker (`[triggers]` dans `wrangler.toml`) : une seule par étape et par échéance.
   - **Paiement par carte (Stripe Connect)**, en plus des moyens manuels : le coach relie son compte Stripe dans l'onglet Paiements, ses clients paient par Stripe Checkout et l'abonnement est prolongé tout seul (voir « Paiement par carte avec Stripe » plus bas). Tout paiement passe par `applyPayment` (`api/src/billing.ts`) ; une autre passerelle (CMI…) suivrait le même chemin.
 
+**Suppression du compte** (Mon compte > Supprimer mon compte, mot de passe demandé ; exigé par Google Play, loi 09-08 / RGPD)
+- Effacé tout de suite et pour de bon : profil et santé, journal, mesures, photos (D1 et R2), séances, plans, messages et vocaux (des deux côtés), passkeys, alertes, analyses du Coach IA, demandes et codes d'invitation. Pour un coach en plus : page de vente, plats, modèles, formules, réglages de paiement, fiche annuaire, logo, avis reçus ; Stripe est délié (le compte Stripe reste au coach).
+- Client suivi par un coach : le coach voit un avis « X a supprimé son compte », l'abonnement est retiré, un paiement déclaré en attente est annulé, un paiement par carte ouvert est fermé chez Stripe.
+- Coach avec des clients : chaque client passe au Coach IA avec toutes ses données et son programme, et voit un avis l'invitant à choisir un autre coach.
+- Gardé sans rien de personnel : les paiements déjà encaissés (comptabilité du coach) et les avis laissés (signés « Client »). La ligne du compte reste vide (email remplacé, nom vide, connexion impossible) et l'email peut resservir.
+- Le compte propriétaire de Coach212 ne se supprime pas depuis l'app. Page publique pour la fiche Google Play (« URL de suppression du compte ») : `https://<api>/suppression-compte`.
+
 > Les adaptations santé ne remplacent pas l'avis d'un médecin. Les horaires du jeûne sont estimés (fajr 19°, maghrib + 5 min) : à vérifier avec le calendrier officiel.
 
 ## Identité visuelle

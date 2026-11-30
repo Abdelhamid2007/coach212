@@ -170,7 +170,7 @@ export async function runWeeklyAiCoach(env: AiEnv, opts: { claude?: ClaudeFn; to
   const today = opts.today ?? todayUtc();
   const cutoff = daysAgo(today, WEEK_DAYS - 1);
   const { results } = await env.DB.prepare(`SELECT u.id FROM users u
-    WHERE u.role='client' AND (u.coach_id IS NULL OR u.ai_coach='auto') AND substr(u.created_at,1,10) < ?
+    WHERE u.role='client' AND u.deleted_at IS NULL AND (u.coach_id IS NULL OR u.ai_coach='auto') AND substr(u.created_at,1,10) < ?
       AND NOT EXISTS (SELECT 1 FROM ai_adjustments a WHERE a.user_id=u.id AND a.status<>'error' AND substr(a.created_at,1,10) >= ?)
     ORDER BY u.id LIMIT ?`).bind(cutoff, cutoff, opts.limit ?? 30).all<{ id: string }>();
   let done = 0, errors = 0;

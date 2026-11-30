@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models.dart';
 import '../admin/admin_screen.dart';
+import '../account_deletion.dart';
 import '../common.dart';
 import 'brand_cards.dart';
 import '../settings_screen.dart';
@@ -249,6 +250,7 @@ class _ClientsPageState extends State<_ClientsPage> {
             const SizedBox(height: 4),
             Text(withAlerts == 0 ? 'Tous tes clients sont à jour.' : '$withAlerts client${withAlerts > 1 ? 's demandent' : ' demande'} ton attention.',
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            const NoticesBanner(padding: EdgeInsets.only(top: 10)),
             const SizedBox(height: 16),
             Row(children: [
               _StatTile(icon: Icons.people, label: 'Clients', value: '${all.length}', gradient: true),
