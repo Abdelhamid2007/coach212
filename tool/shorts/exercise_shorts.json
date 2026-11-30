@@ -1,0 +1,524 @@
+[
+  {
+    "exercise_id": "pompes",
+    "exercise_name": "Pompes",
+    "youtube_video_id": "sWCMq5HGI4s",
+    "embed_url": "https://www.youtube.com/embed/sWCMq5HGI4s",
+    "duration": 42,
+    "title": "What Happens Inside Your Muscles During a Push-Up? #shorts #fitness #pushups",
+    "channel": "ANATOMYFIT 3D",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "pompes_inclinees",
+    "exercise_name": "Pompes mains surélevées",
+    "youtube_video_id": "MvZUbJWNAlY",
+    "embed_url": "https://www.youtube.com/embed/MvZUbJWNAlY",
+    "duration": 9,
+    "title": "Incline Push-Ups Workout | 3D Muscle Anatomy #Shorts",
+    "channel": "Medico Kuldeep",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "dc_barre",
+    "exercise_name": "Développé couché barre",
+    "youtube_video_id": "u3ZYf9uEDN0",
+    "embed_url": "https://www.youtube.com/embed/u3ZYf9uEDN0",
+    "duration": 21,
+    "title": "Anatomy of a Perfect Bench Press: 3D Visualization #BenchPress  #MuscleAnatomy #WorkoutScience",
+    "channel": "Fittoon",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "dc_halteres",
+    "exercise_name": "Développé couché haltères",
+    "youtube_video_id": "2uJYj3LznNQ",
+    "embed_url": "https://www.youtube.com/embed/2uJYj3LznNQ",
+    "duration": 31,
+    "title": "Dumbbell Bench Press 💪 | 3D Chest Muscle Anatomy#shorts",
+    "channel": "Muscle Science 3D",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "di_halteres",
+    "exercise_name": "Développé incliné haltères",
+    "youtube_video_id": "pNu9SwxRx_E",
+    "embed_url": "https://www.youtube.com/embed/pNu9SwxRx_E",
+    "duration": 31,
+    "title": "Incline Dumbbell Press 💪 | 3D Upper Chest Anatomy#shorts",
+    "channel": "Muscle Science 3D",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "ecarte_poulie",
+    "exercise_name": "Écarté à la poulie",
+    "youtube_video_id": "DhDFTwnkD90",
+    "embed_url": "https://www.youtube.com/embed/DhDFTwnkD90",
+    "duration": 31,
+    "title": "Cable Chest Fly Explained 💪 | 3D Chest Muscle Anatomy#shorts",
+    "channel": "Muscle Science 3D",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "tractions",
+    "exercise_name": "Tractions",
+    "youtube_video_id": "4iGgMNzyh2w",
+    "embed_url": "https://www.youtube.com/embed/4iGgMNzyh2w",
+    "duration": 9,
+    "title": "Pull-Ups Workout | 3D Muscle Anatomy #Shorts",
+    "channel": "Medico Kuldeep",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "tirage_vertical",
+    "exercise_name": "Tirage vertical",
+    "youtube_video_id": "lvtheBn9BHA",
+    "embed_url": "https://www.youtube.com/embed/lvtheBn9BHA",
+    "duration": 31,
+    "title": "Back Day with the Lat Pulldown #BackDay #Muscleandmotion",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "rowing_halteres",
+    "exercise_name": "Rowing haltère un bras",
+    "youtube_video_id": "NjPUXGSx0SQ",
+    "embed_url": "https://www.youtube.com/embed/NjPUXGSx0SQ",
+    "duration": 21,
+    "title": "💪 Single-Arm Dumbbell Row: Stop Turning It Into a Curl",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "rowing_barre",
+    "exercise_name": "Rowing barre",
+    "youtube_video_id": "964MYRcPy9Q",
+    "embed_url": "https://www.youtube.com/embed/964MYRcPy9Q",
+    "duration": 33,
+    "title": "BUILD A MASSIVE BACK! 😱💪 Heavy Barbell Row | 3D Muscle Anatomy #Shorts",
+    "channel": "fitness coach",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "tirage_elastique",
+    "exercise_name": "Tirage horizontal à l'élastique",
+    "youtube_video_id": "rdJBmkzlsYI",
+    "embed_url": "https://www.youtube.com/embed/rdJBmkzlsYI",
+    "duration": 42,
+    "title": "Seated Cable Row Locked Torso or Moving Torso 🎥",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "superman",
+    "exercise_name": "Superman au sol",
+    "youtube_video_id": "KvmuA38dzhY",
+    "embed_url": "https://www.youtube.com/embed/KvmuA38dzhY",
+    "duration": 10,
+    "title": "Superman Hold Variations: T vs. W",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "rowing_serviette",
+    "exercise_name": "Rowing inversé sous une table",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "i-6ss2VQ044",
+      "pPqlXX4vfGI"
+    ]
+  },
+  {
+    "exercise_id": "dm_halteres",
+    "exercise_name": "Développé militaire haltères",
+    "youtube_video_id": "3fhTuxU-5uQ",
+    "embed_url": "https://www.youtube.com/embed/3fhTuxU-5uQ",
+    "duration": 31,
+    "title": "Dumbbell Shoulder Press 💪 | 3D Shoulder Muscle Anatomy#shorts",
+    "channel": "Muscle Science 3D",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "elevations_lat",
+    "exercise_name": "Élévations latérales",
+    "youtube_video_id": "UylM-fV3Arc",
+    "embed_url": "https://www.youtube.com/embed/UylM-fV3Arc",
+    "duration": 21,
+    "title": "Dumbbell Lateral Raise 💪 | 3D Shoulder Muscle Anatomy#shorts",
+    "channel": "Muscle Science 3D",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "pike_pushup",
+    "exercise_name": "Pompes piquées (pike push-up)",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "ftCZnGrZUkk"
+    ]
+  },
+  {
+    "exercise_id": "face_pull",
+    "exercise_name": "Face pull",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "heGGoqfScsY"
+    ]
+  },
+  {
+    "exercise_id": "curl_halteres",
+    "exercise_name": "Curl haltères",
+    "youtube_video_id": "5k7knrgjzIQ",
+    "embed_url": "https://www.youtube.com/embed/5k7knrgjzIQ",
+    "duration": 31,
+    "title": "Supinated vs. Pronated Bicep Curls",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "curl_elastique",
+    "exercise_name": "Curl à l'élastique",
+    "youtube_video_id": "OIqZAPdMBO4",
+    "embed_url": "https://www.youtube.com/embed/OIqZAPdMBO4",
+    "duration": 39,
+    "title": "Mid-Position vs. Supination Curls🔥",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "dips_banc",
+    "exercise_name": "Dips entre deux chaises",
+    "youtube_video_id": "arZWKRN9PJY",
+    "embed_url": "https://www.youtube.com/embed/arZWKRN9PJY",
+    "duration": 56,
+    "title": "Bench Dip - Dangerous Zone",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "extension_triceps",
+    "exercise_name": "Extension triceps à la poulie",
+    "youtube_video_id": "6C_wQremOp0",
+    "embed_url": "https://www.youtube.com/embed/6C_wQremOp0",
+    "duration": 17,
+    "title": "The Triceps in 3D #strengthtraining #anatomy #shorts",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "pompes_serrees",
+    "exercise_name": "Pompes mains serrées",
+    "youtube_video_id": "WCrzgfoHtMw",
+    "embed_url": "https://www.youtube.com/embed/WCrzgfoHtMw",
+    "duration": 30,
+    "title": "Close vs. Wide Grip Push-Ups 🔥",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "squat",
+    "exercise_name": "Squat poids du corps",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "AF3rz1fOIFk",
+      "uE_NeT2D0lo"
+    ]
+  },
+  {
+    "exercise_id": "squat_barre",
+    "exercise_name": "Squat barre",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "pwqnnNwu-0s"
+    ]
+  },
+  {
+    "exercise_id": "goblet_squat",
+    "exercise_name": "Goblet squat",
+    "youtube_video_id": "qNJdlbTBTLY",
+    "embed_url": "https://www.youtube.com/embed/qNJdlbTBTLY",
+    "duration": 11,
+    "title": "The Goblet Squats #Muscleandmotion #FitnessGoals",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "presse",
+    "exercise_name": "Presse à cuisses",
+    "youtube_video_id": "SxodS9ZENWQ",
+    "embed_url": "https://www.youtube.com/embed/SxodS9ZENWQ",
+    "duration": 17,
+    "title": "Lying Leg Press: The Machine That Builds Your Legs 🦵💥",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "fentes",
+    "exercise_name": "Fentes alternées",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "pwqnnNwu-0s"
+    ]
+  },
+  {
+    "exercise_id": "bulgare",
+    "exercise_name": "Squat bulgare",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "pwqnnNwu-0s"
+    ]
+  },
+  {
+    "exercise_id": "sdt_roumain",
+    "exercise_name": "Soulevé de terre roumain",
+    "youtube_video_id": "8tTKm-3wX5s",
+    "embed_url": "https://www.youtube.com/embed/8tTKm-3wX5s",
+    "duration": 58,
+    "title": "Romanian Deadlift",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "leg_curl",
+    "exercise_name": "Leg curl",
+    "youtube_video_id": "w2NxVFKlVj8",
+    "embed_url": "https://www.youtube.com/embed/w2NxVFKlVj8",
+    "duration": 25,
+    "title": "Title：3D Exercise Video Leg Edition →Lever Lying Leg Curl",
+    "channel": "verywell life",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "pont_fessier",
+    "exercise_name": "Pont fessier",
+    "youtube_video_id": "vp8HD-KugGs",
+    "embed_url": "https://www.youtube.com/embed/vp8HD-KugGs",
+    "duration": 30,
+    "title": "Glute Bridge: Which Muscles Does It Actually Work? 🍑💪 #Shorts #muscleanatomy #muscleverse #fitness",
+    "channel": "MuscleVerse",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "hip_thrust",
+    "exercise_name": "Hip thrust",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "BPtFR9TEGDU"
+    ]
+  },
+  {
+    "exercise_id": "kb_swing",
+    "exercise_name": "Kettlebell swing",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "Bacq2IKq4BA"
+    ]
+  },
+  {
+    "exercise_id": "mollets",
+    "exercise_name": "Mollets debout",
+    "youtube_video_id": "lJ_VgvuLlS4",
+    "embed_url": "https://www.youtube.com/embed/lJ_VgvuLlS4",
+    "duration": 3,
+    "title": "STANDING CALF RAISES",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "gainage",
+    "exercise_name": "Gainage (planche)",
+    "youtube_video_id": "U7pOJ9M02pg",
+    "embed_url": "https://www.youtube.com/embed/U7pOJ9M02pg",
+    "duration": 13,
+    "title": "Plank Exercise 3D Anatomy | Core Muscle Activation During Plank",
+    "channel": "Ai Science Concepts",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "crunch",
+    "exercise_name": "Crunch",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "6oBgJ4ePK0A"
+    ]
+  },
+  {
+    "exercise_id": "releve_jambes",
+    "exercise_name": "Relevés de jambes",
+    "youtube_video_id": "b3omS1YF0mQ",
+    "embed_url": "https://www.youtube.com/embed/b3omS1YF0mQ",
+    "duration": 28,
+    "title": "🔥 Why Do Your Abs Activate During Leg Raises? | 3D Anatomy Explained 💪#shorts #body #gym",
+    "channel": "THE GYMER",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "dead_bug",
+    "exercise_name": "Dead bug",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "TICBIjrC8vU"
+    ]
+  },
+  {
+    "exercise_id": "marche_rapide",
+    "exercise_name": "Marche rapide",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "LqAnW_8oIWs"
+    ]
+  },
+  {
+    "exercise_id": "jumping_jacks",
+    "exercise_name": "Jumping jacks",
+    "youtube_video_id": "sCXqn7wJKRc",
+    "embed_url": "https://www.youtube.com/embed/sCXqn7wJKRc",
+    "duration": 30,
+    "title": "Jumping Jacks | Muscles Activated | Correct Form | Animated Workout Tutorial",
+    "channel": "CALISTHENICS EXPERIENCER",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "burpees",
+    "exercise_name": "Burpees",
+    "youtube_video_id": "p7JN3lIkJv8",
+    "embed_url": "https://www.youtube.com/embed/p7JN3lIkJv8",
+    "duration": 11,
+    "title": "What Happens Inside Your Body During Burpees? 💪🔥 #facts #3danimation #anatomy",
+    "channel": "​NextGen Anatomy 12",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "mountain_climbers",
+    "exercise_name": "Mountain climbers",
+    "youtube_video_id": "Dq9J5N0YxuI",
+    "embed_url": "https://www.youtube.com/embed/Dq9J5N0YxuI",
+    "duration": 4,
+    "title": "The different variations and goals of the MOUNTAIN CLIMBERS ⛰️",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "velo",
+    "exercise_name": "Vélo / elliptique",
+    "youtube_video_id": "6jG3FgNZa0Q",
+    "embed_url": "https://www.youtube.com/embed/6jG3FgNZa0Q",
+    "duration": 24,
+    "title": "Spinning Bike 🚴‍♀️🔥 Low-Impact, High-Intensity",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "tapis",
+    "exercise_name": "Tapis de course (inclinaison)",
+    "youtube_video_id": "vBLNQI17TJA",
+    "embed_url": "https://www.youtube.com/embed/vBLNQI17TJA",
+    "duration": 21,
+    "title": "Treadmill Running Explained in 3D Anatomy | Muscles & Biomechanics#shorts",
+    "channel": "Health Nation",
+    "query": null,
+    "score": null
+  }
+]

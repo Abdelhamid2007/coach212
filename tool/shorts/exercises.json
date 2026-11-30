@@ -6,6 +6,16 @@
     "aliases_en": [
       "Push Up",
       "Pushup"
+    ],
+    "exclude_en": [
+      "incline",
+      "decline",
+      "pike",
+      "diamond",
+      "close grip",
+      "wide grip",
+      "knee",
+      "clap"
     ]
   },
   {
@@ -14,6 +24,11 @@
     "name_en": "Incline Push-Up",
     "aliases_en": [
       "Elevated Push Up"
+    ],
+    "exclude_en": [
+      "decline",
+      "pike",
+      "diamond"
     ]
   },
   {
@@ -22,6 +37,11 @@
     "name_en": "Barbell Bench Press",
     "aliases_en": [
       "Bench Press"
+    ],
+    "exclude_en": [
+      "incline",
+      "decline",
+      "dumbbell"
     ]
   },
   {
@@ -30,6 +50,11 @@
     "name_en": "Dumbbell Bench Press",
     "aliases_en": [
       "Dumbbell Chest Press"
+    ],
+    "exclude_en": [
+      "incline",
+      "decline",
+      "barbell"
     ]
   },
   {
@@ -38,6 +63,10 @@
     "name_en": "Incline Dumbbell Press",
     "aliases_en": [
       "Incline Dumbbell Bench Press"
+    ],
+    "exclude_en": [
+      "barbell",
+      "decline"
     ]
   },
   {
@@ -47,6 +76,11 @@
     "aliases_en": [
       "Cable Crossover",
       "Cable Chest Fly"
+    ],
+    "exclude_en": [
+      "pec deck",
+      "machine",
+      "dumbbell"
     ]
   },
   {
@@ -56,6 +90,10 @@
     "aliases_en": [
       "Pull Up",
       "Pullup"
+    ],
+    "exclude_en": [
+      "chin up",
+      "assisted"
     ]
   },
   {
@@ -199,6 +237,20 @@
     "aliases_en": [
       "Air Squat",
       "Squat"
+    ],
+    "exclude_en": [
+      "pistol",
+      "split",
+      "lateral",
+      "jump",
+      "goblet",
+      "barbell",
+      "front",
+      "sumo",
+      "lunge",
+      "bulgarian",
+      "hack",
+      "smith"
     ]
   },
   {
@@ -208,13 +260,32 @@
     "aliases_en": [
       "Barbell Squat",
       "Back Squat"
+    ],
+    "exclude_en": [
+      "pistol",
+      "split",
+      "lateral",
+      "jump",
+      "goblet",
+      "front",
+      "sumo",
+      "lunge",
+      "bulgarian",
+      "hack",
+      "smith",
+      "bodyweight"
     ]
   },
   {
     "exercise_id": "goblet_squat",
     "exercise_name": "Goblet squat",
     "name_en": "Goblet Squat",
-    "aliases_en": []
+    "aliases_en": [],
+    "exclude_en": [
+      "split",
+      "lateral",
+      "jump"
+    ]
   },
   {
     "exercise_id": "presse",
@@ -231,13 +302,26 @@
     "aliases_en": [
       "Lunge",
       "Walking Lunge"
+    ],
+    "exclude_en": [
+      "lateral",
+      "side",
+      "curtsy",
+      "bulgarian",
+      "split squat",
+      "jump"
     ]
   },
   {
     "exercise_id": "bulgare",
     "exercise_name": "Squat bulgare",
     "name_en": "Bulgarian Split Squat",
-    "aliases_en": []
+    "aliases_en": [],
+    "exclude_en": [
+      "lateral",
+      "side",
+      "jump"
+    ]
   },
   {
     "exercise_id": "sdt_roumain",
@@ -269,6 +353,9 @@
     "name_en": "Hip Thrust",
     "aliases_en": [
       "Barbell Hip Thrust"
+    ],
+    "exclude_en": [
+      "single leg"
     ]
   },
   {
@@ -283,6 +370,9 @@
     "name_en": "Standing Calf Raise",
     "aliases_en": [
       "Calf Raise"
+    ],
+    "exclude_en": [
+      "seated"
     ]
   },
   {
@@ -291,6 +381,9 @@
     "name_en": "Plank",
     "aliases_en": [
       "Forearm Plank"
+    ],
+    "exclude_en": [
+      "side plank"
     ]
   },
   {
@@ -299,6 +392,14 @@
     "name_en": "Crunch",
     "aliases_en": [
       "Abdominal Crunch"
+    ],
+    "exclude_en": [
+      "cable",
+      "machine",
+      "reverse",
+      "bicycle",
+      "oblique",
+      "rope"
     ]
   },
   {
@@ -307,6 +408,9 @@
     "name_en": "Lying Leg Raise",
     "aliases_en": [
       "Leg Raise"
+    ],
+    "exclude_en": [
+      "hanging"
     ]
   },
   {

@@ -95,9 +95,10 @@ Chaque exercice peut avoir un Short de 60 s maximum avec une animation 3D des mu
    ```
    La liste des exercices (avec leur nom anglais) est dans `tool/shorts/exercises.json`.
    Sans ordinateur : ajouter le secret `YOUTUBE_API_KEY` dans GitHub (Settings > Secrets and variables > Actions), puis onglet **Actions > Shorts anatomiques > Run workflow** ; les fichiers sont dans l'artefact `shorts`.
-4. Relire le JSON (titre et chaîne de chaque vidéo), puis committer `exercise_shorts.dart`.
+4. Relire le JSON (titre et chaîne de chaque vidéo), puis committer `exercise_shorts.json` et `exercise_shorts.dart`.
+   Une vidéo qui ne convient pas : mettre son `youtube_video_id` à `null`, ajouter son id dans `rejected_ids` de l'exercice, puis relancer. Les exercices qui ont déjà une vidéo ne sont pas recherchés à nouveau (`--refresh` pour tout refaire). Lancer le workflow une seule fois à la fois.
 
-Règles appliquées : trois requêtes par ordre de priorité (`<exercice> 3d muscle anatomy animation shorts`, puis `muscle activation 3d animation`, puis `anatomy in motion`), filtres API `videoDuration=short` et `videoEmbeddable=true`, puis 60 s maximum, vidéo publique et intégrable, pas de compilations (« Top 10… »), de vlogs ni de routines, nom de l'exercice dans le titre, indices d'animation (3D, anatomy, animation, muscles worked) obligatoires sauf pour les chaînes prioritaires (Exercise Corrector, Muscle & Motion, FitToon Gym / Workout Express) qui passent en tête.
+Règles appliquées : trois requêtes par ordre de priorité (`<exercice> 3d muscle anatomy animation shorts`, puis `muscle activation 3d animation`, puis `anatomy in motion`), filtres API `videoDuration=short` et `videoEmbeddable=true`, puis 60 s maximum, vidéo publique et intégrable, pas de compilations (« Top 10… »), de vlogs ni de routines, nom complet de l'exercice dans le titre (variantes comme « pistol squat » écartées, comparaisons et « erreurs à éviter » pénalisées), 5 à 60 s, une même vidéo pour un seul exercice, indices d'animation (3D, anatomy, animation, muscles worked) obligatoires sauf pour les chaînes prioritaires (Exercise Corrector, Muscle & Motion, FitToon Gym / Workout Express) qui passent en tête.
 Quota gratuit : 10 000 unités par jour, une recherche coûte 100 unités. Le script s'arrête à la première requête qui donne un bon résultat, garde les réponses en cache (`tool/shorts/.cache/`) et reprend là où il s'est arrêté si le quota est épuisé.
 
 ## Prochaines étapes prévues
