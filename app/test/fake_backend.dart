@@ -17,6 +17,12 @@ class FakeBackend {
   Map<String, dynamic>? alert; // alerte santé ouverte du client
   List<Map<String, dynamic>> risk = []; // signaux de décrochage (/coach/risk)
   Map<String, dynamic>? handled;
+  // Abonnements : état renvoyé au client, formules et paiements saisis par le coach.
+  Map<String, dynamic>? subscription;
+  bool suspended = false;
+  final billingPlans = <Map<String, dynamic>>[];
+  final payments = <Map<String, dynamic>>[];
+  Map<String, dynamic>? declared;
   Map<String, dynamic>? coachPage; // page de vente enregistrée
   final leads = <Map<String, dynamic>>[];
   /// Multi-coachs : marque, abonnement et super-admins.
@@ -178,6 +184,43 @@ class FakeBackend {
           final after = int.tryParse(req.url.queryParameters['after'] ?? '') ?? 0;
           return json(messages.where((m) => (m['from'] == seg[1] || m['to'] == seg[1]) && (m['id'] as int) > after).toList());
         }
+        if (path == '/me/subscription') {
+          return json({'subscription': subscription, 'instructions': 'RIB 0123 4567', 'graceDays': 3, 'checkoutUrl': null, 'pending': declared, 'history': []});
+        }
+        if (path == '/me/subscription/declare') {
+          declared = {'id': 'p1', 'amount': subscription?['price'] ?? 0, 'method': body['method'], 'status': 'pending'};
+          return json({'ok': true, 'id': 'p1'});
+        }
+        if (path == '/coach/billing') {
+          return json({
+            'today': '2026-12-01',
+            'settings': {'instructions': '', 'graceDays': 3, 'remindersEnabled': true, 'autoSuspend': true},
+            'plans': billingPlans,
+            'clients': [
+              for (final u in users.values.where((u) => u['coachId'] == currentUser))
+                {'id': u['id'], 'name': u['name'], 'avatarUrl': null, 'phone': null, 'subscription': subscription, 'pending': []},
+            ],
+            'totals': {'monthlyRevenue': subscription?['price'] ?? 0, 'collectedThisMonth': 0, 'late': 0, 'suspended': 0, 'pending': 0},
+          });
+        }
+        if (path == '/coach/billing/plans') {
+          billingPlans.add({'id': 'plan${billingPlans.length + 1}', 'active': true, 'currency': 'MAD', ...body as Map<String, dynamic>});
+          return json(billingPlans.last);
+        }
+        if (seg.length == 4 && seg[1] == 'billing' && seg[2] == 'clients' && req.method == 'PUT') {
+          final plan = billingPlans.firstWhere((p) => p['id'] == body['planId']);
+          subscription = {
+            'planId': plan['id'], 'planName': plan['name'], 'price': plan['price'], 'currency': 'MAD', 'months': plan['months'],
+            'status': 'active', 'startDate': body['startDate'], 'paidUntil': '2026-11-30', 'state': 'grace', 'daysLeft': -1, 'suspended': false,
+          };
+          return json(subscription);
+        }
+        if (seg.length == 5 && seg[1] == 'billing' && seg[4] == 'payments' && req.method == 'POST') {
+          payments.add(body as Map<String, dynamic>);
+          subscription = {...?subscription, 'paidUntil': '2026-12-30', 'state': 'active', 'daysLeft': 29};
+          return json({'id': 'pay1', 'amountCents': 40000, 'months': 1, 'periodStart': '2026-12-01', 'periodEnd': '2026-12-30'});
+        }
+        if (suspended && seg.first == 'users') return json({'error': 'Accès suspendu : abonnement à régler', 'code': 'subscription_suspended'}, 402);
         if (seg.first == 'images') return json([]);
         if (seg.first == 'users') {
           final uid = seg[1];

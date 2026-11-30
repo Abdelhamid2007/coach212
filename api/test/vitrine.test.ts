@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import app from '../src/index';
+import { app } from '../src/index';
 import { signJwt } from '../src/crypto';
 import { cleanPage, esc, normalizePhone, parseLead, renderPage, slugify, validSlug } from '../src/vitrine';
 

@@ -1,0 +1,50 @@
+// Appels de l'API pour les abonnements et paiements des clients.
+import 'api.dart';
+
+extension BillingApi on Api {
+  // ----- Coach -----
+  Future<Map<String, dynamic>> billingOverview() async => await get('/coach/billing') as Map<String, dynamic>;
+  Future<void> saveBillingSettings(Map<String, dynamic> s) => put('/coach/billing/settings', s);
+
+  Future<void> createBillingPlan({required String name, required num price, required int months, String description = ''}) =>
+      post('/coach/billing/plans', {'name': name, 'price': price, 'months': months, 'description': description});
+  Future<void> updateBillingPlan(String id, {required String name, required num price, required int months, String description = ''}) =>
+      put('/coach/billing/plans/$id', {'name': name, 'price': price, 'months': months, 'description': description});
+  Future<void> deleteBillingPlan(String id) => delete('/coach/billing/plans/$id');
+
+  /// Crée ou modifie l'abonnement d'un client (formule, prix personnalisé, échéance, suspension).
+  Future<void> setSubscription(String clientId, Map<String, dynamic> changes) => put('/coach/billing/clients/$clientId', changes);
+  Future<void> removeSubscription(String clientId) => delete('/coach/billing/clients/$clientId');
+
+  Future<List<Map<String, dynamic>>> clientPayments(String clientId) async => (await get('/coach/billing/clients/$clientId/payments') as List).cast<Map<String, dynamic>>();
+  Future<Map<String, dynamic>> recordPayment(String clientId, {required String method, int? months, num? amount, String? reference, String note = ''}) async =>
+      await post('/coach/billing/clients/$clientId/payments', {'method': method, 'months': ?months, 'amount': ?amount, 'reference': ?reference, 'note': note}) as Map<String, dynamic>;
+  Future<void> confirmPayment(String id) => post('/coach/billing/payments/$id/confirm');
+  Future<void> rejectPayment(String id, {String reason = ''}) => post('/coach/billing/payments/$id/reject', {'reason': reason});
+  Future<void> cancelPayment(String id) => post('/coach/billing/payments/$id/cancel');
+
+  /// Relance dans la messagerie ; renvoie le texte, réutilisable pour WhatsApp.
+  Future<String> remindClient(String clientId) async => (await post('/coach/billing/clients/$clientId/remind'))['message'] as String;
+
+  // ----- Client -----
+  Future<Map<String, dynamic>> mySubscription() async => await get('/me/subscription') as Map<String, dynamic>;
+  Future<void> declarePayment({required String method, String reference = '', String note = ''}) => post('/me/subscription/declare', {'method': method, 'reference': reference, 'note': note});
+}
+
+/// Libellés en français.
+const subStateLabels = {'none': 'Accès libre', 'active': 'À jour', 'due_soon': 'Échéance proche', 'grace': 'En retard', 'overdue': 'Impayé', 'suspended': 'Suspendu'};
+
+const paymentMethodLabels = {'virement': 'Virement', 'especes': 'Espèces', 'cheque': 'Chèque', 'cmi': 'Carte (CMI)', 'stripe': 'Carte (Stripe)', 'autre': 'Autre'};
+
+String money(num v) {
+  final s = v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2).replaceAll('.', ',');
+  return '${s.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ')} DH';
+}
+
+String periodLabel(int months) => switch (months) {
+  1 => 'mois',
+  3 => 'trimestre',
+  6 => '6 mois',
+  12 => 'an',
+  _ => '$months mois',
+};

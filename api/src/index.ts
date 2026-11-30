@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { hashPassword, verifyPassword, signJwt, verifyJwt, randomCode, hmac, type Claims } from './crypto';
 import { searchImages } from './images';
+import { allowedWhileSuspended, billingRoutes, isClientSuspended, sendReminders } from './billing';
 import { VOICE_MAX_BYTES, VOICE_MAX_MS, VOICE_TYPES, voiceLabel } from './voice';
 import { cleanPage, parseLead, renderNotice, renderPage, slugify, validSlug, type PageData } from './vitrine';
 import { addDays, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
@@ -299,8 +300,15 @@ app.use('*', async (c, next) => {
   const claims = h.startsWith('Bearer ') ? await verifyJwt(h.slice(7), c.env.JWT_SECRET) : null;
   if (!claims) return c.json({ error: 'Non connecté' }, 401);
   c.set('user', claims);
+  // Abonnement impayé : le client garde son compte et la messagerie, le reste est bloqué.
+  if (claims.role === 'client' && claims.coach && !allowedWhileSuspended(c.req.method, c.req.path) && (await isClientSuspended(c.env.DB, claims.sub))) {
+    return c.json({ error: 'Accès suspendu : abonnement à régler', code: 'subscription_suspended' }, 402);
+  }
   await next();
 });
+
+// ---------- Abonnements et paiements des clients ----------
+app.route('/', billingRoutes(avatarUrl));
 
 /** Le demandeur peut-il lire/écrire les données de `uid` ? (lui-même, ou son coach) */
 async function canAccess(c: any, uid: string): Promise<boolean> {
@@ -1049,4 +1057,11 @@ app.get('/images/search', async (c) => {
   return c.json(await searchImages(q, c.env.PEXELS_KEY));
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // Tâche quotidienne (wrangler.toml, [triggers]) : relances de paiement.
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(sendReminders(env.DB).then((n) => console.log(`Relances envoyées : ${n}`)));
+  },
+};
+export { app };

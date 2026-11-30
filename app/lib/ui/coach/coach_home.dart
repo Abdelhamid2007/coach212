@@ -8,6 +8,7 @@ import '../admin/admin_screen.dart';
 import '../common.dart';
 import 'brand_cards.dart';
 import '../settings_screen.dart';
+import 'billing_screen.dart';
 import 'client_detail.dart';
 import 'dishes_screen.dart';
 import 'sales_page.dart';
@@ -39,11 +40,11 @@ class _CoachHomeState extends State<CoachHome> {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final wide = MediaQuery.sizeOf(context).width > 900;
-    final pages = [const _ClientsPage(), const DishesScreen(), const TemplatesScreen(), SalesPageTab(onLeadsChanged: _setLeads)];
+    final pages = [const _ClientsPage(), const DishesScreen(), const TemplatesScreen(), SalesPageTab(onLeadsChanged: _setLeads), const BillingScreen()];
     Widget pageIcon(IconData i) => Badge(isLabelVisible: newLeads > 0, label: Text('$newLeads'), child: Icon(i));
     return Scaffold(
       appBar: AppBar(
-        title: Text(const ['Mes clients', 'Mes plats', 'Mes modèles', 'Ma page'][tab]),
+        title: Text(const ['Mes clients', 'Mes plats', 'Mes modèles', 'Ma page', 'Abonnements'][tab]),
         actions: [
           if (s.user!.isAdmin)
             IconButton(
@@ -72,6 +73,7 @@ class _CoachHomeState extends State<CoachHome> {
               const NavigationRailDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: Text('Plats')),
               const NavigationRailDestination(icon: Icon(Icons.library_books_outlined), selectedIcon: Icon(Icons.library_books), label: Text('Modèles')),
               NavigationRailDestination(icon: pageIcon(Icons.storefront_outlined), selectedIcon: pageIcon(Icons.storefront), label: const Text('Ma page')),
+              const NavigationRailDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: Text('Paiements')),
             ],
           ),
         Expanded(
@@ -91,6 +93,7 @@ class _CoachHomeState extends State<CoachHome> {
                 const NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'Plats'),
                 const NavigationDestination(icon: Icon(Icons.library_books_outlined), selectedIcon: Icon(Icons.library_books), label: 'Modèles'),
                 NavigationDestination(icon: pageIcon(Icons.storefront_outlined), selectedIcon: pageIcon(Icons.storefront), label: 'Ma page'),
+                const NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: 'Paiements'),
               ],
             ),
     );
