@@ -152,7 +152,7 @@ class ClientData extends ChangeNotifier {
       list.add((d, remindersForDay(p, dayContext(d), t.waterMl, date: d)));
       if (((dayLog(isoDate(d))['waterMl'] as num?) ?? 0) >= t.waterMl) waterDone.add(d);
     }
-    return timedReminders(list, now: n, wakeTime: p.wakeTime, disabledKinds: remindersOff, waterDoneDays: waterDone);
+    return timedReminders(list, now: n, wakeTime: p.wakeTime, disabledKinds: remindersOff, waterDoneDays: waterDone, city: p.city);
   }
 
   DayContext dayContext(DateTime date) {

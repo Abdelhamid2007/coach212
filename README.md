@@ -26,6 +26,7 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - **Suivi de charge** : poids et répétitions de chaque série, dernière performance affichée, charge proposée (double progression), records détectés en direct (charge max, 1RM estimé, répétitions), courbe par exercice.
 - Progrès : courbe du poids + moyenne 7 jours, mensurations, **% de masse grasse US Navy**, photos face/profil/dos avec comparaison avant/après, bilans hebdomadaires.
 - Ajustement automatique des calories en cas de plateau, date d'atteinte de l'objectif estimée, série de jours, badges.
+- **Planning de la semaine** (Mon compte > Mon planning de la semaine, ou « Planning » dans l'onglet Séance) : le client indique ses plages libres pour chaque jour (plusieurs par jour, copiables sur la semaine), coche ses jours de séance et choisit la durée (45 min à 1 h 30). L'app place chaque séance dans ces plages, au plus près de son heure préférée (90 min après le ftour pendant le jeûne), **en dehors des prières** (5 min avant à 25 min après l'adhan, prière du vendredi et sermon), et explique quand rien ne tient. Horaires des prières calculés sur place pour la ville du profil (méthode des Habous : fajr 19°, icha 17°, asr chaféite, maghrib + 5 min). **Fuseau horaire de la ville** (Maroc et villes de la diaspora : Paris, Bruxelles, Montréal, Dubaï…) pour les prières, le jeûne et les rappels. Le nombre de jours cochés devient le nombre de séances par semaine (le programme et son système suivent) ; changer ce nombre dans le profil ajuste les jours. Les rappels de séance suivent le créneau. Le coach voit le planning dans la fiche du client (`app/lib/core/schedule.dart`).
 - **Rappels** eau (concentrés entre ftour et shour pendant le jeûne), entraînement, pesée, coucher : notifications sur Android.
 - **Samsung Health via Health Connect** (Android) : pas, calories dépensées, sommeil, poids, séances → bilan du jour avec le vrai déficit.
 - Messagerie avec le coach.
@@ -56,7 +57,7 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - Gardé sans rien de personnel : les paiements déjà encaissés (comptabilité du coach) et les avis laissés (signés « Client »). La ligne du compte reste vide (email remplacé, nom vide, connexion impossible) et l'email peut resservir.
 - Le compte propriétaire de Coach212 ne se supprime pas depuis l'app. Page publique pour la fiche Google Play (« URL de suppression du compte ») : `https://<api>/suppression-compte`.
 
-> Les adaptations santé ne remplacent pas l'avis d'un médecin. Les horaires du jeûne sont estimés (fajr 19°, maghrib + 5 min) : à vérifier avec le calendrier officiel.
+> Les adaptations santé ne remplacent pas l'avis d'un médecin. Les horaires du jeûne et des prières sont estimés (méthode des Habous : fajr 19°, icha 17°, maghrib + 5 min) : à vérifier avec le calendrier officiel.
 
 ## Identité visuelle
 

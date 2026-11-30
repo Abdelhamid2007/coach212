@@ -135,6 +135,7 @@ class _ProfileTab extends StatelessWidget {
         row('Objectif', p.goal.label + (p.secondaryGoal != null ? ' + ${p.secondaryGoal!.label}' : '')),
         if (p.targetWeightKg != null) row('Poids cible', '${p.targetWeightKg} kg${p.targetDate != null ? ' pour le ${p.targetDate}' : ''}'),
         row('Ville', p.city),
+        if (weekPlanSummary(p) case final w?) row('Planning', w),
       ])),
       const SectionTitle('Santé'),
       Card(child: Column(children: [
