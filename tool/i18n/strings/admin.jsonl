@@ -1,0 +1,122 @@
+{"fr":"Abonnement activé pour 1 an","ar":"تم تفعيل الاشتراك لمدة سنة","en":"Subscription activated for 1 year"}
+{"fr":"Abonnement activé pour 1 mois","ar":"تم تفعيل الاشتراك لمدة شهر","en":"Subscription activated for 1 month"}
+{"fr":"Abonnement de {}","ar":"اشتراك {0}","en":"{0}'s subscription"}
+{"fr":"Abonnés actifs","ar":"المشتركون النشطون","en":"Active subscribers"}
+{"fr":"Accès offert sans limite","ar":"وصول مجاني بلا حدود","en":"Unlimited free access"}
+{"fr":"Actifs","ar":"النشطون","en":"Active"}
+{"fr":"Activer 1 an","ar":"تفعيل سنة","en":"Activate 1 year"}
+{"fr":"Activer 1 mois","ar":"تفعيل شهر","en":"Activate 1 month"}
+{"fr":"Aucun avis à vérifier.","ar":"لا تقييمات للمراجعة.","en":"No reviews to check."}
+{"fr":"Aucun coach dans cette liste.","ar":"لا مدربين في هذه القائمة.","en":"No coaches in this list."}
+{"fr":"Aucun paiement n'est encaissé ici : tu notes ce que le coach a payé (virement, espèces…).","ar":"لا يتم تحصيل أي دفعة هنا: أنت تسجل ما دفعه المدرب (تحويل، نقدًا…).","en":"No payment is collected here: you record what the coach paid (transfer, cash…)."}
+{"fr":"Avis conservé","ar":"تم الإبقاء على التقييم","en":"Review kept"}
+{"fr":"Avis des clients","ar":"تقييمات العملاء","en":"Client reviews"}
+{"fr":"Avis masqué","ar":"تم إخفاء التقييم","en":"Review hidden"}
+{"fr":"Avis signalés","ar":"تقييمات مُبلغ عنها","en":"Reported reviews"}
+{"fr":"Chercher un coach","ar":"البحث عن مدرب","en":"Search for a coach"}
+{"fr":"Clients","ar":"العملاء","en":"Clients"}
+{"fr":"Clients actifs (7 j)","ar":"العملاء النشطون (7 أيام)","en":"Active clients (7 d)"}
+{"fr":"Clé Stripe présente, mais le webhook manque (STRIPE_WEBHOOK_SECRET) : les paiements ne seraient pas confirmés.","ar":"مفتاح Stripe موجود، لكن الـ webhook ناقص (STRIPE_WEBHOOK_SECRET): لن يتم تأكيد المدفوعات.","en":"Stripe key present, but the webhook is missing (STRIPE_WEBHOOK_SECRET): payments wouldn't be confirmed."}
+{"fr":"Coach de nouveau visible dans l'annuaire","ar":"المدرب ظاهر من جديد في الدليل","en":"Coach visible in the directory again"}
+{"fr":"Coach masqué de l'annuaire","ar":"تم إخفاء المدرب من الدليل","en":"Coach hidden from the directory"}
+{"fr":"Coach réactivé","ar":"تمت إعادة تفعيل المدرب","en":"Coach reactivated"}
+{"fr":"Coach suspendu : ses clients gardent l'accès, plus de nouvelles invitations","ar":"تم تعليق المدرب: يحتفظ عملاؤه بالوصول، ولا دعوات جديدة","en":"Coach suspended: their clients keep access, no new invitations"}
+{"fr":"Coach212 : tous les coachs","ar":"Coach212: كل المدربين","en":"Coach212: all coaches"}
+{"fr":"Coachs","ar":"المدربون","en":"Coaches"}
+{"fr":"Commission","ar":"العمولة","en":"Commission"}
+{"fr":"Commission Coach212","ar":"عمولة Coach212","en":"Coach212 commission"}
+{"fr":"Commission Coach212 : {} %","ar":"عمولة Coach212: {0} %","en":"Coach212 commission: {0}%"}
+{"fr":"Commission enregistrée","ar":"تم حفظ العمولة","en":"Commission saved"}
+{"fr":"Dans l'annuaire","ar":"في الدليل","en":"In the directory"}
+{"fr":"En essai","ar":"في التجربة","en":"On trial"}
+{"fr":"Entre 0 et {} %","ar":"بين 0 و {0} %","en":"Between 0 and {0}%"}
+{"fr":"Essai prolongé de 14 jours","ar":"تم تمديد التجربة 14 يومًا","en":"Trial extended by 14 days"}
+{"fr":"Formule payante","ar":"عرض مدفوع","en":"Paid plan"}
+{"fr":"Garder","ar":"إبقاء","en":"Keep"}
+{"fr":"Gardée sur chaque paiement par carte, le reste est reversé au coach.","ar":"تُقتطع من كل دفعة بالبطاقة، والباقي يُحوَّل للمدرب.","en":"Kept on each card payment, the rest goes to the coach."}
+{"fr":"Inscrit le {}","ar":"مسجل في {0}","en":"Joined on {0}"}
+{"fr":"Les clients ne le trouvent plus ; ses clients actuels gardent leur suivi.","ar":"لم يعد العملاء يجدونه؛ عملاؤه الحاليون يحتفظون بمتابعتهم.","en":"Clients can no longer find them; their current clients keep their coaching."}
+{"fr":"Masquer de l'annuaire","ar":"إخفاء من الدليل","en":"Hide from the directory"}
+{"fr":"Masqué","ar":"مخفي","en":"Hidden"}
+{"fr":"Masqué de l'annuaire","ar":"مخفي من الدليل","en":"Hidden from the directory"}
+{"fr":"Offert sans limite","ar":"مجاني بلا حدود","en":"Free, unlimited"}
+{"fr":"Paiement par carte (Stripe)","ar":"الدفع بالبطاقة (Stripe)","en":"Card payment (Stripe)"}
+{"fr":"Pas encore activé : ajoute STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET au Worker (voir le README).","ar":"غير مفعّل بعد: أضف STRIPE_SECRET_KEY و STRIPE_WEBHOOK_SECRET إلى الـ Worker (انظر README).","en":"Not enabled yet: add STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET to the Worker (see the README)."}
+{"fr":"Pourcentage gardé par Coach212 sur chaque paiement par carte. Le reste est reversé au coach. 0 = aucune commission (max. {} %).","ar":"النسبة التي يحتفظ بها Coach212 من كل دفعة بالبطاقة. الباقي يُحوَّل للمدرب. 0 = بدون عمولة (الحد الأقصى {0} %).","en":"Percentage kept by Coach212 on each card payment. The rest goes to the coach. 0 = no commission (max. {0}%)."}
+{"fr":"Pro · 599 MAD","ar":"Pro · 599 درهم","en":"Pro · 599 MAD"}
+{"fr":"Prolonger l'essai de 14 j","ar":"تمديد التجربة 14 يومًا","en":"Extend trial by 14 d"}
+{"fr":"Propriétaire","ar":"المالك","en":"Owner"}
+{"fr":"Revenu mensuel estimé","ar":"الدخل الشهري التقديري","en":"Estimated monthly revenue"}
+{"fr":"Réactiver","ar":"إعادة التفعيل","en":"Reactivate"}
+{"fr":"Réglages de la plateforme","ar":"إعدادات المنصة","en":"Platform settings"}
+{"fr":"Rétablir","ar":"استعادة","en":"Restore"}
+{"fr":"S'applique aux prochains paiements. Les frais de Stripe s'ajoutent et sont pris sur la part de Coach212.","ar":"يُطبَّق على المدفوعات القادمة. رسوم Stripe تُضاف وتُقتطع من حصة Coach212.","en":"Applies to future payments. Stripe fees are added and taken from Coach212's share."}
+{"fr":"Signalés","ar":"المُبلغ عنها","en":"Reported"}
+{"fr":"Solo · 299 MAD","ar":"Solo · 299 درهم","en":"Solo · 299 MAD"}
+{"fr":"Stripe, CMI, prix des formules, paiements des coachs","ar":"Stripe، CMI، أسعار العروض، مدفوعات المدربين","en":"Stripe, CMI, plan prices, coach payments"}
+{"fr":"Sur {}{}","ar":"عن {0}{1}","en":"About {0}{1}"}
+{"fr":"· signalé : « {} »","ar":"· مُبلغ عنه: «{0}»","en":"· reported: \"{0}\""}
+{"fr":"· signalé","ar":"· مُبلغ عنه","en":"· reported"}
+{"fr":"Suspendre","ar":"تعليق","en":"Suspend"}
+{"fr":"Suspendus","ar":"المعلَّقون","en":"Suspended"}
+{"fr":"Tous","ar":"الكل","en":"All"}
+{"fr":"{} client(s), {} actif(s) cette semaine · {} invitation(s) en attente · {} message(s) envoyé(s) en 7 j","ar":"{0} عميل، {1} نشط هذا الأسبوع · {2} دعوة معلقة · {3} رسالة مرسلة في 7 أيام","en":"{0} client(s), {1} active this week · {2} pending invitation(s) · {3} message(s) sent in 7 d"}
+{"fr":"{} coach(s) encaissent par carte.","ar":"{0} مدرب يحصّلون بالبطاقة.","en":"{0} coach(es) collect by card."}
+{"fr":"À relancer","ar":"للتذكير","en":"To remind"}
+{"fr":"Abonnements coachs (total)","ar":"اشتراكات المدربين (المجموع)","en":"Coach subscriptions (total)"}
+{"fr":"Abonnements coachs ce mois","ar":"اشتراكات المدربين هذا الشهر","en":"Coach subscriptions this month"}
+{"fr":"Adresse copiée","ar":"تم نسخ العنوان","en":"Address copied"}
+{"fr":"Adresse de callback à donner au CMI","ar":"عنوان الـ callback الذي يُعطى لـ CMI","en":"Callback address to give to CMI"}
+{"fr":"Adresse du webhook (événements du compte et des comptes connectés)","ar":"عنوان الـ webhook (أحداث الحساب والحسابات المرتبطة)","en":"Webhook address (account and connected accounts events)"}
+{"fr":"Argent encaissé","ar":"المال المحصّل","en":"Money collected"}
+{"fr":"Aucun compte bancaire visible : ajoute-le dans Stripe","ar":"لا يوجد حساب بنكي ظاهر: أضفه في Stripe","en":"No bank account visible: add it in Stripe"}
+{"fr":"Aucun pour l'instant.","ar":"لا شيء حاليًا.","en":"None yet."}
+{"fr":"CMI (carte au Maroc)","ar":"CMI (بطاقة في المغرب)","en":"CMI (card in Morocco)"}
+{"fr":"Chiffrement CMI actif (CMI_ENCRYPTION_KEY)","ar":"تشفير CMI مفعّل (CMI_ENCRYPTION_KEY)","en":"CMI encryption active (CMI_ENCRYPTION_KEY)"}
+{"fr":"Clé Stripe présente (mode {})","ar":"مفتاح Stripe موجود (وضع {0})","en":"Stripe key present ({0} mode)"}
+{"fr":"Clé de hachage (store key)","ar":"مفتاح التشفير (store key)","en":"Hash key (store key)"}
+{"fr":"Commission (total)","ar":"العمولة (المجموع)","en":"Commission (total)"}
+{"fr":"Commission ce mois","ar":"العمولة هذا الشهر","en":"Commission this month"}
+{"fr":"Commission et prix","ar":"العمولة والأسعار","en":"Commission and prices"}
+{"fr":"Compte bancaire (Stripe)","ar":"الحساب البنكي (Stripe)","en":"Bank account (Stripe)"}
+{"fr":"Compte bancaire : {} •••• {} ({})","ar":"الحساب البنكي: {0} •••• {1} ({2})","en":"Bank account: {0} •••• {1} ({2})"}
+{"fr":"Compte {} ({}) : paiements {}","ar":"الحساب {0} ({1}): المدفوعات {2}","en":"Account {0} ({1}): payments {2}"}
+{"fr":"actifs","ar":"مفعّلة","en":"enabled"}
+{"fr":"pas encore actifs","ar":"غير مفعّلة بعد","en":"not enabled yet"}
+{"fr":"Contrat CMI de Coach212 en mode test : seul toi peux faire un paiement d'essai","ar":"عقد CMI الخاص بـ Coach212 في وضع التجربة: أنت فقط يمكنك القيام بدفعة تجريبية","en":"Coach212's CMI contract in test mode: only you can make a test payment"}
+{"fr":"Contrat CMI de Coach212 en production : les coachs peuvent payer leur abonnement par carte","ar":"عقد CMI الخاص بـ Coach212 في الإنتاج: يمكن للمدربين دفع اشتراكهم بالبطاقة","en":"Coach212's CMI contract live: coaches can pay their subscription by card"}
+{"fr":"Contrat CMI enregistré","ar":"تم حفظ عقد CMI","en":"CMI contract saved"}
+{"fr":"Contrat CMI retiré","ar":"تمت إزالة عقد CMI","en":"CMI contract removed"}
+{"fr":"Contrat marchand de Coach212 (abonnements des coachs)","ar":"عقد التاجر لـ Coach212 (اشتراكات المدربين)","en":"Coach212 merchant contract (coach subscriptions)"}
+{"fr":"Derniers abonnements payés par carte","ar":"آخر الاشتراكات المدفوعة بالبطاقة","en":"Latest subscriptions paid by card"}
+{"fr":"Enregistrer les prix","ar":"حفظ الأسعار","en":"Save prices"}
+{"fr":"Gardée sur chaque paiement d'un client par carte, le reste est reversé à son coach.","ar":"تُقتطع من كل دفعة عميل بالبطاقة، والباقي يُحوَّل لمدربه.","en":"Kept on each client card payment, the rest goes to their coach."}
+{"fr":"Identifiant marchand (Client ID)","ar":"معرّف التاجر (Client ID)","en":"Merchant ID (Client ID)"}
+{"fr":"Indique deux prix en dirhams.","ar":"حدد سعرين بالدرهم.","en":"Enter two prices in dirhams."}
+{"fr":"La clé est chiffrée sur le serveur et n'est jamais renvoyée à l'app. L'argent arrive sur le compte bancaire lié à ce contrat chez ta banque.","ar":"المفتاح مشفر على الخادم ولا يُعاد أبدًا إلى التطبيق. يصل المال إلى الحساب البنكي المرتبط بهذا العقد في بنكك.","en":"The key is encrypted on the server and never sent back to the app. The money goes to the bank account linked to this contract at your bank."}
+{"fr":"Laisse vide pour garder la clé enregistrée","ar":"اتركه فارغًا للاحتفاظ بالمفتاح المحفوظ","en":"Leave empty to keep the saved key"}
+{"fr":"Les clés secrètes (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, CMI_ENCRYPTION_KEY) se règlent dans Cloudflare > Workers & Pages > coach212-api > Settings > Variables and Secrets. Elles ne transitent jamais par l'app.","ar":"المفاتيح السرية (STRIPE_SECRET_KEY، STRIPE_WEBHOOK_SECRET، CMI_ENCRYPTION_KEY) تُضبط في Cloudflare > Workers & Pages > coach212-api > Settings > Variables and Secrets. لا تمر أبدًا عبر التطبيق.","en":"Secret keys (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, CMI_ENCRYPTION_KEY) are set in Cloudflare > Workers & Pages > coach212-api > Settings > Variables and Secrets. They never go through the app."}
+{"fr":"Les paiements de test ne comptent pas dans les totaux. Commission : prélevée sur les paiements des clients par carte (Stripe).","ar":"المدفوعات التجريبية لا تُحتسب في المجاميع. العمولة: تُقتطع من مدفوعات العملاء بالبطاقة (Stripe).","en":"Test payments don't count in the totals. Commission: taken on client card payments (Stripe)."}
+{"fr":"MAD / mois","ar":"درهم / شهر","en":"MAD / month"}
+{"fr":"Mode test : seul toi peux payer, avec une carte de test. Les coachs ne voient pas encore le paiement par carte.","ar":"وضع التجربة: أنت فقط يمكنك الدفع ببطاقة اختبار. المدربون لا يرون الدفع بالبطاقة بعد.","en":"Test mode: only you can pay, with a test card. Coaches can't see card payment yet."}
+{"fr":"Pas de clé Stripe (STRIPE_SECRET_KEY)","ar":"لا يوجد مفتاح Stripe (STRIPE_SECRET_KEY)","en":"No Stripe key (STRIPE_SECRET_KEY)"}
+{"fr":"Pas encore de contrat CMI pour Coach212","ar":"لا يوجد عقد CMI لـ Coach212 بعد","en":"No CMI contract for Coach212 yet"}
+{"fr":"Prix enregistrés","ar":"تم حفظ الأسعار","en":"Prices saved"}
+{"fr":"Prix mensuel des formules coach","ar":"السعر الشهري لعروض المدربين","en":"Monthly price of coach plans"}
+{"fr":"Prix payés par les coachs pour leur abonnement Coach212 (1 mois ou 12 mois). Les abonnements déjà payés ne changent pas.","ar":"الأسعار التي يدفعها المدربون لاشتراكهم في Coach212 (شهر أو 12 شهرًا). الاشتراكات المدفوعة مسبقًا لا تتغير.","en":"Prices coaches pay for their Coach212 subscription (1 month or 12 months). Already paid subscriptions don't change."}
+{"fr":"Pro","ar":"Pro","en":"Pro"}
+{"fr":"Production","ar":"الإنتاج","en":"Production"}
+{"fr":"Retirer","ar":"إزالة","en":"Remove"}
+{"fr":"Secret CMI_ENCRYPTION_KEY manquant dans Cloudflare","ar":"السر CMI_ENCRYPTION_KEY مفقود في Cloudflare","en":"CMI_ENCRYPTION_KEY secret missing in Cloudflare"}
+{"fr":"Solo","ar":"Solo","en":"Solo"}
+{"fr":"Stripe (carte, compte plateforme)","ar":"Stripe (بطاقة، حساب المنصة)","en":"Stripe (card, platform account)"}
+{"fr":"Test","ar":"تجربة","en":"Test"}
+{"fr":"Ton compte bancaire (IBAN) se règle chez Stripe : Paramètres > Virements. L'argent des abonnements coachs et la commission y arrivent.","ar":"حسابك البنكي (IBAN) يُضبط في Stripe: الإعدادات > التحويلات. يصل إليه مال اشتراكات المدربين والعمولة.","en":"Your bank account (IBAN) is set in Stripe: Settings > Payouts. Coach subscription money and commission arrive there."}
+{"fr":"Virements vers ta banque {}","ar":"التحويلات إلى بنكك {0}","en":"Payouts to your bank {0}"}
+{"fr":"Vérifier mon compte Stripe","ar":"التحقق من حسابي على Stripe","en":"Check my Stripe account"}
+{"fr":"Webhook configuré ({} secret{})","ar":"الـ webhook مضبوط ({0} سر)","en":"Webhook configured ({0} secret{1})"}
+{"fr":"Webhook manquant (STRIPE_WEBHOOK_SECRET) : les paiements ne seraient pas confirmés","ar":"الـ webhook مفقود (STRIPE_WEBHOOK_SECRET): لن يتم تأكيد المدفوعات","en":"Webhook missing (STRIPE_WEBHOOK_SECRET): payments wouldn't be confirmed"}
+{"fr":"{} coach(s) encaissent par CMI, {} en test","ar":"{0} مدرب يحصّلون عبر CMI، {1} في التجربة","en":"{0} coach(es) collect via CMI, {1} in test"}
+{"fr":"{} coach(s) encaissent par carte, {} ont relié Stripe","ar":"{0} مدرب يحصّلون بالبطاقة، {1} ربطوا Stripe","en":"{0} coach(es) collect by card, {1} have linked Stripe"}
+{"fr":"{} · jusqu'au {}{}","ar":"{0} · حتى {1}{2}","en":"{0} · until {1}{2}"}
+{"fr":"{} · {} · {} mois","ar":"{0} · {1} · {2} أشهر","en":"{0} · {1} · {2} months"}

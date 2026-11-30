@@ -98,7 +98,7 @@ class _RiskBoardState extends State<RiskBoard> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Text(
-              high > 0 ? tr('$high client${high > 1 ? 's risquent' : ' risque'} de décrocher : relance-les aujourd\'hui.') : tr('Quelques signaux faibles à surveiller.'),
+              high > 0 ? (high > 1 ? tr('$high clients risquent de décrocher : relance-les aujourd\'hui.') : tr('1 client risque de décrocher : relance-le aujourd\'hui.')) : tr('Quelques signaux faibles à surveiller.'),
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
             ),
           ),

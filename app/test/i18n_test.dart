@@ -48,6 +48,27 @@ void main() {
     });
   }
 
+  for (final lang in [AppLang.ar, AppLang.en]) {
+    testWidgets('coach en ${lang.name} : fiche client et onglets', (tester) async {
+      final fake = FakeBackend()..addUser('coach1', 'coach');
+      fake.addUser('client1', 'client', coachId: 'coach1');
+      fake.profiles['client1'] = (Profile()..conditions = [Condition.diabete]).toJson();
+      await startAs(tester, fake, 'coach1', size: const Size(1280, 900), prefs: {'coach212_lang': lang.name});
+      expect(find.text(tr('Mes clients')), findsOneWidget);
+      await tapText(tester, 'Client Test');
+      expect(find.text(tr('Identité et objectif')), findsOneWidget);
+      for (final tab in ['Journal', 'Progrès', 'Nutrition', 'Entraînement', 'Messages']) {
+        await tapText(tester, tr(tab));
+        expect(tester.takeException(), isNull);
+      }
+      // Le programme envoyé reste en français dans les données.
+      await tapText(tester, tr('Entraînement'));
+      await tapText(tester, tr('Envoyer au client'));
+      final name = fake.plans['client1/training']!['name'] as String;
+      expect(name, isNot(matches(RegExp(r'[\u0600-\u06FF]'))));
+    });
+  }
+
   testWidgets('téléphone en arabe : l\'app démarre en arabe', (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('ar', 'MA');
     addTearDown(() => tester.platformDispatcher.localeTestValue = const Locale('fr', 'MA'));

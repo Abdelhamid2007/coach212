@@ -1,0 +1,151 @@
+{"fr":"Aucun bilan","ar":"لا توجد حصيلة","en":"No check-in"}
+{"fr":"Aucune pesée","ar":"لا يوجد وزن مسجل","en":"No weigh-in"}
+{"fr":"Aucune séance en {} j","ar":"لا حصص منذ {0} يوم","en":"No session in {0} days"}
+{"fr":"Bienvenue {} ! Il te reste à remplir le formulaire d'accueil dans l'app pour que je prépare ton programme et ton plan repas.","ar":"مرحبًا {0}! بقي عليك ملء استمارة الترحيب في التطبيق لكي أُعد برنامجك ونظامك الغذائي.","en":"Welcome {0}! You just need to fill in the welcome form in the app so I can prepare your program and meal plan."}
+{"fr":"Bilan en retard ({} j)","ar":"الحصيلة متأخرة ({0} يوم)","en":"Check-in late ({0} days)"}
+{"fr":"Formulaire d'accueil non rempli","ar":"استمارة الترحيب غير مملوءة","en":"Welcome form not filled in"}
+{"fr":"Hey {}, les séances ont sauté ces derniers jours. On adapte ? Dis-moi combien de séances tu peux vraiment faire cette semaine et je réajuste ton programme.","ar":"مرحبًا {0}، فاتتك بعض الحصص في الأيام الأخيرة. هل نعدّل؟ قل لي كم حصة تستطيع فعلًا القيام بها هذا الأسبوع وسأعيد ضبط برنامجك.","en":"Hey {0}, some sessions were skipped lately. Shall we adapt? Tell me how many sessions you can really do this week and I'll adjust your program."}
+{"fr":"Je t'appelle dans la journée pour faire le point ensemble.","ar":"سأتصل بك خلال اليوم لنراجع الأمور معًا.","en":"I'll call you today so we can catch up."}
+{"fr":"Journal irrégulier ({} j sur 7)","ar":"سجل غير منتظم ({0} أيام من 7)","en":"Irregular log ({0} of 7 days)"}
+{"fr":"N'a jamais rempli son journal","ar":"لم يملأ سجله أبدًا","en":"Has never filled in the log"}
+{"fr":"Ne logue plus depuis {} j","ar":"لم يسجل منذ {0} يوم","en":"Hasn't logged for {0} days"}
+{"fr":"Pas de journal depuis {} j","ar":"لا سجل منذ {0} يوم","en":"No log for {0} days"}
+{"fr":"Pas de pesée depuis {} j","ar":"لا وزن منذ {0} يوم","en":"No weigh-in for {0} days"}
+{"fr":"Pense à te peser demain matin à jeun, {} ! Ça me permet de suivre ta progression de près.","ar":"لا تنسَ أن تزن نفسك غدًا صباحًا على الريق يا {0}! هذا يساعدني على متابعة تقدمك عن قرب.","en":"Remember to weigh yourself tomorrow morning before eating, {0}! It helps me follow your progress closely."}
+{"fr":"Poids en baisse ({})","ar":"الوزن في انخفاض ({0})","en":"Weight going down ({0})"}
+{"fr":"Poids en hausse ({})","ar":"الوزن في ارتفاع ({0})","en":"Weight going up ({0})"}
+{"fr":"Poids qui stagne ({})","ar":"الوزن ثابت ({0})","en":"Weight stalling ({0})"}
+{"fr":"Risque faible","ar":"خطر ضعيف","en":"Low risk"}
+{"fr":"Risque moyen","ar":"خطر متوسط","en":"Medium risk"}
+{"fr":"Risque élevé","ar":"خطر مرتفع","en":"High risk"}
+{"fr":"Salut {}, je ne vois plus ton journal depuis quelques jours. Tout va bien ? Même une journée imparfaite, note-la : c'est ce qui m'aide à t'aider.","ar":"مرحبًا {0}، لم أعد أرى سجلك منذ بضعة أيام. هل كل شيء على ما يرام؟ حتى اليوم غير المثالي، سجّله: هذا ما يساعدني على مساعدتك.","en":"Hi {0}, I haven't seen your log for a few days. Everything OK? Even an imperfect day, log it: that's what helps me help you."}
+{"fr":"Séances sautées ({} sur {} prévues)","ar":"حصص فائتة ({0} من {1} مبرمجة)","en":"Skipped sessions ({0} of {1} planned)"}
+{"fr":"{}, ton bilan de la semaine m'attend 🙂 Prends 2 minutes aujourd'hui pour le remplir (poids, photos, ressenti).","ar":"{0}، حصيلة أسبوعك في انتظاري 🙂 خذ دقيقتين اليوم لملئها (الوزن، الصور، الإحساس).","en":"{0}, your weekly check-in is waiting for me 🙂 Take 2 minutes today to fill it in (weight, photos, how you feel)."}
+{"fr":"{}, ton poids bouge peu en ce moment. C'est normal, on va ajuster ton plan ensemble. Tu as eu des écarts, du stress ou peu de sommeil ces derniers temps ?","ar":"{0}، وزنك لا يتحرك كثيرًا حاليًا. هذا طبيعي، سنعدّل خطتك معًا. هل كانت لديك تجاوزات أو توتر أو قلة نوم مؤخرًا؟","en":"{0}, your weight isn't moving much right now. That's normal, we'll adjust your plan together. Have you had slip-ups, stress or little sleep lately?"}
+{"fr":"{}{} kg en {} sem.","ar":"{0}{1} كغ في {2} أسابيع","en":"{0}{1} kg in {2} wk"}
+{"fr":" ({} depuis le début)","ar":" ({0} منذ البداية)","en":" ({0} since the start)"}
+{"fr":" J'ai bien lu ton message.","ar":" قرأت رسالتك جيدًا.","en":" I read your message."}
+{"fr":"({} sur la semaine)","ar":"({0} خلال الأسبوع)","en":"({0} over the week)"}
+{"fr":"Aucun repas noté cette semaine : note au moins tes repas principaux","ar":"لم تسجل أي وجبة هذا الأسبوع: سجّل على الأقل وجباتك الرئيسية","en":"No meals logged this week: log at least your main meals"}
+{"fr":"Aucune pesée cette semaine : pèse-toi au moins 3 matins (à jeun, après les toilettes)","ar":"لا وزن هذا الأسبوع: زن نفسك 3 صباحات على الأقل (على الريق، بعد المرحاض)","en":"No weigh-ins this week: weigh yourself at least 3 mornings (before eating, after the toilet)"}
+{"fr":"Aucune séance faite sur {} prévues : on bloque des créneaux fixes dans ton agenda","ar":"لم تُنجز أي حصة من {0} مبرمجة: سنحجز أوقاتًا ثابتة في جدولك","en":"No sessions done out of {0} planned: let's block fixed slots in your calendar"}
+{"fr":"Avant de changer le plan, on vise une semaine bien suivie. Je compte sur toi 💪","ar":"قبل تغيير الخطة، نهدف إلى أسبوع ملتزم. أعتمد عليك 💪","en":"Before changing the plan, let's aim for a well-followed week. I'm counting on you 💪"}
+{"fr":"Beaucoup de faim : plus de légumes et de protéines à chaque repas, et on vérifie que tu ne sautes pas de repas","ar":"جوع كثير: المزيد من الخضار والبروتين في كل وجبة، ونتأكد أنك لا تتخطى الوجبات","en":"Very hungry: more vegetables and protein at every meal, and let's check you don't skip meals"}
+{"fr":"Bonne énergie ({}/5)","ar":"طاقة جيدة ({0}/5)","en":"Good energy ({0}/5)"}
+{"fr":"Continue à te peser plusieurs matins par semaine pour voir la vraie tendance","ar":"استمر في وزن نفسك عدة صباحات في الأسبوع لرؤية الاتجاه الحقيقي","en":"Keep weighing yourself several mornings a week to see the real trend"}
+{"fr":"Dans la bonne direction","ar":"في الاتجاه الصحيح","en":"In the right direction"}
+{"fr":"Dans le mauvais sens","ar":"في الاتجاه الخاطئ","en":"In the wrong direction"}
+{"fr":"Depuis le début : {}","ar":"منذ البداية: {0}","en":"Since the start: {0}"}
+{"fr":"Eau : objectif atteint seulement {} jours. Garde une bouteille près de toi","ar":"الماء: الهدف تحقق {0} أيام فقط. احتفظ بقنينة بقربك","en":"Water: goal reached only {0} days. Keep a bottle near you"}
+{"fr":"Eau bien suivie ({} jours sur 7)","ar":"شرب الماء منتظم ({0} أيام من 7)","en":"Water well tracked ({0} of 7 days)"}
+{"fr":"Envoie-moi tes pesées cette semaine pour qu'on suive la tendance. Je compte sur toi 💪","ar":"أرسل لي أوزانك هذا الأسبوع لنتابع الاتجاه. أعتمد عليك 💪","en":"Send me your weigh-ins this week so we can follow the trend. I'm counting on you 💪"}
+{"fr":"Journal rempli seulement {} jours sur 7 : note aussi les jours difficiles, c'est là qu'on apprend le plus","ar":"السجل مملوء {0} أيام فقط من 7: سجّل أيضًا الأيام الصعبة، فيها نتعلم أكثر","en":"Log filled in only {0} of 7 days: log the hard days too, that's where we learn the most"}
+{"fr":"Le poids n'a presque pas bougé ({}). On reste rigoureux encore une semaine avant d'ajuster","ar":"الوزن لم يتغير تقريبًا ({0}). نبقى منضبطين أسبوعًا آخر قبل التعديل","en":"Weight barely moved ({0}). Let's stay strict one more week before adjusting"}
+{"fr":"Masse grasse","ar":"نسبة الدهون","en":"Body fat"}
+{"fr":"Nutrition : {}","ar":"التغذية: {0}","en":"Nutrition: {0}"}
+{"fr":"Pas : {} par jour en moyenne (objectif {})","ar":"الخطوات: {0} يوميًا في المتوسط (الهدف {1})","en":"Steps: {0} a day on average (goal {1})"}
+{"fr":"Pas : {} par jour en moyenne, l'objectif est {}. Une marche de 20 min après le déjeuner aide beaucoup","ar":"الخطوات: {0} يوميًا في المتوسط، والهدف {1}. مشي 20 دقيقة بعد الغداء يساعد كثيرًا","en":"Steps: {0} a day on average, the goal is {1}. A 20-min walk after lunch helps a lot"}
+{"fr":"Pas assez de pesées","ar":"أوزان غير كافية","en":"Not enough weigh-ins"}
+{"fr":"Poids : {} sur la semaine (moyenne {}), pile dans le rythme visé","ar":"الوزن: {0} خلال الأسبوع (المتوسط {1})، تمامًا في الوتيرة المستهدفة","en":"Weight: {0} over the week (average {1}), right on target pace"}
+{"fr":"Poids : {} sur la semaine, ce n'est pas le sens voulu. On regarde ensemble les repas et le sel","ar":"الوزن: {0} خلال الأسبوع، ليس الاتجاه المطلوب. سننظر معًا في الوجبات والملح","en":"Weight: {0} over the week, not the direction we want. Let's look at meals and salt together"}
+{"fr":"Poids : {} sur la semaine, ça avance doucement","ar":"الوزن: {0} خلال الأسبوع، تقدم ببطء","en":"Weight: {0} over the week, moving slowly"}
+{"fr":"Poids stable ({} en moyenne), c'est ce qu'on veut","ar":"وزن مستقر ({0} في المتوسط)، هذا ما نريده","en":"Stable weight ({0} on average), that's what we want"}
+{"fr":"Protéines souvent trop basses ({} jours sur {} à l'objectif) : ajoute œufs, poulet, poisson, lben ou fromage blanc","ar":"البروتين غالبًا منخفض ({0} أيام من {1} في الهدف): أضف البيض أو الدجاج أو السمك أو اللبن أو الجبن الأبيض","en":"Protein often too low ({0} of {1} days on target): add eggs, chicken, fish, lben or quark"}
+{"fr":"Salut{} ! Merci pour ton bilan de la semaine.","ar":"مرحبًا{0}! شكرًا على حصيلة أسبوعك.","en":"Hi{0}! Thanks for your weekly check-in."}
+{"fr":"Seulement {} pesée(s) : vise 3 matins par semaine pour une moyenne fiable","ar":"فقط {0} وزن: استهدف 3 صباحات في الأسبوع لمتوسط موثوق","en":"Only {0} weigh-in(s): aim for 3 mornings a week for a reliable average"}
+{"fr":"Sommeil difficile cette semaine : écrans coupés 30 min avant le coucher et heure fixe","ar":"نوم صعب هذا الأسبوع: أطفئ الشاشات 30 دقيقة قبل النوم ونم في وقت ثابت","en":"Poor sleep this week: screens off 30 min before bed and a fixed bedtime"}
+{"fr":"Stagnation","ar":"ركود","en":"Plateau"}
+{"fr":"Stress élevé : on garde le plan simple, et une marche le soir peut aider","ar":"توتر مرتفع: نُبقي الخطة بسيطة، والمشي مساءً قد يساعد","en":"High stress: we keep the plan simple, and an evening walk can help"}
+{"fr":"Séances : {} sur {}. On vise toutes les séances la semaine prochaine","ar":"الحصص: {0} من {1}. نستهدف كل الحصص الأسبوع القادم","en":"Sessions: {0} of {1}. Let's aim for all sessions next week"}
+{"fr":"Tour de taille : {}","ar":"محيط الخصر: {0}","en":"Waist: {0}"}
+{"fr":"Tour de taille en hausse ({}). Mesure toujours au nombril, le matin","ar":"محيط الخصر في ارتفاع ({0}). قِس دائمًا عند السرة، في الصباح","en":"Waist going up ({0}). Always measure at the navel, in the morning"}
+{"fr":"Toutes les séances faites ({}/{})","ar":"كل الحصص منجزة ({0}/{1})","en":"All sessions done ({0}/{1})"}
+{"fr":"Tu es régulier, donc si ça ne bouge pas la semaine prochaine, j'ajusterai ton plan. On reste concentrés 💪","ar":"أنت منتظم، لذا إن لم يتغير شيء الأسبوع القادم سأعدّل خطتك. نبقى مركزين 💪","en":"You're consistent, so if nothing moves next week, I'll adjust your plan. Let's stay focused 💪"}
+{"fr":"Tu es sur la bonne voie, on garde exactement le même plan. Continue comme ça 💪","ar":"أنت على الطريق الصحيح، نحتفظ بنفس الخطة تمامًا. استمر هكذا 💪","en":"You're on the right track, we keep exactly the same plan. Keep it up 💪"}
+{"fr":"Tu te sens régulier sur le plan ({}/5), et ça se voit","ar":"تشعر أنك ملتزم بالخطة ({0}/5)، وهذا واضح","en":"You feel consistent with the plan ({0}/5), and it shows"}
+{"fr":"calories dans la cible {} jours","ar":"السعرات في الهدف {0} أيام","en":"calories on target {0} days"}
+{"fr":"journal rempli {} jours sur 7","ar":"السجل مملوء {0} أيام من 7","en":"log filled in {0} of 7 days"}
+{"fr":"protéines atteintes {} jours","ar":"البروتين محقق {0} أيام","en":"protein reached {0} days"}
+{"fr":"· {} depuis le début","ar":"· {0} منذ البداية","en":"· {0} since the start"}
+{"fr":"Ça avance lentement","ar":"التقدم بطيء","en":"Slow progress"}
+{"fr":"Ça avance, on garde le plan et on soigne les détails ci-dessus 💪","ar":"هناك تقدم، نحتفظ بالخطة ونهتم بالتفاصيل أعلاه 💪","en":"Progressing, we keep the plan and work on the details above 💪"}
+{"fr":"Énergie basse : dis-moi si c'est lié au sommeil, au travail ou aux séances","ar":"طاقة منخفضة: أخبرني هل لها علاقة بالنوم أو العمل أو الحصص","en":"Low energy: tell me if it's linked to sleep, work or the sessions"}
+{"fr":"✅ Ce qui va bien :","ar":"✅ ما يسير جيدًا:","en":"✅ What's going well:"}
+{"fr":"🎯 Pour cette semaine :","ar":"🎯 لهذا الأسبوع:","en":"🎯 For this week:"}
+{"fr":"Adapter la séance","ar":"تكييف الحصة","en":"Adapt the session"}
+{"fr":"Alerte traitée","ar":"تمت معالجة التنبيه","en":"Alert handled"}
+{"fr":"Alertes santé","ar":"تنبيهات صحية","en":"Health alerts"}
+{"fr":"Aucun client ne correspond.","ar":"لا يوجد عميل مطابق.","en":"No matching client."}
+{"fr":"Aucun client pour le moment. Crée un code d'invitation.","ar":"لا يوجد عملاء حاليًا. أنشئ رمز دعوة.","en":"No clients yet. Create an invitation code."}
+{"fr":"Aucun journal","ar":"لا يوجد سجل","en":"No log"}
+{"fr":"Bonjour {} 👋","ar":"مرحبًا {0} 👋","en":"Hello {0} 👋"}
+{"fr":"Code d'activation","ar":"رمز التفعيل","en":"Activation code"}
+{"fr":"Conversation","ar":"المحادثة","en":"Conversation"}
+{"fr":"Envoyer et marquer traité","ar":"إرسال ووضع علامة تمت المعالجة","en":"Send and mark as handled"}
+{"fr":"Ex. +212 6 12 34 56 78","ar":"مثال: 78 56 34 12 6 212+","en":"E.g. +212 6 12 34 56 78"}
+{"fr":"Générer le code","ar":"إنشاء الرمز","en":"Generate code"}
+{"fr":"Inviter","ar":"دعوة","en":"Invite"}
+{"fr":"Inviter un client","ar":"دعوة عميل","en":"Invite a client"}
+{"fr":"Je t'appelle dans la journée pour voir comment tu vas.","ar":"سأتصل بك خلال اليوم لأطمئن عليك.","en":"I'll call you today to see how you're doing."}
+{"fr":"Ma page","ar":"صفحتي","en":"My page"}
+{"fr":"Merci de m'avoir prévenu. On allège ta séance aujourd'hui : -30 % sur les charges et une série de moins.","ar":"شكرًا لأنك أخبرتني. سنخفف حصتك اليوم: -30 % من الأوزان وسلسلة أقل.","en":"Thanks for letting me know. We'll lighten today's session: -30% on the weights and one set less."}
+{"fr":"Mes modèles","ar":"نماذجي","en":"My templates"}
+{"fr":"Mes plats","ar":"أطباقي","en":"My dishes"}
+{"fr":"Message au client (facultatif)","ar":"رسالة إلى العميل (اختياري)","en":"Message to the client (optional)"}
+{"fr":"Modèles","ar":"النماذج","en":"Templates"}
+{"fr":"Nom du client","ar":"اسم العميل","en":"Client name"}
+{"fr":"Non lus","ar":"غير مقروءة","en":"Unread"}
+{"fr":"Numéro WhatsApp","ar":"رقم واتساب","en":"WhatsApp number"}
+{"fr":"Paiements","ar":"المدفوعات","en":"Payments"}
+{"fr":"Plats","ar":"الأطباق","en":"Dishes"}
+{"fr":"Rechercher un client","ar":"البحث عن عميل","en":"Search for a client"}
+{"fr":"Répondre","ar":"رد","en":"Reply"}
+{"fr":"Répondre à {}","ar":"الرد على {0}","en":"Reply to {0}"}
+{"fr":"Réponse envoyée à {}","ar":"تم إرسال الرد إلى {0}","en":"Reply sent to {0}"}
+{"fr":"Réponses rapides","ar":"ردود سريعة","en":"Quick replies"}
+{"fr":"Si ça ne s'améliore pas d'ici 48 h, consulte un médecin.","ar":"إذا لم تتحسن خلال 48 ساعة، استشر طبيبًا.","en":"If it doesn't improve within 48 h, see a doctor."}
+{"fr":"Tous tes clients sont à jour.","ar":"كل عملائك محدَّثون.","en":"All your clients are up to date."}
+{"fr":"{} clients demandent ton attention.","ar":"{0} عملاء يحتاجون انتباهك.","en":"{0} clients need your attention."}
+{"fr":"1 client demande ton attention.","ar":"عميل واحد يحتاج انتباهك.","en":"1 client needs your attention."}
+{"fr":"{} clients risquent de décrocher : relance-les aujourd'hui.","ar":"{0} عملاء قد ينقطعون: تواصل معهم اليوم.","en":"{0} clients may drop off: follow up with them today."}
+{"fr":"1 client risque de décrocher : relance-le aujourd'hui.","ar":"عميل واحد قد ينقطع: تواصل معه اليوم.","en":"1 client may drop off: follow up with them today."}
+{"fr":"{} allergie(s)","ar":"{0} حساسية","en":"{0} allerg(y/ies)"}
+{"fr":"{} condition(s) de santé","ar":"{0} حالة صحية","en":"{0} health condition(s)"}
+{"fr":"{} crée son compte (« Je suis client »), puis entre ce code une seule fois pour activer son espace.","ar":"{0} ينشئ حسابه («أنا عميل»)، ثم يدخل هذا الرمز مرة واحدة لتفعيل مساحته.","en":"{0} creates an account (\"I'm a client\"), then enters this code once to activate their space."}
+{"fr":"{} message(s) non lu(s)","ar":"{0} رسالة غير مقروءة","en":"{0} unread message(s)"}
+{"fr":"À suivre","ar":"للمتابعة","en":"To watch"}
+{"fr":"À suivre ({})","ar":"للمتابعة ({0})","en":"To watch ({0})"}
+{"fr":"Adapter la nutrition","ar":"تكييف التغذية","en":"Adapt nutrition"}
+{"fr":"Adapter le programme","ar":"تكييف البرنامج","en":"Adapt the program"}
+{"fr":"Clients à risque ({})","ar":"عملاء معرضون للانقطاع ({0})","en":"At-risk clients ({0})"}
+{"fr":"Envoyer","ar":"إرسال","en":"Send"}
+{"fr":"Message au client","ar":"رسالة إلى العميل","en":"Message to the client"}
+{"fr":"Message envoyé à {}","ar":"تم إرسال الرسالة إلى {0}","en":"Message sent to {0}"}
+{"fr":"Messages rapides","ar":"رسائل سريعة","en":"Quick messages"}
+{"fr":"Quelques signaux faibles à surveiller.","ar":"بعض الإشارات الضعيفة للمراقبة.","en":"A few weak signals to watch."}
+{"fr":"Relancer","ar":"تذكير","en":"Follow up"}
+{"fr":"Relancer {}","ar":"تذكير {0}","en":"Follow up with {0}"}
+{"fr":"Réduire","ar":"تصغير","en":"Collapse"}
+{"fr":"Score de risque sur 100","ar":"درجة الخطر من 100","en":"Risk score out of 100"}
+{"fr":"Voir tout","ar":"عرض الكل","en":"See all"}
+{"fr":"Avant","ar":"قبل","en":"Before"}
+{"fr":"Avant / après","ar":"قبل / بعد","en":"Before / after"}
+{"fr":"Brouillon préparé à partir de la semaine du client. Modifie-le avant d'envoyer.","ar":"مسودة مُعدّة انطلاقًا من أسبوع العميل. عدّلها قبل الإرسال.","en":"Draft prepared from the client's week. Edit it before sending."}
+{"fr":"Calories OK {}/{}","ar":"السعرات جيدة {0}/{1}","en":"Calories OK {0}/{1}"}
+{"fr":"Ce qui va bien","ar":"ما يسير جيدًا","en":"What's going well"}
+{"fr":"Cette semaine","ar":"هذا الأسبوع","en":"This week"}
+{"fr":"Commentaire enregistré","ar":"تم حفظ التعليق","en":"Comment saved"}
+{"fr":"Eau OK {}/7","ar":"الماء جيد {0}/7","en":"Water OK {0}/7"}
+{"fr":"Envoyer aussi dans la messagerie","ar":"إرسال أيضًا في المراسلة","en":"Also send in the chat"}
+{"fr":"Journal {}/7 j","ar":"السجل {0}/7 أيام","en":"Log {0}/7 d"}
+{"fr":"Moy. {} ({} pesée{})","ar":"المتوسط {0} ({1} وزن)","en":"Avg. {0} ({1} weigh-in{2})"}
+{"fr":"Protéines OK {}/{}","ar":"البروتين جيد {0}/{1}","en":"Protein OK {0}/{1}"}
+{"fr":"Repartir du brouillon automatique","ar":"العودة إلى المسودة التلقائية","en":"Start again from the automatic draft"}
+{"fr":"Réponse au bilan","ar":"الرد على الحصيلة","en":"Check-in reply"}
+{"fr":"Réponse envoyée au client","ar":"تم إرسال الرد إلى العميل","en":"Reply sent to the client"}
+{"fr":"Résumé automatique","ar":"ملخص تلقائي","en":"Automatic summary"}
+{"fr":"Séances {}/{}","ar":"الحصص {0}/{1}","en":"Sessions {0}/{1}"}
+{"fr":"{} : aucune","ar":"{0}: لا شيء","en":"{0}: none"}
+{"fr":"{} depuis le début","ar":"{0} منذ البداية","en":"{0} since the start"}
+{"fr":"{} · régularité {}/100","ar":"{0} · الانتظام {1}/100","en":"{0} · consistency {1}/100"}
+{"fr":"À travailler","ar":"للتحسين","en":"To work on"}

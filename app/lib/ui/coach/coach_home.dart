@@ -250,7 +250,7 @@ class _ClientsPageState extends State<_ClientsPage> {
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
             Text(tr('Bonjour $first 👋'), style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 4),
-            Text(withAlerts == 0 ? tr('Tous tes clients sont à jour.') : tr('$withAlerts client${withAlerts > 1 ? 's demandent' : ' demande'} ton attention.'),
+            Text(withAlerts == 0 ? tr('Tous tes clients sont à jour.') : (withAlerts > 1 ? tr('$withAlerts clients demandent ton attention.') : tr('1 client demande ton attention.')),
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const NoticesBanner(padding: EdgeInsets.only(top: 10)),
             PasswordRequestsCard(key: ValueKey(future)),

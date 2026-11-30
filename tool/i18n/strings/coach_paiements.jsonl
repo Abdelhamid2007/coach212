@@ -1,0 +1,122 @@
+{"fr":"1 mois","ar":"شهر واحد","en":"1 month"}
+{"fr":"3 jours avant, le jour de l'échéance et à la coupure, dans la messagerie","ar":"قبل 3 أيام، ويوم الاستحقاق وعند قطع الوصول، في المراسلة","en":"3 days before, on the due date and when access is cut, in the chat"}
+{"fr":"Abonnement enregistré","ar":"تم حفظ الاشتراك","en":"Subscription saved"}
+{"fr":"Abonnement retiré : accès libre","ar":"تمت إزالة الاشتراك: وصول حر","en":"Subscription removed: free access"}
+{"fr":"Accès coupé","ar":"تم قطع الوصول","en":"Access cut"}
+{"fr":"Accès réactivé","ar":"تمت إعادة تفعيل الوصول","en":"Access reactivated"}
+{"fr":"Annulé","ar":"ملغى","en":"Cancelled"}
+{"fr":"Après la tolérance. Le client garde la messagerie et son abonnement.","ar":"بعد فترة السماح. يحتفظ العميل بالمراسلة وباشتراكه.","en":"After the grace period. The client keeps the chat and their subscription."}
+{"fr":"Aucun abonnement : toucher pour en ajouter un","ar":"لا يوجد اشتراك: المس لإضافة واحد","en":"No subscription: tap to add one"}
+{"fr":"Aucun client ici.","ar":"لا يوجد عملاء هنا.","en":"No clients here."}
+{"fr":"Aucun paiement pour le moment.","ar":"لا مدفوعات حاليًا.","en":"No payments yet."}
+{"fr":"Aussi sur WhatsApp","ar":"أيضًا على واتساب","en":"Also on WhatsApp"}
+{"fr":"Ce qui est inclus (facultatif)","ar":"ما هو مشمول (اختياري)","en":"What's included (optional)"}
+{"fr":"Changer de formule ou de prix","ar":"تغيير العرض أو السعر","en":"Change plan or price"}
+{"fr":"Comment te payer","ar":"كيف يدفعون لك","en":"How to pay you"}
+{"fr":"Couper l'accès en cas d'impayé","ar":"قطع الوصول في حالة عدم الدفع","en":"Cut access if unpaid"}
+{"fr":"Crée d'abord une formule","ar":"أنشئ عرضًا أولًا","en":"Create a plan first"}
+{"fr":"Crée ta première formule","ar":"أنشئ أول عرض لك","en":"Create your first plan"}
+{"fr":"Durée payée","ar":"المدة المدفوعة","en":"Paid duration"}
+{"fr":"Durée payée à chaque fois","ar":"المدة المدفوعة في كل مرة","en":"Duration paid each time"}
+{"fr":"Début de l'abonnement","ar":"بداية الاشتراك","en":"Subscription start"}
+{"fr":"Encaissé ce mois","ar":"المحصّل هذا الشهر","en":"Collected this month"}
+{"fr":"Ex. Suivi complet","ar":"مثال: متابعة كاملة","en":"E.g. Full coaching"}
+{"fr":"Ex. Virement : RIB 000 000 0000000000000000 00 (Nom Prénom)\nCashplus / Wafacash au 06…\nEspèces à la salle","ar":"مثال: تحويل: RIB 000 000 0000000000000000 00 (الاسم الكامل)\nكاش بلوس / وفاكاش على 06…\nنقدًا في القاعة","en":"E.g. Bank transfer: RIB 000 000 0000000000000000 00 (Full name)\nCashplus / Wafacash to 06…\nCash at the gym"}
+{"fr":"Ex. « Suivi complet », 400 DH par mois. Tu l'attribues ensuite à chaque client.","ar":"مثال: «متابعة كاملة»، 400 درهم في الشهر. ثم تخصصه لكل عميل.","en":"E.g. \"Full coaching\", 400 DH a month. You then assign it to each client."}
+{"fr":"Formule enregistrée","ar":"تم حفظ العرض","en":"Plan saved"}
+{"fr":"Formule retirée","ar":"تمت إزالة العرض","en":"Plan removed"}
+{"fr":"Historique des paiements","ar":"سجل المدفوعات","en":"Payment history"}
+{"fr":"Indique comment te payer","ar":"حدد كيف يدفعون لك","en":"Say how to pay you"}
+{"fr":"Le client a déjà payé la première période","ar":"العميل دفع الفترة الأولى مسبقًا","en":"The client has already paid the first period"}
+{"fr":"Le client est prévenu","ar":"تم إخطار العميل","en":"The client has been notified"}
+{"fr":"Le message est dans la conversation de l'app :\n\n{}","ar":"الرسالة موجودة في محادثة التطبيق:\n\n{0}","en":"The message is in the app chat:\n\n{0}"}
+{"fr":"Les clients déjà abonnés gardent leur prix actuel.","ar":"العملاء المشتركون يحتفظون بسعرهم الحالي.","en":"Already subscribed clients keep their current price."}
+{"fr":"Marquer payé","ar":"وضع علامة مدفوع","en":"Mark as paid"}
+{"fr":"Marquer un paiement reçu","ar":"تسجيل دفعة مستلمة","en":"Record a payment received"}
+{"fr":"Modifier la formule","ar":"تعديل العرض","en":"Edit the plan"}
+{"fr":"Montant reçu","ar":"المبلغ المستلم","en":"Amount received"}
+{"fr":"Nom et prix requis","ar":"الاسم والسعر مطلوبان","en":"Name and price required"}
+{"fr":"Nouvelle formule","ar":"عرض جديد","en":"New plan"}
+{"fr":"Paiement annulé","ar":"تم إلغاء الدفعة","en":"Payment cancelled"}
+{"fr":"Paiement confirmé, accès prolongé","ar":"تم تأكيد الدفعة، وتمديد الوصول","en":"Payment confirmed, access extended"}
+{"fr":"Paiement de {}","ar":"دفعة {0}","en":"Payment from {0}"}
+{"fr":"Paiements de {}","ar":"مدفوعات {0}","en":"Payments from {0}"}
+{"fr":"Paiements à confirmer","ar":"مدفوعات للتأكيد","en":"Payments to confirm"}
+{"fr":"Pas reçu","ar":"لم يُستلم","en":"Not received"}
+{"fr":"Payé jusqu'au {}","ar":"مدفوع حتى {0}","en":"Paid until {0}"}
+{"fr":"Première période","ar":"الفترة الأولى","en":"First period"}
+{"fr":"Prix","ar":"السعر","en":"Price"}
+{"fr":"Prix personnalisé (facultatif)","ar":"سعر خاص (اختياري)","en":"Custom price (optional)"}
+{"fr":"RIB, Cashplus, espèces… Ces infos sont montrées au client et dans les relances.","ar":"RIB، كاش بلوس، نقدًا… تظهر هذه المعلومات للعميل وفي التذكيرات.","en":"RIB, Cashplus, cash… This info is shown to the client and in reminders."}
+{"fr":"Refusé","ar":"مرفوض","en":"Refused"}
+{"fr":"Relance envoyée","ar":"تم إرسال التذكير","en":"Reminder sent"}
+{"fr":"Relancer le client","ar":"تذكير العميل","en":"Remind the client"}
+{"fr":"Relances automatiques","ar":"تذكيرات تلقائية","en":"Automatic reminders"}
+{"fr":"Retirer l'abonnement (accès libre)","ar":"إزالة الاشتراك (وصول حر)","en":"Remove subscription (free access)"}
+{"fr":"Revenu mensuel","ar":"الدخل الشهري","en":"Monthly revenue"}
+{"fr":"Reçu","ar":"مستلم","en":"Received"}
+{"fr":"Réactiver l'accès","ar":"إعادة تفعيل الوصول","en":"Reactivate access"}
+{"fr":"Réf. {}","ar":"المرجع {0}","en":"Ref. {0}"}
+{"fr":"Réglages des paiements","ar":"إعدادات المدفوعات","en":"Payment settings"}
+{"fr":"Réglages enregistrés","ar":"تم حفظ الإعدادات","en":"Settings saved"}
+{"fr":"Sans abonnement","ar":"بدون اشتراك","en":"No subscription"}
+{"fr":"Supprimer","ar":"حذف","en":"Delete"}
+{"fr":"Suspendre l'accès maintenant","ar":"تعليق الوصول الآن","en":"Suspend access now"}
+{"fr":"Tolérance après l'échéance : {} jour{}","ar":"فترة السماح بعد الاستحقاق: {0} يوم","en":"Grace period after due date: {0} day{1}"}
+{"fr":"Tous ({})","ar":"الكل ({0})","en":"All ({0})"}
+{"fr":"Vide = prix de la formule","ar":"فارغ = سعر العرض","en":"Empty = plan price"}
+{"fr":"À confirmer","ar":"للتأكيد","en":"To confirm"}
+{"fr":"À relancer ({})","ar":"للتذكير ({0})","en":"To remind ({0})"}
+{"fr":"Brancher le CMI","ar":"ربط CMI","en":"Connect CMI"}
+{"fr":"CMI en mode test","ar":"CMI في وضع التجربة","en":"CMI in test mode"}
+{"fr":"CMI en production : tes clients peuvent payer par carte","ar":"CMI في وضع الإنتاج: يمكن لعملائك الدفع بالبطاقة","en":"CMI live: your clients can pay by card"}
+{"fr":"CMI retiré","ar":"تمت إزالة CMI","en":"CMI removed"}
+{"fr":"Comment l'obtenir ?","ar":"كيف أحصل عليه؟","en":"How do I get it?"}
+{"fr":"Comment obtenir un contrat CMI","ar":"كيف تحصل على عقد CMI","en":"How to get a CMI contract"}
+{"fr":"Compris","ar":"فهمت","en":"Got it"}
+{"fr":"Fais un paiement d'essai avec une carte de test du CMI (aucun vrai débit). Tes clients ne voient pas encore la carte.","ar":"قم بدفعة تجريبية ببطاقة اختبار CMI (بدون خصم حقيقي). عملاؤك لا يرون الدفع بالبطاقة بعد.","en":"Make a test payment with a CMI test card (no real charge). Your clients can't see card payment yet."}
+{"fr":"Gardée chiffrée sur le serveur, jamais affichée.","ar":"محفوظة مشفرة على الخادم، ولا تُعرض أبدًا.","en":"Stored encrypted on the server, never shown."}
+{"fr":"Identifiant marchand : {}","ar":"معرّف التاجر: {0}","en":"Merchant ID: {0}"}
+{"fr":"Identifiants CMI","ar":"معرّفات CMI","en":"CMI credentials"}
+{"fr":"Identifiants de test enregistrés","ar":"تم حفظ معرّفات التجربة","en":"Test credentials saved"}
+{"fr":"Laisse vide pour garder la clé déjà enregistrée.","ar":"اتركه فارغًا للاحتفاظ بالمفتاح المحفوظ.","en":"Leave empty to keep the saved key."}
+{"fr":"Le CMI (Centre Monétique Interbancaire) est la passerelle de paiement des banques marocaines. Le contrat se signe avec TA banque (celle de ton compte professionnel), pas avec Coach212.\n\n1. Prends rendez-vous avec ton conseiller et demande un « contrat d'acceptation de paiement par carte sur Internet (e-commerce) via le CMI ».\n\n2. Prépare : ta pièce d'identité, ton statut (auto-entrepreneur, SARL…), ton identifiant fiscal (IF), ton ICE, ton RC si société, ton RIB professionnel et l'adresse de ton site (ta page Coach212).\n\n3. Précise que tu veux la solution « 3D Secure, page de paiement hébergée par le CMI » (3D Pay Hosting) et le paiement en dirhams.\n\n4. Le CMI vérifie ta page : elle doit montrer tes prix, tes conditions de vente et de remboursement, et tes coordonnées.\n\n5. Le CMI t'envoie un identifiant marchand (Client ID) et une clé de hachage (store key) de test. Saisis-les ici en mode Test et fais un paiement d'essai.\n\n6. Après validation, le CMI envoie les identifiants de production : saisis-les ici en mode Production. Tes clients peuvent alors payer par carte.\n\nCoûts : la banque fixe des frais d'ouverture éventuels et une commission par paiement (souvent 1,5 à 3 %). Coach212 ne prend rien.","ar":"CMI (المركز النقدي بين البنوك) هو بوابة الدفع للبنوك المغربية. يُوقَّع العقد مع بنكك أنت (بنك حسابك المهني)، وليس مع Coach212.\n\n1. خذ موعدًا مع مستشارك واطلب «عقد قبول الدفع بالبطاقة عبر الإنترنت (التجارة الإلكترونية) عبر CMI».\n\n2. حضّر: بطاقة هويتك، وضعك القانوني (مقاول ذاتي، SARL…)، معرّفك الضريبي (IF)، رقم ICE، السجل التجاري إن كانت شركة، RIB المهني وعنوان موقعك (صفحتك على Coach212).\n\n3. حدد أنك تريد حل «3D Secure، صفحة دفع يستضيفها CMI» (3D Pay Hosting) والدفع بالدرهم.\n\n4. يتحقق CMI من صفحتك: يجب أن تعرض أسعارك وشروط البيع والاسترجاع ومعلومات الاتصال بك.\n\n5. يرسل لك CMI معرّف التاجر (Client ID) ومفتاح التشفير (store key) للتجربة. أدخلهما هنا في وضع التجربة وقم بدفعة تجريبية.\n\n6. بعد المصادقة، يرسل CMI معرّفات الإنتاج: أدخلها هنا في وضع الإنتاج. يمكن لعملائك حينها الدفع بالبطاقة.\n\nالتكاليف: يحدد البنك رسوم فتح محتملة وعمولة على كل دفعة (غالبًا من 1,5 إلى 3 %). Coach212 لا يأخذ شيئًا.","en":"CMI (Centre Monétique Interbancaire) is the payment gateway of Moroccan banks. The contract is signed with YOUR bank (the one holding your business account), not with Coach212.\n\n1. Book a meeting with your advisor and ask for a \"contract to accept card payments online (e-commerce) via CMI\".\n\n2. Prepare: your ID, your legal status (auto-entrepreneur, SARL…), your tax ID (IF), your ICE, your RC if a company, your business RIB and your website address (your Coach212 page).\n\n3. Say you want the \"3D Secure, payment page hosted by CMI\" solution (3D Pay Hosting) and payment in dirhams.\n\n4. CMI checks your page: it must show your prices, your terms of sale and refund, and your contact details.\n\n5. CMI sends you a test merchant ID (Client ID) and hash key (store key). Enter them here in Test mode and make a test payment.\n\n6. After approval, CMI sends the production credentials: enter them here in Production mode. Your clients can then pay by card.\n\nCosts: the bank sets any opening fees and a commission per payment (often 1.5 to 3%). Coach212 takes nothing."}
+{"fr":"Le dernier essai a été refusé{}. Vérifie la clé de hachage et réessaie avec une carte de test du CMI.","ar":"تم رفض آخر تجربة{0}. تحقق من مفتاح التشفير وأعد المحاولة ببطاقة اختبار CMI.","en":"The last test was refused{0}. Check the hash key and try again with a CMI test card."}
+{"fr":"Modifier mes identifiants","ar":"تعديل معرّفاتي","en":"Edit my credentials"}
+{"fr":"Obtenir un contrat CMI","ar":"الحصول على عقد CMI","en":"Get a CMI contract"}
+{"fr":"Paiement d'essai","ar":"دفعة تجريبية","en":"Test payment"}
+{"fr":"Paiement d'essai réussi. Quand le CMI t'envoie tes identifiants de production, passe en production.","ar":"نجحت الدفعة التجريبية. عندما يرسل لك CMI معرّفات الإنتاج، انتقل إلى وضع الإنتاج.","en":"Test payment succeeded. When CMI sends your production credentials, switch to production."}
+{"fr":"Paiement par carte (CMI)","ar":"الدفع بالبطاقة (CMI)","en":"Card payment (CMI)"}
+{"fr":"Paiement par carte CMI actif","ar":"الدفع ببطاقة CMI مفعّل","en":"CMI card payment active"}
+{"fr":"Passer en production","ar":"الانتقال إلى الإنتاج","en":"Switch to production"}
+{"fr":"Plus","ar":"المزيد","en":"More"}
+{"fr":"Pour les coachs au Maroc : tes clients paient en dirhams par carte, sur la page sécurisée du CMI. Il faut un contrat « paiement en ligne » avec ta banque.","ar":"للمدربين في المغرب: يدفع عملاؤك بالدرهم بالبطاقة، على صفحة CMI الآمنة. يلزم عقد «دفع عبر الإنترنت» مع بنكك.","en":"For coaches in Morocco: your clients pay in dirhams by card, on CMI's secure page. You need an \"online payment\" contract with your bank."}
+{"fr":"Recopie les identifiants envoyés par le CMI après la signature du contrat avec ta banque. Le CMI donne des identifiants de test, puis d'autres pour la production.","ar":"انسخ المعرّفات التي أرسلها CMI بعد توقيع العقد مع بنكك. يعطي CMI معرّفات للتجربة، ثم أخرى للإنتاج.","en":"Copy the credentials CMI sent after you signed the contract with your bank. CMI gives test credentials, then others for production."}
+{"fr":"Repasser en mode test","ar":"العودة إلى وضع التجربة","en":"Back to test mode"}
+{"fr":"Retirer le CMI","ar":"إزالة CMI","en":"Remove CMI"}
+{"fr":"Retirer le CMI ?","ar":"إزالة CMI؟","en":"Remove CMI?"}
+{"fr":"Tes clients ne pourront plus payer par carte CMI dans l'app. Tes identifiants sont effacés de Coach212 ; ton contrat avec la banque ne change pas.","ar":"لن يتمكن عملاؤك من الدفع ببطاقة CMI في التطبيق. ستُحذف معرّفاتك من Coach212؛ عقدك مع البنك لا يتغير.","en":"Your clients won't be able to pay by CMI card in the app. Your credentials are deleted from Coach212; your bank contract doesn't change."}
+{"fr":"Tes clients paient leur formule par carte bancaire (3D Secure). L'argent arrive sur ton compte bancaire, l'abonnement est prolongé tout seul. Aucune commission Coach212.","ar":"يدفع عملاؤك عرضهم بالبطاقة البنكية (3D Secure). يصل المال إلى حسابك البنكي، ويُمدد الاشتراك تلقائيًا. بدون عمولة لـ Coach212.","en":"Your clients pay their plan by bank card (3D Secure). The money goes to your bank account and the subscription is extended automatically. No Coach212 commission."}
+{"fr":"ex. 600000000","ar":"مثال: 600000000","en":"e.g. 600000000"}
+{"fr":"Bientôt disponible : Coach212 active le paiement par carte. Tu pourras alors relier ton compte Stripe ici. En attendant, tes clients paient par virement, Cashplus ou espèces.","ar":"قريبًا: Coach212 يفعّل الدفع بالبطاقة. ستتمكن حينها من ربط حساب Stripe هنا. في الأثناء، يدفع عملاؤك بالتحويل أو كاش بلوس أو نقدًا.","en":"Coming soon: Coach212 is enabling card payment. You'll then be able to link your Stripe account here. Meanwhile, your clients pay by transfer, Cashplus or cash."}
+{"fr":"Compte Stripe délié","ar":"تم فصل حساب Stripe","en":"Stripe account unlinked"}
+{"fr":"Continuer sur Stripe","ar":"المتابعة على Stripe","en":"Continue on Stripe"}
+{"fr":"Délier","ar":"فصل","en":"Unlink"}
+{"fr":"Délier mon compte Stripe","ar":"فصل حسابي على Stripe","en":"Unlink my Stripe account"}
+{"fr":"Délier ton compte Stripe ?","ar":"فصل حسابك على Stripe؟","en":"Unlink your Stripe account?"}
+{"fr":"Il manque des informations sur Stripe (identité, IBAN…). Continue là où tu t'es arrêté.","ar":"تنقص معلومات على Stripe (الهوية، IBAN…). تابع من حيث توقفت.","en":"Some information is missing on Stripe (identity, IBAN…). Continue where you left off."}
+{"fr":"Inscription Stripe à terminer","ar":"التسجيل في Stripe غير مكتمل","en":"Stripe sign-up to finish"}
+{"fr":"Paiement par carte actif","ar":"الدفع بالبطاقة مفعّل","en":"Card payment active"}
+{"fr":"Pas encore activé : ajoute les secrets STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET au Worker Cloudflare (README, « Paiement par carte avec Stripe »). Le bouton ci-dessous marchera ensuite pour tous les coachs.","ar":"غير مفعّل بعد: أضف STRIPE_SECRET_KEY و STRIPE_WEBHOOK_SECRET إلى Worker على Cloudflare (README، «Paiement par carte avec Stripe»). سيعمل الزر أدناه بعدها لكل المدربين.","en":"Not enabled yet: add the STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET secrets to the Cloudflare Worker (README, \"Paiement par carte avec Stripe\"). The button below will then work for all coaches."}
+{"fr":"Pays de ton entreprise","ar":"بلد شركتك","en":"Your business's country"}
+{"fr":"Relier mon compte Stripe","ar":"ربط حسابي على Stripe","en":"Link my Stripe account"}
+{"fr":"Stripe ouvre des comptes pour les entreprises de ces pays. Une activité enregistrée seulement au Maroc ne peut pas avoir de compte Stripe : garde alors les autres moyens de paiement.","ar":"يفتح Stripe حسابات لشركات هذه البلدان. النشاط المسجل في المغرب فقط لا يمكنه فتح حساب Stripe: احتفظ إذن بوسائل الدفع الأخرى.","en":"Stripe opens accounts for businesses in these countries. A business registered only in Morocco can't have a Stripe account: keep the other payment methods then."}
+{"fr":"Stripe vérifie ton compte","ar":"Stripe يتحقق من حسابك","en":"Stripe is checking your account"}
+{"fr":"Tableau de bord Stripe","ar":"لوحة تحكم Stripe","en":"Stripe dashboard"}
+{"fr":"Tes clients ne pourront plus payer par carte dans l'app. Ton compte Stripe et l'argent déjà reçu restent à toi.","ar":"لن يتمكن عملاؤك من الدفع بالبطاقة في التطبيق. حسابك على Stripe والمال المستلم يبقيان لك.","en":"Your clients won't be able to pay by card in the app. Your Stripe account and money already received stay yours."}
+{"fr":"Tes clients paient en ligne. Coach212 encaisse par Stripe, garde sa commission{} et te reverse le reste sur ton compte Stripe, puis ton compte bancaire. Stripe demande une entreprise ou un statut dans un pays pris en charge (pas le Maroc). Les virements, Cashplus et espèces restent possibles.","ar":"يدفع عملاؤك عبر الإنترنت. يحصّل Coach212 عبر Stripe، ويأخذ عمولته{0} ويحوّل لك الباقي إلى حسابك على Stripe، ثم إلى حسابك البنكي. يطلب Stripe شركة أو وضعًا قانونيًا في بلد مدعوم (ليس المغرب). التحويلات وكاش بلوس والنقد تبقى ممكنة.","en":"Your clients pay online. Coach212 collects through Stripe, keeps its commission{0} and pays the rest to your Stripe account, then your bank account. Stripe requires a business or status in a supported country (not Morocco). Transfers, Cashplus and cash remain possible."}
+{"fr":"Tes clients paient leur formule par carte dans l'app et l'abonnement est prolongé tout seul. Coach212 encaisse le paiement, {}et Stripe te verse le reste sur ton compte bancaire.","ar":"يدفع عملاؤك عرضهم بالبطاقة في التطبيق ويُمدد الاشتراك تلقائيًا. يحصّل Coach212 الدفعة، {0}ويحوّل لك Stripe الباقي إلى حسابك البنكي.","en":"Your clients pay their plan by card in the app and the subscription is extended automatically. Coach212 collects the payment, {0}and Stripe pays the rest to your bank account."}
+{"fr":"garde sa commission de {} %","ar":"يأخذ عمولته {0} %","en":"keeps its {0}% commission"}
+{"fr":"ne prend aucune commission","ar":"لا يأخذ أي عمولة","en":"takes no commission"}
+{"fr":"Vérifier","ar":"تحقق","en":"Check"}
+{"fr":"Ça prend en général quelques minutes à 2 jours. Touche « Vérifier » pour voir si c'est validé.","ar":"يستغرق ذلك عادة من بضع دقائق إلى يومين. المس «تحقق» لترى إن تمت المصادقة.","en":"It usually takes a few minutes to 2 days. Tap \"Check\" to see if it's approved."}

@@ -1,0 +1,156 @@
+{"fr":"Ajouter un exercice","ar":"إضافة تمرين","en":"Add an exercise"}
+{"fr":"Ajouter une séance","ar":"إضافة حصة","en":"Add a session"}
+{"fr":"Ajustement suggéré : {}{} kcal","ar":"تعديل مقترح: {0}{1} سعرة","en":"Suggested adjustment: {0}{1} kcal"}
+{"fr":"Aliments refusés","ar":"أطعمة مرفوضة","en":"Refused foods"}
+{"fr":"Allergies","ar":"الحساسية","en":"Allergies"}
+{"fr":"Aperçu du jour ({})","ar":"نظرة على اليوم ({0})","en":"Day preview ({0})"}
+{"fr":"Appareil absent dans sa salle : remplacé à chaque séance.","ar":"الجهاز غير متوفر في قاعته: يُستبدل في كل حصة.","en":"Machine not available at their gym: replaced at every session."}
+{"fr":"Appliquer","ar":"تطبيق","en":"Apply"}
+{"fr":"Appliquer un modèle","ar":"تطبيق نموذج","en":"Apply a template"}
+{"fr":"Aucune","ar":"لا شيء","en":"None"}
+{"fr":"Aucune charge notée pour l'instant. Elles apparaîtront dès sa première séance.","ar":"لا أوزان مسجلة حاليًا. ستظهر بعد أول حصة له.","en":"No weights logged yet. They will show up after their first session."}
+{"fr":"Auto : {}","ar":"تلقائي: {0}","en":"Auto: {0}"}
+{"fr":"Automatique (selon le jour)","ar":"تلقائي (حسب اليوم)","en":"Automatic (depending on the day)"}
+{"fr":"Autres","ar":"أخرى","en":"Others"}
+{"fr":"Blessures","ar":"الإصابات","en":"Injuries"}
+{"fr":"Calcul automatique ({})","ar":"حساب تلقائي ({0})","en":"Automatic calculation ({0})"}
+{"fr":"Charges et records du client","ar":"أوزان العميل وأرقامه القياسية","en":"Client's weights and records"}
+{"fr":"Choisir une vidéo (recherche YouTube par défaut)","ar":"اختيار فيديو (بحث يوتيوب افتراضيًا)","en":"Choose a video (YouTube search by default)"}
+{"fr":"Choix automatique","ar":"اختيار تلقائي","en":"Automatic choice"}
+{"fr":"Choix du client","ar":"اختيار العميل","en":"Client's choice"}
+{"fr":"Consignes","ar":"التعليمات","en":"Instructions"}
+{"fr":"Dernières séances du client","ar":"آخر حصص العميل","en":"Client's latest sessions"}
+{"fr":"Dépense","ar":"الاستهلاك","en":"Expenditure"}
+{"fr":"Eau, sel, pas","ar":"الماء، الملح، الخطوات","en":"Water, salt, steps"}
+{"fr":"Enregistrer comme modèle","ar":"حفظ كنموذج","en":"Save as template"}
+{"fr":"Enregistrer pour le client","ar":"حفظ للعميل","en":"Save for the client"}
+{"fr":"Envoyer au client","ar":"إرسال إلى العميل","en":"Send to the client"}
+{"fr":"Exercice","ar":"التمرين","en":"Exercise"}
+{"fr":"Exercices remplacés par le client","ar":"تمارين استبدلها العميل","en":"Exercises replaced by the client"}
+{"fr":"Identité et objectif","ar":"الهوية والهدف","en":"Identity and goal"}
+{"fr":"Jeûne","ar":"الصيام","en":"Fasting"}
+{"fr":"Jeûne, en cours","ar":"الصيام، جارٍ","en":"Fasting, in progress"}
+{"fr":"Journal","ar":"السجل","en":"Log"}
+{"fr":"Le client n'a pas encore rempli son formulaire d'accueil.","ar":"لم يملأ العميل استمارة الترحيب بعد.","en":"The client hasn't filled in the welcome form yet."}
+{"fr":"Macros","ar":"المغذيات الكبرى","en":"Macros"}
+{"fr":"Maladies","ar":"الأمراض","en":"Conditions"}
+{"fr":"Mode","ar":"الوضع","en":"Mode"}
+{"fr":"Montre : cœur et séances","ar":"الساعة: القلب والحصص","en":"Watch: heart and sessions"}
+{"fr":"Mot de passe oublié : envoyer un code","ar":"نسي كلمة المرور: إرسال رمز","en":"Forgotten password: send a code"}
+{"fr":"Ne jeûne pas","ar":"لا يصوم","en":"Not fasting"}
+{"fr":"Niveau","ar":"المستوى","en":"Level"}
+{"fr":"Nom du programme","ar":"اسم البرنامج","en":"Program name"}
+{"fr":"Note pour le client","ar":"ملاحظة للعميل","en":"Note for the client"}
+{"fr":"Nouveau programme {} pas encore envoyé","ar":"برنامج {0} جديد لم يُرسل بعد","en":"New {0} program not sent yet"}
+{"fr":"Nutrition","ar":"التغذية","en":"Nutrition"}
+{"fr":"Objectifs (laisser vide = calcul automatique)","ar":"الأهداف (اتركها فارغة = حساب تلقائي)","en":"Targets (leave empty = automatic calculation)"}
+{"fr":"Objectifs actuels","ar":"الأهداف الحالية","en":"Current targets"}
+{"fr":"P {} g · G {} g · L {} g","ar":"ب {0} غ · ن {1} غ · د {2} غ","en":"P {0} g · C {1} g · F {2} g"}
+{"fr":"Panier du {} : {}/100","ar":"سلة {0}: {1}/100","en":"Basket of {0}: {1}/100"}
+{"fr":"Passer en « {} » ?","ar":"التحويل إلى «{0}»؟","en":"Switch to \"{0}\"?"}
+{"fr":"Photo du client","ar":"صورة العميل","en":"Client photo"}
+{"fr":"Photo du client mise à jour","ar":"تم تحديث صورة العميل","en":"Client photo updated"}
+{"fr":"Plan nutrition enregistré","ar":"تم حفظ خطة التغذية","en":"Nutrition plan saved"}
+{"fr":"Plats imposés par créneau ({} plats compatibles)","ar":"أطباق مفروضة لكل وجبة ({0} أطباق مناسبة)","en":"Set dishes per meal ({0} compatible dishes)"}
+{"fr":"Plats pour : {}","ar":"أطباق لـ: {0}","en":"Dishes for: {0}"}
+{"fr":"Produits scannés (14 j)","ar":"المنتجات الممسوحة (14 يومًا)","en":"Scanned products (14 d)"}
+{"fr":"Profil","ar":"الملف الشخصي","en":"Profile"}
+{"fr":"Programme envoyé au client","ar":"تم إرسال البرنامج إلى العميل","en":"Program sent to the client"}
+{"fr":"Programme proposé automatiquement, pas encore envoyé","ar":"برنامج مقترح تلقائيًا، لم يُرسل بعد","en":"Automatically suggested program, not sent yet"}
+{"fr":"Prot. g","ar":"بروتين غ","en":"Prot. g"}
+{"fr":"Quotidien et sport","ar":"الحياة اليومية والرياضة","en":"Daily life and sport"}
+{"fr":"Ramadan","ar":"رمضان","en":"Ramadan"}
+{"fr":"Regénérer","ar":"إعادة الإنشاء","en":"Regenerate"}
+{"fr":"Regénérer depuis le profil","ar":"إعادة الإنشاء من الملف الشخصي","en":"Regenerate from the profile"}
+{"fr":"Remplacer par un exercice équivalent","ar":"الاستبدال بتمرين مماثل","en":"Replace with an equivalent exercise"}
+{"fr":"Repos s","ar":"راحة ث","en":"Rest s"}
+{"fr":"Reps","ar":"التكرارات","en":"Reps"}
+{"fr":"Rotation automatique","ar":"تناوب تلقائي","en":"Automatic rotation"}
+{"fr":"Règle : jour de jeûne = séance allégée","ar":"قاعدة: يوم الصيام = حصة مخففة","en":"Rule: fasting day = lighter session"}
+{"fr":"Régularité 7 j : {}/100","ar":"الانتظام 7 أيام: {0}/100","en":"7-day consistency: {0}/100"}
+{"fr":"Sel g","ar":"ملح غ","en":"Salt g"}
+{"fr":"Sel max.","ar":"الحد الأقصى للملح","en":"Max salt"}
+{"fr":"Structure des repas","ar":"تنظيم الوجبات","en":"Meal structure"}
+{"fr":"Supprimer la séance","ar":"حذف الحصة","en":"Delete the session"}
+{"fr":"Système enregistré : le client suit maintenant ce programme","ar":"تم حفظ النظام: العميل يتبع الآن هذا البرنامج","en":"System saved: the client now follows this program"}
+{"fr":"Système enregistré : vérifie le programme puis envoie-le au client","ar":"تم حفظ النظام: راجع البرنامج ثم أرسله إلى العميل","en":"System saved: check the program then send it to the client"}
+{"fr":"Séries","ar":"السلاسل","en":"Sets"}
+{"fr":"Tout retirer","ar":"إزالة الكل","en":"Remove all"}
+{"fr":"Travail","ar":"العمل","en":"Work"}
+{"fr":"Un nouveau programme {} va remplacer celui affiché ici. {} garde son programme actuel jusqu'à ce que tu cliques sur « Envoyer au client ».","ar":"برنامج {0} جديد سيحل محل البرنامج المعروض هنا. يحتفظ {1} ببرنامجه الحالي إلى أن تضغط على «إرسال إلى العميل».","en":"A new {0} program will replace the one shown here. {1} keeps their current program until you click \"Send to the client\"."}
+{"fr":"Une série de moins, pas de charges très lourdes","ar":"سلسلة أقل، بدون أوزان ثقيلة جدًا","en":"One set less, no very heavy weights"}
+{"fr":"Vidéo choisie : modifier","ar":"الفيديو المختار: تعديل","en":"Chosen video: change"}
+{"fr":"ce client","ar":"هذا العميل","en":"this client"}
+{"fr":"ex. Évite la friture, privilégie le poisson 2 fois par semaine","ar":"مثال: تجنب المقليات، وفضّل السمك مرتين في الأسبوع","en":"e.g. Avoid fried food, have fish twice a week"}
+{"fr":"remplacé : {}","ar":"مستبدل: {0}","en":"replaced: {0}"}
+{"fr":"réveil {}, {} h → coucher {}","ar":"الاستيقاظ {0}، {1} س ← النوم {2}","en":"wake-up {0}, {1} h → bedtime {2}"}
+{"fr":"{} a choisi « {} » dans son profil. Choisis un autre système pour l'imposer.","ar":"اختار {0} «{1}» في ملفه. اختر نظامًا آخر لفرضه.","en":"{0} chose \"{1}\" in their profile. Choose another system to impose it."}
+{"fr":"{} kcal (dépense ~{})","ar":"{0} سعرة (الاستهلاك ~{1})","en":"{0} kcal (expenditure ~{1})"}
+{"fr":"{} kcal (portion de base)","ar":"{0} سعرة (الحصة الأساسية)","en":"{0} kcal (base portion)"}
+{"fr":"{} ml · {} g · {}","ar":"{0} مل · {1} غ · {2}","en":"{0} ml · {1} g · {2}"}
+{"fr":"{} plat(s) incompatible(s) avec la santé du client ne seront pas proposés.","ar":"{0} طبق غير مناسب لصحة العميل لن يُقترح.","en":"{0} dish(es) incompatible with the client's health won't be suggested."}
+{"fr":"{} produits · {} à éviter{}","ar":"{0} منتجات · {1} يجب تجنبها{2}","en":"{0} products · {1} to avoid{2}"}
+{"fr":"{} prévoit {} séance{} par semaine : le cycle de {} séances s'étale sur plus d'une semaine.","ar":"يخطط {0} لـ{1} حصة في الأسبوع: دورة الـ{3} حصص تمتد لأكثر من أسبوع.","en":"{0} plans {1} session{2} a week: the {3}-session cycle spreads over more than a week."}
+{"fr":"{} séances au total","ar":"{0} حصة في المجموع","en":"{0} sessions in total"}
+{"fr":"{}, {} séances/sem., {}","ar":"{0}، {1} حصص/أسبوع، {2}","en":"{0}, {1} sessions/wk, {2}"}
+{"fr":"{}–{}, bureau : {}","ar":"{0}–{1}، مكتب: {2}","en":"{0}–{1}, desk job: {2}"}
+{"fr":"État de forme signalé","ar":"الحالة الصحية المُبلغ عنها","en":"Reported wellbeing"}
+{"fr":"🏆 {} record{}","ar":"🏆 {0} رقم قياسي","en":"🏆 {0} record{1}"}
+{"fr":"😀 En forme","ar":"😀 في حالة جيدة","en":"😀 Feeling good"}
+{"fr":"Chercher un plat","ar":"البحث عن طبق","en":"Search for a dish"}
+{"fr":"Chercher une photo sur internet","ar":"البحث عن صورة على الإنترنت","en":"Search for a photo online"}
+{"fr":"Crée tes propres recettes : elles seront proposées en priorité à tes clients compatibles.","ar":"أنشئ وصفاتك الخاصة: ستُقترح أولًا على عملائك المناسبين.","en":"Create your own recipes: they will be suggested first to your compatible clients."}
+{"fr":"Créneaux","ar":"الوجبات","en":"Meals"}
+{"fr":"Dupliquer pour modifier","ar":"نسخ للتعديل","en":"Duplicate to edit"}
+{"fr":"IG bas/moyen","ar":"مؤشر سكري منخفض/متوسط","en":"Low/medium GI"}
+{"fr":"Il faut un nom, au moins un créneau et un ingrédient.","ar":"يلزم اسم، ووجبة واحدة على الأقل ومكوّن واحد.","en":"A name, at least one meal and one ingredient are required."}
+{"fr":"Ingrédient","ar":"المكوّن","en":"Ingredient"}
+{"fr":"Ingrédients (portion de base)","ar":"المكونات (الحصة الأساسية)","en":"Ingredients (base portion)"}
+{"fr":"Mes plats ({})","ar":"أطباقي ({0})","en":"My dishes ({0})"}
+{"fr":"Modifier le plat","ar":"تعديل الطبق","en":"Edit the dish"}
+{"fr":"Nom du plat","ar":"اسم الطبق","en":"Dish name"}
+{"fr":"Nouveau plat","ar":"طبق جديد","en":"New dish"}
+{"fr":"P {} g","ar":"ب {0} غ","en":"P {0} g"}
+{"fr":"Photo du plat","ar":"صورة الطبق","en":"Dish photo"}
+{"fr":"Photos libres de droits (Wikimedia Commons, Pexels).","ar":"صور حرة الحقوق (Wikimedia Commons، Pexels).","en":"Royalty-free photos (Wikimedia Commons, Pexels)."}
+{"fr":"Plats marocains de départ ({})","ar":"أطباق مغربية أساسية ({0})","en":"Starter Moroccan dishes ({0})"}
+{"fr":"Préparation (facultatif)","ar":"التحضير (اختياري)","en":"Preparation (optional)"}
+{"fr":"Recherche (ex. tajine poulet)","ar":"بحث (مثال: طاجين دجاج)","en":"Search (e.g. chicken tagine)"}
+{"fr":"low-FODMAP","ar":"منخفض الفودماب","en":"low-FODMAP"}
+{"fr":"salé","ar":"مالح","en":"salty"}
+{"fr":"{} (copie)","ar":"{0} (نسخة)","en":"{0} (copy)"}
+{"fr":"{} kcal · P {} g · G {} g · L {} g · fibres {} g · sel {} g\nAllergènes : {}\n{} · {} · {}\nLes grammages sont ajustés automatiquement à l'objectif de chaque client.","ar":"{0} سعرة · ب {1} غ · ن {2} غ · د {3} غ · ألياف {4} غ · ملح {5} غ\nمسببات الحساسية: {6}\n{7} · {8} · {9}\nالكميات تُعدّل تلقائيًا حسب هدف كل عميل.","en":"{0} kcal · P {1} g · C {2} g · F {3} g · fiber {4} g · salt {5} g\nAllergens: {6}\n{7} · {8} · {9}\nAmounts are adjusted automatically to each client's goal."}
+{"fr":"{} kcal/100 g","ar":"{0} سعرة/100 غ","en":"{0} kcal/100 g"}
+{"fr":"Adapté à son matériel","ar":"مكيّف مع معداته","en":"Adapted to their equipment"}
+{"fr":"Appliquer un modèle de plan repas","ar":"تطبيق نموذج خطة وجبات","en":"Apply a meal plan template"}
+{"fr":"Appliquer un modèle de programme","ar":"تطبيق نموذج برنامج","en":"Apply a program template"}
+{"fr":"Appliquer à quel client ?","ar":"التطبيق على أي عميل؟","en":"Apply to which client?"}
+{"fr":"Appliquer à un client","ar":"التطبيق على عميل","en":"Apply to a client"}
+{"fr":"Appliquer à {} ?","ar":"التطبيق على {0}؟","en":"Apply to {0}?"}
+{"fr":"Aucun client avec un formulaire d'accueil rempli.","ar":"لا يوجد عميل ملأ استمارة الترحيب.","en":"No client with a completed welcome form."}
+{"fr":"Copie enregistrée dans tes modèles","ar":"تم حفظ النسخة في نماذجك","en":"Copy saved in your templates"}
+{"fr":"Dupliquer","ar":"نسخ","en":"Duplicate"}
+{"fr":"Dupliquer le modèle","ar":"نسخ النموذج","en":"Duplicate the template"}
+{"fr":"Les clients qui ont déjà reçu ce modèle le gardent.","ar":"العملاء الذين تلقوا هذا النموذج يحتفظون به.","en":"Clients who already received this template keep it."}
+{"fr":"Les grammages sont ajustés aux calories de chaque client, et les plats incompatibles avec sa santé sont écartés.","ar":"الكميات تُعدّل حسب سعرات كل عميل، والأطباق غير المناسبة لصحته تُستبعد.","en":"Amounts are adjusted to each client's calories, and dishes incompatible with their health are left out."}
+{"fr":"Modèle Coach212","ar":"نموذج Coach212","en":"Coach212 template"}
+{"fr":"Modèle supprimé","ar":"تم حذف النموذج","en":"Template deleted"}
+{"fr":"Modèle « {} » enregistré","ar":"تم حفظ النموذج «{0}»","en":"Template \"{0}\" saved"}
+{"fr":"Nom du modèle","ar":"اسم النموذج","en":"Template name"}
+{"fr":"Objectifs calculés pour {}","ar":"الأهداف محسوبة لـ{0}","en":"Targets calculated for {0}"}
+{"fr":"Plan repas envoyé à {}","ar":"تم إرسال خطة الوجبات إلى {0}","en":"Meal plan sent to {0}"}
+{"fr":"Plans repas","ar":"خطط الوجبات","en":"Meal plans"}
+{"fr":"Plats proposés (grammages ajustés à ses calories)","ar":"الأطباق المقترحة (الكميات معدّلة حسب سعراته)","en":"Suggested dishes (amounts adjusted to their calories)"}
+{"fr":"Pour créer ton modèle : ouvre un client > Entraînement > « Enregistrer comme modèle », ou duplique un modèle Coach212.","ar":"لإنشاء نموذجك: افتح عميلًا > التدريب > «حفظ كنموذج»، أو انسخ نموذج Coach212.","en":"To create your template: open a client > Training > \"Save as template\", or duplicate a Coach212 template."}
+{"fr":"Pour créer ton modèle : ouvre un client > Nutrition > « Enregistrer comme modèle », ou duplique un modèle Coach212.","ar":"لإنشاء نموذجك: افتح عميلًا > التغذية > «حفظ كنموذج»، أو انسخ نموذج Coach212.","en":"To create your template: open a client > Nutrition > \"Save as template\", or duplicate a Coach212 template."}
+{"fr":"Programme envoyé à {}","ar":"تم إرسال البرنامج إلى {0}","en":"Program sent to {0}"}
+{"fr":"Programmes","ar":"البرامج","en":"Programs"}
+{"fr":"Protéines {} g · glucides {} g · lipides {} g","ar":"بروتين {0} غ · نشويات {1} غ · دهون {2} غ","en":"Protein {0} g · carbs {1} g · fat {2} g"}
+{"fr":"Repas : {}","ar":"الوجبات: {0}","en":"Meals: {0}"}
+{"fr":"Supprimer « {} » ?","ar":"حذف «{0}»؟","en":"Delete \"{0}\"?"}
+{"fr":"ex. Perte de gras femme 3 j","ar":"مثال: خسارة الدهون للنساء 3 أيام","en":"e.g. Women's fat loss 3 days"}
+{"fr":"{} n'a pas encore rempli son formulaire d'accueil.","ar":"لم يملأ {0} استمارة الترحيب بعد.","en":"{0} hasn't filled in the welcome form yet."}
+{"fr":"{} séances · {}","ar":"{0} حصص · {1}","en":"{0} sessions · {1}"}
+{"fr":"{} {}×{}","ar":"{0} {1}×{2}","en":"{0} {1}×{2}"}
+{"fr":"« {} » remplace le programme actuel du client ({} séances).","ar":"«{0}» يحل محل البرنامج الحالي للعميل ({1} حصص).","en":"\"{0}\" replaces the client's current program ({1} sessions)."}
+{"fr":"« {} » remplace ses objectifs, ses plats imposés et la note nutrition.","ar":"«{0}» يحل محل أهدافه وأطباقه المفروضة وملاحظة التغذية.","en":"\"{0}\" replaces their targets, set dishes and nutrition note."}
