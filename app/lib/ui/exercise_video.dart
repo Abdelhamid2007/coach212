@@ -1,4 +1,5 @@
-// Vidéo d'un exercice : lecteur YouTube intégré (vidéo du coach, sinon vidéo par défaut de l'exercice).
+// Vidéo d'un exercice : lecteur YouTube intégré (vidéo du coach, sinon Short anatomique, sinon vidéo par défaut).
+// Les Shorts sont affichés en vertical (9:16).
 // À défaut, recherche YouTube ouverte à l'extérieur (une recherche ne peut pas être intégrée).
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -112,7 +113,16 @@ class _ExerciseVideoScreenState extends State<ExerciseVideoScreen> {
       appBar: AppBar(title: Text(e.exercise.name)),
       body: ListView(
         children: [
-          YoutubePlayer(controller: controller),
+          if (e.isShortVideo)
+            // Short vertical (9:16) : centré, sans dépasser 70 % de la hauteur de l'écran.
+            Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).height * 0.7 * 9 / 16),
+                child: YoutubePlayer(controller: controller, aspectRatio: 9 / 16),
+              ),
+            )
+          else
+            YoutubePlayer(controller: controller),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(

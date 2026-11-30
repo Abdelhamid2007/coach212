@@ -81,6 +81,25 @@ flutter test
 
 Premier lancement : créer le compte coach (onglet « Coach », code `COACH_SIGNUP_CODE`), générer un code d'invitation, puis créer un compte client avec ce code.
 
+## Vidéos courtes anatomiques (YouTube Shorts)
+
+Chaque exercice peut avoir un Short de 60 s maximum avec une animation 3D des muscles. L'app le lit en vertical dans le lecteur intégré, à la place de la vidéo de démonstration par défaut (la vidéo choisie par le coach reste prioritaire). Les exercices sans Short gardent leur vidéo actuelle.
+
+1. Créer une clé « YouTube Data API v3 » (Google Cloud Console > API et services > Bibliothèque > YouTube Data API v3 > Activer, puis Identifiants > Créer une clé API).
+2. À la racine du dépôt : `cp .env.example .env`, puis remplir la ligne `YOUTUBE_API_KEY=ta_clé`. Le fichier `.env` est ignoré par git.
+3. Lancer la recherche (Node 22, aucune installation) :
+   ```bash
+   node tool/shorts/find_shorts.mjs            # écrit tool/shorts/exercise_shorts.json
+   node tool/shorts/find_shorts.mjs --apply    # écrit aussi app/lib/core/exercise_shorts.dart (utilisé par l'app)
+   node tool/shorts/find_shorts.mjs --only squat,dc_barre --apply   # quelques exercices seulement
+   ```
+   La liste des exercices (avec leur nom anglais) est dans `tool/shorts/exercises.json`.
+   Sans ordinateur : ajouter le secret `YOUTUBE_API_KEY` dans GitHub (Settings > Secrets and variables > Actions), puis onglet **Actions > Shorts anatomiques > Run workflow** ; les fichiers sont dans l'artefact `shorts`.
+4. Relire le JSON (titre et chaîne de chaque vidéo), puis committer `exercise_shorts.dart`.
+
+Règles appliquées : trois requêtes par ordre de priorité (`<exercice> 3d muscle anatomy animation shorts`, puis `muscle activation 3d animation`, puis `anatomy in motion`), filtres API `videoDuration=short` et `videoEmbeddable=true`, puis 60 s maximum, vidéo publique et intégrable, pas de compilations (« Top 10… »), de vlogs ni de routines, nom de l'exercice dans le titre, indices d'animation (3D, anatomy, animation, muscles worked) obligatoires sauf pour les chaînes prioritaires (Exercise Corrector, Muscle & Motion, FitToon Gym / Workout Express) qui passent en tête.
+Quota gratuit : 10 000 unités par jour, une recherche coûte 100 unités. Le script s'arrête à la première requête qui donne un bon résultat, garde les réponses en cache (`tool/shorts/.cache/`) et reprend là où il s'est arrêté si le quota est épuisé.
+
 ## Prochaines étapes prévues
 - Fonctions IA (clé API Anthropic) : % de masse grasse depuis les photos, calories depuis une photo d'assiette, plans générés, résumés des bilans, assistant client.
 - Paiement en ligne des abonnements (CMI ou Stripe, à brancher sur `applyPayment`), rapport PDF mensuel, mode hors ligne, arabe et anglais.
