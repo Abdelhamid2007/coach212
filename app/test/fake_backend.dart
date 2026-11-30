@@ -9,6 +9,7 @@ class FakeBackend {
   final profiles = <String, Map<String, dynamic>>{};
   final records = <String, Map<String, Map<String, dynamic>>>{}; // "uid/kind" -> id -> {date,data}
   final plans = <String, Map<String, dynamic>>{};
+  final templates = <String, Map<String, dynamic>>{};
   final messages = <Map<String, dynamic>>[];
   String? currentUser;
   Map<String, dynamic>? lastInvite;
@@ -58,6 +59,17 @@ class FakeBackend {
           return json({...u, 'coach': u['coachId'] == null ? null : {'id': u['coachId'], 'name': users[u['coachId']]?['name']}});
         }
         if (path == '/dishes') return json([]);
+        if (seg.first == 'templates') {
+          if (req.method == 'PUT') {
+            templates[seg[1]] = body as Map<String, dynamic>;
+            return json({'ok': true});
+          }
+          if (req.method == 'DELETE') {
+            templates.remove(seg[1]);
+            return json({'ok': true});
+          }
+          return json([for (final e in templates.entries) {...e.value, 'id': e.key}]);
+        }
         if (path == '/messages-unread') return json({'unread': 0});
         if (path == '/coach/clients') {
           return json([

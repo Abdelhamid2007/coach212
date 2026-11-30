@@ -1,4 +1,4 @@
-// Espace coach : tableau de bord des clients et bibliothèque de plats.
+// Espace coach : tableau de bord des clients, bibliothèque de plats et modèles.
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,6 +8,7 @@ import '../common.dart';
 import '../settings_screen.dart';
 import 'client_detail.dart';
 import 'dishes_screen.dart';
+import 'templates_screen.dart';
 
 class CoachHome extends StatefulWidget {
   const CoachHome({super.key});
@@ -22,10 +23,10 @@ class _CoachHomeState extends State<CoachHome> {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final wide = MediaQuery.sizeOf(context).width > 900;
-    final pages = [const _ClientsPage(), const DishesScreen()];
+    final pages = [const _ClientsPage(), const DishesScreen(), const TemplatesScreen()];
     return Scaffold(
       appBar: AppBar(
-        title: Text(tab == 0 ? 'Mes clients' : 'Mes plats'),
+        title: Text(const ['Mes clients', 'Mes plats', 'Mes modèles'][tab]),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -46,6 +47,7 @@ class _CoachHomeState extends State<CoachHome> {
             destinations: const [
               NavigationRailDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: Text('Clients')),
               NavigationRailDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: Text('Plats')),
+              NavigationRailDestination(icon: Icon(Icons.library_books_outlined), selectedIcon: Icon(Icons.library_books), label: Text('Modèles')),
             ],
           ),
         Expanded(child: pages[tab]),
@@ -58,6 +60,7 @@ class _CoachHomeState extends State<CoachHome> {
               destinations: const [
                 NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Clients'),
                 NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'Plats'),
+                NavigationDestination(icon: Icon(Icons.library_books_outlined), selectedIcon: Icon(Icons.library_books), label: 'Modèles'),
               ],
             ),
     );

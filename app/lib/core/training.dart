@@ -227,9 +227,16 @@ Exercise? _pick(Muscle m, Set<Equipment> eq, {bool compound = true, Set<String> 
   return options.isEmpty ? null : options.first;
 }
 
+/// Exercice de remplacement pour un muscle avec le matériel disponible (modèles de programmes).
+Exercise? pickExercise(Muscle m, Set<Equipment> eq, {bool compound = true, Set<String> avoid = const {}}) =>
+    _pick(m, eq, compound: compound, avoid: avoid);
+
+/// Matériel réellement disponible pour le client (salle = salle complète).
+Set<Equipment> clientEquipment(Profile p) => {...p.equipment, if (p.place == TrainingPlace.salle) Equipment.salleComplete};
+
 /// Génère un programme hebdomadaire. Le coach peut ensuite le modifier.
 Program generateProgram(Profile p) {
-  final eq = <Equipment>{...p.equipment, if (p.place == TrainingPlace.salle) Equipment.salleComplete};
+  final eq = clientEquipment(p);
   final days = p.trainingDaysPerWeek.clamp(1, 6);
   final List<(String, List<Muscle>)> split;
   if (days <= 3) {

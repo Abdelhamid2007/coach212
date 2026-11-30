@@ -171,6 +171,11 @@ class Api {
   Future<void> saveDish(String id, Map<String, dynamic> data) => put('/dishes/$id', data);
   Future<void> deleteDish(String id) => delete('/dishes/$id');
 
+  /// Modèles du coach (programmes et plans repas), du plus récent au plus ancien.
+  Future<List<Map<String, dynamic>>> templates() async => (await get('/templates') as List).cast<Map<String, dynamic>>();
+  Future<void> saveTemplate(String id, Map<String, dynamic> data) => put('/templates/${Uri.encodeComponent(id)}', data);
+  Future<void> deleteTemplate(String id) => delete('/templates/${Uri.encodeComponent(id)}');
+
   Future<List<Map<String, dynamic>>> clients() async => (await get('/coach/clients') as List).cast<Map<String, dynamic>>();
   Future<String> newInvite({String? name, String? phone}) async => (await post('/coach/invites', {'name': name, 'phone': phone}))['code'] as String;
 

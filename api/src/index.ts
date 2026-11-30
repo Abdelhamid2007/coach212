@@ -537,6 +537,37 @@ app.delete('/dishes/:id', async (c) => {
   return c.json({ ok: true });
 });
 
+// ---------- Modèles du coach (programmes et plans repas) ----------
+const TEMPLATE_KINDS = new Set(['training', 'nutrition']);
+
+app.get('/templates', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const { results } = await c.env.DB.prepare('SELECT id,kind,data,updated_at FROM templates WHERE coach_id=? ORDER BY updated_at DESC').bind(me.sub).all<any>();
+  return c.json(results.map((r) => ({ ...JSON.parse(r.data), id: r.id, kind: r.kind, updatedAt: r.updated_at })));
+});
+
+app.put('/templates/:id', async (c) => {
+  const me = c.get('user');
+  const id = c.req.param('id');
+  if (me.role !== 'coach' || !ID_RE.test(id)) return c.json({ error: 'Réservé au coach' }, 403);
+  const text = await c.req.text();
+  if (text.length > MAX_JSON * 4) return bad('Modèle trop volumineux');
+  const body = JSON.parse(text);
+  if (!body || typeof body !== 'object' || !TEMPLATE_KINDS.has(body.kind)) return bad('Type de modèle inconnu');
+  const existing = await c.env.DB.prepare('SELECT coach_id FROM templates WHERE id=?').bind(id).first<any>();
+  if (existing && existing.coach_id !== me.sub) return c.json({ error: 'Accès refusé' }, 403);
+  await c.env.DB.prepare(`INSERT INTO templates (id,coach_id,kind,data,updated_at) VALUES (?,?,?,?,datetime('now'))
+    ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, data=excluded.data, updated_at=excluded.updated_at`).bind(id, me.sub, body.kind, text).run();
+  return c.json({ ok: true });
+});
+
+app.delete('/templates/:id', async (c) => {
+  const me = c.get('user');
+  await c.env.DB.prepare('DELETE FROM templates WHERE id=? AND coach_id=?').bind(c.req.param('id'), me.sub).run();
+  return c.json({ ok: true });
+});
+
 // ---------- Messagerie ----------
 async function canMessage(c: any, other: string) {
   const me: Claims = c.get('user');
