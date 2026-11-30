@@ -24,6 +24,10 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - Nutrition : objectifs personnalisés (ou calcul automatique), ajustement suggéré à appliquer, structure de repas, plats imposés par créneau (avec alerte si incompatible avec la santé du client), note pour le client, aperçu du plan.
 - Entraînement : programme généré depuis le profil, modifiable (séries, reps, repos, exercices), historique des séances.
 - Bibliothèque de plats : création de recettes avec ingrédients en grammes, macros/allergènes/FODMAP calculés, recherche de photo.
+- **Abonnements des clients** (onglet Paiements) : formules (prix, durée 1/3/6/12 mois), abonnement par client avec prix personnalisé, paiements marqués à la main (virement, espèces, chèque), paiements déclarés par le client à confirmer, historique et annulation d'une saisie, relance dans la messagerie et sur WhatsApp, revenu mensuel et encaissé du mois.
+  - Échéance : bandeau côté client 3 jours avant, tolérance réglable (3 jours par défaut), puis **accès coupé** (le client garde la messagerie et la page « Mon abonnement », ses données sont gardées). Le coach peut aussi suspendre ou réactiver à la main, ou retirer l'abonnement (accès libre). Un client sans abonnement n'est jamais bloqué.
+  - Relances automatiques chaque jour à 9 h (heure du Maroc) via la tâche planifiée du Worker (`[triggers]` dans `wrangler.toml`) : une seule par étape et par échéance.
+  - Passerelle de paiement (CMI, Stripe) prévue sans être branchée : tout paiement passe par `applyPayment` (`api/src/billing.ts`), que le futur webhook appellera, et `GET /me/subscription` renvoie `checkoutUrl` (bouton « Payer en ligne » déjà prêt dans l'app). Aucune clé n'est nécessaire aujourd'hui.
 
 > Les adaptations santé ne remplacent pas l'avis d'un médecin. Les horaires du jeûne sont estimés (fajr 19°, maghrib + 5 min) : à vérifier avec le calendrier officiel.
 
@@ -76,7 +80,7 @@ Premier lancement : créer le compte coach (onglet « Coach », code `COACH_SIGN
 
 ## Prochaines étapes prévues
 - Fonctions IA (clé API Anthropic) : % de masse grasse depuis les photos, calories depuis une photo d'assiette, plans générés, résumés des bilans, assistant client.
-- Paiements des abonnements (Stripe), rapport PDF mensuel, mode hors ligne, arabe et anglais.
+- Paiement en ligne des abonnements (CMI ou Stripe, à brancher sur `applyPayment`), rapport PDF mensuel, mode hors ligne, arabe et anglais.
 
 ## Nouveautés v0.2
 

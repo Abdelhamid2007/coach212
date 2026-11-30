@@ -28,3 +28,7 @@ service = "limpide"
 
 [vars]
 RP_ID = "coach212.pages.dev"
+
+# Relances de paiement des abonnements : chaque jour à 8 h UTC (9 h au Maroc).
+[triggers]
+crons = ["0 8 * * *"]

@@ -40,12 +40,15 @@ class ClientData extends ChangeNotifier {
   List<Map<String, dynamic>> photos = [];
   bool loading = true;
   String? error;
+  /// Accès coupé pour abonnement impayé (réponse 402 de l'API).
+  bool suspended = false;
 
   List<Dish> get allDishes => [...coachDishes, ...starterDishes];
 
   Future<void> load() async {
     loading = true;
     error = null;
+    suspended = false;
     notifyListeners();
     try {
       final from = isoDate(DateTime.now().subtract(const Duration(days: 120)));
@@ -87,6 +90,7 @@ class ClientData extends ChangeNotifier {
       baskets = results[11] as List<Map<String, dynamic>>;
     } catch (e) {
       error = e.toString();
+      suspended = e is ApiException && e.status == 402;
     }
     loading = false;
     notifyListeners();

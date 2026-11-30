@@ -4,6 +4,7 @@ import 'services/api.dart';
 import 'services/session.dart';
 import 'ui/auth_screen.dart';
 import 'ui/client/client_home.dart';
+import 'ui/client/subscription_screen.dart';
 import 'ui/coach/coach_home.dart';
 import 'ui/common.dart';
 import 'ui/activation_screen.dart';
@@ -89,6 +90,7 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
       listenable: client,
       builder: (context, _) {
         if (client.loading && client.profile == null) return const _Splash();
+        if (client.suspended) return SuspendedScreen(onRetry: client.load);
         if (client.error != null && client.profile == null) {
           return Scaffold(
             body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [

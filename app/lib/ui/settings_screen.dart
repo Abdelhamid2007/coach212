@@ -8,6 +8,7 @@ import '../services/session.dart';
 import 'common.dart';
 import 'onboarding.dart';
 import 'guides.dart';
+import 'client/subscription_screen.dart';
 import 'watch_widgets.dart';
 
 /// Choisit une photo de visage (caméra frontale ou galerie), réduite pour rester légère.
@@ -127,6 +128,16 @@ class SettingsScreen extends StatelessWidget {
               subtitle: const Text('Se peser, mensurations, photos, matériel'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuidesScreen(profile: client!.profile))),
+            ),
+          ),
+        if (client != null)
+          Card(
+            child: ListTile(
+              leading: const IconBadge(Icons.credit_card, color: waterColor),
+              title: const Text('Mon abonnement'),
+              subtitle: const Text('Échéance, paiements, comment payer'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
             ),
           ),
         if (client != null)

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/models.dart';
 import '../common.dart';
 import '../settings_screen.dart';
+import 'billing_screen.dart';
 import 'client_detail.dart';
 import 'dishes_screen.dart';
 
@@ -22,10 +23,10 @@ class _CoachHomeState extends State<CoachHome> {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final wide = MediaQuery.sizeOf(context).width > 900;
-    final pages = [const _ClientsPage(), const DishesScreen()];
+    final pages = [const _ClientsPage(), const DishesScreen(), const BillingScreen()];
     return Scaffold(
       appBar: AppBar(
-        title: Text(tab == 0 ? 'Mes clients' : 'Mes plats'),
+        title: Text(const ['Mes clients', 'Mes plats', 'Abonnements'][tab]),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -46,6 +47,7 @@ class _CoachHomeState extends State<CoachHome> {
             destinations: const [
               NavigationRailDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: Text('Clients')),
               NavigationRailDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: Text('Plats')),
+              NavigationRailDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: Text('Paiements')),
             ],
           ),
         Expanded(child: pages[tab]),
@@ -58,6 +60,7 @@ class _CoachHomeState extends State<CoachHome> {
               destinations: const [
                 NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Clients'),
                 NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'Plats'),
+                NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: 'Paiements'),
               ],
             ),
     );
