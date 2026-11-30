@@ -159,6 +159,43 @@ List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl, {DateTime
   return out;
 }
 
+/// Un rappel placé à une date et heure précises.
+class TimedReminder {
+  TimedReminder(this.at, this.reminder);
+  final DateTime at;
+  final Reminder reminder;
+}
+
+/// Place les rappels de plusieurs jours sur le calendrier, à partir de [now].
+/// Les heures avant le réveil (shour, coucher après minuit) tombent le lendemain matin.
+/// Les rappels passés, ceux des types coupés et l'eau d'un jour où l'objectif est atteint sont retirés.
+List<TimedReminder> timedReminders(
+  List<(DateTime day, List<Reminder> reminders)> days, {
+  required DateTime now,
+  required String wakeTime,
+  Set<String> disabledKinds = const {},
+  Set<DateTime> waterDoneDays = const {},
+}) {
+  final wake = parseMinutes(wakeTime);
+  final out = <TimedReminder>[];
+  final seen = <String>{};
+  for (final (day, reminders) in days) {
+    final base = DateTime(day.year, day.month, day.day);
+    final waterDone = waterDoneDays.any((d) => d.year == base.year && d.month == base.month && d.day == base.day);
+    for (final r in reminders) {
+      if (disabledKinds.contains(r.kind)) continue;
+      if (r.kind == 'eau' && waterDone) continue;
+      final minutes = parseMinutes(r.time);
+      final at = DateTime(base.year, base.month, base.day + (minutes < wake ? 1 : 0), minutes ~/ 60, minutes % 60);
+      if (!at.isAfter(now)) continue;
+      if (!seen.add('${at.toIso8601String()}|${r.kind}')) continue;
+      out.add(TimedReminder(at, r));
+    }
+  }
+  out.sort((a, b) => a.at.compareTo(b.at));
+  return out;
+}
+
 // ---------------- Progression ----------------
 
 class WeightPoint {

@@ -343,13 +343,17 @@ class TodayTab extends StatelessWidget {
           // ---------- Rappels ----------
           SectionTitle(
             'Rappels du jour',
-            trailing: s.notifications.supported
+            trailing: s.remindersActive
                 ? TextButton.icon(
                     icon: const Icon(Icons.notifications_active),
-                    label: const Text('Programmer'),
+                    label: const Text('Tester'),
                     onPressed: () => guard(context, () async {
-                      final n = await s.notifications.scheduleDay(reminders, disabledKinds: ((log['remindersOff'] as List?) ?? []).cast<String>().toSet());
-                      if (context.mounted) toast(context, '$n rappels programmés');
+                      final ok = await s.notifications.requestPermission(force: true);
+                      await s.notifications.showNow('Bois un verre d\'eau 💧', 'Test : tes rappels Coach212 fonctionnent.', kind: 'eau');
+                      final n = await s.scheduleReminders(force: true);
+                      if (context.mounted) {
+                        toast(context, ok ? 'Notification de test envoyée · $n rappels programmés sur 7 jours' : 'Notifications bloquées : autorise-les dans les réglages du téléphone');
+                      }
                     }),
                   )
                 : null,
@@ -374,13 +378,15 @@ class TodayTab extends StatelessWidget {
                         _ => 'Coucher',
                       }),
                       subtitle: Text(reminders.where((r) => r.kind == kind).map((r) => r.time).join(' · ')),
-                      value: !((log['remindersOff'] as List?) ?? []).contains(kind),
+                      value: !client.remindersOff.contains(kind),
                       onChanged: (on) {
-                        final off = ((log['remindersOff'] as List?) ?? []).cast<String>().toSet();
+                        final off = client.remindersOff;
                         on ? off.remove(kind) : off.add(kind);
-                        client.updateDayLog(date, {'remindersOff': off.toList()});
+                        // Choix gardé pour les jours suivants ; les rappels se reprogramment tout seuls.
+                        guard(context, () => client.updateDayLog(DateTime.now(), {'remindersOff': off.toList()}));
                       },
                     ),
+                if (s.remindersActive) const _ReminderStatus(),
                 if (!s.notifications.supported)
                   const Padding(
                     padding: EdgeInsets.all(12),
@@ -620,6 +626,74 @@ class _StepsProgress extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// Avertit quand Android bloque les notifications de l'app, sinon confirme que les rappels sont programmés.
+class _ReminderStatus extends StatefulWidget {
+  const _ReminderStatus();
+
+  @override
+  State<_ReminderStatus> createState() => _ReminderStatusState();
+}
+
+class _ReminderStatusState extends State<_ReminderStatus> with WidgetsBindingObserver {
+  bool? _enabled;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Le client revient des réglages du téléphone : on revérifie.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  Future<void> _check() async {
+    if (!mounted) return;
+    bool ok;
+    try {
+      ok = await AppScope.of(context).notifications.enabled();
+    } catch (_) {
+      ok = true;
+    }
+    if (mounted) setState(() => _enabled = ok);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_enabled == null) return const SizedBox.shrink();
+    if (_enabled!) {
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: Text('Rappels programmés automatiquement pour les 7 prochains jours.', style: TextStyle(fontSize: 12)),
+      );
+    }
+    final cs = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: Icon(Icons.notifications_off, color: cs.error),
+      title: const Text('Notifications bloquées'),
+      subtitle: const Text('Sans elles, aucun rappel ne s\'affiche. Si rien ne se passe : Réglages du téléphone > Applications > Coach212 > Notifications.'),
+      trailing: FilledButton(
+        onPressed: () async {
+          final s = AppScope.of(context);
+          await s.notifications.requestPermission(force: true);
+          await s.scheduleReminders(force: true);
+          await _check();
+        },
+        child: const Text('Autoriser'),
       ),
     );
   }
