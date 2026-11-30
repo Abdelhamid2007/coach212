@@ -20,7 +20,11 @@ class _ActivationScreenState extends State<ActivationScreen> {
       return;
     }
     setState(() => busy = true);
-    await guard(context, () => AppScope.of(context).activate(code.text), success: 'Ton espace est activé. Bienvenue !');
+    await guard(context, () async {
+      await AppScope.of(context).activate(code.text);
+      // Ouvert depuis « Choisis ton coach » : on revient à l'accueil, qui affiche l'espace client.
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    }, success: 'Ton espace est activé. Bienvenue !');
     if (mounted) setState(() => busy = false);
   }
 

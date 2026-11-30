@@ -65,7 +65,7 @@ class CoachSubscription {
 }
 
 class AppUser {
-  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName, this.avatarUrl, this.coachAvatarUrl, this.passkeys = 0, this.brand, this.subscription, this.isAdmin = false});
+  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName, this.avatarUrl, this.coachAvatarUrl, this.passkeys = 0, this.brand, this.subscription, this.isAdmin = false, this.coachMode, this.coachRequest, this.reviewPrompt = false});
   final String id;
   final String role;
   final String name;
@@ -82,7 +82,16 @@ class AppUser {
   final CoachSubscription? subscription;
   /// Propriétaire de Coach212 : voit le tableau de bord de tous les coachs.
   final bool isAdmin;
+  /// Client : 'humain' (coach rattaché), 'ia' (suivi par le Coach IA) ou null (pas encore choisi).
+  final String? coachMode;
+  /// Dernière demande envoyée à un coach de l'annuaire (en attente ou refusée récemment).
+  final CoachRequest? coachRequest;
+  /// Le client est invité à noter son coach (après 30 jours de suivi, une fois).
+  final bool reviewPrompt;
   bool get isCoach => role == 'coach';
+  bool get followedByAi => !isCoach && coachId == null && coachMode == 'ia';
+  /// Le client a choisi son suivi (coach humain ou Coach IA) : son espace est ouvert.
+  bool get hasClientSpace => !isCoach && (coachId != null || coachMode == 'ia');
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
         id: j['id'] as String,
@@ -97,13 +106,32 @@ class AppUser {
         brand: CoachBrand.fromJson(j['brand'] ?? (j['coach'] as Map?)?['brand']),
         subscription: CoachSubscription.fromJson(j['subscription']),
         isAdmin: j['isAdmin'] == true,
+        coachMode: j['coachMode'] as String? ?? (j['coachId'] != null ? 'humain' : null),
+        coachRequest: CoachRequest.fromJson(j['coachRequest']),
+        reviewPrompt: j['reviewPrompt'] == true,
       );
 
   AppUser copyWith({String? avatarUrl, bool clearAvatar = false, int? passkeys, CoachBrand? brand}) => AppUser(
         id: id, role: role, name: name, email: email, coachId: coachId, coachName: coachName,
         avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl), coachAvatarUrl: coachAvatarUrl, passkeys: passkeys ?? this.passkeys,
         brand: brand ?? this.brand, subscription: subscription, isAdmin: isAdmin,
+        coachMode: coachMode, coachRequest: coachRequest, reviewPrompt: reviewPrompt,
       );
+}
+
+/// Demande envoyée à un coach depuis l'annuaire.
+class CoachRequest {
+  const CoachRequest({required this.id, required this.status, required this.coachId, required this.coachName});
+  final String id;
+  /// new (en attente) ou declined (refusée).
+  final String status;
+  final String coachId;
+  final String coachName;
+  bool get pending => status == 'new';
+
+  static CoachRequest? fromJson(Object? j) => j is Map
+      ? CoachRequest(id: j['id'] as String, status: j['status'] as String, coachId: j['coachId'] as String, coachName: j['coachName'] as String? ?? 'Coach')
+      : null;
 }
 
 class Api {
@@ -277,6 +305,32 @@ class Api {
   /// Accepte une demande : renvoie le code d'activation à envoyer sur WhatsApp.
   Future<Map<String, dynamic>> acceptLead(String id) async => await post('/coach/leads/${Uri.encodeComponent(id)}/accept') as Map<String, dynamic>;
   Future<void> declineLead(String id) => post('/coach/leads/${Uri.encodeComponent(id)}/decline');
+
+  // ----- Marketplace : annuaire des coachs, choix du coach, avis -----
+  Future<Map<String, dynamic>> marketplace({String? q, String? specialty, String? city, String? mode, int? maxPrice, String sort = 'score'}) async {
+    final params = {'q': ?q, 'specialty': ?specialty, 'city': ?city, 'mode': ?mode, if (maxPrice != null) 'maxPrice': '$maxPrice', 'sort': sort};
+    params.removeWhere((_, v) => v.isEmpty);
+    return await get('/marketplace/coaches?${Uri(queryParameters: params).query}') as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> coachProfile(String id) async => await get('/marketplace/coaches/${Uri.encodeComponent(id)}') as Map<String, dynamic>;
+  Future<void> requestCoach(String id, Map<String, dynamic> answers) => post('/marketplace/coaches/${Uri.encodeComponent(id)}/request', answers);
+  Future<void> cancelCoachRequest() => delete('/me/coach-request');
+  /// Le client choisit le Coach IA (ou quitte son coach humain) : nouveau jeton.
+  Future<AppUser> chooseAiCoach() => _auth('/me/coach/ia', {});
+  Future<Map<String, dynamic>> saveReview(String coachId, int rating, String comment) async =>
+      await put('/marketplace/coaches/${Uri.encodeComponent(coachId)}/review', {'rating': rating, 'comment': comment}) as Map<String, dynamic>;
+  Future<void> reportReview(String id, String reason) => post('/reviews/${Uri.encodeComponent(id)}/report', {'reason': reason});
+
+  Future<Map<String, dynamic>> coachListing() async => await get('/coach/listing') as Map<String, dynamic>;
+  Future<Map<String, dynamic>> saveCoachListing(Map<String, dynamic> data) async => await put('/coach/listing', data) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> coachReviews() async => await get('/coach/reviews') as Map<String, dynamic>;
+  Future<void> replyReview(String id, String reply) => put('/coach/reviews/${Uri.encodeComponent(id)}/reply', {'reply': reply});
+
+  Future<List<Map<String, dynamic>>> adminReviews({bool reported = false}) async =>
+      (await get('/admin/reviews${reported ? '?reported=1' : ''}') as List).cast<Map<String, dynamic>>();
+  Future<void> adminSetReviewHidden(String id, bool hidden) => put('/admin/reviews/${Uri.encodeComponent(id)}', {'hidden': hidden});
+  Future<void> adminSetCoachHidden(String id, bool hidden) => put('/admin/coaches/${Uri.encodeComponent(id)}/listing', {'hidden': hidden});
 
   Future<List<Map<String, dynamic>>> messages(String other, {int after = 0}) async =>
       (await get('/messages/$other?after=$after') as List).cast<Map<String, dynamic>>();

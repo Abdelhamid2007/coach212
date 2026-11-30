@@ -5,6 +5,14 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 
 ## Ce que fait l'app (phase 1)
 
+**Marketplace (clients et coachs)**
+- À l'inscription, le client choisit **le Coach IA** (gratuit) ou **un coach humain** dans l'annuaire : photo, note, nombre d'avis, accroche, ville, en ligne/présentiel, spécialités et prix « à partir de ». Filtres et tri (mieux notés, prix). Le code d'invitation du coach reste possible (« J'ai un code »).
+- La fiche du coach reprend sa page de vente et ajoute les **avis vérifiés**. « Choisir ce coach » envoie le questionnaire dans « Ma page » du coach (étiquette « Via l'annuaire ») ; en attendant, le Coach IA suit le client. Si le coach accepte, le client est rattaché tout de suite (sans code) et, si la formule choisie existe dans « Paiements », son abonnement est créé.
+- Changer de coach ou revenir au Coach IA depuis « Mon compte » : les données restent au client, l'ancien coach n'y a plus accès.
+- **Avis** : seul un client suivi au moins 14 jours (ou qui a payé) peut noter, un avis par client et par coach, modifiable, jusqu'à 90 jours après avoir quitté le coach. Invitation à noter après 30 jours. Le coach répond une fois publiquement ; un avis peut être signalé et seul le propriétaire de Coach212 le masque. Classement par moyenne bayésienne, coachs « Nouveau » (moins de 3 avis) mêlés à la liste.
+- **Côté coach** : carte « Annuaire Coach212 » dans « Ma page » (visible ou non, ce qui manque : page publiée, une formule avec prix, photo ou logo, abonnement Coach212 actif ou en essai), spécialités, langues, en ligne/présentiel, avis reçus. **Propriétaire** : masquer un coach de l'annuaire, modérer les avis signalés.
+- Pas de commission sur les clients de l'annuaire pour l'instant (le paiement en ligne n'est pas branché) : les coachs paient seulement leur abonnement Coach212.
+
 **Client**
 - Formulaire d'accueil en 7 étapes : identité, objectif (10 objectifs), santé (maladies, allergies, blessures, médicaments), quotidien (travail, bureau/télétravail, sommeil, Ramadan), sport (niveau, salle/maison, matériel), alimentation (nombre de repas, aliments refusés), résumé.
 - **Mode du jour** : bureau, télétravail, jeûne/Ramadan, repos, voyage, avec séance salle/maison/aucune. Tout le reste s'adapte.

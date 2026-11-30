@@ -10,6 +10,7 @@ import 'coach/brand_cards.dart';
 import 'common.dart';
 import 'onboarding.dart';
 import 'guides.dart';
+import 'marketplace/marketplace.dart';
 import 'client/subscription_screen.dart';
 import 'watch_widgets.dart';
 
@@ -99,6 +100,12 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminScreen())),
               ),
             ),
+        ],
+
+        // ---------- Mon coach (client) ----------
+        if (!u.isCoach && u.hasClientSpace) ...[
+          const SectionTitle('Mon coach'),
+          const MyCoachCard(),
         ],
 
         // ---------- Sécurité ----------

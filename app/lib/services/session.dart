@@ -419,7 +419,8 @@ class AppSession extends ChangeNotifier {
   }
 
   Future<void> _afterLogin() async {
-    if (user != null && !user!.isCoach && user!.coachId != null) {
+    client = null;
+    if (user != null && user!.hasClientSpace) {
       client = ClientData(api, user!.id);
       await client!.load();
     }
@@ -438,7 +439,7 @@ class AppSession extends ChangeNotifier {
     _watchTimer?.cancel();
     _lastUnread = null;
     // Notifications locales : seulement dans l'app Android (le site affiche les badges).
-    if (!watchEnabled || !notifications.supported || user == null || (!user!.isCoach && user!.coachId == null)) return;
+    if (!watchEnabled || !notifications.supported || user == null || (!user!.isCoach && user!.coachId == null)) return; // Coach IA : pas de messagerie
     _watch();
     _watchTimer = Timer.periodic(const Duration(seconds: 30), (_) => _watch());
   }
@@ -673,6 +674,24 @@ class AppSession extends ChangeNotifier {
 
   /// Le client entre le code de son coach : son espace s'active.
   Future<void> activate(String code) async => signedIn(await api.activate(code.trim().toUpperCase()));
+
+  /// Le client choisit le Coach IA, ou quitte son coach humain pour lui.
+  Future<void> chooseAiCoach() async => signedIn(await api.chooseAiCoach());
+
+  /// Après une demande envoyée, annulée, ou un changement de coach : on recharge le compte
+  /// et l'espace client si le suivi a changé.
+  Future<void> refreshCoach() async {
+    final before = user;
+    user = await api.me();
+    if (before?.coachId != user!.coachId || before?.hasClientSpace != user!.hasClientSpace) {
+      try {
+        await api.refreshToken();
+      } catch (_) {}
+      client = null;
+      await _afterLogin();
+    }
+    notifyListeners();
+  }
 
   Future<void> loginWithPasskey() async => signedIn(await api.passkeyLogin(passkeys.get));
 

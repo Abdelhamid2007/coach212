@@ -7,8 +7,8 @@ import 'ui/client/client_home.dart';
 import 'ui/client/subscription_screen.dart';
 import 'ui/coach/coach_home.dart';
 import 'ui/common.dart';
-import 'ui/activation_screen.dart';
 import 'ui/lock_screen.dart';
+import 'ui/marketplace/marketplace.dart';
 import 'ui/onboarding.dart';
 
 void main() {
@@ -85,7 +85,8 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
     if (user == null) return const AuthScreen();
     if (s.locked) return const LockScreen();
     if (user.isCoach) return const CoachHome();
-    if (user.coachId == null) return const ActivationScreen();
+    // Nouveau client : il choisit le Coach IA ou un coach humain de l'annuaire.
+    if (!user.hasClientSpace) return const ChooseCoachScreen();
     final client = s.client!;
     return ListenableBuilder(
       listenable: client,

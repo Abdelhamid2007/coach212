@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../common.dart';
 import 'coach_home.dart' show showActivationCode, whatsappDigits, whatsappUrl;
+import 'directory_cards.dart';
 
 class SalesPageTab extends StatefulWidget {
   const SalesPageTab({super.key, this.onLeadsChanged});
@@ -44,6 +45,13 @@ class _SalesPageTabState extends State<SalesPageTab> {
     await guard(context, () async {
       final r = await AppScope.of(context).api.acceptLead(lead['id'] as String);
       if (!mounted) return;
+      // Demande venue de l'annuaire : le client est rattaché directement, pas de code à envoyer.
+      if (r['attached'] == true) {
+        final sub = r['subscription'] as String?;
+        toast(context, '${r['name']} est maintenant ton client${sub == null ? '. Pense à choisir sa formule dans « Paiements ».' : ' (formule $sub, à encaisser dans « Paiements »).'}');
+        refresh();
+        return;
+      }
       await showActivationCode(context, code: r['code'] as String, clientName: r['name'] as String? ?? '', digits: whatsappDigits(r['phone'] as String? ?? ''));
       refresh();
     });
@@ -54,7 +62,9 @@ class _SalesPageTabState extends State<SalesPageTab> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Refuser la demande de ${lead['name']} ?'),
-        content: const Text('La demande passe dans « Traitées ». Rien n\'est envoyé au client : préviens-le sur WhatsApp si tu veux.'),
+        content: Text(lead['source'] == 'annuaire'
+            ? 'Le client est prévenu dans l\'app et peut choisir un autre coach.'
+            : 'La demande passe dans « Traitées ». Rien n\'est envoyé au client : préviens-le sur WhatsApp si tu veux.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Refuser')),
@@ -82,6 +92,8 @@ class _SalesPageTabState extends State<SalesPageTab> {
           onRefresh: () async => refresh(),
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
             _LinkCard(page: page, onEdit: () => edit(page)),
+            const SizedBox(height: 8),
+            const DirectoryCard(),
             SectionTitle(pending.isEmpty ? 'Demandes' : 'Demandes à traiter (${pending.length})'),
             if (pending.isEmpty)
               Padding(
@@ -97,7 +109,7 @@ class _SalesPageTabState extends State<SalesPageTab> {
             for (final l in pending) _LeadCard(lead: l, onAccept: () => accept(l), onDecline: () => decline(l)),
             if (done.isNotEmpty) ...[
               SectionTitle('Traitées (${done.length})'),
-              for (final l in done) _LeadCard(lead: l, onAccept: l['status'] == 'accepted' ? () => accept(l) : null),
+              for (final l in done) _LeadCard(lead: l, onAccept: l['status'] == 'accepted' && l['source'] != 'annuaire' ? () => accept(l) : null),
             ],
           ]),
         );
@@ -216,6 +228,7 @@ class _LeadCard extends StatelessWidget {
             if (facts.isNotEmpty) Text(facts, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
+              if (lead['source'] == 'annuaire') const Pill('Via l\'annuaire', icon: Icons.travel_explore, color: sleepColor),
               if (v('goal') != null) Pill(v('goal')!, icon: Icons.flag),
               if (v('offer') != null) Pill(v('offer')!, icon: Icons.sell, color: waterColor),
               if (status == 'accepted') const Pill('Acceptée', icon: Icons.check_circle, color: stepsColor),
@@ -238,7 +251,7 @@ class _LeadCard extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onAccept,
                   icon: Icon(status == 'new' ? Icons.check : Icons.key),
-                  label: Text(status == 'new' ? 'Accepter et envoyer le code' : 'Revoir le code'),
+                  label: Text(status != 'new' ? 'Revoir le code' : lead['source'] == 'annuaire' ? 'Accepter' : 'Accepter et envoyer le code'),
                 ),
               OutlinedButton.icon(
                 onPressed: () => launchUrl(whatsappUrl(whatsappDigits(phone), 'Salut ${(lead['name'] as String).split(' ').first} 👋 J\'ai bien reçu ta demande de coaching.'),

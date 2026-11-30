@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/session.dart';
 import '../common.dart';
 import '../messages_screen.dart';
+import '../marketplace/marketplace.dart';
 import '../settings_screen.dart';
 import 'meals_tab.dart';
 import 'progress_tab.dart';
@@ -85,6 +86,7 @@ class _ClientHomeState extends State<ClientHome> {
       ),
       body: Column(children: [
         const SubscriptionBanner(),
+        const CoachStatusCard(),
         Expanded(child: ListenableBuilder(listenable: c, builder: (_, _) => pages[tab.clamp(0, pages.length - 1)])),
       ]),
       bottomNavigationBar: NavigationBar(
