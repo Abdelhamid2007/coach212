@@ -135,6 +135,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               TextField(
+                key: const Key('delete-password'),
                 controller: password,
                 obscureText: hidden,
                 autofillHints: const [AutofillHints.password],

@@ -294,14 +294,16 @@ void main() {
     await tapText(tester, 'Supprimer mon compte');
     expect(find.textContaining('Tes clients sont prévenus et passent au Coach IA'), findsOneWidget);
     final button = find.widgetWithText(FilledButton, 'Supprimer définitivement');
-    await tester.enterText(find.widgetWithText(TextField, 'Ton mot de passe'), 'mauvais');
+    final field = find.byKey(const Key('delete-password'));
+    await tester.scrollUntilVisible(field, 300, scrollable: _vertical());
+    await tester.enterText(field, 'mauvais');
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(button).onPressed, isNull); // case « Je comprends » pas cochée
     await tapText(tester, 'Je comprends que mon compte et mes données seront supprimés définitivement.');
     await tapText(tester, 'Supprimer définitivement');
     expect(find.text('Mot de passe incorrect'), findsOneWidget);
     expect(session.user, isNotNull);
-    await tester.enterText(find.widgetWithText(TextField, 'Ton mot de passe'), 'motdepasse1');
+    await tester.enterText(field, 'motdepasse1');
     await tester.pumpAndSettle();
     await tapText(tester, 'Supprimer définitivement');
     expect(fake.deleted, contains('coach1'));
