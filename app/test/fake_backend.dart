@@ -9,6 +9,7 @@ class FakeBackend {
   final profiles = <String, Map<String, dynamic>>{};
   final records = <String, Map<String, Map<String, dynamic>>>{}; // "uid/kind" -> id -> {date,data}
   final plans = <String, Map<String, dynamic>>{};
+  final splits = <String, String>{}; // système d'entraînement par client
   final templates = <String, Map<String, dynamic>>{};
   final messages = <Map<String, dynamic>>[];
   String? currentUser;
@@ -231,6 +232,12 @@ class FakeBackend {
                 return json({'ok': true});
               }
               return json({'data': profiles[uid]});
+            case 'training-split':
+              if (req.method == 'PUT') {
+                splits[uid] = (body as Map<String, dynamic>)['split'] as String;
+                return json({'ok': true, 'split': splits[uid]});
+              }
+              return json({'split': splits[uid] ?? 'auto'});
             case 'plans':
               final k = '$uid/${seg[3]}';
               if (req.method == 'PUT') {

@@ -224,7 +224,7 @@ ProgramApplication applyProgramTemplate(ProgramTemplate t, Profile p) {
     if (p.injuries.trim().isNotEmpty) 'Blessures signalées : ${p.injuries}. Vérifie les exercices.',
     if (p.goal == Goal.reprise || p.has(Condition.grossesse)) 'Reprise ou grossesse : adapte l\'intensité avec un avis médical.',
   ];
-  return ProgramApplication(Program(t.program.name, workouts, notes: t.program.notes), changes, warnings);
+  return ProgramApplication(Program(t.program.name, workouts, notes: t.program.notes, split: t.program.split), changes, warnings);
 }
 
 // ---------------------------------------------------------------- Modèles de départ
@@ -272,7 +272,7 @@ final starterProgramTemplates = <ProgramTemplate>[
         _e('hip_thrust', 4, '8-10', 120), _e('bulgare', 3, '8-10 par jambe', 90), _e('goblet_squat', 3, '12', 75),
         _e('leg_curl', 3, '12-15', 60), _e('releve_jambes', 3, '12', 45),
       ]),
-    ], notes: 'Charge : augmenter dès que le haut de la fourchette est atteint sur toutes les séries.'),
+    ], notes: 'Charge : augmenter dès que le haut de la fourchette est atteint sur toutes les séries.', split: TrainingSplit.upperLower),
   ),
   ProgramTemplate(
     id: 'starter_salle_ppl',
@@ -291,7 +291,7 @@ final starterProgramTemplates = <ProgramTemplate>[
         _e('squat_barre', 4, '6-10', 150), _e('sdt_roumain', 3, '8-10', 120), _e('presse', 3, '10-12', 90),
         _e('leg_curl', 3, '10-12', 75), _e('mollets', 4, '12-15', 60), _e('releve_jambes', 3, '12', 45),
       ]),
-    ], notes: 'Progression : +2,5 kg sur les gros exercices quand toutes les séries sont réussies.'),
+    ], notes: 'Progression : +2,5 kg sur les gros exercices quand toutes les séries sont réussies.', split: TrainingSplit.ppl),
   ),
   ProgramTemplate(
     id: 'starter_halteres_perte_gras',

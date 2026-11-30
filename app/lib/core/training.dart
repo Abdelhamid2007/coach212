@@ -194,15 +194,38 @@ class Workout {
         (j['exercises'] as List).map((e) => ProgramExercise.fromJson(e as Map<String, dynamic>)).where((e) => exerciseById.containsKey(e.exerciseId)).toList());
 }
 
+/// Système d'entraînement choisi par le coach pour un client.
+enum TrainingSplit {
+  auto('Automatique', 'Auto', 'Selon le nombre de séances du client : corps entier (1 à 3), haut / bas (4), poussée / tirage / jambes (5 et 6).', 0),
+  pplArms('Push / Pull / Legs + Bras', 'PPL + Bras', 'Poussée (pecs, épaules, triceps), tirage (dos, biceps), jambes, puis une séance bras. Cycle de 4 séances.', 4),
+  ppl('Push / Pull / Legs', 'PPL', 'Poussée (pecs, épaules, triceps), tirage (dos, biceps), jambes. Cycle de 3 séances, en A / B à partir de 6 séances par semaine.', 3),
+  upperLower('Haut / bas du corps', 'Haut / bas', 'Alternance haut du corps et bas du corps. Cycle de 2 séances, en A / B à partir de 4 séances par semaine.', 2),
+  broSplit('Un muscle par jour', 'Un muscle / jour', 'Pectoraux, dos, épaules, bras, jambes : un groupe musculaire par séance. Cycle de 5 séances.', 5);
+
+  const TrainingSplit(this.label, this.short, this.description, this.cycle);
+  final String label;
+  final String short;
+  final String description;
+  /// Nombre de séances différentes du cycle (0 = dépend du nombre de séances par semaine).
+  final int cycle;
+
+  /// Valeur enregistrée (API, programme). Inconnue ou absente = automatique.
+  static TrainingSplit parse(Object? s) => values.where((v) => v.name == s).firstOrNull ?? auto;
+}
+
 class Program {
-  Program(this.name, this.workouts, {this.notes = ''});
+  Program(this.name, this.workouts, {this.notes = '', this.split});
   String name;
   List<Workout> workouts;
   String notes;
-  Map<String, dynamic> toJson() => {'name': name, 'workouts': workouts.map((w) => w.toJson()).toList(), 'notes': notes};
+  /// Système utilisé pour générer le programme (null = programme libre ou ancien programme).
+  TrainingSplit? split;
+  Map<String, dynamic> toJson() =>
+      {'name': name, 'workouts': workouts.map((w) => w.toJson()).toList(), 'notes': notes, if (split != null) 'split': split!.name};
   factory Program.fromJson(Map<String, dynamic> j) => Program(
         j['name'] as String, (j['workouts'] as List).map((w) => Workout.fromJson(w as Map<String, dynamic>)).toList(),
-        notes: j['notes'] as String? ?? '');
+        notes: j['notes'] as String? ?? '',
+        split: TrainingSplit.values.where((v) => v.name == j['split']).firstOrNull);
 }
 
 ({int sets, String reps, int rest}) _scheme(Goal g, Level l, bool compound) {
@@ -234,8 +257,137 @@ Exercise? pickExercise(Muscle m, Set<Equipment> eq, {bool compound = true, Set<S
 /// Matériel réellement disponible pour le client (salle = salle complète).
 Set<Equipment> clientEquipment(Profile p) => {...p.equipment, if (p.place == TrainingPlace.salle) Equipment.salleComplete};
 
-/// Génère un programme hebdomadaire. Le coach peut ensuite le modifier.
-Program generateProgram(Profile p) {
+/// Génère un programme hebdomadaire selon le système choisi par le coach. Le coach peut ensuite le modifier.
+Program generateProgram(Profile p, {TrainingSplit split = TrainingSplit.auto}) =>
+    split == TrainingSplit.auto ? _generateAuto(p) : _generateSplit(p, split);
+
+/// Un emplacement d'exercice dans une séance : un muscle, avec des exercices préférés si disponibles.
+class _Slot {
+  const _Slot(this.muscle, {this.compound = true, this.prefer = const [], this.only = false});
+  final Muscle muscle;
+  final bool compound;
+  final List<String> prefer;
+  /// Seulement les exercices préférés (ex. pas de développé militaire à la place d'un face pull un jour de tirage).
+  final bool only;
+}
+
+const _pecs = _Slot(Muscle.pectoraux);
+const _pecsIso = _Slot(Muscle.pectoraux, compound: false, prefer: ['ecarte_poulie', 'di_halteres', 'pompes_inclinees']);
+const _dos = _Slot(Muscle.dos);
+const _dosRow = _Slot(Muscle.dos, prefer: ['rowing_barre', 'rowing_halteres', 'tirage_elastique', 'rowing_serviette']);
+const _dosIso = _Slot(Muscle.dos, compound: false);
+const _epaules = _Slot(Muscle.epaules, prefer: ['dm_halteres', 'pike_pushup']);
+const _lateraux = _Slot(Muscle.epaules, compound: false, prefer: ['elevations_lat'], only: true);
+const _arriere = _Slot(Muscle.epaules, compound: false, prefer: ['face_pull'], only: true);
+const _biceps = _Slot(Muscle.biceps, compound: false);
+const _triceps = _Slot(Muscle.triceps, compound: false);
+const _quadri = _Slot(Muscle.quadriceps);
+const _quadriIso = _Slot(Muscle.quadriceps, prefer: ['presse', 'fentes', 'bulgare']);
+const _ischios = _Slot(Muscle.ischios);
+const _fessiers = _Slot(Muscle.fessiers, prefer: ['hip_thrust', 'pont_fessier']);
+const _mollets = _Slot(Muscle.mollets, compound: false);
+const _abdos = _Slot(Muscle.abdos, compound: false);
+
+/// Séances de chaque système (variante A, et B quand le client s'entraîne assez souvent).
+List<(String, List<_Slot>)> _splitWorkouts(TrainingSplit split, int days) {
+  const push = ('Poussée', [_pecs, _epaules, _pecsIso, _lateraux, _triceps, _triceps]);
+  const pushB = ('Poussée', [_pecs, _pecsIso, _epaules, _lateraux, _triceps]);
+  const pull = ('Tirage', [_dos, _dosRow, _dos, _arriere, _biceps, _biceps]);
+  const pullB = ('Tirage', [_dosRow, _dos, _dosIso, _arriere, _biceps]);
+  const legs = ('Jambes', [_quadri, _ischios, _fessiers, _quadriIso, _mollets, _abdos]);
+  const legsB = ('Jambes', [_fessiers, _quadri, _ischios, _quadriIso, _mollets, _abdos]);
+  const upper = ('Haut du corps', [_pecs, _dos, _epaules, _dosRow, _biceps, _triceps]);
+  const upperB = ('Haut du corps', [_dos, _pecs, _epaules, _pecsIso, _triceps, _biceps]);
+  const lower = ('Bas du corps', [_quadri, _ischios, _fessiers, _mollets, _abdos]);
+  const lowerB = ('Bas du corps', [_fessiers, _quadri, _ischios, _quadriIso, _abdos]);
+  List<(String, List<_Slot>)> ab(List<(String, List<_Slot>)> a, List<(String, List<_Slot>)> b) =>
+      [for (final w in a) ('${w.$1} A', w.$2), for (final w in b) ('${w.$1} B', w.$2)];
+  return switch (split) {
+    TrainingSplit.ppl => days >= 6 ? ab([push, pull, legs], [pushB, pullB, legsB]) : [push, pull, legs],
+    TrainingSplit.pplArms => [
+        push, pull, legs,
+        ('Bras', [_biceps, _triceps, _biceps, _triceps, _lateraux, _abdos]),
+      ],
+    TrainingSplit.upperLower => days >= 4 ? ab([upper, lower], [upperB, lowerB]) : [upper, lower],
+    TrainingSplit.broSplit => [
+        ('Pectoraux', [_pecs, _pecs, _pecsIso, _pecsIso, _abdos]),
+        ('Dos', [_dos, _dosRow, _dos, _dosIso, _arriere]),
+        ('Épaules', [_epaules, _lateraux, _arriere, _epaules, _abdos]),
+        ('Bras', [_biceps, _triceps, _biceps, _triceps, _biceps, _triceps]),
+        ('Jambes', [_quadri, _ischios, _fessiers, _quadriIso, _mollets, _abdos]),
+      ],
+    TrainingSplit.auto => const [],
+  };
+}
+
+Exercise? _pickSlot(_Slot s, Set<Equipment> eq, Set<String> avoid) {
+  for (final id in s.prefer) {
+    final e = exerciseById[id];
+    if (e != null && e.muscle == s.muscle && e.availableWith(eq) && !avoid.contains(id)) return e;
+  }
+  if (s.only) return null;
+  return _pick(s.muscle, eq, compound: s.compound, avoid: avoid);
+}
+
+ProgramExercise _prescribe(Exercise ex, Profile p) {
+  final s = _scheme(p.goal, p.level, ex.compound);
+  final reps = ex.id == 'gainage' ? '30-45 s' : (ex.muscle == Muscle.cardio ? '10 min' : s.reps);
+  return ProgramExercise(ex.id, ex.muscle == Muscle.cardio ? 1 : s.sets, reps, s.rest);
+}
+
+bool _addsCardio(Profile p) => p.goal == Goal.perteGras || p.goal == Goal.seche || p.goal == Goal.endurance;
+
+ProgramExercise _finisher(Set<Equipment> eq) =>
+    ProgramExercise(eq.contains(Equipment.salleComplete) ? 'tapis' : 'marche_rapide', 1, '20 min', 0, note: 'Cardio modéré en fin de séance');
+
+List<String> _profileNotes(Profile p) => [
+      if (p.level == Level.debutant) 'Débutant : garder 2 répétitions en réserve, apprendre la technique.',
+      if (p.goal == Goal.reprise) 'Reprise : intensité basse, augmenter progressivement. Avis médical si blessure.',
+      if (p.injuries.trim().isNotEmpty) 'Blessures signalées : ${p.injuries}. Le coach doit vérifier les exercices.',
+    ];
+
+Program _generateSplit(Profile p, TrainingSplit split) {
+  final eq = clientEquipment(p);
+  final days = p.trainingDaysPerWeek.clamp(1, 6);
+  final plan = _splitWorkouts(split, days);
+  // Exercices déjà donnés à chaque type de séance (Poussée, Tirage…) : la variante B en choisit d'autres si possible.
+  final usedByKind = <String, Set<String>>{};
+  final workouts = <Workout>[];
+  var limited = false;
+  for (final (name, slots) in plan) {
+    final kind = name.replaceFirst(RegExp(r' [AB]$'), '');
+    final earlier = usedByKind.putIfAbsent(kind, () => {});
+    final used = <String>{};
+    final list = <ProgramExercise>[];
+    for (final slot in slots) {
+      final ex = _pickSlot(slot, eq, {...used, ...earlier}) ?? _pickSlot(slot, eq, used);
+      if (ex == null) continue;
+      used.add(ex.id);
+      list.add(_prescribe(ex, p));
+    }
+    // Matériel trop limité pour ce groupe musculaire : on complète avec du gainage et du poids du corps.
+    for (final id in const ['gainage', 'dead_bug', 'burpees']) {
+      if (list.length >= 4) break;
+      if (used.add(id)) {
+        list.add(_prescribe(exerciseById[id]!, p));
+        limited = true;
+      }
+    }
+    earlier.addAll(used);
+    if (_addsCardio(p)) list.add(_finisher(eq));
+    workouts.add(Workout(name, list));
+  }
+  final notes = [
+    if (plan.length > days)
+      'Cycle de ${plan.length} séances pour $days séance${days > 1 ? 's' : ''} par semaine : les séances s\'enchaînent dans l\'ordre, d\'une semaine à l\'autre.',
+    if (limited) 'Matériel limité : certaines séances sont complétées par du gainage et du poids du corps.',
+    ..._profileNotes(p),
+  ].join('\n');
+  return Program('Programme ${p.goal.label.toLowerCase()} · ${split.short} · $days j/sem.', workouts, notes: notes, split: split);
+}
+
+/// Système automatique (comportement d'origine) : dépend du nombre de séances par semaine.
+Program _generateAuto(Profile p) {
   final eq = clientEquipment(p);
   final days = p.trainingDaysPerWeek.clamp(1, 6);
   final List<(String, List<Muscle>)> split;
@@ -281,12 +433,7 @@ Program generateProgram(Profile p) {
     }
     workouts.add(Workout(name, list));
   }
-  final notes = [
-    if (p.level == Level.debutant) 'Débutant : garder 2 répétitions en réserve, apprendre la technique.',
-    if (p.goal == Goal.reprise) 'Reprise : intensité basse, augmenter progressivement. Avis médical si blessure.',
-    if (p.injuries.trim().isNotEmpty) 'Blessures signalées : ${p.injuries}. Le coach doit vérifier les exercices.',
-  ].join('\n');
-  return Program('Programme ${p.goal.label.toLowerCase()} · $days j/sem.', workouts, notes: notes);
+  return Program('Programme ${p.goal.label.toLowerCase()} · $days j/sem.', workouts, notes: _profileNotes(p).join('\n'), split: TrainingSplit.auto);
 }
 
 /// Adapte une séance au jour : jeûne = volume réduit d'environ 30 %, pas de séries lourdes.

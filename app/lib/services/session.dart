@@ -32,6 +32,8 @@ class ClientData extends ChangeNotifier {
   Map<Slot, List<String>> pinned = {};
   String nutritionNotes = '';
   Program? program;
+  /// Système d'entraînement choisi par le coach (sert au programme généré tant que le coach n'en a pas envoyé).
+  TrainingSplit split = TrainingSplit.auto;
   List<Dish> coachDishes = [];
   List<Map<String, dynamic>> measurements = [];
   Map<String, Map<String, dynamic>> dayLogs = {};
@@ -70,6 +72,8 @@ class ClientData extends ChangeNotifier {
         api.records(uid, 'basket', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))).catchError((_) => <Map<String, dynamic>>[]),
         // Toléré si l'API n'a pas encore les défis.
         api.plan(uid, 'challenges').catchError((_) => null),
+        // Toléré si l'API n'a pas encore le choix du système d'entraînement.
+        api.trainingSplit(uid).catchError((_) => TrainingSplit.auto),
       ]);
       final p = results[0] as Map<String, dynamic>?;
       profile = p == null ? null : Profile.fromJson(p);
@@ -93,6 +97,7 @@ class ClientData extends ChangeNotifier {
       photos = results[10] as List<Map<String, dynamic>>;
       baskets = results[11] as List<Map<String, dynamic>>;
       challenges = Challenge.listFromPlan(results[12] as Map<String, dynamic>?);
+      split = results[13] as TrainingSplit;
     } catch (e) {
       error = e.toString();
       suspended = e is ApiException && e.status == 402;
@@ -152,7 +157,7 @@ class ClientData extends ChangeNotifier {
   Workout? workoutFor(DateTime date) {
     final ctx = dayContext(date);
     if (!ctx.training) return null;
-    final prog = program ?? generateProgram(profile!);
+    final prog = program ?? generateProgram(profile!, split: split);
     if (prog.workouts.isEmpty) return null;
     // Séance suivante dans la rotation : nombre de séances déjà faites.
     final done = sessions.where((s) => (s['date'] as String).compareTo(isoDate(date)) < 0).length;

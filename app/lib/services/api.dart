@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/training.dart';
+
 const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8787');
 
 class ApiException implements Exception {
@@ -242,6 +244,10 @@ class Api {
 
   Future<Map<String, dynamic>?> plan(String uid, String kind) async => (await get('/users/$uid/plans/$kind'))['data'] as Map<String, dynamic>?;
   Future<void> savePlan(String uid, String kind, Map<String, dynamic> data) => put('/users/$uid/plans/$kind', data);
+
+  /// Système d'entraînement du client (choisi par son coach).
+  Future<TrainingSplit> trainingSplit(String uid) async => TrainingSplit.parse((await get('/users/$uid/training-split'))['split']);
+  Future<void> saveTrainingSplit(String uid, TrainingSplit split) => put('/users/$uid/training-split', {'split': split.name});
 
   Future<List<Map<String, dynamic>>> dishes() async => (await get('/dishes') as List).cast<Map<String, dynamic>>();
   Future<void> saveDish(String id, Map<String, dynamic> data) => put('/dishes/$id', data);
