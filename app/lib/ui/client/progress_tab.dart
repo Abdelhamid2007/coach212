@@ -2,8 +2,10 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ai_coach.dart';
 import '../../core/daily.dart';
 import '../../core/nutrition.dart';
+import '../../services/api.dart';
 import '../../services/session.dart';
 import '../ai_coach_card.dart';
 import '../coach/weekly_review_card.dart';
@@ -156,28 +158,70 @@ class ProgressTab extends StatelessWidget {
     return r;
   }
 
-  Future<void> _checkin(BuildContext context) async {
-    // Le bilan demande les 4 photos de la semaine : face, dos, côté gauche, côté droit.
+  Future<void> _checkin(BuildContext context) => startWeeklyCheckin(context, client);
+}
+
+/// Le bilan de la semaine a-t-il été envoyé depuis vendredi ? (sinon, rappel dans l'onglet Jour du vendredi au dimanche)
+bool bilanDue(ClientData client, DateTime now) {
+  if (now.weekday < DateTime.friday || (now.weekday == DateTime.friday && now.hour * 60 + now.minute < bilanMinutes)) return false;
+  final friday = isoDate(DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - DateTime.friday)));
+  return !client.checkins.any((c) => (c['date'] as String).compareTo(friday) >= 0);
+}
+
+/// Bilan de la semaine : 4 photos, poids et mensurations du jour, ressenti ; puis le coach IA
+/// (s'il suit le client) compare avec la semaine d'avant et ajuste nutrition et charges.
+Future<void> startWeeklyCheckin(BuildContext context, ClientData client) async {
+  // Le bilan demande les 4 photos de la semaine : face, dos, côté gauche, côté droit.
+  if (photosThisWeek(client).length < 4) {
+    await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => WeeklyPhotosScreen(client: client)));
+    await client.load();
+    if (!context.mounted) return;
     if (photosThisWeek(client).length < 4) {
-      await _addPhoto(context);
-      if (!context.mounted) return;
-      if (photosThisWeek(client).length < 4) {
-        toast(context, 'Ajoute les 4 photos (face, dos, côté gauche, côté droit) pour envoyer ton bilan.');
-        return;
-      }
+      toast(context, 'Ajoute les 4 photos (face, dos, côté gauche, côté droit) pour envoyer ton bilan.');
+      return;
     }
-    final scores = {'energy': 3, 'sleep': 3, 'hunger': 3, 'stress': 3, 'adherence': 3};
-    const labels = {'energy': 'Énergie', 'sleep': 'Qualité du sommeil', 'hunger': 'Faim', 'stress': 'Stress', 'adherence': 'Respect du plan'};
-    final notes = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
-          title: const Text('Bilan de la semaine'),
-          content: SizedBox(
-            width: 400,
+  }
+  final scores = {'energy': 3, 'sleep': 3, 'hunger': 3, 'stress': 3, 'adherence': 3};
+  const labels = {'energy': 'Énergie', 'sleep': 'Qualité du sommeil', 'hunger': 'Faim', 'stress': 'Stress', 'adherence': 'Respect du plan'};
+  // Mesures du jour : poids et tour de taille obligatoires, le reste conseillé.
+  const fields = {'weight': 'Poids ce matin à jeun (kg) *', 'waist': 'Tour de taille (cm, au nombril) *', 'neck': 'Tour de cou (cm)', 'hips': 'Hanches (cm)', 'chest': 'Poitrine (cm)', 'arm': 'Bras (cm)', 'thigh': 'Cuisse (cm)'};
+  final today = isoDate(DateTime.now());
+  final todayMeasure = client.measurements.where((m) => m['date'] == today).firstOrNull?['data'] as Map?;
+  final ctrls = {
+    for (final k in fields.keys) k: TextEditingController(text: todayMeasure?[k] is num ? '${todayMeasure![k]}' : ''),
+  };
+  double? val(String k) => double.tryParse(ctrls[k]!.text.replaceAll(',', '.').trim());
+  final notes = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, set) => AlertDialog(
+        title: const Text('Bilan de la semaine'),
+        content: SizedBox(
+          width: 400,
+          child: Form(
+            key: formKey,
             child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Mesures du jour', style: Theme.of(ctx).textTheme.titleSmall),
+                for (final e in fields.entries)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: TextFormField(
+                      controller: ctrls[e.key],
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(labelText: e.value, isDense: true),
+                      validator: (_) {
+                        final v = val(e.key);
+                        if (e.key == 'weight' && (v == null || v < 30 || v > 300)) return 'Indique ton poids';
+                        if (e.key == 'waist' && (v == null || v < 40 || v > 200)) return 'Indique ton tour de taille';
+                        return null;
+                      },
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Text('Ta semaine', style: Theme.of(ctx).textTheme.titleSmall),
                 for (final k in scores.keys)
                   Row(children: [
                     SizedBox(width: 130, child: Text(labels[k]!)),
@@ -188,17 +232,79 @@ class ProgressTab extends StatelessWidget {
               ]),
             ),
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Envoyer au coach')),
-          ],
         ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => formKey.currentState!.validate() ? Navigator.pop(ctx, true) : null, child: const Text('Envoyer le bilan')),
+        ],
+      ),
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  final measures = <String, dynamic>{for (final k in fields.keys) if (val(k) != null) k: val(k)};
+  var sent = false;
+  await guard(context, () async {
+    await client.saveMeasurement(DateTime.now(), measures);
+    await client.saveCheckin(DateTime.now(), {...scores, 'weight': measures['weight'], 'notes': notes.text});
+    sent = true;
+  }, success: 'Bilan envoyé');
+  if (!sent || !context.mounted) return;
+  await _runAiAfterCheckin(context, client);
+}
+
+/// Après le bilan : demande une fois l'accord pour l'analyse des photos, puis lance l'analyse du coach IA.
+Future<void> _runAiAfterCheckin(BuildContext context, ClientData client) async {
+  AiCoachState state;
+  try {
+    state = await client.api.aiCoach(client.uid);
+  } catch (_) {
+    return; // Coach IA indisponible : le bilan est quand même envoyé.
+  }
+  if (!state.active || !state.configured || !context.mounted) return;
+  if (state.photoConsent == null) {
+    final yes = await askAiPhotoConsent(context);
+    if (yes == null || !context.mounted) return;
+    try {
+      await client.api.setAiPhotoConsent(client.uid, yes);
+    } catch (_) {}
+  }
+  try {
+    await client.api.runAiCoach(client.uid);
+    if (context.mounted) toast(context, 'Ton coach IA analyse ton bilan : résultat dans l\'onglet Progrès dans une minute.');
+  } on ApiException catch (e) {
+    if (context.mounted && e.status != 429) toast(context, e.message);
+  } catch (_) {}
+  client.aiRuns.value++;
+}
+
+/// Demande au client s'il accepte que l'IA analyse ses photos de bilan (avec les conseils pour des photos comparables).
+Future<bool?> askAiPhotoConsent(BuildContext context) => showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Analyse de tes photos par l\'IA'),
+        content: const SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Ton coach IA peut regarder tes 4 photos de la semaine et celles de la semaine d\'avant pour voir ce qui change '
+                'et estimer ton % de masse grasse.'),
+            SizedBox(height: 8),
+            Text('C\'est une estimation visuelle approximative (à ±3 à 5 points près), utile surtout pour suivre la tendance d\'une semaine à l\'autre.'),
+            SizedBox(height: 8),
+            Text('Pour des photos comparables :', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text('• même lumière (face à une fenêtre, ou toujours le même éclairage)\n'
+                '• même moment (le matin à jeun, avant de manger)\n'
+                '• même pose, même distance, téléphone à hauteur de poitrine\n'
+                '• même tenue près du corps'),
+            SizedBox(height: 8),
+            Text('Les photos sont envoyées à l\'IA (Anthropic) seulement pour cette analyse, sans ton nom. '
+                'Tu peux changer d\'avis à tout moment dans la carte « Mon coach IA ».', style: TextStyle(fontSize: 12)),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non, sans photos')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('J\'accepte')),
+        ],
       ),
     );
-    if (ok != true || !context.mounted) return;
-    await guard(context, () => client.saveCheckin(DateTime.now(), {...scores, 'weight': client.currentWeight, 'notes': notes.text}), success: 'Bilan envoyé');
-  }
-}
 
 class CheckinCard extends StatelessWidget {
   const CheckinCard({super.key, required this.client, required this.checkin, this.coachView = false, this.clientName = ''});

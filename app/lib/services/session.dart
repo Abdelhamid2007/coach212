@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/ai_coach.dart';
 import '../core/alternatives.dart';
 import '../core/challenges.dart';
 import '../core/daily.dart';
@@ -37,6 +38,10 @@ class ClientData extends ChangeNotifier {
   TrainingSplit split = TrainingSplit.auto;
   /// Remplacements gardés par le client pour les prochaines séances : exercice du programme → exercice choisi.
   Map<String, String> swaps = {};
+  /// Augmente à chaque analyse lancée par le bilan : la carte « Coach IA » se recharge.
+  final ValueNotifier<int> aiRuns = ValueNotifier(0);
+  /// Charges prescrites par le coach IA pour la prochaine séance (par exercice).
+  Map<String, AiLoad> aiLoads = {};
   List<Dish> coachDishes = [];
   List<Map<String, dynamic>> measurements = [];
   Map<String, Map<String, dynamic>> dayLogs = {};
@@ -79,6 +84,8 @@ class ClientData extends ChangeNotifier {
         api.trainingSplit(uid).catchError((_) => TrainingSplit.auto),
         // Toléré si l'API n'a pas encore les remplacements d'exercices.
         api.records(uid, 'swap').catchError((_) => <Map<String, dynamic>>[]),
+        // Toléré si l'API n'a pas encore les charges du coach IA.
+        api.plan(uid, 'loads').catchError((_) => null),
       ]);
       final p = results[0] as Map<String, dynamic>?;
       profile = p == null ? null : Profile.fromJson(p);
@@ -104,6 +111,7 @@ class ClientData extends ChangeNotifier {
       challenges = Challenge.listFromPlan(results[12] as Map<String, dynamic>?);
       split = results[13] as TrainingSplit;
       final sw = (results[14] as List<Map<String, dynamic>>).where((r) => r['id'] == swapRecordId).firstOrNull;
+      aiLoads = AiLoad.mapFromJson(results[15]);
       swaps = {
         for (final e in (((sw?['data'] as Map?)?['swaps'] as Map?) ?? const {}).entries)
           if (e.key is String && e.value is String) e.key as String: e.value as String,

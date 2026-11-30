@@ -3,6 +3,7 @@
 import {
   AiCoachError,
   applyGuardrails,
+  applyLoadGuardrails,
   buildClientSummary,
   claudeClient,
   DEFAULT_MODEL,
@@ -13,15 +14,19 @@ import {
   WEEK_DAYS,
   weeklyChangePct,
   weightSeries,
+  type AiImage,
   type ClaudeFn,
   type ClientRecords,
   type MacroTargets,
+  type StoredLoad,
 } from './ai_coach';
 import { isClientSuspended } from './billing';
 
 type Db = D1Database;
 export interface AiEnv {
   DB: Db;
+  /** Photos (facultatif : sans R2, elles sont dans la table photo_blobs). */
+  PHOTOS?: R2Bucket;
   /** Clé de l'API Anthropic (secret du Worker). Sans elle, le coach IA reste en attente. */
   ANTHROPIC_API_KEY?: string;
   /** Modèle Claude utilisé (claude-opus-5-5 par défaut). */
@@ -41,6 +46,9 @@ export interface AdjustmentRow {
   message: string | null;
   guards: string | null;
   model: string | null;
+  assessment?: string | null;
+  loads_before?: string | null;
+  loads_after?: string | null;
 }
 
 export function adjustmentJson(r: AdjustmentRow) {
@@ -49,6 +57,7 @@ export function adjustmentJson(r: AdjustmentRow) {
     id: r.id, createdAt: r.created_at, trigger: r.trigger, status: r.status,
     before: parse(r.before_targets), after: parse(r.after_targets),
     reason: r.reason, message: r.message, guards: parse(r.guards) ?? [], model: r.model,
+    assessment: parse(r.assessment ?? null), loadsBefore: parse(r.loads_before ?? null), loadsAfter: parse(r.loads_after ?? null),
   };
 }
 
@@ -65,6 +74,9 @@ export function aiActive(row: { coach_id: string | null; ai_coach?: string | nul
 }
 
 export async function aiHistory(db: Db, uid: string, limit = 20) {
+  // Une analyse « en cours » depuis plus de 10 minutes a échoué (Worker arrêté, délai dépassé…).
+  await db.prepare(`UPDATE ai_adjustments SET status='error', reason='Analyse interrompue, réessaie plus tard.'
+    WHERE user_id=? AND status='pending' AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes')`).bind(uid).run();
   const { results } = await db.prepare('SELECT * FROM ai_adjustments WHERE user_id=? ORDER BY id DESC LIMIT ?').bind(uid, limit).all<AdjustmentRow>();
   return results;
 }
@@ -74,10 +86,101 @@ async function records(db: Db, uid: string, kind: string, from: string) {
   return results.map((r) => ({ date: r.date as string, data: JSON.parse(r.data) }));
 }
 
-async function insertAdjustment(db: Db, a: Omit<AdjustmentRow, 'id' | 'created_at'>): Promise<AdjustmentRow> {
-  await db.prepare(`INSERT INTO ai_adjustments (user_id,trigger,status,before_targets,after_targets,reason,message,guards,model) VALUES (?,?,?,?,?,?,?,?,?)`)
-    .bind(a.user_id, a.trigger, a.status, a.before_targets, a.after_targets, a.reason, a.message, a.guards, a.model).run();
+type NewAdjustment = Omit<AdjustmentRow, 'id' | 'created_at'>;
+
+/** Écrit une ligne d'historique, ou complète la ligne « en cours » `pendingId`. */
+async function saveAdjustment(db: Db, a: NewAdjustment, pendingId?: number): Promise<AdjustmentRow> {
+  const vals = [a.status, a.before_targets, a.after_targets, a.reason, a.message, a.guards, a.model, a.assessment ?? null, a.loads_before ?? null, a.loads_after ?? null];
+  if (pendingId != null) {
+    await db.prepare(`UPDATE ai_adjustments SET status=?,before_targets=?,after_targets=?,reason=?,message=?,guards=?,model=?,assessment=?,loads_before=?,loads_after=? WHERE id=? AND user_id=?`)
+      .bind(...vals, pendingId, a.user_id).run();
+    return (await db.prepare('SELECT * FROM ai_adjustments WHERE id=?').bind(pendingId).first<AdjustmentRow>())!;
+  }
+  await db.prepare(`INSERT INTO ai_adjustments (user_id,trigger,status,before_targets,after_targets,reason,message,guards,model,assessment,loads_before,loads_after) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .bind(a.user_id, a.trigger, ...vals).run();
   return (await db.prepare('SELECT * FROM ai_adjustments WHERE user_id=? ORDER BY id DESC LIMIT 1').bind(a.user_id).first<AdjustmentRow>())!;
+}
+
+/** Crée la ligne « en cours » d'une analyse lancée en arrière-plan. */
+export function startPending(db: Db, uid: string, trigger: Trigger) {
+  return saveAdjustment(db, {
+    user_id: uid, trigger, status: 'pending', before_targets: null, after_targets: null,
+    reason: 'Analyse en cours…', message: null, guards: null, model: null,
+  });
+}
+
+/** Marque une analyse en arrière-plan comme échouée. */
+export async function failPending(db: Db, uid: string, id: number, e: unknown) {
+  await db.prepare("UPDATE ai_adjustments SET status='error', reason=? WHERE id=? AND user_id=? AND status='pending'")
+    .bind(e instanceof AiCoachError ? e.message : "L'analyse n'a pas pu se faire, réessaie plus tard.", id, uid).run();
+}
+
+/** Charges prescrites par l'IA (plan « loads » : { exerciseId: StoredLoad }). */
+async function readLoads(db: Db, uid: string): Promise<Record<string, StoredLoad>> {
+  const row = await db.prepare("SELECT data FROM plans WHERE user_id=? AND kind='loads'").bind(uid).first<any>();
+  return row ? JSON.parse(row.data) ?? {} : {};
+}
+
+async function writeLoads(db: Db, uid: string, loads: Record<string, StoredLoad>) {
+  await db.prepare(`INSERT INTO plans (user_id,kind,data,updated_at) VALUES (?,'loads',?,datetime('now'))
+    ON CONFLICT(user_id,kind) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at`).bind(uid, JSON.stringify(loads)).run();
+}
+
+const sameLoad = (a?: StoredLoad, b?: StoredLoad) => !!a && !!b && a.weightKg === b.weightKg && a.reps === b.reps && a.sets === b.sets;
+
+// ---------- Photos du bilan (seulement avec le consentement du client) ----------
+
+const POSES = ['face', 'dos', 'droite', 'gauche', 'profil'];
+const POSE_LABEL: Record<string, string> = { face: 'face', dos: 'dos', droite: 'profil droit', gauche: 'profil gauche', profil: 'profil' };
+const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+/** Taille max d'une photo envoyée à l'IA (8 photos au plus par analyse). */
+const MAX_PHOTO_BYTES = 2.5 * 1024 * 1024;
+
+function toBase64(bytes: Uint8Array) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+async function photoBytes(env: AiEnv, key: string): Promise<{ type: string; bytes: Uint8Array } | null> {
+  if (env.PHOTOS) {
+    const obj = await env.PHOTOS.get(key);
+    if (obj) return { type: obj.httpMetadata?.contentType || 'image/jpeg', bytes: new Uint8Array(await obj.arrayBuffer()) };
+  }
+  const row = await env.DB.prepare('SELECT content_type, data FROM photo_blobs WHERE key=?').bind(key).first<any>();
+  return row ? { type: row.content_type || 'image/jpeg', bytes: new Uint8Array(row.data as ArrayBuffer | number[]) } : null;
+}
+
+/**
+ * Photos de la semaine (7 derniers jours) et de la semaine d'avant (8 à 21 jours) : la plus récente de chaque pose.
+ * Renvoie les images pour l'IA et leur description (date, pose) pour le résumé.
+ */
+export async function bilanPhotos(env: AiEnv, uid: string, today: string) {
+  const { results } = await env.DB.prepare("SELECT date,data FROM records WHERE user_id=? AND kind='photo' AND date>=? AND date<=? ORDER BY date DESC, id DESC")
+    .bind(uid, daysAgo(today, 21), today).all<any>();
+  const weekStart = daysAgo(today, 6);
+  const pick = (current: boolean) => {
+    const byPose = new Map<string, { date: string; key: string }>();
+    for (const r of results) {
+      if ((r.date >= weekStart) !== current) continue;
+      const d = JSON.parse(r.data);
+      const pose = POSES.includes(d.pose) ? d.pose : 'face';
+      if (!byPose.has(pose) && d.key) byPose.set(pose, { date: r.date, key: d.key });
+    }
+    return POSES.filter((p) => byPose.has(p)).map((p) => ({ pose: p, ...byPose.get(p)! }));
+  };
+  const images: AiImage[] = [];
+  const sets: { week: string; date: string; pose: string }[] = [];
+  for (const [week, list] of [['actuelle', pick(true)], ['precedente', pick(false)]] as const) {
+    for (const p of list) {
+      const file = await photoBytes(env, p.key).catch(() => null);
+      if (!file || file.bytes.length > MAX_PHOTO_BYTES || !MEDIA_TYPES.includes(file.type)) continue;
+      const label = `Photo semaine ${week === 'actuelle' ? 'actuelle' : 'précédente'} (${p.date}) – ${POSE_LABEL[p.pose]}`;
+      images.push({ label, mediaType: file.type as AiImage['mediaType'], data: toBase64(file.bytes) });
+      sets.push({ week, date: p.date, pose: POSE_LABEL[p.pose] });
+    }
+  }
+  return { images, sets };
 }
 
 /** Écrit les cibles dans le plan « targets » (les autres réglages du coach sont gardés). */
@@ -91,18 +194,21 @@ export async function writeTargets(db: Db, uid: string, t: MacroTargets, adjustm
 }
 
 /**
- * Analyse la semaine du client et applique directement l'ajustement.
- * Renvoie la ligne d'historique créée, ou lance AiCoachError si l'IA n'est pas configurée.
+ * Analyse la semaine du client (bilan, photos si consentement, séances) et applique directement
+ * l'ajustement : cibles nutrition et charges d'entraînement.
+ * Renvoie la ligne d'historique, ou lance AiCoachError si l'IA n'est pas configurée.
+ * Avec `pendingId`, complète la ligne « en cours » créée par startPending.
  */
-export async function runAiCoach(env: AiEnv, uid: string, trigger: Trigger, opts: { claude?: ClaudeFn; today?: string } = {}): Promise<AdjustmentRow> {
+export async function runAiCoach(env: AiEnv, uid: string, trigger: Trigger, opts: { claude?: ClaudeFn; today?: string; pendingId?: number } = {}): Promise<AdjustmentRow> {
   const db = env.DB;
   const today = opts.today ?? todayUtc();
   const claude = opts.claude ?? (env.ANTHROPIC_API_KEY ? claudeClient(env.ANTHROPIC_API_KEY, env.AI_MODEL || DEFAULT_MODEL) : null);
   if (!claude) throw new AiCoachError("Le coach IA n'est pas encore branché (clé ANTHROPIC_API_KEY manquante)");
+  const save = (a: NewAdjustment) => saveAdjustment(db, a, opts.pendingId);
 
   const profRow = await db.prepare('SELECT data FROM profiles WHERE user_id=?').bind(uid).first<any>();
   const base = { user_id: uid, trigger, before_targets: null, after_targets: null, message: null, guards: null, model: null };
-  if (!profRow) return insertAdjustment(db, { ...base, status: 'skipped', reason: "Profil pas encore rempli : l'analyse commencera après le formulaire d'accueil." });
+  if (!profRow) return save({ ...base, status: 'skipped', reason: "Profil pas encore rempli : l'analyse commencera après le formulaire d'accueil." });
   const profile = JSON.parse(profRow.data);
   const planRow = await db.prepare("SELECT data FROM plans WHERE user_id=? AND kind='targets'").bind(uid).first<any>();
   const before = effectiveTargets(profile, planRow ? JSON.parse(planRow.data).overrides : null);
@@ -119,33 +225,64 @@ export async function runAiCoach(env: AiEnv, uid: string, trigger: Trigger, opts
 
   // Garde-fous avant même d'appeler l'IA : santé et données minimales.
   if (recentIllness(daylogs, today)) {
-    return insertAdjustment(db, { ...base, before_targets: beforeJson, status: 'skipped', reason: "Tu as signalé un souci de santé cette semaine : on ne touche pas au plan. Repose-toi et consulte un médecin si ça ne passe pas." });
+    return save({ ...base, before_targets: beforeJson, status: 'skipped', reason: "Tu as signalé un souci de santé cette semaine : on ne touche ni au plan ni aux charges. Repose-toi et consulte un médecin si ça ne passe pas." });
   }
   const weights = weightSeries(measurements);
   const recent = weights.filter((w) => w.date > daysAgo(today, 14));
   if (recent.length < 2) {
-    return insertAdjustment(db, { ...base, before_targets: beforeJson, status: 'skipped', reason: "Pas assez de pesées ces 14 derniers jours (au moins 2) : le plan est gardé. Pèse-toi le matin à jeun 2 à 3 fois par semaine." });
+    return save({ ...base, before_targets: beforeJson, status: 'skipped', reason: "Pas assez de pesées ces 14 derniers jours (au moins 2) : le plan est gardé. Pèse-toi le matin à jeun 2 à 3 fois par semaine." });
   }
 
-  const history = await aiHistory(db, uid, 4);
-  const data: ClientRecords = { profile, measurements, daylogs, foods, checkins, sessions, photos: Number(photos), history };
+  const [history, programRow, loadsBefore, user] = await Promise.all([
+    aiHistory(db, uid, 4),
+    db.prepare("SELECT data FROM plans WHERE user_id=? AND kind='training'").bind(uid).first<any>(),
+    readLoads(db, uid),
+    db.prepare('SELECT ai_photo_consent FROM users WHERE id=?').bind(uid).first<any>(),
+  ]);
+  // Les photos ne partent vers l'IA qu'avec l'accord explicite du client.
+  const consent = user?.ai_photo_consent === 1;
+  const { images, sets } = consent ? await bilanPhotos(env, uid, today) : { images: [], sets: [] };
+  const data: ClientRecords = {
+    profile, measurements, daylogs, foods, checkins, sessions, photos: Number(photos),
+    history: history.filter((h) => h.id !== opts.pendingId),
+    program: programRow ? JSON.parse(programRow.data) : null,
+    loads: loadsBefore,
+    photoSets: consent ? sets : undefined,
+  };
   const summary = buildClientSummary(data, before, today);
-  const { proposal, model } = await claude(SYSTEM_PROMPT, `Données du client (JSON) :\n${JSON.stringify(summary)}`);
+  const note = consent ? '' : "\n(Le client n'a pas autorisé l'analyse de ses photos : pas d'estimation de masse grasse, bodyFatPct = 0.)";
+  const { proposal, model } = await claude(SYSTEM_PROMPT, `Données du client (JSON) :\n${JSON.stringify(summary)}${note}`, images);
 
   const lastKg = weights[weights.length - 1].kg;
   const { after, guards } = applyGuardrails(proposal, { profile, before, weightKg: lastKg, weeklyChangePct: weeklyChangePct(weights, today) });
-  const changed = !sameTargets(before, after);
-  const row = await insertAdjustment(db, {
+  const load = applyLoadGuardrails(proposal.loads, sessions, profile, today);
+  const loadsAfter = { ...loadsBefore, ...load.loads };
+  const loadsChanged = Object.entries(load.loads).some(([id, l]) => !sameLoad(loadsBefore[id], l));
+  const changed = !sameTargets(before, after) || loadsChanged;
+  const hasBodyFat = images.length > 0 && proposal.bodyFatPct > 0;
+  const assessment = {
+    bodyFatPct: hasBodyFat ? proposal.bodyFatPct : null,
+    bodyFatLow: hasBodyFat ? proposal.bodyFatLow : null,
+    bodyFatHigh: hasBodyFat ? proposal.bodyFatHigh : null,
+    photoComparison: images.length ? proposal.photoComparison : '',
+    trainingSummary: proposal.trainingSummary,
+    photosAnalysed: images.length,
+  };
+  const row = await save({
     ...base,
     status: changed ? 'applied' : 'kept',
     before_targets: beforeJson,
     after_targets: JSON.stringify(after),
     reason: proposal.reason,
     message: proposal.message || null,
-    guards: JSON.stringify(guards),
+    guards: JSON.stringify([...guards, ...load.guards]),
     model,
+    assessment: JSON.stringify(assessment),
+    loads_before: loadsChanged ? JSON.stringify(loadsBefore) : null,
+    loads_after: loadsChanged ? JSON.stringify(load.loads) : null,
   });
-  if (changed) await writeTargets(db, uid, after, row.id);
+  if (!sameTargets(before, after)) await writeTargets(db, uid, after, row.id);
+  if (loadsChanged) await writeLoads(db, uid, loadsAfter);
   return row;
 }
 
@@ -157,13 +294,23 @@ export async function revertAdjustment(db: Db, uid: string, id: number): Promise
   const later = await db.prepare("SELECT 1 FROM ai_adjustments WHERE user_id=? AND id>? AND status='applied'").bind(uid, id).first();
   if (later) return 'Seul le dernier ajustement peut être annulé';
   await writeTargets(db, uid, JSON.parse(row.before_targets), null);
+  // Charges : on remet celles d'avant pour les exercices que l'IA avait changés.
+  if (row.loads_before && row.loads_after) {
+    const prev: Record<string, StoredLoad> = JSON.parse(row.loads_before);
+    const loads = await readLoads(db, uid);
+    for (const id of Object.keys(JSON.parse(row.loads_after))) {
+      if (prev[id]) loads[id] = prev[id];
+      else delete loads[id];
+    }
+    await writeLoads(db, uid, loads);
+  }
   await db.prepare("UPDATE ai_adjustments SET status='reverted' WHERE id=?").bind(id).run();
   return (await db.prepare('SELECT * FROM ai_adjustments WHERE id=?').bind(id).first<AdjustmentRow>())!;
 }
 
 /**
- * Tâche quotidienne : analyse les clients suivis par l'IA dont la dernière analyse date d'au moins 7 jours
- * (et inscrits depuis au moins 7 jours). Quelques clients par jour, 3 à la fois.
+ * Rattrapage (le dimanche, voir scheduled) : analyse les clients suivis par l'IA qui n'ont pas eu
+ * d'analyse depuis 6 jours (bilan du vendredi pas envoyé), inscrits depuis au moins 7 jours. 3 à la fois.
  */
 export async function runWeeklyAiCoach(env: AiEnv, opts: { claude?: ClaudeFn; today?: string; limit?: number } = {}) {
   if (!env.ANTHROPIC_API_KEY && !opts.claude) return { done: 0, errors: 0 };
@@ -184,7 +331,7 @@ export async function runWeeklyAiCoach(env: AiEnv, opts: { claude?: ClaudeFn; to
       } catch (e) {
         errors++;
         console.error('Coach IA', u.id, e);
-        await insertAdjustment(env.DB, {
+        await saveAdjustment(env.DB, {
           user_id: u.id, trigger: 'cron', status: 'error', before_targets: null, after_targets: null,
           reason: e instanceof AiCoachError ? e.message : "Analyse impossible pour l'instant, nouvel essai demain.", message: null, guards: null, model: null,
         }).catch(() => {});

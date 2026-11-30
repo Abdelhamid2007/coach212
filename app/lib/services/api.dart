@@ -346,6 +346,8 @@ class Api {
   // Coach IA : ajustement hebdomadaire du plan nutrition.
   Future<AiCoachState> aiCoach(String uid) async => AiCoachState.fromJson(await get('/users/$uid/ai-coach') as Map<String, dynamic>);
   Future<void> setAiCoachMode(String uid, bool auto) => put('/users/$uid/ai-coach', {'mode': auto ? 'auto' : 'off'});
+  /// Le client accepte (ou refuse) que l'IA analyse ses photos de bilan.
+  Future<void> setAiPhotoConsent(String uid, bool consent) => put('/users/$uid/ai-coach/photo-consent', {'consent': consent});
   Future<AiAdjustment> runAiCoach(String uid) async => AiAdjustment.fromJson(await post('/users/$uid/ai-coach/run') as Map<String, dynamic>);
   /// Vérifie la clé Anthropic du serveur : null si elle marche, sinon le problème.
   Future<String?> aiCheck() async {

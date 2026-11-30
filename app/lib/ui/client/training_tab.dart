@@ -176,7 +176,9 @@ class _LiveSessionState extends State<LiveSession> {
   late final List<List<_SetEntry>> sets = [for (final e in items) _entries(e)];
   /// Historique de chaque exercice avant cette séance (charges et records suivis par exercice réellement fait).
   late final List<List<ExercisePerf>> history = [for (final e in items) exerciseHistory(widget.client.sessions, e.exerciseId)];
-  late final List<Suggestion?> suggestions = [for (var i = 0; i < items.length; i++) suggestNext(items[i], history[i].lastOrNull)];
+  late final List<Suggestion?> suggestions = [for (var i = 0; i < items.length; i++) _suggest(i)];
+
+  Suggestion? _suggest(int i) => suggestForSession(items[i], history[i].lastOrNull, widget.client.aiLoads[items[i].exerciseId]);
   Timer? timer;
   int restLeft = 0;
 
@@ -225,7 +227,7 @@ class _LiveSessionState extends State<LiveSession> {
         items[i] = swapExercise(pe, choice.exerciseId);
         sets[i] = _entries(items[i]);
         history[i] = exerciseHistory(client.sessions, items[i].exerciseId);
-        suggestions[i] = suggestNext(items[i], history[i].lastOrNull);
+        suggestions[i] = _suggest(i);
         _prefill(i);
       });
     }

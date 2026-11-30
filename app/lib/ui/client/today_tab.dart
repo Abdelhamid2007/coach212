@@ -7,6 +7,7 @@ import '../../services/session.dart';
 import '../challenges.dart';
 import '../common.dart';
 import '../watch_widgets.dart';
+import 'progress_tab.dart' show bilanDue, startWeeklyCheckin;
 import 'wellbeing_card.dart';
 
 class TodayTab extends StatelessWidget {
@@ -68,6 +69,20 @@ class TodayTab extends StatelessWidget {
               ],
             ),
           ),
+
+          // ---------- Bilan du vendredi (dès 10 h, jusqu'à ce qu'il soit envoyé) ----------
+          if (isoDate(date) == isoDate(DateTime.now()) && bilanDue(client, DateTime.now()))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                child: ListTile(
+                  leading: const IconBadge(Icons.photo_camera, color: Color(0xFF7B61FF)),
+                  title: const Text('C\'est l\'heure du bilan 📸'),
+                  subtitle: const Text('4 photos (face, dos, profils), poids et mensurations : ton coach compare avec la semaine dernière et ajuste ton plan.'),
+                  trailing: FilledButton(onPressed: () => startWeeklyCheckin(context, client), child: const Text('Faire')),
+                ),
+              ),
+            ),
 
           // ---------- Carte héros : calories et macros ----------
           Container(
@@ -361,7 +376,7 @@ class TodayTab extends StatelessWidget {
           Card(
             child: Column(
               children: [
-                for (final kind in const ['eau', 'seance', 'pesee', 'coucher'])
+                for (final kind in const ['eau', 'seance', 'pesee', 'bilan', 'coucher'])
                   if (reminders.any((r) => r.kind == kind))
                     SwitchListTile(
                       dense: true,
@@ -369,12 +384,14 @@ class TodayTab extends StatelessWidget {
                         'eau' => Icons.water_drop,
                         'seance' => Icons.fitness_center,
                         'pesee' => Icons.monitor_weight,
+                        'bilan' => Icons.photo_camera,
                         _ => Icons.bedtime,
                       }),
                       title: Text(switch (kind) {
                         'eau' => 'Eau',
                         'seance' => 'Entraînement',
                         'pesee' => 'Pesée',
+                        'bilan' => 'Bilan du vendredi',
                         _ => 'Coucher',
                       }),
                       subtitle: Text(reminders.where((r) => r.kind == kind).map((r) => r.time).join(' · ')),

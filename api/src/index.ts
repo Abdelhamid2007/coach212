@@ -10,7 +10,7 @@ import { parseSplit, storedSplit } from './training';
 import { access, addDays, canGrow, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
 import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LANGUAGES, listingMissing, matches, NEW_COACH_REVIEWS, parseListing, priceFrom, REVIEW_PROMPT_DAYS, reviewEligibility, reviewerName, roundRating, sortDirectory, SPECIALTIES, type DirectoryEntry, type Link } from './marketplace';
 import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
-import { adjustmentJson, aiActive, aiHistory, revertAdjustment, runAiCoach, runWeeklyAiCoach } from './ai_coach_db';
+import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, runAiCoach, runWeeklyAiCoach, startPending } from './ai_coach_db';
 import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
 import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
 import { planPrices, platformPublicRoutes, platformRoutes, readSettings } from './platform';
@@ -61,7 +61,7 @@ const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
 // swap : exercices remplacés par le client pour ses prochaines séances (appareil absent dans sa salle).
 const RECORD_KINDS = new Set(['measurement', 'daylog', 'food', 'checkin', 'session', 'photo', 'basket', 'swap']);
-const PLAN_KINDS = new Set(['nutrition', 'training', 'targets', 'challenges']);
+const PLAN_KINDS = new Set(['nutrition', 'training', 'targets', 'challenges', 'loads']);
 const ID_RE = /^[A-Za-z0-9_\-:.]{1,80}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_JSON = 64 * 1024;
@@ -1258,14 +1258,16 @@ app.put('/users/:uid/training-split', async (c) => {
 app.get('/users/:uid/ai-coach', async (c) => {
   const uid = c.req.param('uid');
   if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
-  const u = await c.env.DB.prepare('SELECT coach_id, ai_coach FROM users WHERE id=?').bind(uid).first<any>();
+  const u = await c.env.DB.prepare('SELECT coach_id, ai_coach, ai_photo_consent FROM users WHERE id=?').bind(uid).first<any>();
   const history = await aiHistory(c.env.DB, uid);
-  const last = history.find((h) => h.status !== 'error');
+  const last = history.find((h) => h.status !== 'error' && h.status !== 'pending');
   return c.json({
     mode: u?.ai_coach === 'auto' ? 'auto' : 'off',
     hasHumanCoach: !!u?.coach_id,
     active: aiActive(u),
     configured: !!c.env.ANTHROPIC_API_KEY,
+    // null : jamais demandé ; true/false : réponse du client.
+    photoConsent: u?.ai_photo_consent == null ? null : u.ai_photo_consent === 1,
     lastRunAt: last?.created_at ?? null,
     history: history.map(adjustmentJson),
   });
@@ -1281,6 +1283,16 @@ app.put('/users/:uid/ai-coach', async (c) => {
   return c.json({ ok: true, mode: b.mode });
 });
 
+// Le client accepte (ou refuse) que l'IA analyse ses photos de bilan. Lui seul peut répondre.
+app.put('/users/:uid/ai-coach/photo-consent', async (c) => {
+  const uid = c.req.param('uid');
+  if (c.get('user').sub !== uid) return c.json({ error: 'Seul le client peut répondre' }, 403);
+  const b = await c.req.json<any>().catch(() => null);
+  if (typeof b?.consent !== 'boolean') return bad('Réponse attendue : oui ou non');
+  await c.env.DB.prepare('UPDATE users SET ai_photo_consent=? WHERE id=?').bind(b.consent ? 1 : 0, uid).run();
+  return c.json({ ok: true, photoConsent: b.consent });
+});
+
 app.post('/users/:uid/ai-coach/run', async (c) => {
   const uid = c.req.param('uid');
   const me = c.get('user');
@@ -1291,15 +1303,24 @@ app.post('/users/:uid/ai-coach/run', async (c) => {
   // Un client sans coach peut relancer l'analyse une fois par semaine ; le coach, quand il veut (10 min d'écart).
   const wait = me.role === 'coach' ? "-10 minutes" : `-${CLIENT_RUN_DAYS} days`;
   const recent = await c.env.DB.prepare(`SELECT 1 FROM ai_adjustments WHERE user_id=? AND status<>'error' AND created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now',?)`).bind(uid, wait).first();
-  if (recent) return c.json({ error: me.role === 'coach' ? 'Analyse déjà faite il y a quelques minutes' : `Une analyse par semaine : la prochaine sera possible dans quelques jours` }, 429);
+  if (recent) return c.json({ error: me.role === 'coach' ? 'Analyse déjà faite il y a quelques minutes' : "Analyse déjà faite cette semaine : la prochaine se fera au bilan de vendredi" }, 429);
+  if (!c.env.ANTHROPIC_API_KEY) return c.json({ error: "Le coach IA n'est pas encore branché (clé ANTHROPIC_API_KEY manquante)" }, 503);
+  // L'analyse (photos comprises) peut prendre une à deux minutes : elle tourne en arrière-plan,
+  // l'app recharge l'historique jusqu'à ce que la ligne « en cours » soit complétée.
+  const pending = await startPending(c.env.DB, uid, 'manual');
+  const work = runAiCoach(c.env, uid, 'manual', { pendingId: pending.id }).then(() => {}, async (e) => {
+    console.error('Coach IA', uid, e);
+    await failPending(c.env.DB, uid, pending.id, e);
+  });
+  let ctx: ExecutionContext | null = null;
   try {
-    const row = await runAiCoach(c.env, uid, 'manual');
-    return c.json(adjustmentJson(row));
-  } catch (e) {
-    if (e instanceof AiCoachError) return c.json({ error: e.message }, 503);
-    console.error('Coach IA', e);
-    return c.json({ error: "L'analyse n'a pas pu se faire, réessaie plus tard" }, 502);
+    ctx = c.executionCtx as ExecutionContext;
+  } catch {
+    // Pas de contexte d'exécution (tests) : on attend la fin.
   }
+  if (ctx) ctx.waitUntil(work);
+  else await work;
+  return c.json(adjustmentJson(pending), 202);
 });
 
 // Le coach vérifie que la clé Anthropic fonctionne (petit appel, sans données de client).
@@ -1569,8 +1590,8 @@ export default {
   // Tâche quotidienne (wrangler.toml, [triggers]) : relances de paiement et coach IA.
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(sendReminders(env.DB).then((n) => console.log(`Relances envoyées : ${n}`)));
-    // Coach IA : analyse hebdomadaire des clients suivis par l'IA (rien sans clé ANTHROPIC_API_KEY).
-    ctx.waitUntil(runWeeklyAiCoach(env).then((r) => console.log(`Coach IA : ${r.done} analyses, ${r.errors} erreurs`)));
+    // Coach IA : le bilan du vendredi lance l'analyse ; le dimanche, rattrapage pour ceux qui ne l'ont pas envoyé.
+    if (new Date().getUTCDay() === 0) ctx.waitUntil(runWeeklyAiCoach(env).then((r) => console.log(`Coach IA : ${r.done} analyses, ${r.errors} erreurs`)));
   },
 };
 export { app };
