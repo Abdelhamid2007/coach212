@@ -278,7 +278,7 @@ class Achievement {
   final String id, label, emoji;
 }
 
-List<Achievement> earnedBadges({required int streakDays, required int totalSessions, required double kgChange, required int checkins}) => [
+List<Achievement> earnedBadges({required int streakDays, required int totalSessions, required double kgChange, required int checkins, int challengesWon = 0}) => [
       if (streakDays >= 3) const Achievement('streak3', '3 jours d\'affilée', '🔥'),
       if (streakDays >= 7) const Achievement('streak7', 'Une semaine complète', '🏅'),
       if (streakDays >= 30) const Achievement('streak30', '30 jours de suite', '🏆'),
@@ -287,4 +287,6 @@ List<Achievement> earnedBadges({required int streakDays, required int totalSessi
       if (kgChange.abs() >= 2) const Achievement('kg2', '2 kg de changement', '📉'),
       if (kgChange.abs() >= 5) const Achievement('kg5', '5 kg de changement', '🎯'),
       if (checkins >= 4) const Achievement('ck4', '4 bilans envoyés', '📝'),
+      if (challengesWon >= 1) const Achievement('defi1', 'Premier défi réussi', '🏁'),
+      if (challengesWon >= 5) const Achievement('defi5', '5 défis réussis', '🥇'),
     ];

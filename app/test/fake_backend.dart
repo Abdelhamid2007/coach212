@@ -58,7 +58,8 @@ class FakeBackend {
         final seg = path.split('/').where((s) => s.isNotEmpty).toList();
         http.Response json(Object? o, [int code = 200]) =>
             http.Response.bytes(utf8.encode(jsonEncode(o)), code, headers: {'content-type': 'application/json'});
-        final body = req.body.isEmpty ? null : jsonDecode(req.body);
+        final isJson = !(req.headers['content-type'] ?? '').startsWith('multipart/');
+        final body = req.body.isEmpty || !isJson ? null : jsonDecode(req.body);
 
         if (path == '/me') {
           final u = users[currentUser]!;
@@ -147,12 +148,23 @@ class FakeBackend {
           final u = users[currentUser]!..['coachId'] = 'coach1';
           return json({'token': 'jeton2', 'user': u});
         }
+        if (seg.first == 'messages' && seg.length == 3 && seg[2] == 'voice') {
+          final form = req.body;
+          final ms = RegExp(r'name="durationMs"\r\n\r\n(\d+)').firstMatch(form)?.group(1);
+          messages.add({
+            'id': messages.length + 1, 'from': currentUser, 'to': seg[1], 'body': '🎤 Message vocal',
+            'createdAt': DateTime.now().toUtc().toIso8601String(),
+            'kind': 'voice', 'mediaUrl': 'http://api/photos/voice/x?exp=1&sig=s', 'mediaType': 'audio/mp4', 'durationMs': int.parse(ms ?? '0'),
+          });
+          return json(messages.last);
+        }
         if (seg.first == 'messages') {
           if (req.method == 'POST') {
             messages.add({'id': messages.length + 1, 'from': currentUser, 'to': seg[1], 'body': body['body'], 'createdAt': DateTime.now().toUtc().toIso8601String()});
             return json(messages.last);
           }
-          return json(messages.where((m) => m['from'] == seg[1] || m['to'] == seg[1]).toList());
+          final after = int.tryParse(req.url.queryParameters['after'] ?? '') ?? 0;
+          return json(messages.where((m) => (m['from'] == seg[1] || m['to'] == seg[1]) && (m['id'] as int) > after).toList());
         }
         if (seg.first == 'images') return json([]);
         if (seg.first == 'users') {

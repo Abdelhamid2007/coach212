@@ -9,6 +9,7 @@ import '../../core/training.dart';
 import '../../services/session.dart';
 import '../client/progress_tab.dart';
 import '../client/scan.dart';
+import '../challenges.dart';
 import '../common.dart';
 import '../exercise_video.dart';
 import '../messages_screen.dart';
@@ -213,6 +214,7 @@ class _JournalTab extends StatelessWidget {
         InfoChip(Icons.local_fire_department, '${client.currentStreak} j d\'affilée'),
         InfoChip(Icons.fitness_center, '${client.sessions.length} séances au total'),
       ]),
+      CoachChallenges(client: client, clientName: 'ce client'),
       const SizedBox(height: 12),
       if (feelings.isNotEmpty) ...[
         Card(
