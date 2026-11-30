@@ -14,7 +14,12 @@ class FakeBackend {
   Map<String, dynamic>? lastInvite;
   Map<String, dynamic>? lastWellbeing;
   Map<String, dynamic>? alert; // alerte santé ouverte du client
+  List<Map<String, dynamic>> risk = []; // signaux de décrochage (/coach/risk)
   Map<String, dynamic>? handled;
+  /// Multi-coachs : marque, abonnement et super-admins.
+  final brands = <String, Map<String, dynamic>>{};
+  final subscriptions = <String, Map<String, dynamic>>{};
+  final admins = <String>{};
 
   /// Produits connus du faux Limpide (code -> fiche), avec l'alerte calculée par le Worker.
   final products = <String, Map<String, dynamic>>{
@@ -56,7 +61,40 @@ class FakeBackend {
 
         if (path == '/me') {
           final u = users[currentUser]!;
-          return json({...u, 'coach': u['coachId'] == null ? null : {'id': u['coachId'], 'name': users[u['coachId']]?['name']}});
+          final coachId = u['coachId'] as String?;
+          return json({
+            ...u,
+            'coach': coachId == null ? null : {'id': coachId, 'name': users[coachId]?['name'], 'brand': brands[coachId]},
+            if (u['role'] == 'coach') ...{'brand': brands[u['id']], 'subscription': subscriptions[u['id']], 'isAdmin': admins.contains(u['id'])},
+          });
+        }
+        if (path == '/coach/brand' && req.method == 'PUT') {
+          final b = {'name': body['name'], 'color': body['color'], 'logoUrl': null};
+          brands[currentUser!] = b;
+          return json(b);
+        }
+        if (path == '/admin/overview') {
+          if (!admins.contains(currentUser)) return json({'error': 'Réservé au propriétaire de Coach212'}, 403);
+          final coaches = [
+            for (final u in users.values.where((u) => u['role'] == 'coach'))
+              {
+                'id': u['id'], 'name': u['name'], 'email': u['email'], 'createdAt': '2026-11-01 10:00:00', 'isAdmin': admins.contains(u['id']),
+                'brand': brands[u['id']] ?? {'name': u['name'], 'color': null, 'logoUrl': null},
+                'subscription': subscriptions[u['id']] ?? {'plan': 'fondateur', 'status': 'actif', 'access': 'actif', 'canInvite': true},
+                'clients': users.values.where((c) => c['coachId'] == u['id']).length, 'activeClients': 0, 'pendingInvites': 0, 'messagesWeek': 0,
+              },
+          ];
+          return json({
+            'totals': {'coaches': coaches.length, 'actifs': 1, 'essais': 1, 'essaisTermines': 0, 'expires': 0, 'suspendus': 0, 'clients': 1, 'activeClients': 0, 'monthlyRevenue': 0, 'currency': 'MAD'},
+            'coaches': coaches,
+          });
+        }
+        if (seg.length == 4 && seg[0] == 'admin' && seg[3] == 'subscription') {
+          final sub = {...?subscriptions[seg[2]], ...body as Map<String, dynamic>};
+          sub['access'] = sub['status'];
+          sub['canInvite'] = sub['status'] != 'suspendu';
+          subscriptions[seg[2]] = sub;
+          return json(sub);
         }
         if (path == '/dishes') return json([]);
         if (path == '/messages-unread') return json({'unread': 0});
@@ -70,6 +108,7 @@ class FakeBackend {
           lastWellbeing = body as Map<String, dynamic>;
           return json({'ok': true, 'notified': (body['symptoms'] as List).isNotEmpty});
         }
+        if (path == '/coach/risk') return json(risk);
         if (path == '/coach/alerts') return json(alert == null ? [] : [alert]);
         if (path.startsWith('/coach/alerts/')) {
           handled = {'id': seg[2], ...?body as Map<String, dynamic>?};

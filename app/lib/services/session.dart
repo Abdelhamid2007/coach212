@@ -60,7 +60,8 @@ class ClientData extends ChangeNotifier {
         api.records(uid, 'daylog', from: from),
         api.records(uid, 'food', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))),
         api.records(uid, 'checkin'),
-        api.records(uid, 'session', from: from),
+        // Un an de séances pour les courbes de charge et les records.
+        api.records(uid, 'session', from: isoDate(DateTime.now().subtract(const Duration(days: 365)))),
         api.records(uid, 'photo'),
         // Toléré si l'API n'a pas encore les paniers.
         api.records(uid, 'basket', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))).catchError((_) => <Map<String, dynamic>>[]),
@@ -599,6 +600,35 @@ class AppSession extends ChangeNotifier {
   Future<void> removeMyAvatar() async {
     await api.deleteAvatar(user!.id);
     user = user!.copyWith(clearAvatar: true);
+    notifyListeners();
+  }
+
+  // ----- Marque du coach (nom, logo, couleur vus par ses clients) -----
+  /// Couleur d'accent de l'app : celle du coach (ou du coach du client), sinon le vert Coach212.
+  int? get accentColor => user?.brand?.color;
+
+  Future<void> saveBrand({required String name, int? color}) async {
+    user = user!.copyWith(brand: await api.saveBrand(name: name, color: color));
+    notifyListeners();
+  }
+
+  Future<void> setLogo(Uint8List bytes) async {
+    final url = await api.uploadLogo(bytes, 'logo.png');
+    final b = user!.brand;
+    user = user!.copyWith(brand: CoachBrand(name: b?.name ?? user!.name, color: b?.color, logoUrl: url));
+    notifyListeners();
+  }
+
+  Future<void> removeLogo() async {
+    await api.deleteLogo();
+    final b = user!.brand;
+    user = user!.copyWith(brand: CoachBrand(name: b?.name ?? user!.name, color: b?.color));
+    notifyListeners();
+  }
+
+  /// Recharge le compte (abonnement à jour après une action du propriétaire, par exemple).
+  Future<void> reloadMe() async {
+    user = await api.me();
     notifyListeners();
   }
 

@@ -5,13 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/daily.dart';
 import '../../core/nutrition.dart';
 import '../../services/session.dart';
+import '../coach/weekly_review_card.dart';
 import '../common.dart';
 import '../guides.dart';
 
 class ProgressTab extends StatelessWidget {
-  const ProgressTab({super.key, required this.client, this.coachView = false});
+  const ProgressTab({super.key, required this.client, this.coachView = false, this.clientName = ''});
   final ClientData client;
   final bool coachView;
+  /// Nom du client (vue coach), pour le brouillon de réponse aux bilans.
+  final String clientName;
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +91,7 @@ class ProgressTab extends StatelessWidget {
       SectionTitle('Bilans hebdomadaires', trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.edit_note), label: const Text('Faire mon bilan'), onPressed: () => _checkin(context))),
       if (client.checkins.isEmpty) const Text('Aucun bilan pour le moment.'),
       for (final c in client.checkins.reversed)
-        CheckinCard(client: client, checkin: c, coachView: coachView),
+        CheckinCard(client: client, checkin: c, coachView: coachView, clientName: clientName),
       const SizedBox(height: 24),
     ]);
   }
@@ -195,10 +198,11 @@ class ProgressTab extends StatelessWidget {
 }
 
 class CheckinCard extends StatelessWidget {
-  const CheckinCard({super.key, required this.client, required this.checkin, this.coachView = false});
+  const CheckinCard({super.key, required this.client, required this.checkin, this.coachView = false, this.clientName = ''});
   final ClientData client;
   final Map<String, dynamic> checkin;
   final bool coachView;
+  final String clientName;
 
   @override
   Widget build(BuildContext context) {
@@ -251,28 +255,15 @@ class CheckinCard extends StatelessWidget {
               decoration: BoxDecoration(color: brand.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
               child: Text('Coach : $comment'),
             ),
+          // Vue coach : résumé automatique de la semaine, avant/après et brouillon de réponse.
+          if (coachView) WeeklyReviewCard(client: client, checkin: checkin, clientName: clientName),
           if (coachView)
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
                 icon: const Icon(Icons.reply),
-                label: Text(comment == null ? 'Commenter' : 'Modifier le commentaire'),
-                onPressed: () async {
-                  final ctrl = TextEditingController(text: comment);
-                  final text = await showDialog<String>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('Commentaire du coach'),
-                      content: TextField(controller: ctrl, maxLines: 4, autofocus: true),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-                        FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('Enregistrer')),
-                      ],
-                    ),
-                  );
-                  if (text == null || !context.mounted) return;
-                  await guard(context, () => client.saveCheckin(DateTime.parse(checkin['date'] as String), {...d, 'coachComment': text}));
-                },
+                label: Text(comment == null || comment.isEmpty ? 'Répondre (brouillon prêt)' : 'Modifier la réponse'),
+                onPressed: () => replyToCheckin(context, client, checkin, clientName: clientName),
               ),
             ),
         ]),

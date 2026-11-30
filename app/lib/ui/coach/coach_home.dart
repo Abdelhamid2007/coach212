@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models.dart';
+import '../admin/admin_screen.dart';
 import '../common.dart';
+import 'brand_cards.dart';
 import '../settings_screen.dart';
 import 'client_detail.dart';
 import 'dishes_screen.dart';
+import 'risk_board.dart';
 
 class CoachHome extends StatefulWidget {
   const CoachHome({super.key});
@@ -27,6 +30,12 @@ class _CoachHomeState extends State<CoachHome> {
       appBar: AppBar(
         title: Text(tab == 0 ? 'Mes clients' : 'Mes plats'),
         actions: [
+          if (s.user!.isAdmin)
+            IconButton(
+              tooltip: 'Tableau de bord Coach212',
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminScreen())),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: InkWell(
@@ -48,7 +57,12 @@ class _CoachHomeState extends State<CoachHome> {
               NavigationRailDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: Text('Plats')),
             ],
           ),
-        Expanded(child: pages[tab]),
+        Expanded(
+          child: Column(children: [
+            if (s.user!.subscription != null) SubscriptionBanner(sub: s.user!.subscription!),
+            Expanded(child: pages[tab]),
+          ]),
+        ),
       ]),
       bottomNavigationBar: wide
           ? null
@@ -245,6 +259,7 @@ class _ClientsPageState extends State<_ClientsPage> {
               const SectionTitle('Alertes santé'),
               for (final c in health) _HealthAlertCard(client: c, onOpen: (tab) => openClient(c, tab: tab), onHandled: () => handle(c)),
             ],
+            RiskBoard(clients: all, onOpen: (c, tab) => openClient(c, tab: tab)),
             const SizedBox(height: 16),
             Row(children: [
               Expanded(
