@@ -98,7 +98,7 @@ export async function deleteAccount(env: AccountEnv, uid: string): Promise<Delet
   q("DELETE FROM photo_blobs WHERE substr(key,1,length(?)+1)=?||'/' OR substr(key,1,length(?)+7)='voice/'||?||'/'", uid, uid, uid, uid);
 
   // Données personnelles, communes aux clients et aux coachs.
-  for (const t of ['profiles', 'records', 'plans', 'passkeys', 'webauthn_challenges', 'limpide_usage', 'ai_adjustments', 'notices', 'password_resets']) {
+  for (const t of ['profiles', 'records', 'plans', 'passkeys', 'webauthn_challenges', 'limpide_usage', 'food_photo_usage', 'ai_adjustments', 'notices', 'password_resets']) {
     q(`DELETE FROM ${t} WHERE user_id=?`, uid);
   }
   q('DELETE FROM messages WHERE from_id=? OR to_id=?', uid, uid);

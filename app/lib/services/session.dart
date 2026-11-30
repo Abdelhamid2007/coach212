@@ -217,7 +217,7 @@ class ClientData extends ChangeNotifier {
         return m + Macros(v('kcal').toDouble(), v('protein').toDouble(), v('carbs').toDouble(), v('fat').toDouble(), 0, v('sodiumMg').toDouble());
       });
 
-  Future<void> logFood(DateTime date, {required String name, required Macros macros, String? slot, String? dishId, double? grams, Map<String, dynamic>? scan}) async {
+  Future<void> logFood(DateTime date, {required String name, required Macros macros, String? slot, String? dishId, double? grams, Map<String, dynamic>? scan, Map<String, dynamic>? photo}) async {
     final id = '${isoDate(date)}_${DateTime.now().microsecondsSinceEpoch}';
     final data = {
       'name': name, 'slot': slot, 'dishId': dishId, 'grams': grams,
@@ -225,6 +225,8 @@ class ClientData extends ChangeNotifier {
       'fat': macros.fat.round(), 'sodiumMg': macros.sodiumMg.round(),
       // Produit scanné (Limpide) : code-barres, note, verdict, alerte.
       'scan': ?scan,
+      // Estimé d'après une photo (Claude) : unité (g ou ml) et fiabilité.
+      'photo': ?photo,
     };
     foodEntries.add({'id': id, 'date': isoDate(date), 'data': data});
     notifyListeners();
