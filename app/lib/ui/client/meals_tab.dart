@@ -326,6 +326,20 @@ class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
     return d.abs() < 10 ? 'mêmes calories' : '${d > 0 ? '+' : ''}$d kcal';
   }
 
+  Widget _tile(FoodAlternative a) => ListTile(
+        selected: a.food.id == widget.current,
+        title: Text(a.food.name),
+        subtitle: Text([
+          fmtG(a.grams),
+          'P ${a.macros.protein.round()} · G ${a.macros.carbs.round()} · L ${a.macros.fat.round()}${a.macros.fiber >= 3 ? ' · fibres ${a.macros.fiber.round()}' : ''}',
+          _delta(a.kcalDelta),
+          if (!a.sameGroup) '${sourceLabel(a.key)}, ${a.key.label}',
+          ?a.food.unit,
+        ].join(' · ')),
+        trailing: a.food.id == widget.current ? const Icon(Icons.check) : null,
+        onTap: () => Navigator.pop(context, (a.food.id, always)),
+      );
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -367,19 +381,18 @@ class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
           ),
         if (widget.alternatives.isEmpty)
           const Padding(padding: EdgeInsets.all(16), child: Text('Aucune alternative compatible avec ton profil. Demande à ton coach.')),
-        for (final a in widget.alternatives)
-          ListTile(
-            selected: a.food.id == widget.current,
-            title: Text(a.food.name),
-            subtitle: Text([
-              fmtG(a.grams),
-              'P ${a.macros.protein.round()} · G ${a.macros.carbs.round()} · L ${a.macros.fat.round()}',
-              _delta(a.kcalDelta),
-              ?a.food.unit,
-            ].join(' · ')),
-            trailing: a.food.id == widget.current ? const Icon(Icons.check) : null,
-            onTap: () => Navigator.pop(context, (a.food.id, always)),
+        for (final a in widget.alternatives.where((a) => a.sameGroup)) _tile(a),
+        if (widget.alternatives.any((a) => !a.sameGroup)) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Text('Produits du commerce marocain', style: t.titleSmall),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+            child: Text('Même apport en protéines, glucides, lipides ou fibres. Valeurs moyennes : vérifie l\'étiquette.', style: t.bodySmall),
+          ),
+          for (final a in widget.alternatives.where((a) => !a.sameGroup)) _tile(a),
+        ],
       ]),
     );
   }

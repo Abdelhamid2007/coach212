@@ -93,4 +93,48 @@ void main() {
     final meal = plan.meals.firstWhere((m) => m.replaced.isNotEmpty);
     expect(meal.logName, contains('au lieu de Blanc de poulet'));
   });
+
+  test('produits du commerce : classés et proposés selon le nutriment principal', () {
+    for (final id in commercialProducts) {
+      expect(foodById.containsKey(id), isTrue, reason: id);
+      expect(foodGroups.containsKey(id), isTrue, reason: id);
+    }
+    final p = Profile();
+    // Protéines : le poulet peut être remplacé par du skyr ou du thon en boîte, à protéines égales.
+    final chicken = alternativesFor('poulet_blanc', 120, p);
+    final skyr = chicken.firstWhere((a) => a.food.id == 'skyr');
+    expect(skyr.sameGroup, isFalse);
+    expect(skyr.key, KeyNutrient.proteines);
+    expect(skyr.macros.protein, closeTo(120 * 0.31, 2));
+    expect(chicken.firstWhere((a) => a.food.id == 'thon_huile').sameGroup, isTrue);
+    // Les produits d'autres groupes viennent après ceux du même groupe.
+    final firstCross = chicken.indexWhere((a) => !a.sameGroup);
+    expect(chicken.skip(firstCross).every((a) => !a.sameGroup), isTrue);
+    // Glucides : riz → pain au son, galettes de riz ; banane → Raïbi.
+    expect(alternativesFor('riz_cru', 60, p).map((a) => a.food.id), containsAll(['pain_son', 'galettes_riz', 'belboula']));
+    final raibi = alternativesFor('banane', 120, p).firstWhere((a) => a.food.id == 'raibi');
+    expect(raibi.key, KeyNutrient.glucides);
+    // Lipides : huile d'olive → beurre de cacahuète, graines de chia.
+    expect(alternativesFor('huile_olive', 10, p).map((a) => a.food.id), containsAll(['beurre_cacahuete', 'graines_chia', 'huile_tournesol']));
+    // Fibres : lentilles (riches en fibres) → son d'avoine à fibres égales.
+    final son = alternativesFor('lentilles_crues', 60, p).firstWhere((a) => a.food.id == 'son_avoine');
+    expect(son.key, KeyNutrient.fibres);
+    expect(son.macros.fiber, closeTo(60 * 0.11, 1.5));
+    // Un légume n'est pas remplacé par un produit d'un autre groupe.
+    expect(alternativesFor('courgette', 100, p).every((a) => a.sameGroup), isTrue);
+  });
+
+  test('produits du commerce : santé, allergies et application au plan', () {
+    final p = Profile(allergies: [Allergen.lactose], conditions: [Condition.hypertension]);
+    final ids = alternativesFor('poulet_blanc', 120, p).map((a) => a.food.id);
+    expect(ids, isNot(anyElement(isIn(['skyr', 'perly', 'cottage', 'poulet_tranches', 'vache_qui_rit_light']))));
+    const ings = [Ingredient('poulet_blanc', 120)];
+    final swapped = applyFoodSwaps(ings, {'poulet_blanc': 'skyr'}, Profile());
+    expect(swapped.single.foodId, 'skyr');
+    expect(swapped.single.grams, closeTo(120 * 31 / 11, 5));
+    // Ignoré si le client est intolérant au lactose.
+    expect(applyFoodSwaps(ings, {'poulet_blanc': 'skyr'}, p).single.foodId, 'poulet_blanc');
+    // Un produit qui ne partage pas le nutriment principal est refusé.
+    expect(applyFoodSwaps(ings, {'poulet_blanc': 'galettes_riz'}, Profile()).single.foodId, 'poulet_blanc');
+  });
 }
