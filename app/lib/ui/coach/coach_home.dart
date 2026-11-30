@@ -9,6 +9,7 @@ import '../settings_screen.dart';
 import 'client_detail.dart';
 import 'dishes_screen.dart';
 import 'sales_page.dart';
+import 'risk_board.dart';
 
 class CoachHome extends StatefulWidget {
   const CoachHome({super.key});
@@ -241,6 +242,7 @@ class _ClientsPageState extends State<_ClientsPage> {
               const SectionTitle('Alertes santé'),
               for (final c in health) _HealthAlertCard(client: c, onOpen: (tab) => openClient(c, tab: tab), onHandled: () => handle(c)),
             ],
+            RiskBoard(clients: all, onOpen: (c, tab) => openClient(c, tab: tab)),
             const SizedBox(height: 16),
             Row(children: [
               Expanded(
