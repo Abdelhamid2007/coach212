@@ -26,7 +26,17 @@ extension BillingApi on Api {
   /// Relance dans la messagerie ; renvoie le texte, réutilisable pour WhatsApp.
   Future<String> remindClient(String clientId) async => (await post('/coach/billing/clients/$clientId/remind'))['message'] as String;
 
+  // ----- Paiement par carte (Stripe Connect) -----
+  /// État du compte Stripe du coach : available (Stripe activé sur Coach212), status (none, incomplete, review, ready).
+  Future<Map<String, dynamic>> stripeStatus() async => await get('/coach/stripe') as Map<String, dynamic>;
+  /// Crée (une fois) le compte Stripe du coach et renvoie le lien d'inscription Stripe.
+  Future<String> connectStripe({String? country}) async => (await post('/coach/stripe/connect', {'country': ?country}))['url'] as String;
+  Future<Map<String, dynamic>> refreshStripe() async => await post('/coach/stripe/refresh') as Map<String, dynamic>;
+  Future<void> disconnectStripe() => delete('/coach/stripe');
+
   // ----- Client -----
+  /// Lien Stripe Checkout pour payer sa formule par carte.
+  Future<String> subscriptionCheckout({int? months}) async => (await post('/me/subscription/checkout', {'months': ?months}))['url'] as String;
   Future<Map<String, dynamic>> mySubscription() async => await get('/me/subscription') as Map<String, dynamic>;
   Future<void> declarePayment({required String method, String reference = '', String note = ''}) => post('/me/subscription/declare', {'method': method, 'reference': reference, 'note': note});
 }

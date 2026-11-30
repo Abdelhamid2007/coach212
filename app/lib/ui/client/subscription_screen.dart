@@ -31,6 +31,35 @@ class SubscriptionScreen extends StatefulWidget {
 
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   late Future<Map<String, dynamic>> future;
+  /// Paiement par carte ouvert dans le navigateur : on actualise au retour dans l'app.
+  bool paying = false;
+  bool opening = false;
+  late final AppLifecycleListener _life;
+
+  @override
+  void initState() {
+    super.initState();
+    _life = AppLifecycleListener(onResume: () {
+      if (paying && mounted) refresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  Future<void> payByCard() async {
+    setState(() => opening = true);
+    await guard(context, () async {
+      final url = await AppScope.of(context).api.subscriptionCheckout();
+      final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!ok) throw Exception('Impossible d\'ouvrir la page de paiement');
+      if (mounted) setState(() => paying = true);
+    });
+    if (mounted) setState(() => opening = false);
+  }
 
   @override
   void didChangeDependencies() {
@@ -133,7 +162,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         final color = subStateColor(state);
         final pending = data['pending'] as Map<String, dynamic>?;
         final instructions = (data['instructions'] as String? ?? '').trim();
-        final checkout = data['checkoutUrl'] as String?;
+        final online = data['onlinePayment'] == true;
         final history = (data['history'] as List? ?? []).cast<Map<String, dynamic>>();
         final daysLeft = (sub['daysLeft'] as num?)?.toInt();
         final status = switch (state) {
@@ -185,15 +214,31 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ),
               ),
             ],
-            if (state != 'active' || checkout != null) ...[
-              const SizedBox(height: 16),
-              if (checkout != null)
-                FilledButton.icon(
-                  onPressed: () => launchUrl(Uri.parse(checkout), mode: LaunchMode.externalApplication),
-                  icon: const Icon(Icons.credit_card),
-                  label: const Text('Payer en ligne'),
+            if (paying) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  leading: const IconBadge(Icons.credit_card, color: waterColor),
+                  title: const Text('Paiement par carte en cours'),
+                  subtitle: const Text('Une fois payé sur la page Stripe, ton abonnement est prolongé tout seul (quelques secondes).'),
+                  trailing: TextButton(onPressed: refresh, child: const Text('Actualiser')),
                 ),
-              if (pending == null && state != 'suspended') ...[
+              ),
+            ],
+            if (state != 'active' || online) ...[
+              const SizedBox(height: 16),
+              if (online && state != 'suspended') ...[
+                FilledButton.icon(
+                  onPressed: opening ? null : payByCard,
+                  icon: opening ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.credit_card),
+                  label: Text(state == 'active' ? 'Payer la prochaine période par carte' : 'Payer ${money(sub['price'] as num)} par carte'),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text('Paiement sécurisé par Stripe, versé directement à ton coach.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                ),
+              ],
+              if (pending == null && state != 'suspended' && state != 'active') ...[
                 const SizedBox(height: 8),
                 FilledButton.tonalIcon(onPressed: () => declare(data), icon: const Icon(Icons.check_circle_outline), label: const Text('J\'ai payé')),
               ],

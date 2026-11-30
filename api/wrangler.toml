@@ -27,6 +27,11 @@ service = "limpide"
 #   LIMPIDE_API_KEY      : clé de l'API Limpide (scan de produits par code-barres)
 #   ANTHROPIC_API_KEY    : clé de l'API Claude pour le coach IA (sans elle, le coach IA reste en attente)
 #   AI_MODEL             : optionnel, modèle Claude du coach IA (claude-opus-5-5 par défaut)
+#   STRIPE_SECRET_KEY    : optionnel, clé secrète Stripe de la plateforme Coach212 (paiement par carte des clients)
+#   STRIPE_WEBHOOK_SECRET: secret du webhook Connect Stripe (whsec_…), obligatoire avec STRIPE_SECRET_KEY
+# Variables facultatives (tableau de bord ou [vars]) :
+#   PLATFORM_FEE_PERCENT : commission Coach212 sur les paiements par carte, en % (0 par défaut)
+#   APP_URL              : adresse du site (ex. https://coach212.pages.dev), affichée après un paiement
 
 [vars]
 RP_ID = "coach212.pages.dev"

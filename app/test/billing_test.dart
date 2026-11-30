@@ -115,4 +115,58 @@ void main() {
     expect(find.text('Accès suspendu'), findsNothing);
     expect(find.text('Jour'), findsOneWidget);
   });
+
+  testWidgets('coach : carte Stripe cachée tant que Stripe n\'est pas activé', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    await startAs(tester, fake, 'coach1');
+    await tapText(tester, 'Paiements');
+    await settle(tester);
+    expect(find.text('Paiement par carte (Stripe)'), findsNothing);
+  });
+
+  testWidgets('coach : compte Stripe à relier', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.stripeStatus = 'none';
+    await startAs(tester, fake, 'coach1');
+    await tapText(tester, 'Paiements');
+    await settle(tester);
+    expect(find.text('Paiement par carte (Stripe)'), findsOneWidget);
+    expect(find.text('Relier mon compte Stripe'), findsOneWidget);
+  });
+
+  testWidgets('coach : compte Stripe validé', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.stripeStatus = 'ready';
+    await startAs(tester, fake, 'coach1');
+    await tapText(tester, 'Paiements');
+    await settle(tester);
+    expect(find.text('Paiement par carte actif'), findsOneWidget);
+    expect(find.text('Tableau de bord Stripe'), findsOneWidget);
+  });
+
+  testWidgets('client : payer sa formule par carte (Stripe)', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = _profile();
+    fake.onlinePayment = true;
+    fake.subscription = {
+      'planName': 'Suivi complet',
+      'price': 400,
+      'currency': 'MAD',
+      'months': 1,
+      'status': 'active',
+      'paidUntil': '2026-11-29',
+      'state': 'grace',
+      'daysLeft': -1,
+      'suspended': false,
+    };
+    await startAs(tester, fake, 'client1');
+    await settle(tester);
+    await tapText(tester, 'Payer');
+    expect(find.text('Payer 400 DH par carte'), findsOneWidget);
+    expect(find.text('J\'ai payé'), findsOneWidget); // les moyens manuels restent possibles
+    await tapText(tester, 'Payer 400 DH par carte');
+    await settle(tester);
+    expect(fake.checkouts, 1);
+  });
 }

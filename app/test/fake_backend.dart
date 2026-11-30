@@ -27,6 +27,10 @@ class FakeBackend {
   final billingPlans = <Map<String, dynamic>>[];
   final payments = <Map<String, dynamic>>[];
   Map<String, dynamic>? declared;
+  /// Paiement par carte : état du compte Stripe du coach (null = Stripe pas activé sur Coach212).
+  String? stripeStatus;
+  bool onlinePayment = false;
+  int checkouts = 0;
   Map<String, dynamic>? coachPage; // page de vente enregistrée
   final leads = <Map<String, dynamic>>[];
   /// Multi-coachs : marque, abonnement et super-admins.
@@ -248,7 +252,20 @@ class FakeBackend {
           return json(messages.where((m) => (m['from'] == seg[1] || m['to'] == seg[1]) && (m['id'] as int) > after).toList());
         }
         if (path == '/me/subscription') {
-          return json({'subscription': subscription, 'instructions': 'RIB 0123 4567', 'graceDays': 3, 'checkoutUrl': null, 'pending': declared, 'history': []});
+          return json({'subscription': subscription, 'instructions': 'RIB 0123 4567', 'graceDays': 3, 'checkoutUrl': null, 'onlinePayment': onlinePayment, 'pending': declared, 'history': []});
+        }
+        if (path == '/me/subscription/checkout') {
+          checkouts++;
+          return json({'url': 'https://checkout.stripe.com/c/pay/cs_test_1', 'id': 'cs_test_1'});
+        }
+        if (path == '/coach/stripe' || path == '/coach/stripe/refresh') {
+          return json({
+            'available': stripeStatus != null,
+            'status': stripeStatus ?? 'none',
+            'acceptsCards': stripeStatus == 'ready',
+            'feePercent': 0,
+            'countries': [{'code': 'FR', 'name': 'France'}],
+          });
         }
         if (path == '/me/subscription/declare') {
           declared = {'id': 'p1', 'amount': subscription?['price'] ?? 0, 'method': body['method'], 'status': 'pending'};

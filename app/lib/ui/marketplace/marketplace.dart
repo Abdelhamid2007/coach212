@@ -304,6 +304,7 @@ class CoachCard extends StatelessWidget {
                   if ((coach['city'] as String? ?? '').isNotEmpty) Pill(coach['city'] as String, icon: Icons.place, color: navy.withValues(alpha: 0.9)),
                   for (final m in modes) Pill(_modeLabels[m] ?? m, icon: m == 'en_ligne' ? Icons.wifi : Icons.fitness_center, color: sleepColor),
                   for (final sp in specialties.take(3)) Pill(sp, color: stepsColor),
+                  if (coach['onlinePayment'] == true) const Pill('Paiement par carte', icon: Icons.credit_card, color: waterColor),
                 ]),
               ]),
             ),
@@ -415,6 +416,7 @@ class _CoachProfileScreenState extends State<CoachProfileScreen> {
               for (final m in (listing['modes'] as List? ?? const []).cast<String>()) Pill(_modeLabels[m] ?? m, color: sleepColor),
               for (final l in (listing['languages'] as List? ?? const []).cast<String>()) Pill(l, icon: Icons.translate, color: waterColor),
               for (final sp in (listing['specialties'] as List? ?? const []).cast<String>()) Pill(sp, color: stepsColor),
+              if (c['onlinePayment'] == true) const Pill('Paiement par carte dans l\'app', icon: Icons.credit_card, color: waterColor),
             ]),
             const SizedBox(height: 14),
             // Action principale.
@@ -619,7 +621,11 @@ class _RequestSheetState extends State<_RequestSheet> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('Demande à ${widget.coach['name']}', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text('Le coach reçoit ta demande dans l\'app. S\'il accepte, il devient ton coach tout de suite.', style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              'Le coach reçoit ta demande dans l\'app. S\'il accepte, il devient ton coach tout de suite et ta formule est à régler dans « Mon abonnement »'
+              '${widget.coach['onlinePayment'] == true ? ', par carte ou par les moyens indiqués par le coach' : ''}.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 14),
             TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Ton numéro WhatsApp', hintText: '06 12 34 56 78')),
             const SizedBox(height: 10),

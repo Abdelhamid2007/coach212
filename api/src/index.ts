@@ -11,6 +11,7 @@ import { access, addDays, canGrow, cleanBrandName, monthlyRevenue, normalizeColo
 import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LANGUAGES, listingMissing, matches, NEW_COACH_REVIEWS, parseListing, priceFrom, REVIEW_PROMPT_DAYS, reviewEligibility, reviewerName, roundRating, sortDirectory, SPECIALTIES, type DirectoryEntry, type Link } from './marketplace';
 import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
 import { adjustmentJson, aiActive, aiHistory, revertAdjustment, runAiCoach, runWeeklyAiCoach } from './ai_coach_db';
+import { acceptsCards, stripePublicRoutes, stripeRoutes } from './stripe';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
   generateAuthenticationOptions,
@@ -39,6 +40,14 @@ export interface Env {
   ANTHROPIC_API_KEY?: string;
   /** Modèle Claude du coach IA (claude-opus-5-5 par défaut). */
   AI_MODEL?: string;
+  /** Clé secrète Stripe de la plateforme Coach212 (sk_live_… ou sk_test_…). Sans elle, pas de paiement par carte. */
+  STRIPE_SECRET_KEY?: string;
+  /** Secret du webhook Connect Stripe (whsec_…). */
+  STRIPE_WEBHOOK_SECRET?: string;
+  /** Commission Coach212 sur les paiements par carte, en % (0 par défaut). */
+  PLATFORM_FEE_PERCENT?: string;
+  /** Adresse du site Coach212, affichée après un paiement Stripe. */
+  APP_URL?: string;
 }
 
 type Vars = { user: Claims };
@@ -306,6 +315,9 @@ app.post('/p/:slug/demande', async (c) => {
   return thanks();
 });
 
+// ---------- Stripe : webhook et page de retour (publics, le webhook est signé) ----------
+app.route('/', stripePublicRoutes());
+
 // ---------- Tout ce qui suit demande un jeton ----------
 app.use('*', async (c, next) => {
   const h = c.req.header('Authorization') || '';
@@ -321,6 +333,8 @@ app.use('*', async (c, next) => {
 
 // ---------- Abonnements et paiements des clients ----------
 app.route('/', billingRoutes(avatarUrl));
+// Paiement par carte : compte Stripe du coach (Connect) et Stripe Checkout pour le client.
+app.route('/', stripeRoutes());
 
 /** Le demandeur peut-il lire/écrire les données de `uid` ? (lui-même, ou son coach) */
 async function canAccess(c: any, uid: string): Promise<boolean> {
@@ -606,7 +620,8 @@ app.post('/coach/leads/:id/accept', async (c) => {
         paid_until=excluded.paid_until, reminder_key=NULL, updated_at=datetime('now')`)
         .bind(lead.client_id, me.sub, plan.id, plan.name, plan.price_cents, plan.months, start, addDays(start, -1))] : []),
       c.env.DB.prepare('INSERT INTO messages (from_id,to_id,body) VALUES (?,?,?)')
-        .bind(me.sub, lead.client_id, `Bienvenue ${lead.name.split(' ')[0]} ! J'ai accepté ta demande, je suis maintenant ton coach. ${u?.name ?? ''}`.trim()),
+        .bind(me.sub, lead.client_id, `Bienvenue ${lead.name.split(' ')[0]} ! J'ai accepté ta demande, je suis maintenant ton coach. ${u?.name ?? ''}`.trim()
+          + (plan ? `\n\nTa formule « ${plan.name} » est prête : règle-la dans Mon compte > Mon abonnement${acceptsCards(c.env, (await coachRow(c, me.sub)) as any) ? ' (paiement par carte possible)' : ''}.` : '')),
     ]);
     return c.json({ attached: true, clientId: lead.client_id, name: lead.name, phone: lead.phone, subscription: plan ? plan.name : null });
   }
@@ -708,6 +723,7 @@ async function directoryJson(c: any, r: any, page: PageData) {
     id: r.id, name: brand.name, coachName: r.name, avatarUrl: (await avatarUrl(c, r.avatar_key)) ?? brand.logoUrl,
     brand, city: page.city, headline: page.headline, listing: parseListing(r.listing), priceFrom: priceFrom(page),
     rating: roundRating(r.rating), reviews: r.review_count, isNew: r.review_count < NEW_COACH_REVIEWS, createdAt: r.created_at,
+    onlinePayment: acceptsCards(c.env, r),
   };
 }
 
