@@ -177,6 +177,17 @@ class Api {
   Future<List<Map<String, dynamic>>> messages(String other, {int after = 0}) async =>
       (await get('/messages/$other?after=$after') as List).cast<Map<String, dynamic>>();
   Future<void> sendMessage(String other, String body) => post('/messages/$other', {'body': body});
+  /// Message vocal (1 Mo et 3 minutes max., gardé par l'API dans D1).
+  Future<Map<String, dynamic>> sendVoice(String other, Uint8List bytes, String mimeType, Duration duration) async {
+    final ext = mimeType.contains('webm') ? 'webm' : 'm4a';
+    final req = http.MultipartRequest('POST', Uri.parse('$base/messages/$other/voice'))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..fields['durationMs'] = '${duration.inMilliseconds}'
+      ..fields['mimeType'] = mimeType
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: 'vocal.$ext'));
+    final res = await http.Response.fromStream(await _http.send(req));
+    return _decode(res) as Map<String, dynamic>;
+  }
   /// Le client signale son état du jour : alerte + message automatique pour le coach.
   Future<bool> reportWellbeing(String date, Map<String, dynamic> data) async =>
       (await post('/me/wellbeing', {'date': date, ...data}))['notified'] == true;
