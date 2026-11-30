@@ -320,11 +320,17 @@ void main() {
     expect(youtubeVideoId('https://vimeo.com/123456'), isNull);
     expect(youtubeVideoId('https://youtu.be/trop-court'), isNull);
   });
-  test('chaque exercice a une vidéo de démonstration par défaut', () {
+  test('chaque exercice a une vidéo de démonstration par défaut (vidéo ou Short anatomique)', () {
     for (final e in exercises) {
-      expect(exerciseVideos[e.id], matches(RegExp(r'^[A-Za-z0-9_-]{11}$')), reason: e.id);
+      if (exercisesAwaitingVideo.contains(e.id)) {
+        // En attente : recherche YouTube de l'exercice, jusqu'à ce qu'une vidéo soit trouvée.
+        expect(exerciseShorts[e.id] ?? exerciseVideos[e.id], isNull, reason: '${e.id} a une vidéo : le retirer de exercisesAwaitingVideo');
+        expect(ProgramExercise(e.id, 3, '10', 60).videoUri.host, 'www.youtube.com');
+        continue;
+      }
+      expect(exerciseShorts[e.id] ?? exerciseVideos[e.id], matches(RegExp(r'^[A-Za-z0-9_-]{11}$')), reason: e.id);
     }
-    expect(exerciseVideos.keys.toSet(), exercises.map((e) => e.id).toSet());
+    expect(exercises.map((e) => e.id).toSet(), containsAll(exerciseVideos.keys));
     expect(ProgramExercise('pompes', 3, '10', 60).youtubeId, exerciseShorts['pompes'] ?? exerciseVideos['pompes']);
     expect(ProgramExercise('pompes', 3, '10', 60, videoUrl: 'https://youtu.be/dQw4w9WgXcQ').youtubeId, 'dQw4w9WgXcQ');
   });

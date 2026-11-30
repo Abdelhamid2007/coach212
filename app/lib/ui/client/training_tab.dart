@@ -51,7 +51,16 @@ class TrainingTab extends StatelessWidget {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text(e.exercise.name),
-                  trailing: ExerciseVideoButton(exercise: e),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (!done)
+                      IconButton(
+                        key: ValueKey('day_swap_${e.replaces ?? e.exerciseId}'),
+                        icon: const Icon(Icons.swap_horiz),
+                        tooltip: 'Appareil absent ? Remplacer l\'exercice',
+                        onPressed: () => _swapForDay(context, e, workout.exercises),
+                      ),
+                    ExerciseVideoButton(exercise: e),
+                  ]),
                   onTap: () => openExerciseVideo(context, e),
                   subtitle: Text([
                     if (e.replaced != null) 'remplace ${e.replaced!.name}',
@@ -61,6 +70,9 @@ class TrainingTab extends StatelessWidget {
                     if (e.note.isNotEmpty) e.note,
                   ].join(' · ')),
                 ),
+              if (!done)
+                Text('Un appareil manque ? Touche ⇄ pour choisir un exercice qui travaille les mêmes muscles.',
+                    style: t.bodySmall),
               const SizedBox(height: 8),
               done
                   ? const Chip(avatar: Icon(Icons.check_circle, color: Colors.green), label: Text('Séance faite'))
@@ -121,6 +133,19 @@ class TrainingTab extends StatelessWidget {
       const SizedBox(height: 24),
     ]);
   }
+
+  /// Remplacement choisi avant de démarrer : pour aujourd'hui, ou gardé pour les prochaines séances.
+  Future<void> _swapForDay(BuildContext context, ProgramExercise e, List<ProgramExercise> all) async {
+    final original = e.replaces ?? e.exerciseId;
+    final p = client.profile!;
+    final choice = await pickAlternative(context, e, dayEquipment(p, client.dayContext(date).place),
+        offerKeep: true, keepByDefault: client.swaps.containsKey(original), inWorkout: {for (final x in all) x.exerciseId});
+    if (choice == null || !context.mounted) return;
+    await guard(context, () => client.swapForDay(date, original, choice.exerciseId, keep: choice.keep),
+        success: choice.exerciseId == original
+            ? 'Exercice prévu rétabli'
+            : '${exerciseById[choice.exerciseId]!.name} ${choice.keep ? 'à chaque séance' : 'pour aujourd\'hui'}');
+  }
 }
 
 class LiveSession extends StatefulWidget {
@@ -180,7 +205,7 @@ class _LiveSessionState extends State<LiveSession> {
 
   Set<Equipment> get _equipment {
     final p = widget.client.profile;
-    return p == null ? {Equipment.salleComplete} : clientEquipment(p);
+    return p == null ? {Equipment.salleComplete} : dayEquipment(p, widget.client.dayContext(widget.date).place);
   }
 
   /// Remplace l'exercice i (appareil absent ou occupé) : nouvelles séries, historique et proposition de charge du nouvel exercice.
@@ -294,10 +319,10 @@ class _LiveSessionState extends State<LiveSession> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Text(items[i].exercise.name, style: Theme.of(context).textTheme.titleMedium)),
-                  IconButton(
+                  TextButton.icon(
                     key: ValueKey('swap_$i'),
                     icon: const Icon(Icons.swap_horiz),
-                    tooltip: 'Appareil absent ? Remplacer l\'exercice',
+                    label: const Text('Remplacer'),
                     onPressed: () => _swap(i),
                   ),
                   ExerciseVideoButton(exercise: items[i]),

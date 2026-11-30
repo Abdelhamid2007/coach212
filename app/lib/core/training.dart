@@ -38,15 +38,21 @@ const exercises = <Exercise>[
   Exercise('rowing_barre', 'Rowing barre', Muscle.dos, _gym, compound: true),
   Exercise('tirage_elastique', 'Tirage horizontal à l\'élastique', Muscle.dos, {Equipment.elastiques}, compound: true),
   Exercise('superman', 'Superman au sol', Muscle.dos, {}),
+  Exercise('bird_dog', 'Bird dog', Muscle.dos, {}, howTo: 'À quatre pattes, bras et jambe opposés tendus, dos plat.'),
   Exercise('rowing_serviette', 'Rowing inversé sous une table', Muscle.dos, {}, compound: true),
   // Épaules
   Exercise('dm_halteres', 'Développé militaire haltères', Muscle.epaules, _db, compound: true),
   Exercise('elevations_lat', 'Élévations latérales', Muscle.epaules, {Equipment.halteres, Equipment.elastiques, Equipment.salleComplete}),
   Exercise('pike_pushup', 'Pompes piquées (pike push-up)', Muscle.epaules, {}, compound: true),
   Exercise('face_pull', 'Face pull', Muscle.epaules, {Equipment.elastiques, Equipment.salleComplete}),
+  Exercise('pike_sureleve', 'Pompes piquées pieds surélevés', Muscle.epaules, {}, compound: true, howTo: 'Pieds sur une chaise, hanches hautes, tête vers le sol.'),
+  Exercise('elevations_lat_poulie', 'Élévations latérales à la poulie', Muscle.epaules, _gym),
+  Exercise('oiseau', 'Oiseau (buste penché)', Muscle.epaules, _db, howTo: 'Buste penché, bras écartés sur les côtés, coudes légèrement fléchis.'),
   // Bras
   Exercise('curl_halteres', 'Curl haltères', Muscle.biceps, {Equipment.halteres, Equipment.salleComplete}),
   Exercise('curl_elastique', 'Curl à l\'élastique', Muscle.biceps, {Equipment.elastiques}),
+  Exercise('curl_barre', 'Curl barre', Muscle.biceps, _gym),
+  Exercise('curl_serviette', 'Curl à la serviette', Muscle.biceps, {}, howTo: 'Serviette sous un pied, tirer fort avec les bras pendant que la jambe résiste.'),
   Exercise('dips_banc', 'Dips entre deux chaises', Muscle.triceps, {}),
   Exercise('extension_triceps', 'Extension triceps à la poulie', Muscle.triceps, _gym),
   Exercise('pompes_serrees', 'Pompes mains serrées', Muscle.triceps, {}),
@@ -59,10 +65,14 @@ const exercises = <Exercise>[
   Exercise('bulgare', 'Squat bulgare', Muscle.quadriceps, {}, compound: true),
   Exercise('sdt_roumain', 'Soulevé de terre roumain', Muscle.ischios, {Equipment.halteres, Equipment.kettlebell, Equipment.salleComplete}, compound: true),
   Exercise('leg_curl', 'Leg curl', Muscle.ischios, _gym),
+  Exercise('leg_curl_glisse', 'Leg curl glissé au sol', Muscle.ischios, {}, howTo: 'Sur le dos, talons sur une serviette, bassin levé : ramener les talons vers les fesses.'),
+  Exercise('sdt_une_jambe', 'Soulevé de terre sur une jambe', Muscle.ischios, {}, howTo: 'Dos plat, pencher le buste en tendant la jambe arrière.'),
   Exercise('pont_fessier', 'Pont fessier', Muscle.fessiers, {}),
+  Exercise('pont_fessier_unilateral', 'Pont fessier sur une jambe', Muscle.fessiers, {}),
   Exercise('hip_thrust', 'Hip thrust', Muscle.fessiers, {Equipment.banc, Equipment.halteres, Equipment.salleComplete}, compound: true),
   Exercise('kb_swing', 'Kettlebell swing', Muscle.fessiers, {Equipment.kettlebell}, compound: true),
   Exercise('mollets', 'Mollets debout', Muscle.mollets, {}),
+  Exercise('mollets_unilateral', 'Mollets sur une jambe (marche)', Muscle.mollets, {}, howTo: 'Avant du pied sur une marche, descendre le talon puis monter haut.'),
   // Abdos
   Exercise('gainage', 'Gainage (planche)', Muscle.abdos, {}, howTo: 'Tenir en secondes au lieu de répétitions.'),
   Exercise('crunch', 'Crunch', Muscle.abdos, {}),
@@ -125,6 +135,13 @@ const exerciseVideos = <String, String>{
   'mountain_climbers': 'UNBiOYnQLRo',
   'velo': 'lVB0JbGb7qc',
   'tapis': 'GyCVtVqTAbA',
+};
+
+/// Exercices sans vidéo vérifiée pour l'instant (quota de recherche YouTube atteint) : le bouton vidéo ouvre
+/// une recherche YouTube de l'exercice. À vider en relançant le workflow « Shorts anatomiques » pour ces ids.
+const exercisesAwaitingVideo = {
+  'pike_sureleve', 'elevations_lat_poulie', 'oiseau', 'curl_barre', 'curl_serviette',
+  'leg_curl_glisse', 'sdt_une_jambe', 'pont_fessier_unilateral', 'mollets_unilateral',
 };
 
 final exerciseById = {for (final e in exercises) e.id: e};
@@ -274,6 +291,10 @@ Exercise? pickExercise(Muscle m, Set<Equipment> eq, {bool compound = true, Set<S
 
 /// Matériel réellement disponible pour le client (salle = salle complète).
 Set<Equipment> clientEquipment(Profile p) => {...p.equipment, if (p.place == TrainingPlace.salle) Equipment.salleComplete};
+
+/// Matériel du jour : à la maison, seulement le matériel déclaré par le client (pas les machines de la salle).
+Set<Equipment> dayEquipment(Profile p, TrainingPlace place) =>
+    place == TrainingPlace.maison ? {...p.equipment.where((e) => e != Equipment.salleComplete), Equipment.aucun} : clientEquipment(p);
 
 /// Génère un programme hebdomadaire selon le système choisi par le coach. Le coach peut ensuite le modifier.
 Program generateProgram(Profile p, {TrainingSplit split = TrainingSplit.auto}) =>

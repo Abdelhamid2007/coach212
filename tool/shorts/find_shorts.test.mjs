@@ -79,7 +79,7 @@ test('exercises.json couvre exactement les exercices de l\'app', () => {
   const list = JSON.parse(readFileSync(new URL('./exercises.json', import.meta.url), 'utf8'));
   const dart = readFileSync(new URL('../../app/lib/core/training.dart', import.meta.url), 'utf8');
   const ids = [...dart.matchAll(/^  Exercise\('([a-z_]+)', '([^']*(?:\\'[^']*)*)'/gm)].map((m) => m[1]);
-  assert.equal(ids.length, 44);
+  assert.equal(ids.length, 54);
   assert.deepEqual(list.map((e) => e.exercise_id).sort(), [...ids].sort());
   for (const e of list) assert.ok(e.name_en && e.exercise_name, e.exercise_id);
 });
