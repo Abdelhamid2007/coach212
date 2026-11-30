@@ -4,10 +4,14 @@ import 'foods.dart';
 import 'models.dart';
 
 class Ingredient {
-  const Ingredient(this.foodId, this.grams);
+  const Ingredient(this.foodId, this.grams, {this.replaces, this.originalGrams});
   final String foodId;
   final double grams;
+  /// Aliment d'origine quand le client a choisi une alternative (voir alternatives.dart).
+  final String? replaces;
+  final double? originalGrams;
   Food get food => foodById[foodId]!;
+  Food? get replacedFood => replaces == null ? null : foodById[replaces];
 
   Map<String, dynamic> toJson() => {'foodId': foodId, 'grams': grams};
   factory Ingredient.fromJson(Map<String, dynamic> j) => Ingredient(j['foodId'] as String, (j['grams'] as num).toDouble());

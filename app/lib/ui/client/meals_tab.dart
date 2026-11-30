@@ -1,6 +1,8 @@
-// Onglet « Repas » : plan du jour avec grammages, remplacement, journal alimentaire, liste de courses.
+// Onglet « Repas » : plan du jour avec grammages, remplacement d'un plat ou d'un aliment (alternatives),
+// journal alimentaire, liste de courses.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/alternatives.dart';
 import '../../core/dishes.dart';
 import '../../core/foods.dart';
 import '../../core/models.dart';
@@ -18,13 +20,19 @@ class MealsTab extends StatelessWidget {
 
   List<PlannedMeal> _mealsWithSwaps(DayPlan plan, Map<String, dynamic> log) {
     final swaps = (log['swaps'] as Map?)?.cast<String, String>() ?? {};
+    final foodSwaps = (log['foodSwaps'] as Map?) ?? const {};
+    final p = client.profile!;
     return [
       for (var i = 0; i < plan.meals.length; i++)
         () {
           final m = plan.meals[i];
           final swapId = swaps['$i'];
           final swap = swapId == null ? null : client.allDishes.where((d) => d.id == swapId).firstOrNull;
-          return swap == null ? m : PlannedMeal(m.slot, swap, scaleDish(swap, m.targetKcal.toDouble()), m.targetKcal);
+          final meal = swap == null
+              ? m
+              : PlannedMeal(m.slot, swap, scaleDish(swap, m.targetKcal.toDouble()), m.targetKcal).withFoodSwaps(p.foodSwaps, p);
+          // Les choix « ce repas seulement » passent après les choix permanents.
+          return meal.withFoodSwaps(readSwaps(foodSwaps['$i']), p);
         }(),
     ];
   }
@@ -58,10 +66,11 @@ class MealsTab extends StatelessWidget {
           eaten: eatenSlots.contains(i),
           onEaten: () => guard(context, () async {
             final m = meals[i];
-            await client.logFood(date, name: m.dish.name, macros: m.macros, slot: m.slot.name, dishId: m.dish.id);
+            await client.logFood(date, name: m.logName, macros: m.macros, slot: m.slot.name, dishId: m.dish.id);
             await client.updateDayLog(date, {'mealsEaten': [...eatenSlots, i]});
           }, success: 'Repas ajouté au journal'),
           onSwap: () => _swap(context, i, meals[i], log),
+          onFood: (ing) => _swapFood(context, i, ing, log),
         ),
       SectionTitle('Journal du jour', trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         TextButton.icon(icon: const Icon(Icons.qr_code_scanner), label: const Text('Scanner'), onPressed: () => scanAndShow(context, client, date)),
@@ -107,7 +116,58 @@ class MealsTab extends StatelessWidget {
     );
     if (chosen != null && context.mounted) {
       final swaps = {...((log['swaps'] as Map?) ?? {}), '$index': chosen.id};
-      await guard(context, () => client.updateDayLog(date, {'swaps': swaps}));
+      // Nouveau plat : les alternatives choisies pour l'ancien plat de ce repas ne s'appliquent plus.
+      final foodSwaps = {...((log['foodSwaps'] as Map?) ?? {})}..remove('$index');
+      await guard(context, () => client.updateDayLog(date, {'swaps': swaps, 'foodSwaps': foodSwaps}));
+    }
+  }
+
+  /// Le client ne trouve pas un aliment : il choisit une alternative pour ce repas ou pour tous ses repas.
+  Future<void> _swapFood(BuildContext context, int index, Ingredient ing, Map<String, dynamic> log) async {
+    final p = client.profile!;
+    final origin = ing.replaces ?? ing.foodId;
+    final grams = ing.originalGrams ?? ing.grams;
+    final choice = await showModalBottomSheet<(String, bool)>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => FoodAlternativesSheet(
+        original: foodById[origin]!,
+        grams: grams,
+        current: ing.foodId,
+        alternatives: alternativesFor(origin, grams, p),
+        permanent: p.foodSwaps[origin],
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    final (to, always) = choice;
+    final all = {...((log['foodSwaps'] as Map?) ?? {})};
+    final meal = readSwaps(all['$index']);
+    if (always) {
+      meal.remove(origin);
+      final updated = Profile.fromJson(p.toJson());
+      if (to == origin) {
+        updated.foodSwaps.remove(origin);
+      } else {
+        updated.foodSwaps[origin] = to;
+      }
+      // Pour aujourd'hui, les choix « ce repas seulement » du même aliment sont remplacés par le choix permanent.
+      for (final k in all.keys.toList()) {
+        final m = readSwaps(all[k])..remove(origin);
+        all[k] = m;
+      }
+      await guard(context, () async {
+        await client.saveProfile(updated);
+        await client.updateDayLog(date, {'foodSwaps': all});
+      }, success: to == origin ? 'Retour à ${foodById[origin]!.name} dans tous les repas' : '${foodById[to]!.name} dans tous les repas');
+    } else {
+      // Revenir à l'aliment d'origine alors qu'un choix permanent existe : on le note pour ce repas.
+      if (to == origin && !p.foodSwaps.containsKey(origin)) {
+        meal.remove(origin);
+      } else {
+        meal[origin] = to;
+      }
+      all['$index'] = meal;
+      await guard(context, () => client.updateDayLog(date, {'foodSwaps': all}));
     }
   }
 
@@ -156,11 +216,12 @@ class MealsTab extends StatelessWidget {
 }
 
 class _MealCard extends StatelessWidget {
-  const _MealCard({required this.meal, required this.eaten, required this.onEaten, required this.onSwap});
+  const _MealCard({required this.meal, required this.eaten, required this.onEaten, required this.onSwap, required this.onFood});
   final PlannedMeal meal;
   final bool eaten;
   final VoidCallback onEaten;
   final VoidCallback onSwap;
+  final void Function(Ingredient) onFood;
 
   @override
   Widget build(BuildContext context) {
@@ -185,12 +246,33 @@ class _MealCard extends StatelessWidget {
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 4, children: [
             for (final i in meal.ingredients)
-              Chip(
-                visualDensity: VisualDensity.compact,
-                label: Text('${fmtG(i.grams)} ${i.food.name}', style: const TextStyle(fontSize: 12)),
-                avatar: i.food.salty ? const Icon(Icons.grain, size: 14, color: Colors.orange) : null,
-              ),
+              if (hasAlternatives(i.replaces ?? i.foodId) && !eaten)
+                ActionChip(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Alternatives à ${(i.replacedFood ?? i.food).name}',
+                  label: Text(
+                    i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : '${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  avatar: Icon(i.replaces == null ? Icons.swap_horiz : Icons.published_with_changes, size: 14, color: i.replaces == null ? null : brand),
+                  side: i.replaces == null ? null : BorderSide(color: brand),
+                  onPressed: () => onFood(i),
+                )
+              else
+                Chip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(
+                    i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : '${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  avatar: i.food.salty ? const Icon(Icons.grain, size: 14, color: Colors.orange) : null,
+                ),
           ]),
+          if (!eaten && meal.ingredients.any((i) => hasAlternatives(i.replaces ?? i.foodId)))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Un aliment introuvable ? Touche-le pour choisir une alternative.', style: t.bodySmall?.copyWith(color: Theme.of(context).hintColor)),
+            ),
           Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
             TextButton.icon(onPressed: onSwap, icon: const Icon(Icons.swap_horiz), label: const Text('Remplacer')),
             eaten
@@ -199,6 +281,87 @@ class _MealCard extends StatelessWidget {
           ]),
         ]),
       ),
+    );
+  }
+}
+
+/// Choix d'une alternative à un aliment. Renvoie (aliment choisi, pour tous les repas).
+class FoodAlternativesSheet extends StatefulWidget {
+  const FoodAlternativesSheet({super.key, required this.original, required this.grams, required this.current, required this.alternatives, this.permanent});
+  final Food original;
+  final double grams;
+  /// Aliment affiché actuellement dans le repas.
+  final String current;
+  final List<FoodAlternative> alternatives;
+  /// Remplaçant déjà choisi pour tous les repas.
+  final String? permanent;
+  @override
+  State<FoodAlternativesSheet> createState() => _FoodAlternativesSheetState();
+}
+
+class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
+  late bool always = widget.permanent != null;
+
+  String _delta(double kcal) {
+    final d = kcal.round();
+    return d.abs() < 10 ? 'mêmes calories' : '${d > 0 ? '+' : ''}$d kcal';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final o = widget.original;
+    final key = foodGroups[o.id]?.key;
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.75,
+      builder: (ctx, scroll) => ListView(controller: scroll, padding: const EdgeInsets.only(bottom: 24), children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text('Pas de ${o.name.toLowerCase()} ?', style: t.titleMedium),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            'Choisis une alternative : la quantité est recalculée pour garder ${key?.label ?? 'les mêmes apports'} que ${fmtG(widget.grams)} de ${o.name.toLowerCase()}. '
+            'Seuls les aliments compatibles avec ta santé et tes allergies sont proposés.',
+            style: t.bodySmall,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Ce repas'), icon: Icon(Icons.today)),
+              ButtonSegment(value: true, label: Text('Tous mes repas'), icon: Icon(Icons.repeat)),
+            ],
+            selected: {always},
+            onSelectionChanged: (v) => setState(() => always = v.first),
+          ),
+        ),
+        if (widget.current != o.id || (always && widget.permanent != null))
+          ListTile(
+            leading: const Icon(Icons.undo),
+            title: Text('Revenir à ${o.name}'),
+            subtitle: Text('${fmtG(widget.grams)} · ${macrosOf(o, widget.grams).kcal.round()} kcal'),
+            onTap: () => Navigator.pop(context, (o.id, always)),
+          ),
+        if (widget.alternatives.isEmpty)
+          const Padding(padding: EdgeInsets.all(16), child: Text('Aucune alternative compatible avec ton profil. Demande à ton coach.')),
+        for (final a in widget.alternatives)
+          ListTile(
+            selected: a.food.id == widget.current,
+            title: Text(a.food.name),
+            subtitle: Text([
+              fmtG(a.grams),
+              'P ${a.macros.protein.round()} · G ${a.macros.carbs.round()} · L ${a.macros.fat.round()}',
+              _delta(a.kcalDelta),
+              ?a.food.unit,
+            ].join(' · ')),
+            trailing: a.food.id == widget.current ? const Icon(Icons.check) : null,
+            onTap: () => Navigator.pop(context, (a.food.id, always)),
+          ),
+      ]),
     );
   }
 }
