@@ -86,3 +86,11 @@ Premier lancement : créer le compte coach (onglet « Coach », code `COACH_SIGN
   - app Android : déverrouillage biométrique du téléphone (Mon compte > Connexion rapide) ;
   - site web : passkeys (Windows Hello, Touch ID, empreinte du téléphone). Le domaine est réglé par `RP_ID` dans `api/wrangler.toml`.
 - Pas synchronisés automatiquement depuis Samsung Health / Health Connect (ouverture de l'app puis toutes les 5 minutes).
+
+## Multi-coachs (SaaS)
+
+- Chaque coach a son espace isolé (ses clients, plans, plats, messages) et sa **marque** : nom de l'activité, logo et couleur d'accent, que ses clients voient dans leur app (Mon compte > Ma marque).
+- **Inscription coach ouverte** : 14 jours d'essai gratuit, sans code ni carte. L'ancien code `COACH_SIGNUP_CODE` reste accepté par l'API et donne un compte actif tout de suite.
+- **Abonnement Coach212** par coach (sans paiement réel pour l'instant) : formules essai, fondateur (offert), solo (299 MAD), pro (599 MAD). Essai terminé, abonnement expiré ou compte suspendu : les clients gardent l'accès, mais le coach ne peut plus inviter de nouveaux clients.
+- **Tableau de bord propriétaire** (super-admin) : tous les coachs, leurs chiffres (clients, clients actifs, invitations, messages), le revenu mensuel estimé, et la gestion des abonnements (activer 1 mois ou 1 an, prolonger l'essai, offrir, suspendre). Aucune donnée de santé des clients n'y est visible.
+- Super-admin : le premier coach inscrit (migration `0007`), ou les emails listés dans la variable `ADMIN_EMAILS` du Worker.

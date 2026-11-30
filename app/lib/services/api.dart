@@ -15,8 +15,54 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Marque d'un coach : nom de l'activité, logo et couleur d'accent, vus par ses clients.
+class CoachBrand {
+  const CoachBrand({required this.name, this.color, this.logoUrl});
+  final String name;
+  /// Couleur ARGB, ou null pour le vert Coach212.
+  final int? color;
+  final String? logoUrl;
+
+  static int? parseColor(Object? v) {
+    final m = RegExp(r'^#?([0-9a-fA-F]{6})$').firstMatch(v is String ? v.trim() : '');
+    return m == null ? null : 0xFF000000 | int.parse(m.group(1)!, radix: 16);
+  }
+
+  static String? colorHex(int? c) => c == null ? null : '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+  static CoachBrand? fromJson(Object? j) => j is Map
+      ? CoachBrand(name: j['name'] as String? ?? '', color: parseColor(j['color']), logoUrl: j['logoUrl'] as String?)
+      : null;
+}
+
+/// Abonnement Coach212 d'un coach (aucun paiement réel pour l'instant).
+class CoachSubscription {
+  const CoachSubscription({required this.plan, required this.status, required this.access, this.canInvite = true, this.trialEndsAt, this.paidUntil, this.daysLeft});
+  final String plan;
+  /// essai, actif ou suspendu (choisi par le propriétaire).
+  final String status;
+  /// État réel : essai, actif, essai_termine, expire ou suspendu.
+  final String access;
+  final bool canInvite;
+  final String? trialEndsAt;
+  final String? paidUntil;
+  final int? daysLeft;
+
+  static CoachSubscription? fromJson(Object? j) => j is Map
+      ? CoachSubscription(
+          plan: j['plan'] as String? ?? 'essai',
+          status: j['status'] as String? ?? 'essai',
+          access: j['access'] as String? ?? 'essai',
+          canInvite: j['canInvite'] != false,
+          trialEndsAt: j['trialEndsAt'] as String?,
+          paidUntil: j['paidUntil'] as String?,
+          daysLeft: (j['daysLeft'] as num?)?.toInt(),
+        )
+      : null;
+}
+
 class AppUser {
-  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName, this.avatarUrl, this.coachAvatarUrl, this.passkeys = 0});
+  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName, this.avatarUrl, this.coachAvatarUrl, this.passkeys = 0, this.brand, this.subscription, this.isAdmin = false});
   final String id;
   final String role;
   final String name;
@@ -27,6 +73,12 @@ class AppUser {
   final String? coachAvatarUrl;
   /// Nombre de passkeys (empreinte / visage) enregistrées pour la connexion web.
   final int passkeys;
+  /// Marque affichée : celle du coach connecté, ou celle du coach du client.
+  final CoachBrand? brand;
+  /// Abonnement Coach212 (coach uniquement).
+  final CoachSubscription? subscription;
+  /// Propriétaire de Coach212 : voit le tableau de bord de tous les coachs.
+  final bool isAdmin;
   bool get isCoach => role == 'coach';
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
@@ -39,11 +91,15 @@ class AppUser {
         avatarUrl: j['avatarUrl'] as String?,
         coachAvatarUrl: (j['coach'] as Map?)?['avatarUrl'] as String?,
         passkeys: (j['passkeys'] as num?)?.toInt() ?? 0,
+        brand: CoachBrand.fromJson(j['brand'] ?? (j['coach'] as Map?)?['brand']),
+        subscription: CoachSubscription.fromJson(j['subscription']),
+        isAdmin: j['isAdmin'] == true,
       );
 
-  AppUser copyWith({String? avatarUrl, bool clearAvatar = false, int? passkeys}) => AppUser(
+  AppUser copyWith({String? avatarUrl, bool clearAvatar = false, int? passkeys, CoachBrand? brand}) => AppUser(
         id: id, role: role, name: name, email: email, coachId: coachId, coachName: coachName,
         avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl), coachAvatarUrl: coachAvatarUrl, passkeys: passkeys ?? this.passkeys,
+        brand: brand ?? this.brand, subscription: subscription, isAdmin: isAdmin,
       );
 }
 
@@ -102,8 +158,9 @@ class Api {
 
   /// Active l'espace client avec le code du coach (une seule fois).
   Future<AppUser> activate(String code) => _auth('/auth/activate', {'code': code});
-  Future<AppUser> registerCoach({required String name, required String email, required String password, required String code}) =>
-      _auth('/auth/register-coach', {'name': name, 'email': email, 'password': password, 'signupCode': code});
+  /// Inscription coach : ouverte à tous, avec un essai gratuit de 14 jours.
+  Future<AppUser> registerCoach({required String name, required String email, required String password, String brandName = '', String code = ''}) =>
+      _auth('/auth/register-coach', {'name': name, 'email': email, 'password': password, 'brandName': brandName, if (code.isNotEmpty) 'signupCode': code});
   /// Connexion par passkey : le navigateur signe le défi avec l'empreinte ou le visage.
   Future<AppUser> passkeyLogin(Future<Map<String, dynamic>> Function(Map<String, dynamic> options) sign) async {
     final o = await post('/auth/passkey/login-options') as Map<String, dynamic>;
@@ -129,6 +186,25 @@ class Api {
   }
 
   Future<void> deleteAvatar(String uid) => delete('/users/$uid/avatar');
+
+  // ----- Marque du coach -----
+  Future<CoachBrand> saveBrand({required String name, int? color}) async =>
+      CoachBrand.fromJson(await put('/coach/brand', {'name': name, 'color': CoachBrand.colorHex(color)}))!;
+
+  Future<String?> uploadLogo(Uint8List bytes, String filename) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$base/coach/brand/logo'))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    final res = await http.Response.fromStream(await _http.send(req));
+    return (_decode(res) as Map<String, dynamic>)['logoUrl'] as String?;
+  }
+
+  Future<void> deleteLogo() => delete('/coach/brand/logo');
+
+  // ----- Propriétaire Coach212 : tous les coachs et leurs abonnements -----
+  Future<Map<String, dynamic>> adminOverview() async => await get('/admin/overview') as Map<String, dynamic>;
+  Future<CoachSubscription> adminUpdateSubscription(String coachId, Map<String, dynamic> changes) async =>
+      CoachSubscription.fromJson(await put('/admin/coaches/$coachId/subscription', changes))!;
 
   Future<AppUser> me() async => AppUser.fromJson(await get('/me') as Map<String, dynamic>);
   Future<void> logout() => _saveToken(null);

@@ -24,7 +24,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final name = TextEditingController();
   final email = TextEditingController();
   final password = TextEditingController();
-  final code = TextEditingController();
+  final brandName = TextEditingController();
   bool consent = false;
   bool busy = false;
   bool hidePassword = true;
@@ -50,7 +50,7 @@ class _AuthScreenState extends State<AuthScreen> {
       final u = switch (mode) {
         _Mode.login => await s.api.login(email.text, password.text),
         _Mode.client => await s.api.registerClient(name: name.text, email: email.text, password: password.text),
-        _Mode.coach => await s.api.registerCoach(name: name.text, email: email.text, password: password.text, code: code.text),
+        _Mode.coach => await s.api.registerCoach(name: name.text, email: email.text, password: password.text, brandName: brandName.text),
       };
       await s.signedIn(u);
     });
@@ -256,7 +256,7 @@ class _AuthScreenState extends State<AuthScreen> {
         switch (mode) {
           _Mode.login => 'Connecte-toi pour retrouver ton suivi.',
           _Mode.client => 'Crée ton compte. Tu l\'activeras avec le code envoyé par ton coach.',
-          _Mode.coach => 'Crée ton compte avec le code d\'inscription coach.',
+          _Mode.coach => 'Crée ton espace coach : 14 jours d\'essai gratuit, sans carte bancaire.',
         },
         style: TextStyle(color: muted),
       ),
@@ -277,7 +277,7 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
       if (mode == _Mode.coach) ...[
         const SizedBox(height: 12),
-        _GlassField(controller: code, label: 'Code d\'inscription coach', icon: Icons.key_outlined, caps: true),
+        _GlassField(controller: brandName, label: 'Nom de ton activité (facultatif)', icon: Icons.storefront_outlined),
       ],
       if (mode == _Mode.client) ...[
         const SizedBox(height: 8),
@@ -408,7 +408,6 @@ class _GlassField extends StatelessWidget {
     this.onToggleObscure,
     this.onSubmitted,
     this.keyboard,
-    this.caps = false,
     this.autofocus = false,
   });
   final TextEditingController controller;
@@ -418,7 +417,6 @@ class _GlassField extends StatelessWidget {
   final VoidCallback? onToggleObscure;
   final ValueChanged<String>? onSubmitted;
   final TextInputType? keyboard;
-  final bool caps;
   final bool autofocus;
 
   @override
@@ -429,7 +427,7 @@ class _GlassField extends StatelessWidget {
       obscureText: obscure,
       autofocus: autofocus,
       keyboardType: keyboard,
-      textCapitalization: caps ? TextCapitalization.characters : TextCapitalization.none,
+      textCapitalization: TextCapitalization.none,
       onSubmitted: onSubmitted,
       style: const TextStyle(color: Colors.white, fontSize: 16),
       cursorColor: _mint,
