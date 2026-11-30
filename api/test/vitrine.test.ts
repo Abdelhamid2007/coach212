@@ -152,7 +152,7 @@ describe('page de vente : de la publication à l\'activation', () => {
   });
 
   it('protège les pages et les demandes des autres coachs', async () => {
-    const { call, form, token2 } = await setup();
+    const { call, form, token2, DB } = await setup();
     await call('/coach/page', { method: 'PUT', body: JSON.stringify({ slug: 'coach-yassine', published: true, data: page }) });
     // Adresse déjà prise.
     expect((await call('/coach/page', { method: 'PUT', body: JSON.stringify({ slug: 'coach-yassine', published: true, data: {} }) }, token2)).status).toBe(409);
@@ -164,6 +164,14 @@ describe('page de vente : de la publication à l\'activation', () => {
     expect((await call(`/coach/leads/${lead.id}/decline`, { method: 'POST' }, token2)).status).toBe(404);
     expect((await call(`/coach/leads/${lead.id}/decline`, { method: 'POST' })).status).toBe(200);
     expect((await call('/coach/leads', {}, null)).status).toBe(401);
+    // Essai terminé : la demande ne peut plus être acceptée (comme une invitation).
+    await form('/p/coach-yassine/demande', { ...answers, phone: '0611111111' });
+    const second = (await (await call('/coach/leads')).json<any[]>()).find((l) => l.status === 'new');
+    (DB as any).raw.exec(`INSERT OR REPLACE INTO coaches (user_id,plan,status,trial_ends_at) VALUES ('coach1','essai','essai','2020-01-01')`);
+    (DB as any).raw.exec(`UPDATE users SET is_admin=0`);
+    const refused = await call(`/coach/leads/${second.id}/accept`, { method: 'POST' });
+    expect(refused.status).toBe(402);
+    expect((await refused.json<any>()).code).toBe('subscription');
     const client = await signJwt({ sub: 'c', role: 'client', coach: 'coach1' }, SECRET);
     expect((await call('/coach/page', {}, client)).status).toBe(403);
   });
