@@ -250,6 +250,19 @@ class Api {
   Future<Map<String, dynamic>> adminOverview() async => await get('/admin/overview') as Map<String, dynamic>;
   /// Commission de Coach212 sur les paiements par carte (Stripe), en %.
   Future<num> adminSetFee(num percent) async => (await put('/admin/settings', {'feePercent': percent}))['feePercent'] as num;
+  // Réglages de la plateforme (propriétaire) : état des paiements, prix, contrat CMI de Coach212.
+  Future<Map<String, dynamic>> platformSettings() async => await get('/admin/platform') as Map<String, dynamic>;
+  Future<Map<String, dynamic>> savePlatformPrices({required num solo, required num pro}) async =>
+      await put('/admin/platform', {'prices': {'solo': solo, 'pro': pro}}) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> savePlatformCmi({required String clientId, String storeKey = '', required String mode}) async =>
+      await put('/admin/platform/cmi', {'clientId': clientId, 'storeKey': storeKey, 'mode': mode}) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> deletePlatformCmi() async => await delete('/admin/platform/cmi') as Map<String, dynamic>;
+  Future<Map<String, dynamic>> checkPlatformStripe() async => await post('/admin/platform/stripe/check') as Map<String, dynamic>;
+
+  // Abonnement Coach212 du coach payé par carte (Stripe ou CMI de la plateforme).
+  Future<Map<String, dynamic>> coachPlanPay() async => await get('/coach/plan/pay') as Map<String, dynamic>;
+  Future<String> coachPlanCheckout({required String plan, required int months, String? provider}) async =>
+      (await post('/coach/plan/checkout', {'plan': plan, 'months': months, 'provider': ?provider}))['url'] as String;
   Future<CoachSubscription> adminUpdateSubscription(String coachId, Map<String, dynamic> changes) async =>
       CoachSubscription.fromJson(await put('/admin/coaches/$coachId/subscription', changes))!;
 

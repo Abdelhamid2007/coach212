@@ -273,6 +273,40 @@ void main() {
     expect(fake.subscriptions['coach2']!['paidUntil'], isNotNull);
   });
 
+  testWidgets('propriétaire : réglages de la plateforme (prix, CMI, Stripe)', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.admins.add('coach1');
+    await startAs(tester, fake, 'coach1', size: const Size(1280, 900));
+    await tester.tap(find.byTooltip('Tableau de bord Coach212'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Réglages de la plateforme'));
+    await tester.pumpAndSettle();
+    expect(find.text('Réglages de la plateforme'), findsWidgets);
+    expect(find.text('299 MAD'), findsWidgets);
+    expect(find.textContaining('Clé Stripe présente (mode production)'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Solo'), '249');
+    await tapText(tester, 'Enregistrer les prix');
+    expect((fake.platform['prices'] as Map)['solo'], 249);
+    await tester.enterText(find.widgetWithText(TextField, 'Identifiant marchand (Client ID)'), '600001');
+    await tester.enterText(find.widgetWithText(TextField, 'Clé de hachage (store key)'), 'STOREKEY123');
+    await tapText(tester, 'Enregistrer');
+    expect((fake.platform['cmi'] as Map)['status'], 'test');
+    expect(find.textContaining('en mode test'), findsOneWidget);
+  });
+
+  testWidgets('coach : payer son abonnement Coach212 par carte', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.subscriptions['coach1'] = {'plan': 'essai', 'status': 'essai', 'access': 'essai', 'canInvite': true, 'trialEndsAt': '2026-12-14', 'daysLeft': 14};
+    await startAs(tester, fake, 'coach1');
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Pro · 599 MAD');
+    await tapText(tester, '12 mois');
+    expect(find.text('Carte marocaine · 7188 MAD'), findsOneWidget);
+    await tapText(tester, 'Carte marocaine · 7188 MAD');
+    expect(fake.lastPlanCheckout, {'plan': 'pro', 'months': 12, 'provider': 'cmi'});
+  });
+
   testWidgets('mon compte : photo, mode sombre, empreinte', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     final session = await startAs(tester, fake, 'coach1');

@@ -17,6 +17,7 @@ import { Hono } from 'hono';
 import type { Claims } from './crypto';
 import { applyPayment, formatMoney, frDay } from './billing';
 import { renderNotice } from './vitrine';
+import { closeCoachPlan, settleCoachPlan } from './plan_orders';
 
 type Db = D1Database;
 export type StripeEnv = {
@@ -79,6 +80,13 @@ export async function platformFeePercent(env: Pick<StripeEnv, 'DB' | 'PLATFORM_F
 export async function setPlatformFeePercent(db: Db, percent: number) {
   await db.prepare(`INSERT INTO platform_settings (key,value,updated_at) VALUES ('fee_percent',?,datetime('now'))
     ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`).bind(String(percent)).run();
+}
+
+/** Mode de la clé Stripe : test (sk_test_…, rk_test_…) ou production. */
+export function stripeMode(env: Pick<StripeEnv, 'STRIPE_SECRET_KEY'>) {
+  const k = env.STRIPE_SECRET_KEY?.trim();
+  if (!k) return null;
+  return /^(sk|rk)_test_/.test(k) ? ('test' as const) : ('live' as const);
 }
 
 export function feeCents(amountCents: number, percent: number) {
@@ -215,7 +223,7 @@ export class StripeError extends Error {
   }
 }
 
-async function stripeApi(env: StripeEnv, method: 'GET' | 'POST' | 'DELETE', path: string, params?: Record<string, unknown>, account?: string) {
+export async function stripeApi(env: StripeEnv, method: 'GET' | 'POST' | 'DELETE', path: string, params?: Record<string, unknown>, account?: string) {
   if (!stripeConfigured(env)) throw new StripeError("Le paiement par carte n'est pas encore activé sur Coach212.", 503);
   const headers: Record<string, string> = { Authorization: `Bearer ${env.STRIPE_SECRET_KEY!.trim()}` };
   if (account) headers['Stripe-Account'] = account;
@@ -319,6 +327,16 @@ export function stripePublicRoutes() {
     const event = JSON.parse(payload);
     const o = event.data?.object ?? {};
     const db = c.env.DB;
+    // Abonnement Coach212 payé par un coach, sur le compte plateforme (aucun compte connecté).
+    if (!event.account && o.metadata?.coach212_purpose === 'coach_plan') {
+      const action = eventAction(event);
+      if (action === 'settle') {
+        const ref = typeof o.payment_intent === 'string' ? o.payment_intent : null;
+        return c.json({ received: true, result: await settleCoachPlan(db, String(o.id ?? ''), ref, { amountCents: o.amount_total }) });
+      }
+      if (action === 'failed' || action === 'expired') await closeCoachPlan(db, String(o.id ?? ''), action);
+      return c.json({ received: true });
+    }
     switch (eventAction(event)) {
       case 'settle':
         return c.json({ received: true, result: await settleCheckout(db, o, event.account) });
@@ -341,6 +359,11 @@ export function stripePublicRoutes() {
     const html = (title: string, text: string) => c.html(renderNotice(title, text + back));
     if (forClient && state === 'ok') return html('Merci, ton paiement est reçu !', 'Ton abonnement est prolongé dans quelques secondes. Ton coach est prévenu.');
     if (forClient) return html('Paiement annulé', "Aucun montant n'a été prélevé. Tu peux réessayer depuis « Mon abonnement ».");
+    if (c.req.query('pour') === 'abonnement') {
+      return state === 'ok'
+        ? html('Merci, ton paiement est reçu !', 'Ton abonnement Coach212 est activé dans quelques secondes. Dans l\'app, ouvre « Mon compte » pour le voir.')
+        : html('Paiement annulé', "Aucun montant n'a été prélevé. Tu peux réessayer depuis « Mon compte » > « Mon abonnement Coach212 ».");
+    }
     if (state === 'ok') return html('Compte Stripe relié', 'Dans l\'onglet Paiements, touche « Vérifier » : dès que Stripe a validé ton compte, tes clients peuvent payer par carte.');
     return html('Lien expiré', 'Le lien Stripe a expiré. Dans l\'onglet Paiements, touche à nouveau « Relier mon compte Stripe ».');
   });

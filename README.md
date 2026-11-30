@@ -168,6 +168,20 @@ Mise en route :
 
 À vérifier pendant la phase de test avec le CMI : que l'adresse de callback `https://<api>/cmi/callback` est bien acceptée pour le compte marchand, et que la réponse `ACTION=POSTAUTH` encaisse bien la pré-autorisation (`TranType=PreAuth`), comme dans le kit d'intégration du CMI.
 
+## Réglages de la plateforme et abonnement Coach212 payé par carte
+
+Le propriétaire ouvre **Tableau de bord Coach212 > Réglages de la plateforme** (icône réglages en haut, ou la carte Stripe du tableau de bord) :
+- **Argent encaissé** : abonnements des coachs payés par carte (ce mois, total, derniers paiements) et commission prélevée sur les paiements des clients. Les paiements de test ne comptent pas.
+- **Commission** (0 à 30 %) et **prix des formules** Solo et Pro (MAD par mois), modifiables sans redéployer.
+- **Stripe** : clé présente et son mode (test ou production), webhook, coachs reliés, adresse du webhook à copier, bouton « Vérifier mon compte Stripe » (paiements, virements, compte bancaire). L'IBAN se règle chez Stripe (Paramètres > Virements).
+- **CMI** : secret de chiffrement présent, coachs branchés, adresse de callback à copier, et **contrat marchand de Coach212** (identifiant et clé de hachage, chiffrée, mode test ou production).
+
+Côté coach, **Mon compte > Mon abonnement Coach212** propose de payer Solo ou Pro, pour 1 ou 12 mois :
+- par **CMI** (contrat de Coach212, page 3D Secure, callback `https://<api>/cmi/plateforme/callback`) ;
+- par **Stripe** (Checkout sur le compte plateforme, confirmé par le même webhook `https://<api>/stripe/webhook`, événements `checkout.session.*` du compte).
+Une fois le paiement confirmé, l'abonnement passe actif jusqu'à la nouvelle échéance (un paiement en avance s'ajoute à l'échéance en cours) et le coach reçoit un avis.
+Avec une clé Stripe de test ou un CMI en mode test, **seul le propriétaire** voit le paiement (pour essayer) : aucun coach ne peut s'activer avec une carte de test.
+
 ## Prochaines étapes prévues
 - Autres fonctions IA (même clé API Anthropic) : % de masse grasse depuis les photos, calories depuis une photo d'assiette, plans générés, résumés des bilans, assistant client.
 - Rapport PDF mensuel, mode hors ligne, arabe et anglais.

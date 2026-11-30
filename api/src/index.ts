@@ -13,6 +13,7 @@ import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_
 import { adjustmentJson, aiActive, aiHistory, revertAdjustment, runAiCoach, runWeeklyAiCoach } from './ai_coach_db';
 import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
 import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
+import { planPrices, platformPublicRoutes, platformRoutes, readSettings } from './platform';
 import { deleteAccount } from './account';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
@@ -336,6 +337,8 @@ app.post('/p/:slug/demande', async (c) => {
 app.route('/', stripePublicRoutes());
 // ---------- CMI : page de paiement, callback (vérifié par le hash) et retour ----------
 app.route('/', cmiPublicRoutes());
+// ---------- Abonnement Coach212 des coachs payé par carte : page CMI et callback de la plateforme ----------
+app.route('/', platformPublicRoutes());
 
 // ---------- Tout ce qui suit demande un jeton ----------
 app.use('*', async (c, next) => {
@@ -359,6 +362,8 @@ app.route('/', billingRoutes(avatarUrl));
 // Le CMI passe en premier sur /me/subscription/checkout et laisse la main à Stripe sinon.
 app.route('/', cmiRoutes());
 app.route('/', stripeRoutes());
+// Réglages de la plateforme (propriétaire) et paiement par carte de l'abonnement Coach212 (coach).
+app.route('/', platformRoutes(isAdmin));
 
 /** Le demandeur peut-il lire/écrire les données de `uid` ? (lui-même, ou son coach) */
 async function canAccess(c: any, uid: string): Promise<boolean> {
@@ -1046,7 +1051,7 @@ app.get('/admin/overview', async (c) => {
       actifs: count('actif'), essais: count('essai'), essaisTermines: count('essai_termine'), expires: count('expire'), suspendus: count('suspendu'),
       clients: coaches.reduce((s, x) => s + x.clients, 0),
       activeClients: coaches.reduce((s, x) => s + x.activeClients, 0),
-      monthlyRevenue: monthlyRevenue(results, d),
+      monthlyRevenue: monthlyRevenue(results, d, planPrices(await readSettings(c.env.DB))),
       currency: 'MAD',
     },
     // Paiement par carte : plateforme Stripe configurée, commission Coach212, coachs qui encaissent par carte.

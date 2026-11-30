@@ -40,6 +40,17 @@ class FakeBackend {
   final brands = <String, Map<String, dynamic>>{};
   final subscriptions = <String, Map<String, dynamic>>{};
   final admins = <String>{};
+  /// Réglages de la plateforme et paiement de l'abonnement Coach212 par carte.
+  Map<String, dynamic> platform = {
+    'feePercent': 0, 'prices': {'solo': 299, 'pro': 599}, 'currency': 'MAD',
+    'stripe': {'configured': true, 'mode': 'live', 'webhookConfigured': true, 'webhookSecrets': 2, 'webhookUrl': 'http://api/stripe/webhook', 'coachesReady': 1, 'coachesLinked': 1},
+    'cmi': {'configured': true, 'status': 'none', 'clientId': null, 'callbackUrl': 'http://api/cmi/plateforme/callback', 'coachesLive': 0, 'coachesTest': 0},
+    'payments': {'monthCents': 29900, 'totalCents': 29900, 'commissionMonthCents': 0, 'commissionTotalCents': 0, 'recent': [
+      {'id': 'cs_1', 'coachName': 'Fit by Sara', 'provider': 'stripe', 'plan': 'solo', 'months': 1, 'amount': 299, 'currency': 'MAD', 'paidAt': '2026-11-30 10:00:00', 'paidUntil': '2026-12-30', 'test': false},
+    ]},
+  };
+  Map<String, dynamic> planPay = {'cmi': true, 'stripe': true, 'testOnly': false, 'plans': [{'id': 'solo', 'price': 299}, {'id': 'pro', 'price': 599}], 'months': [1, 12], 'currency': 'MAD', 'history': []};
+  Map<String, dynamic>? lastPlanCheckout;
   /// Marketplace : coachs de l'annuaire, demande envoyée, avis et profil annuaire du coach.
   final directory = <Map<String, dynamic>>[];
   Map<String, dynamic>? lastRequest;
@@ -115,6 +126,19 @@ class FakeBackend {
           final b = {'name': body['name'], 'color': body['color'], 'logoUrl': null};
           brands[currentUser!] = b;
           return json(b);
+        }
+        if (path == '/coach/plan/pay') return json(planPay);
+        if (path == '/coach/plan/checkout') {
+          lastPlanCheckout = body as Map<String, dynamic>;
+          return json({'provider': body['provider'], 'url': 'https://paiement.test/${body['plan']}', 'amount': 0});
+        }
+        if (path.startsWith('/admin/platform')) {
+          if (!admins.contains(currentUser)) return json({'error': 'Réservé au propriétaire de Coach212'}, 403);
+          if (path == '/admin/platform' && req.method == 'PUT') platform['prices'] = (body as Map)['prices'];
+          if (path == '/admin/platform/cmi' && req.method == 'PUT') {
+            platform['cmi'] = {...platform['cmi'] as Map<String, dynamic>, 'status': body['mode'], 'clientId': body['clientId']};
+          }
+          return json(platform);
         }
         if (path == '/admin/overview') {
           if (!admins.contains(currentUser)) return json({'error': 'Réservé au propriétaire de Coach212'}, 403);
