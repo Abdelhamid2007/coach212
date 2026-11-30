@@ -9,6 +9,7 @@ import '../../core/models.dart';
 import '../../core/planner.dart';
 import '../../services/session.dart';
 import '../common.dart';
+import 'food_photo.dart';
 import 'scan.dart';
 
 String fmtG(double g) => g >= 10 ? '${g.round()} g' : '${g.toStringAsFixed(g == g.roundToDouble() ? 0 : 1)} g';
@@ -72,18 +73,24 @@ class MealsTab extends StatelessWidget {
           onSwap: () => _swap(context, i, meals[i], log),
           onFood: (ing) => _swapFood(context, i, ing, log),
         ),
-      SectionTitle('Journal du jour', trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+      const SectionTitle('Journal du jour'),
+      Wrap(spacing: 8, runSpacing: 4, children: [
+        FilledButton.tonalIcon(icon: const Icon(Icons.photo_camera), label: const Text('Photo du repas'), onPressed: () => photoAndAnalyze(context, client, date)),
         TextButton.icon(icon: const Icon(Icons.qr_code_scanner), label: const Text('Scanner'), onPressed: () => scanAndShow(context, client, date)),
         TextButton.icon(icon: const Icon(Icons.add), label: const Text('Aliment'), onPressed: () => _addFood(context)),
-      ])),
+      ]),
       if (journal.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Rien de noté pour le moment.')),
       for (final f in journal)
         Card(
           child: ListTile(
             dense: true,
-            leading: f['data']['scan'] is Map ? ScanBadge(scan: f['data']['scan'] as Map) : null,
+            leading: f['data']['scan'] is Map
+                ? ScanBadge(scan: f['data']['scan'] as Map)
+                : f['data']['photo'] is Map
+                    ? const Tooltip(message: 'Estimé d\'après une photo', child: Icon(Icons.photo_camera_outlined))
+                    : null,
             title: Text(f['data']['name'] as String),
-            subtitle: Text('${f['data']['kcal']} kcal · P ${f['data']['protein']} · G ${f['data']['carbs']} · L ${f['data']['fat']}${f['data']['grams'] != null ? ' · ${fmtG((f['data']['grams'] as num).toDouble())}' : ''}'),
+            subtitle: Text('${f['data']['kcal']} kcal · P ${f['data']['protein']} · G ${f['data']['carbs']} · L ${f['data']['fat']}${f['data']['grams'] != null ? ' · ${f['data']['photo'] is Map && f['data']['photo']['unit'] == 'ml' ? '${(f['data']['grams'] as num).round()} ml' : fmtG((f['data']['grams'] as num).toDouble())}' : ''}${f['data']['photo'] is Map ? ' · estimé' : ''}'),
             trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => guard(context, () => client.deleteFood(f['id'] as String))),
           ),
         ),

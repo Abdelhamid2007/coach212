@@ -15,6 +15,9 @@ class FakeBackend {
   /// Coach IA : état par client (mode, historique renvoyé par GET /users/:uid/ai-coach).
   final aiCoach = <String, Map<String, dynamic>>{};
   int aiRuns = 0;
+  /// Calories d'après photo : réponse renvoyée et précisions reçues.
+  Map<String, dynamic>? foodPhoto;
+  final foodPhotoHints = <String>[];
   String? currentUser;
   /// Suppression de compte : comptes supprimés et avis en attente par utilisateur.
   final deleted = <String>{};
@@ -100,7 +103,7 @@ class FakeBackend {
         http.Response json(Object? o, [int code = 200]) =>
             http.Response.bytes(utf8.encode(jsonEncode(o)), code, headers: {'content-type': 'application/json'});
         final isJson = !(req.headers['content-type'] ?? '').startsWith('multipart/');
-        final body = req.body.isEmpty || !isJson ? null : jsonDecode(req.body);
+        final body = !isJson || req.body.isEmpty ? null : jsonDecode(req.body);
 
         // ----- Identifiants -----
         String pass(String uid) => passwords[uid] ?? 'motdepasse1';
@@ -395,6 +398,10 @@ class FakeBackend {
         if (suspended && seg.first == 'users') return json({'error': 'Accès suspendu : abonnement à régler', 'code': 'subscription_suspended'}, 402);
         if (seg.first == 'images') return json([]);
         if (path == '/coach/ai-check') return json({'ok': true, 'model': 'claude-opus-5-5'});
+        if (seg.first == 'users' && seg.length == 3 && seg[2] == 'food-photo') {
+          foodPhotoHints.add(RegExp(r'name="hint"\r\n\r\n([^\r]*)').firstMatch(latin1.decode(req.bodyBytes))?.group(1) ?? '');
+          return foodPhoto == null ? json({'error': "L'analyse de photo n'est pas encore activée."}, 503) : json(foodPhoto);
+        }
         if (seg.first == 'users') {
           final uid = seg[1];
           switch (seg[2]) {

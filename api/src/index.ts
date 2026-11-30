@@ -10,7 +10,8 @@ import { parseSplit, storedSplit } from './training';
 import { access, addDays, canGrow, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
 import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LANGUAGES, listingMissing, matches, NEW_COACH_REVIEWS, parseListing, priceFrom, REVIEW_PROMPT_DAYS, reviewEligibility, reviewerName, roundRating, sortDirectory, SPECIALTIES, type DirectoryEntry, type Link } from './marketplace';
 import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
-import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, runAiCoach, runWeeklyAiCoach, startPending } from './ai_coach_db';
+import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, runAiCoach, runWeeklyAiCoach, startPending, toBase64 } from './ai_coach_db';
+import { DAILY_LIMIT, foodPhotoClient, friendlyError, giveBackSlot, MAX_BYTES, sniffImageType, takeDailySlot } from './food_photo';
 import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
 import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
 import { planPrices, platformPublicRoutes, platformRoutes, readSettings } from './platform';
@@ -1556,6 +1557,35 @@ app.get('/users/:uid/scan/:code', async (c) => {
     return c.json({ product, alert: productAlert(product), approximations: profile.approximations });
   } catch (e) {
     return scanError(c, e);
+  }
+});
+
+// Calories d'après une photo de repas, d'aliment ou de boisson (Claude, même clé que le Coach IA).
+// Réservé au client lui-même ; la photo n'est pas gardée. Le client corrige puis ajoute au journal.
+app.post('/users/:uid/food-photo', async (c) => {
+  const uid = c.req.param('uid');
+  if (c.get('user').sub !== uid) return c.json({ error: 'Accès refusé' }, 403);
+  if (!c.env.ANTHROPIC_API_KEY) return c.json({ error: "L'analyse de photo n'est pas encore activée." }, 503);
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get('file') as unknown as File | null;
+  if (!file || typeof file === 'string') return bad('Photo manquante');
+  if (file.size > MAX_BYTES) return bad('Photo trop lourde (5 Mo max.)');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniffImageType(bytes);
+  if (!type) return bad('Format de photo non pris en charge : prends la photo en JPEG ou PNG.');
+  const hint = String(form?.get('hint') ?? '').trim().slice(0, 300);
+  const day = today();
+  if (!(await takeDailySlot(c.env.DB, uid, day))) {
+    return c.json({ error: `Tu as fait ${DAILY_LIMIT} analyses de photo aujourd'hui : réessaie demain ou ajoute l'aliment à la main.` }, 429);
+  }
+  try {
+    const analyse = foodPhotoClient(c.env.ANTHROPIC_API_KEY, c.env.AI_MODEL || DEFAULT_MODEL);
+    const { analysis, model } = await analyse({ label: 'Photo du repas', mediaType: type, data: toBase64(bytes) }, hint);
+    return c.json({ ...analysis, model });
+  } catch (e) {
+    await giveBackSlot(c.env.DB, uid, day);
+    console.error('food-photo', e);
+    return c.json({ error: friendlyError(e) }, 502);
   }
 });
 

@@ -136,7 +136,7 @@ const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 /** Taille max d'une photo envoyée à l'IA (8 photos au plus par analyse). */
 const MAX_PHOTO_BYTES = 2.5 * 1024 * 1024;
 
-function toBase64(bytes: Uint8Array) {
+export function toBase64(bytes: Uint8Array) {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin);
