@@ -307,6 +307,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
           title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text([
             '${t.program.workouts.length} séances',
+            if (t.program.split case final sp? when sp != TrainingSplit.auto) sp.label,
             if (t.builtIn) 'Modèle Coach212',
             if (t.description.isNotEmpty) t.description,
           ].join(' · ')),

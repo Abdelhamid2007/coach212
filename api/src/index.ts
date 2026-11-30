@@ -6,6 +6,7 @@ import { searchImages } from './images';
 import { allowedWhileSuspended, billingRoutes, isClientSuspended, sendReminders } from './billing';
 import { VOICE_MAX_BYTES, VOICE_MAX_MS, VOICE_TYPES, voiceLabel } from './voice';
 import { cleanPage, parseLead, renderNotice, renderPage, slugify, validSlug, type PageData } from './vitrine';
+import { parseSplit, storedSplit } from './training';
 import { addDays, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
@@ -500,7 +501,7 @@ app.get('/coach/clients', async (c) => {
   const me = c.get('user');
   if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
   const { results } = await c.env.DB.prepare(`
-    SELECT u.id, u.name, u.email, u.created_at, u.avatar_key,
+    SELECT u.id, u.name, u.email, u.created_at, u.avatar_key, u.training_split,
       (SELECT data FROM profiles p WHERE p.user_id=u.id) AS profile,
       (SELECT MAX(date) FROM records r WHERE r.user_id=u.id AND r.kind='daylog') AS last_log,
       (SELECT MAX(date) FROM records r WHERE r.user_id=u.id AND r.kind='checkin') AS last_checkin,
@@ -513,7 +514,7 @@ app.get('/coach/clients', async (c) => {
     profile: r.profile ? JSON.parse(r.profile) : null,
     lastLog: r.last_log, lastCheckin: r.last_checkin,
     lastMeasurement: r.last_measurement ? JSON.parse(r.last_measurement) : null,
-    unread: r.unread,
+    unread: r.unread, trainingSplit: storedSplit(r.training_split),
     alert: r.alert ? (({ id, date, data }) => ({ id, date, ...data }))(JSON.parse(r.alert)) : null,
   }))));
 });
@@ -818,6 +819,26 @@ app.put('/users/:uid/plans/:kind', async (c) => {
   await c.env.DB.prepare(`INSERT INTO plans (user_id,kind,data,updated_at) VALUES (?,?,?,datetime('now'))
     ON CONFLICT(user_id,kind) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at`).bind(uid, kind, text).run();
   return c.json({ ok: true });
+});
+
+// ---------- Système d'entraînement du client (choisi par son coach) ----------
+app.get('/users/:uid/training-split', async (c) => {
+  const uid = c.req.param('uid');
+  if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  const row = await c.env.DB.prepare('SELECT training_split FROM users WHERE id=?').bind(uid).first<any>();
+  return c.json({ split: storedSplit(row?.training_split) });
+});
+
+app.put('/users/:uid/training-split', async (c) => {
+  const uid = c.req.param('uid');
+  const me = c.get('user');
+  // Seul le coach du client choisit (canAccess vérifie que le client est bien rattaché à ce coach).
+  if (me.role !== 'coach' || me.sub === uid || !(await canAccess(c, uid))) return c.json({ error: 'Réservé au coach du client' }, 403);
+  const body = await c.req.json<any>().catch(() => null);
+  const split = parseSplit(body?.split);
+  if (!split) return bad("Système d'entraînement inconnu");
+  await c.env.DB.prepare('UPDATE users SET training_split=? WHERE id=?').bind(split, uid).run();
+  return c.json({ ok: true, split });
 });
 
 // ---------- Plats du coach ----------

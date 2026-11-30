@@ -23,6 +23,7 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - Tableau de bord des clients avec alertes (journal ou bilan en retard, messages non lus), codes d'invitation.
 - Fiche client : profil et santé, journal des 14 derniers jours avec score de régularité, progrès, bilans à commenter.
 - Nutrition : objectifs personnalisés (ou calcul automatique), ajustement suggéré à appliquer, structure de repas, plats imposés par créneau (avec alerte si incompatible avec la santé du client), note pour le client, aperçu du plan.
+- **Système d'entraînement par client** : automatique (selon le nombre de séances), Push / Pull / Legs + Bras, Push / Pull / Legs, haut / bas du corps, ou un muscle par jour. Le programme est regénéré avec les 44 exercices et leurs vidéos ; un client sans programme envoyé suit directement ce choix.
 - Entraînement : programme généré depuis le profil, modifiable (séries, reps, repos, exercices), historique des séances, charges et records du client avec une courbe par exercice.
 - **Ma page (page de vente)** : page publique à partager (`https://<api>/p/<adresse>`) avec présentation, formules en DH, témoignages et questionnaire d'entrée (objectif, mensurations, niveau, santé, formule, questions du coach). Chaque demande arrive dans l'onglet « Ma page » ; « Accepter » crée le code d'activation et ouvre le message WhatsApp habituel. Brouillon visible seulement par le coach (bouton « Voir »).
 - Bibliothèque de plats : création de recettes avec ingrédients en grammes, macros/allergènes/FODMAP calculés, recherche de photo.

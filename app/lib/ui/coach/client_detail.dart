@@ -515,8 +515,79 @@ class _TrainingEditor extends StatefulWidget {
 class _TrainingEditorState extends State<_TrainingEditor> {
   late Program program = widget.client.program != null
       ? Program.fromJson(widget.client.program!.toJson())
-      : generateProgram(widget.client.profile!);
+      : generateProgram(widget.client.profile!, split: widget.client.split);
   late bool assigned = widget.client.program != null;
+  late TrainingSplit split = widget.client.split;
+  bool savingSplit = false;
+  /// Programme regénéré avec un autre système alors que le client en a déjà un : à envoyer.
+  bool pendingSend = false;
+
+  /// Le coach choisit le système d'entraînement du client : enregistré tout de suite (le programme
+  /// généré automatiquement du client le suit), et un nouveau programme est proposé à envoyer.
+  Future<void> chooseSplit(TrainingSplit s) async {
+    if (s == split || savingSplit) return;
+    final c = widget.client;
+    if (assigned) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Passer en « ${s.label} » ?'),
+          content: Text('Un nouveau programme ${s.label} va remplacer celui affiché ici. '
+              '${widget.name} garde son programme actuel jusqu\'à ce que tu cliques sur « Envoyer au client ».'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Regénérer')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    setState(() => savingSplit = true);
+    await guard(context, () async {
+      await c.api.saveTrainingSplit(c.uid, s);
+      c.split = s;
+      if (!mounted) return;
+      setState(() {
+        split = s;
+        program = generateProgram(c.profile!, split: s);
+        pendingSend = assigned;
+      });
+    }, success: assigned ? 'Système enregistré : vérifie le programme puis envoie-le au client' : 'Système enregistré : le client suit maintenant ce programme');
+    if (mounted) setState(() => savingSplit = false);
+  }
+
+  Widget splitPicker(BuildContext context) {
+    final days = widget.client.profile!.trainingDaysPerWeek;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text('Système d\'entraînement', style: Theme.of(context).textTheme.titleMedium)),
+            if (savingSplit) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final s in TrainingSplit.values)
+              ChoiceChip(
+                key: ValueKey('split_${s.name}'),
+                label: Text(s.label),
+                selected: s == split,
+                onSelected: savingSplit ? null : (_) => chooseSplit(s),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          Text(split.description, style: const TextStyle(fontSize: 13)),
+          if (split.cycle > days)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('${widget.name} prévoit $days séance${days > 1 ? 's' : ''} par semaine : le cycle de ${split.cycle} séances s\'étale sur plus d\'une semaine.',
+                  style: TextStyle(fontSize: 13, color: Colors.orange.shade800)),
+            ),
+        ]),
+      ),
+    );
+  }
 
   Future<void> applyTemplate() async {
     final t = await pickTemplate<ProgramTemplate>(context, training: true);
@@ -528,6 +599,7 @@ class _TrainingEditorState extends State<_TrainingEditor> {
     setState(() {
       program = Program.fromJson(c.program!.toJson());
       assigned = true;
+      pendingSend = false;
     });
   }
 
@@ -536,7 +608,10 @@ class _TrainingEditorState extends State<_TrainingEditor> {
     await guard(context, () async {
       await c.api.savePlan(c.uid, 'training', program.toJson());
       await c.load();
-      setState(() => assigned = true);
+      setState(() {
+        assigned = true;
+        pendingSend = false;
+      });
     }, success: 'Programme envoyé au client');
   }
 
@@ -554,12 +629,15 @@ class _TrainingEditorState extends State<_TrainingEditor> {
   Widget build(BuildContext context) {
     final sessions = widget.client.sessions.reversed.take(10).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
+      splitPicker(context),
+      const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
         if (!assigned) const Chip(label: Text('Programme proposé automatiquement, pas encore envoyé')),
+        if (pendingSend) Chip(label: Text('Nouveau programme ${split.short} pas encore envoyé'), backgroundColor: Colors.orange.shade100),
         OutlinedButton.icon(
           icon: const Icon(Icons.auto_fix_high),
           label: const Text('Regénérer depuis le profil'),
-          onPressed: () => setState(() => program = generateProgram(widget.client.profile!)),
+          onPressed: () => setState(() => program = generateProgram(widget.client.profile!, split: split)),
         ),
         FilledButton.icon(onPressed: save, icon: const Icon(Icons.send), label: const Text('Envoyer au client')),
         FilledButton.tonalIcon(onPressed: applyTemplate, icon: const Icon(Icons.library_books), label: const Text('Appliquer un modèle')),
