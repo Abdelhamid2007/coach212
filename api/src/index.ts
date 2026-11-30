@@ -7,7 +7,8 @@ import { allowedWhileSuspended, billingRoutes, isClientSuspended, sendReminders 
 import { VOICE_MAX_BYTES, VOICE_MAX_MS, VOICE_TYPES, voiceLabel } from './voice';
 import { cleanPage, parseLead, renderNotice, renderPage, slugify, validSlug, type PageData } from './vitrine';
 import { parseSplit, storedSplit } from './training';
-import { addDays, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
+import { access, addDays, canGrow, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
+import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LANGUAGES, listingMissing, matches, NEW_COACH_REVIEWS, parseListing, priceFrom, REVIEW_PROMPT_DAYS, reviewEligibility, reviewerName, roundRating, sortDirectory, SPECIALTIES, type DirectoryEntry, type Link } from './marketplace';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
   generateAuthenticationOptions,
@@ -114,7 +115,10 @@ app.post('/auth/register-client', async (c) => {
     await c.env.DB.batch([
       c.env.DB.prepare('INSERT INTO users (id,email,name,pass_hash,role,coach_id,health_consent) VALUES (?,?,?,?,?,?,1)')
         .bind(id, email, String(b.name).slice(0, 100), await hashPassword(b.password), 'client', coachId),
-      ...(inv ? [c.env.DB.prepare('UPDATE invites SET used_by=? WHERE code=? AND used_by IS NULL').bind(id, code)] : []),
+      ...(inv ? [
+        c.env.DB.prepare('UPDATE invites SET used_by=? WHERE code=? AND used_by IS NULL').bind(id, code),
+        c.env.DB.prepare('INSERT INTO coach_links (id,client_id,coach_id) VALUES (?,?,?)').bind(crypto.randomUUID(), id, coachId),
+      ] : []),
     ]);
   } catch {
     return c.json({ error: 'Cet email est déjà utilisé' }, 409);
@@ -348,7 +352,7 @@ async function isAdmin(c: any, uid: string): Promise<boolean> {
 
 app.get('/me', async (c) => {
   const me = c.get('user');
-  const u = await c.env.DB.prepare('SELECT id,email,name,role,coach_id,avatar_key FROM users WHERE id=?').bind(me.sub).first<any>();
+  const u = await c.env.DB.prepare('SELECT id,email,name,role,coach_id,coach_mode,avatar_key FROM users WHERE id=?').bind(me.sub).first<any>();
   if (!u) return c.json({ error: 'Compte introuvable' }, 404);
   let coach = null;
   if (u.coach_id) {
@@ -359,6 +363,7 @@ app.get('/me', async (c) => {
   const own = u.role === 'coach' ? await coachRow(c, u.id) : null;
   return c.json({
     id: u.id, email: u.email, name: u.name, role: u.role, coachId: u.coach_id, coach,
+    ...(u.role === 'client' ? { coachMode: u.coach_id ? 'humain' : u.coach_mode === 'ia' ? 'ia' : null, coachRequest: await pendingRequest(c, u.id), reviewPrompt: await reviewPrompt(c, u) } : {}),
     avatarUrl: await avatarUrl(c, u.avatar_key), passkeys: keys[0]?.n ?? 0,
     ...(own ? { brand: await brandJson(c, own, u.name), subscription: subscriptionJson(own, today()), isAdmin: await isAdmin(c, u.id) } : {}),
   });
@@ -493,7 +498,7 @@ app.post('/auth/activate', async (c) => {
   if (!inv) return c.json({ error: "Code d'activation invalide ou déjà utilisé" }, 403);
   const res = await c.env.DB.prepare('UPDATE invites SET used_by=? WHERE code=? AND used_by IS NULL').bind(u.id, code).run();
   if (!res.meta.changes) return c.json({ error: "Code d'activation invalide ou déjà utilisé" }, 403);
-  await c.env.DB.prepare('UPDATE users SET coach_id=? WHERE id=?').bind(inv.coach_id, u.id).run();
+  await c.env.DB.batch(linkStatements(c, u.id, inv.coach_id, 'invitation'));
   return c.json(await issue(c, { ...u, coach_id: inv.coach_id }));
 });
 
@@ -554,10 +559,11 @@ app.put('/coach/page', async (c) => {
 app.get('/coach/leads', async (c) => {
   const me = c.get('user');
   if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
-  const { results } = await c.env.DB.prepare(`SELECT id,name,phone,email,data,status,invite_code,created_at,handled_at FROM leads
+  const { results } = await c.env.DB.prepare(`SELECT id,name,phone,email,data,status,invite_code,created_at,handled_at,client_id,source FROM leads
     WHERE coach_id=? ORDER BY CASE status WHEN 'new' THEN 0 ELSE 1 END, created_at DESC LIMIT 200`).bind(me.sub).all<any>();
   return c.json(results.map((r) => ({
     id: r.id, name: r.name, phone: r.phone, email: r.email, status: r.status, inviteCode: r.invite_code,
+    source: r.source, clientId: r.client_id,
     createdAt: r.created_at, handledAt: r.handled_at, ...JSON.parse(r.data),
   })));
 });
@@ -569,8 +575,34 @@ app.post('/coach/leads/:id/accept', async (c) => {
   const lead = await c.env.DB.prepare('SELECT * FROM leads WHERE id=? AND coach_id=?').bind(c.req.param('id'), me.sub).first<any>();
   if (!lead) return c.json({ error: 'Demande introuvable' }, 404);
   if (lead.status === 'accepted' && lead.invite_code) return c.json({ code: lead.invite_code, name: lead.name, phone: lead.phone });
+  if (lead.status === 'accepted') return c.json({ attached: true, clientId: lead.client_id, name: lead.name, phone: lead.phone });
   const blocked = await inviteBlocked(c, me.sub);
   if (blocked) return blocked;
+  // Demande venue de l'annuaire : le client a déjà un compte, il est rattaché tout de suite (pas de code).
+  if (lead.client_id) {
+    if (lead.status !== 'new') return c.json({ error: 'Demande déjà traitée' }, 409);
+    const client = await c.env.DB.prepare("SELECT id FROM users WHERE id=? AND role='client'").bind(lead.client_id).first();
+    if (!client) return c.json({ error: "Ce client a supprimé son compte" }, 404);
+    const offer = String(JSON.parse(lead.data).offer || '');
+    const plan = offer
+      ? await c.env.DB.prepare('SELECT * FROM billing_plans WHERE coach_id=? AND active=1 AND lower(name)=lower(?)').bind(me.sub, offer).first<any>()
+      : null;
+    const start = today();
+    const u = await c.env.DB.prepare('SELECT name FROM users WHERE id=?').bind(me.sub).first<any>();
+    await c.env.DB.batch([
+      ...linkStatements(c, lead.client_id, me.sub, 'annuaire'),
+      c.env.DB.prepare("UPDATE leads SET status='accepted', handled_at=datetime('now') WHERE id=?").bind(lead.id),
+      // Formule choisie et connue dans « Paiements » : l'abonnement est créé, première période à régler.
+      ...(plan ? [c.env.DB.prepare(`INSERT INTO subscriptions (client_id,coach_id,plan_id,plan_name,price_cents,months,status,start_date,paid_until)
+        VALUES (?,?,?,?,?,?,'active',?,?) ON CONFLICT(client_id) DO UPDATE SET coach_id=excluded.coach_id, plan_id=excluded.plan_id,
+        plan_name=excluded.plan_name, price_cents=excluded.price_cents, months=excluded.months, status='active', start_date=excluded.start_date,
+        paid_until=excluded.paid_until, reminder_key=NULL, updated_at=datetime('now')`)
+        .bind(lead.client_id, me.sub, plan.id, plan.name, plan.price_cents, plan.months, start, addDays(start, -1))] : []),
+      c.env.DB.prepare('INSERT INTO messages (from_id,to_id,body) VALUES (?,?,?)')
+        .bind(me.sub, lead.client_id, `Bienvenue ${lead.name.split(' ')[0]} ! J'ai accepté ta demande, je suis maintenant ton coach. ${u?.name ?? ''}`.trim()),
+    ]);
+    return c.json({ attached: true, clientId: lead.client_id, name: lead.name, phone: lead.phone, subscription: plan ? plan.name : null });
+  }
   const code = randomCode();
   await c.env.DB.batch([
     c.env.DB.prepare('INSERT INTO invites (code,coach_id,client_name,phone) VALUES (?,?,?,?)').bind(code, me.sub, lead.name, lead.phone),
@@ -624,6 +656,292 @@ app.delete('/coach/brand/logo', async (c) => {
   await c.env.DB.prepare("UPDATE coaches SET logo_key=NULL, updated_at=datetime('now') WHERE user_id=?").bind(me.sub).run();
   if (old.logo_key) await c.env.DB.prepare('DELETE FROM photo_blobs WHERE key=?').bind(old.logo_key).run();
   return c.json({ ok: true });
+});
+
+// ---------- Marketplace : annuaire des coachs, choix du coach (IA ou humain), avis vérifiés ----------
+
+/** Rattache un client à un coach : ferme le suivi précédent et ouvre le nouveau (historique pour les avis). */
+function linkStatements(c: any, clientId: string, coachId: string | null, source: string) {
+  const db = c.env.DB;
+  return [
+    db.prepare("UPDATE coach_links SET ended_at=datetime('now') WHERE client_id=? AND ended_at IS NULL AND coach_id IS NOT ?").bind(clientId, coachId),
+    db.prepare("UPDATE users SET coach_id=?, coach_mode=CASE WHEN ? IS NULL THEN 'ia' ELSE NULL END WHERE id=?").bind(coachId, coachId, clientId),
+    ...(coachId
+      ? [db.prepare(`INSERT INTO coach_links (id,client_id,coach_id,source) SELECT ?,?,?,?
+          WHERE NOT EXISTS (SELECT 1 FROM coach_links WHERE client_id=? AND coach_id=? AND ended_at IS NULL)`)
+          .bind(crypto.randomUUID(), clientId, coachId, source, clientId, coachId)]
+      : []),
+  ];
+}
+
+type RatingRow = { rating: number | null; reviews: number };
+async function ratingOf(c: any, coachId: string): Promise<RatingRow> {
+  const r = await c.env.DB.prepare('SELECT AVG(rating) AS rating, COUNT(*) AS reviews FROM reviews WHERE coach_id=? AND hidden=0').bind(coachId).first();
+  return { rating: roundRating(r?.rating ?? null), reviews: r?.reviews ?? 0 };
+}
+
+/** Coachs visibles dans l'annuaire (avec leur page, leur note et leur photo). */
+async function directoryRows(c: any, coachId?: string) {
+  const { results } = await c.env.DB.prepare(`
+    SELECT u.id, u.name, u.avatar_key, u.created_at, co.*, p.slug, p.data AS page_data, p.published,
+      (SELECT AVG(rating) FROM reviews r WHERE r.coach_id=u.id AND r.hidden=0) AS rating,
+      (SELECT COUNT(*) FROM reviews r WHERE r.coach_id=u.id AND r.hidden=0) AS review_count
+    FROM users u JOIN coaches co ON co.user_id=u.id JOIN coach_pages p ON p.coach_id=u.id
+    WHERE u.role='coach' AND co.listed=1 AND co.hidden_by_admin=0 AND p.published=1 ${coachId ? 'AND u.id=?' : ''}`)
+    .bind(...(coachId ? [coachId] : [])).all();
+  const d = today();
+  return results
+    .map((r: any) => ({ r, page: cleanPage(JSON.parse(r.page_data)) as PageData }))
+    .filter(({ r, page }: any) => canGrow(access(r, d)) && (r.avatar_key || r.logo_key) && priceFrom(page) != null);
+}
+
+async function directoryJson(c: any, r: any, page: PageData) {
+  const brand = await brandJson(c, r, r.name);
+  return {
+    id: r.id, name: brand.name, coachName: r.name, avatarUrl: (await avatarUrl(c, r.avatar_key)) ?? brand.logoUrl,
+    brand, city: page.city, headline: page.headline, listing: parseListing(r.listing), priceFrom: priceFrom(page),
+    rating: roundRating(r.rating), reviews: r.review_count, isNew: r.review_count < NEW_COACH_REVIEWS, createdAt: r.created_at,
+  };
+}
+
+app.get('/marketplace/coaches', async (c) => {
+  const q = c.req.query();
+  const rows = await directoryRows(c);
+  const all = await Promise.all(rows.map(({ r, page }: any) => directoryJson(c, r, page)));
+  const maxPrice = q.maxPrice ? Number(q.maxPrice) : null;
+  const list = all.filter((e) => matches(e as DirectoryEntry, { q: q.q, specialty: q.specialty, city: q.city, mode: q.mode, maxPrice: Number.isFinite(maxPrice) ? maxPrice : null }));
+  const sorted = sortDirectory(list as DirectoryEntry[], today() + c.get('user').sub, q.sort === 'price' ? 'price' : 'score');
+  return c.json({ coaches: sorted, specialties: SPECIALTIES, languages: LANGUAGES, cities: [...new Set(all.map((e) => e.city).filter(Boolean))].sort() });
+});
+
+async function reviewsJson(c: any, coachId: string, limit = 50) {
+  const { results } = await c.env.DB.prepare(`SELECT r.*, u.name FROM reviews r JOIN users u ON u.id=r.client_id
+    WHERE r.coach_id=? AND r.hidden=0 ORDER BY r.updated_at DESC LIMIT ?`).bind(coachId, limit).all();
+  return results.map((r: any) => ({
+    id: r.id, rating: r.rating, comment: r.comment, author: reviewerName(r.name), followed: followedLabel(r.followed_days),
+    reply: r.reply, replyAt: r.reply_at, createdAt: r.created_at, updatedAt: r.updated_at,
+  }));
+}
+
+async function eligibility(c: any, clientId: string, coachId: string) {
+  const { results } = await c.env.DB.prepare('SELECT started_at, ended_at FROM coach_links WHERE client_id=? AND coach_id=?').bind(clientId, coachId).all();
+  const paid = await c.env.DB.prepare("SELECT 1 FROM payments WHERE client_id=? AND coach_id=? AND status='paid' LIMIT 1").bind(clientId, coachId).first();
+  return reviewEligibility(results as Link[], !!paid, today());
+}
+
+// Fiche d'un coach : page de vente, avis, et pour le client sa demande et son avis.
+app.get('/marketplace/coaches/:id', async (c) => {
+  const me = c.get('user');
+  const id = c.req.param('id');
+  const [hit] = await directoryRows(c, id);
+  // Le coach actuel du client reste consultable même s'il n'est plus dans l'annuaire.
+  const mine = me.role === 'client' && (await c.env.DB.prepare('SELECT 1 FROM coach_links WHERE client_id=? AND coach_id=?').bind(me.sub, id).first());
+  let entry = hit;
+  if (!entry && (mine || id === me.sub)) {
+    const r = await c.env.DB.prepare(`SELECT u.id, u.name, u.avatar_key, u.created_at, co.*, p.data AS page_data
+      FROM users u JOIN coaches co ON co.user_id=u.id LEFT JOIN coach_pages p ON p.coach_id=u.id WHERE u.id=? AND u.role='coach'`).bind(id).first();
+    if (r) {
+      const rt = await ratingOf(c, id);
+      entry = { r: { ...r, rating: rt.rating, review_count: rt.reviews }, page: cleanPage(r.page_data ? JSON.parse(String(r.page_data)) : {}) };
+    }
+  }
+  if (!entry) return c.json({ error: 'Coach introuvable' }, 404);
+  const { r, page } = entry;
+  const base = await directoryJson(c, r, page);
+  let request = null, myReview = null, canReview = null;
+  if (me.role === 'client') {
+    const l = await c.env.DB.prepare("SELECT id,status,data,created_at,handled_at FROM leads WHERE client_id=? AND coach_id=? ORDER BY created_at DESC LIMIT 1").bind(me.sub, id).first();
+    if (l) request = { id: l.id, status: l.status, offer: JSON.parse(String(l.data)).offer ?? '', createdAt: l.created_at, handledAt: l.handled_at };
+    const rv = await c.env.DB.prepare('SELECT id,rating,comment,reply,hidden,updated_at FROM reviews WHERE client_id=? AND coach_id=?').bind(me.sub, id).first();
+    if (rv) myReview = { id: rv.id, rating: rv.rating, comment: rv.comment, reply: rv.reply, hidden: !!rv.hidden, updatedAt: rv.updated_at };
+    canReview = await eligibility(c, me.sub, id);
+  }
+  return c.json({
+    ...base, listed: !!hit,
+    page: { headline: page.headline, subtitle: page.subtitle, bio: page.bio, city: page.city, instagram: page.instagram, offers: page.offers, testimonials: page.testimonials, questions: page.questions },
+    pageUrl: r.slug ? pageUrl(c, r.slug) : null,
+    reviewList: await reviewsJson(c, id),
+    request, myReview, canReview,
+  });
+});
+
+/** Le client choisit le Coach IA (ou y revient en quittant son coach humain). */
+app.post('/me/coach/ia', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
+  const u = await c.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(me.sub).first<any>();
+  if (!u) return c.json({ error: 'Compte introuvable' }, 404);
+  await c.env.DB.batch(linkStatements(c, u.id, null, 'ia'));
+  return c.json(await issue(c, { ...u, coach_id: null }));
+});
+
+/** Demande à un coach de l'annuaire : elle arrive dans « Ma page » ; en attendant, le Coach IA suit le client. */
+app.post('/marketplace/coaches/:id/request', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
+  const id = c.req.param('id');
+  const [hit] = await directoryRows(c, id);
+  if (!hit) return c.json({ error: "Ce coach n'accepte pas de nouveaux clients pour le moment" }, 404);
+  const u = await c.env.DB.prepare('SELECT * FROM users WHERE id=?').bind(me.sub).first<any>();
+  if (!u) return c.json({ error: 'Compte introuvable' }, 404);
+  if (u.coach_id === id) return c.json({ error: 'Ce coach te suit déjà' }, 409);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const f: Record<string, string> = { name: u.name, email: u.email, consent: 'oui' };
+  for (const [k, v] of Object.entries(b ?? {})) if (typeof v === 'string' || typeof v === 'number') f[k] = String(v);
+  if (Array.isArray(b?.answers)) b.answers.forEach((a: unknown, i: number) => { if (typeof a === 'string') f[`q${i}`] = a; });
+  f.name = u.name; f.email = u.email; f.consent = 'oui';
+  const lead = parseLead(f, hit.page);
+  if (typeof lead === 'string') return bad(lead);
+  const recent = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE client_id=? AND created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day')").bind(me.sub).first<any>();
+  if ((recent?.n ?? 0) >= 10) return c.json({ error: 'Trop de demandes aujourd\'hui. Réessaie demain.' }, 429);
+  const leadId = crypto.randomUUID();
+  await c.env.DB.batch([
+    // Une seule demande en attente à la fois : la nouvelle remplace la précédente (chez ce coach ou un autre).
+    c.env.DB.prepare("DELETE FROM leads WHERE client_id=? AND status='new'").bind(me.sub),
+    c.env.DB.prepare("INSERT INTO leads (id,coach_id,name,phone,email,data,client_id,source) VALUES (?,?,?,?,?,?,?,'annuaire')")
+      .bind(leadId, id, lead.name, lead.phone, lead.email || null, JSON.stringify(lead.data), me.sub),
+    // Pas encore de coach : le Coach IA prend le relais en attendant la réponse.
+    c.env.DB.prepare("UPDATE users SET coach_mode='ia' WHERE id=? AND coach_id IS NULL").bind(me.sub),
+  ]);
+  return c.json({ id: leadId, status: 'new' });
+});
+
+app.delete('/me/coach-request', async (c) => {
+  const me = c.get('user');
+  await c.env.DB.prepare("DELETE FROM leads WHERE client_id=? AND status='new'").bind(me.sub).run();
+  return c.json({ ok: true });
+});
+
+/** Dernière demande du client (en attente, ou refusée récemment) : affichée dans l'app. */
+async function pendingRequest(c: any, clientId: string) {
+  const l = await c.env.DB.prepare(`SELECT l.id, l.status, l.coach_id, l.created_at, l.handled_at, u.name, co.brand_name FROM leads l
+    JOIN users u ON u.id=l.coach_id LEFT JOIN coaches co ON co.user_id=l.coach_id
+    WHERE l.client_id=? AND (l.status='new' OR (l.status='declined' AND l.handled_at >= datetime('now','-14 days')))
+    ORDER BY l.created_at DESC LIMIT 1`).bind(clientId).first();
+  return l ? { id: l.id, status: l.status, coachId: l.coach_id, coachName: l.brand_name || l.name, createdAt: l.created_at, handledAt: l.handled_at } : null;
+}
+
+/** Invitation à noter son coach : une fois, après 30 jours de suivi, tant qu'aucun avis n'est laissé. */
+async function reviewPrompt(c: any, u: any) {
+  if (!u.coach_id) return false;
+  const done = await c.env.DB.prepare('SELECT 1 FROM reviews WHERE client_id=? AND coach_id=?').bind(u.id, u.coach_id).first();
+  if (done) return false;
+  const { results } = await c.env.DB.prepare('SELECT started_at, ended_at FROM coach_links WHERE client_id=? AND coach_id=?').bind(u.id, u.coach_id).all();
+  return followedDays(results as Link[], today()) >= REVIEW_PROMPT_DAYS;
+}
+
+/** Avis du client sur un coach qui le suit ou l'a suivi. */
+app.put('/marketplace/coaches/:id/review', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
+  const id = c.req.param('id');
+  const el = await eligibility(c, me.sub, id);
+  if (!el.ok) return c.json({ error: el.reason }, 403);
+  const b = cleanReview(await c.req.json<any>().catch(() => ({})));
+  if (typeof b === 'string') return bad(b);
+  await c.env.DB.prepare(`INSERT INTO reviews (id,coach_id,client_id,rating,comment,followed_days) VALUES (?,?,?,?,?,?)
+    ON CONFLICT(coach_id,client_id) DO UPDATE SET rating=excluded.rating, comment=excluded.comment, followed_days=excluded.followed_days,
+    updated_at=datetime('now')`).bind(crypto.randomUUID(), id, me.sub, b.rating, b.comment, el.days).run();
+  const rv = await c.env.DB.prepare('SELECT id,rating,comment,reply,hidden,updated_at FROM reviews WHERE client_id=? AND coach_id=?').bind(me.sub, id).first<any>();
+  return c.json({ id: rv.id, rating: rv.rating, comment: rv.comment, reply: rv.reply, hidden: !!rv.hidden, updatedAt: rv.updated_at, average: (await ratingOf(c, id)).rating, reviews: (await ratingOf(c, id)).reviews });
+});
+
+// Signaler un avis : le coach concerné ou n'importe quel client. Seul le propriétaire de Coach212 le masque.
+app.post('/reviews/:id/report', async (c) => {
+  const b = await c.req.json<any>().catch(() => ({}));
+  const reason = typeof b.reason === 'string' ? b.reason.trim().slice(0, 300) : '';
+  const res = await c.env.DB.prepare("UPDATE reviews SET reported_at=datetime('now'), report_reason=? WHERE id=? AND client_id<>?")
+    .bind(reason, c.req.param('id'), c.get('user').sub).run();
+  if (!res.meta.changes) return c.json({ error: 'Avis introuvable' }, 404);
+  return c.json({ ok: true });
+});
+
+// ----- Côté coach : profil annuaire et avis reçus -----
+async function listingState(c: any, coachId: string) {
+  const row: any = await coachRow(c, coachId);
+  const u: any = await c.env.DB.prepare('SELECT avatar_key FROM users WHERE id=?').bind(coachId).first();
+  const p: any = await c.env.DB.prepare('SELECT data, published FROM coach_pages WHERE coach_id=?').bind(coachId).first();
+  const page = cleanPage(p ? JSON.parse(p.data) : {});
+  const missing = listingMissing({
+    wantsListed: !!row.listed, published: !!p?.published, hasPhoto: !!(u?.avatar_key || row.logo_key),
+    priceFrom: priceFrom(page), canGrow: canGrow(access(row, today())), hiddenByAdmin: !!row.hidden_by_admin,
+  });
+  return { listed: !!row.listed, visible: missing.length === 0, missing, ...parseListing(row.listing), city: page.city, priceFrom: priceFrom(page), ...(await ratingOf(c, coachId)) };
+}
+
+app.get('/coach/listing', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  return c.json({ ...(await listingState(c, me.sub)), options: { specialties: SPECIALTIES, languages: LANGUAGES } });
+});
+
+app.put('/coach/listing', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const b = await c.req.json<any>().catch(() => ({}));
+  await coachRow(c, me.sub);
+  await c.env.DB.prepare("UPDATE coaches SET listed=?, listing=?, updated_at=datetime('now') WHERE user_id=?")
+    .bind(b.listed === true ? 1 : 0, JSON.stringify(cleanListing(b)), me.sub).run();
+  return c.json(await listingState(c, me.sub));
+});
+
+app.get('/coach/reviews', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const { results } = await c.env.DB.prepare(`SELECT r.*, u.name FROM reviews r JOIN users u ON u.id=r.client_id
+    WHERE r.coach_id=? ORDER BY r.updated_at DESC LIMIT 200`).bind(me.sub).all<any>();
+  const rt = await ratingOf(c, me.sub);
+  return c.json({
+    rating: rt.rating, count: rt.reviews,
+    reviews: results.map((r) => ({
+      id: r.id, rating: r.rating, comment: r.comment, author: reviewerName(r.name), followed: followedLabel(r.followed_days),
+      reply: r.reply, replyAt: r.reply_at, reported: !!r.reported_at, hidden: !!r.hidden, createdAt: r.created_at, updatedAt: r.updated_at,
+    })),
+  });
+});
+
+// Réponse publique du coach, une seule fois par avis.
+app.put('/coach/reviews/:id/reply', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const reply = typeof b.reply === 'string' ? b.reply.trim().slice(0, COMMENT_MAX) : '';
+  if (!reply) return bad('Réponse vide');
+  const res = await c.env.DB.prepare("UPDATE reviews SET reply=?, reply_at=datetime('now') WHERE id=? AND coach_id=? AND reply IS NULL")
+    .bind(reply, c.req.param('id'), me.sub).run();
+  if (!res.meta.changes) return c.json({ error: 'Avis introuvable ou déjà répondu' }, 409);
+  return c.json({ ok: true, reply });
+});
+
+// ----- Propriétaire : modération des avis et de l'annuaire -----
+app.get('/admin/reviews', async (c) => {
+  if (!(await isAdmin(c, c.get('user').sub))) return c.json({ error: 'Réservé au propriétaire de Coach212' }, 403);
+  const reported = c.req.query('reported') === '1';
+  const { results } = await c.env.DB.prepare(`SELECT r.*, cl.name AS client_name, co.name AS coach_name FROM reviews r
+    JOIN users cl ON cl.id=r.client_id JOIN users co ON co.id=r.coach_id
+    ${reported ? 'WHERE r.reported_at IS NOT NULL' : ''} ORDER BY COALESCE(r.reported_at, r.updated_at) DESC LIMIT 200`).all<any>();
+  return c.json(results.map((r) => ({
+    id: r.id, coachId: r.coach_id, coachName: r.coach_name, author: reviewerName(r.client_name), rating: r.rating, comment: r.comment,
+    reply: r.reply, reportedAt: r.reported_at, reportReason: r.report_reason, hidden: !!r.hidden, updatedAt: r.updated_at,
+  })));
+});
+
+app.put('/admin/reviews/:id', async (c) => {
+  if (!(await isAdmin(c, c.get('user').sub))) return c.json({ error: 'Réservé au propriétaire de Coach212' }, 403);
+  const b = await c.req.json<any>().catch(() => ({}));
+  // Masquer ou rétablir ; dans les deux cas le signalement est traité.
+  const res = await c.env.DB.prepare('UPDATE reviews SET hidden=?, reported_at=NULL, report_reason=NULL WHERE id=?')
+    .bind(b.hidden === true ? 1 : 0, c.req.param('id')).run();
+  if (!res.meta.changes) return c.json({ error: 'Avis introuvable' }, 404);
+  return c.json({ ok: true });
+});
+
+app.put('/admin/coaches/:id/listing', async (c) => {
+  if (!(await isAdmin(c, c.get('user').sub))) return c.json({ error: 'Réservé au propriétaire de Coach212' }, 403);
+  const b = await c.req.json<any>().catch(() => ({}));
+  await coachRow(c, c.req.param('id'));
+  await c.env.DB.prepare("UPDATE coaches SET hidden_by_admin=?, updated_at=datetime('now') WHERE user_id=?").bind(b.hidden === true ? 1 : 0, c.req.param('id')).run();
+  return c.json(await listingState(c, c.req.param('id')));
 });
 
 // ---------- Propriétaire Coach212 (super-admin) : tous les coachs et leurs abonnements ----------
@@ -905,7 +1223,11 @@ app.delete('/templates/:id', async (c) => {
 // ---------- Messagerie ----------
 async function canMessage(c: any, other: string) {
   const me: Claims = c.get('user');
-  if (me.role === 'client') return other === me.coach;
+  if (me.role === 'client') {
+    // Le coach peut changer (annuaire) : on lit le coach actuel en base plutôt que dans le jeton.
+    const u = await c.env.DB.prepare('SELECT coach_id FROM users WHERE id=?').bind(me.sub).first();
+    return !!u?.coach_id && other === u.coach_id;
+  }
   return canAccess(c, other);
 }
 
