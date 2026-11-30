@@ -326,7 +326,8 @@ describe('charges d\'entraînement (surcharge progressive)', () => {
     const dart = readFileSync(new URL('../../app/lib/core/training.dart', import.meta.url), 'utf8');
     const ids = [...dart.matchAll(/^\s*Exercise\('([a-z0-9_]+)'/gm)].map((m) => m[1]);
     expect(ids.length).toBeGreaterThan(30);
-    expect(Object.keys(EXERCISES).sort()).toEqual([...ids].sort());
+    // Chaque exercice de l'app est connu de l'API (l'API peut en connaître d'avance).
+    expect(ids.filter((id) => !EXERCISES[id])).toEqual([]);
     for (const m of dart.matchAll(/^\s*Exercise\('([a-z0-9_]+)'.*?(compound: true)?\)?,?$/gm)) {
       expect(EXERCISES[m[1]].compound, m[1]).toBe(/compound: true/.test(m[0]));
     }
