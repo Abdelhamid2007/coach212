@@ -7,7 +7,7 @@ class Ingredient {
   const Ingredient(this.foodId, this.grams, {this.replaces, this.originalGrams});
   final String foodId;
   final double grams;
-  /// Aliment d'origine quand le client a choisi une alternative (voir alternatives.dart).
+  /// Aliment d'origine quand le client a choisi une alternative (voir food_alternatives.dart).
   final String? replaces;
   final double? originalGrams;
   Food get food => foodById[foodId]!;

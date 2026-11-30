@@ -2,7 +2,7 @@
 // journal alimentaire, liste de courses.
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/alternatives.dart';
+import '../../core/food_alternatives.dart';
 import '../../core/dishes.dart';
 import '../../core/foods.dart';
 import '../../core/models.dart';

@@ -1,5 +1,5 @@
 // Génération du plan de repas du jour : filtre santé/allergies puis ajustement des grammages.
-import 'alternatives.dart';
+import 'food_alternatives.dart';
 import 'dishes.dart';
 import 'foods.dart';
 import 'models.dart';

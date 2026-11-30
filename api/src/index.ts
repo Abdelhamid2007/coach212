@@ -37,7 +37,8 @@ export interface Env {
 type Vars = { user: Claims };
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
-const RECORD_KINDS = new Set(['measurement', 'daylog', 'food', 'checkin', 'session', 'photo', 'basket']);
+// swap : exercices remplacés par le client pour ses prochaines séances (appareil absent dans sa salle).
+const RECORD_KINDS = new Set(['measurement', 'daylog', 'food', 'checkin', 'session', 'photo', 'basket', 'swap']);
 const PLAN_KINDS = new Set(['nutrition', 'training', 'targets', 'challenges']);
 const ID_RE = /^[A-Za-z0-9_\-:.]{1,80}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

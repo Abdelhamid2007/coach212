@@ -1,6 +1,7 @@
 // Fiche client côté coach : profil, suivi, nutrition, entraînement, messages.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/alternatives.dart';
 import '../../core/daily.dart';
 import '../../core/models.dart';
 import '../../core/nutrition.dart';
@@ -12,6 +13,7 @@ import '../client/progress_tab.dart';
 import '../client/scan.dart';
 import '../challenges.dart';
 import '../common.dart';
+import '../exercise_swap.dart';
 import '../exercise_video.dart';
 import '../messages_screen.dart';
 import '../strength_widgets.dart';
@@ -693,6 +695,18 @@ class _TrainingEditorState extends State<_TrainingEditor> {
                       if (url != null) setState(() => e.videoUrl = url);
                     },
                   ),
+                  IconButton(
+                    icon: const Icon(Icons.swap_horiz, size: 20),
+                    tooltip: 'Remplacer par un exercice équivalent',
+                    onPressed: () async {
+                      final p = widget.client.profile;
+                      final choice = await pickAlternative(context, e, p == null ? {Equipment.salleComplete} : clientEquipment(p));
+                      if (choice == null) return;
+                      final i = w.exercises.indexOf(e);
+                      // Dans le programme du coach, le nouvel exercice devient l'exercice prévu.
+                      if (i >= 0) setState(() => w.exercises[i] = ProgramExercise(choice.exerciseId, e.sets, e.reps, e.restSec, note: e.note));
+                    },
+                  ),
                   IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => setState(() => w.exercises.remove(e))),
                 ]),
               TextButton.icon(onPressed: () => addExercise(w), icon: const Icon(Icons.add), label: const Text('Exercice')),
@@ -704,6 +718,20 @@ class _TrainingEditorState extends State<_TrainingEditor> {
         icon: const Icon(Icons.add),
         label: const Text('Ajouter une séance'),
       ),
+      if (widget.client.swaps.isNotEmpty) ...[
+        const SectionTitle('Exercices remplacés par le client'),
+        Card(
+          child: Column(children: [
+            for (final e in widget.client.swaps.entries)
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.swap_horiz),
+                title: Text(swapLabel(e.key, e.value)),
+                subtitle: const Text('Appareil absent dans sa salle : remplacé à chaque séance.'),
+              ),
+          ]),
+        ),
+      ],
       const SectionTitle('Charges et records du client'),
       StrengthOverview(sessions: widget.client.sessions, emptyText: 'Aucune charge notée pour l\'instant. Elles apparaîtront dès sa première séance.'),
       if (sessions.isNotEmpty) ...[
@@ -716,6 +744,7 @@ class _TrainingEditorState extends State<_TrainingEditor> {
               subtitle: Text([
                 '${s['data']['durationMin']} min · ${(s['data']['sets'] as List).length} séries validées',
                 if (s['data']['records'] is num) '🏆 ${s['data']['records']} record${(s['data']['records'] as num) > 1 ? 's' : ''}',
+                for (final (from, to) in sessionSwaps(s['data'] as Map<String, dynamic>?)) 'remplacé : ${swapLabel(from, to)}',
               ].join(' · ')),
             ),
           ),
