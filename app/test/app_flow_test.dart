@@ -94,6 +94,49 @@ void main() {
     expect(find.textContaining('premier message'), findsOneWidget);
   });
 
+  testWidgets('client : alternative à un aliment introuvable', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    await startAs(tester, fake, 'client1');
+    await tapText(tester, 'Repas');
+    final chip = find.byType(ActionChip).first;
+    await tester.ensureVisible(chip);
+    await tester.pumpAndSettle();
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pas de '), findsOneWidget);
+    expect(find.textContaining('la quantité est recalculée'), findsOneWidget);
+
+    // Pour tous les repas : enregistré dans le profil.
+    await tester.tap(find.text('Tous mes repas'));
+    await tester.pumpAndSettle();
+    final firstAlt = find.descendant(of: find.byType(ListTile), matching: find.byType(Text)).first;
+    final altName = (tester.widget<Text>(firstAlt)).data!;
+    await tester.tap(firstAlt);
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    final swaps = (fake.profiles['client1']!['foodSwaps'] as Map).cast<String, String>();
+    expect(swaps, hasLength(1));
+    expect(find.textContaining('$altName (au lieu de'), findsWidgets);
+
+    // Pour ce repas seulement : on revient à l'aliment d'origine, le choix permanent reste.
+    final swapped = find.ancestor(of: find.textContaining('$altName (au lieu de').first, matching: find.byType(ActionChip));
+    await tester.ensureVisible(swapped);
+    await tester.pumpAndSettle();
+    await tester.tap(swapped);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ce repas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Revenir à'));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    final today = isoDate(DateTime.now());
+    final perMeal = fake.records['client1/daylog']![today]!['data']['foodSwaps'] as Map;
+    expect(perMeal.values.any((m) => (m as Map)[swaps.keys.first] == swaps.keys.first), isTrue);
+    expect(fake.profiles['client1']!['foodSwaps'], swaps);
+  });
+
   testWidgets('client : jour de jeûne', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     fake.addUser('client1', 'client', coachId: 'coach1');
