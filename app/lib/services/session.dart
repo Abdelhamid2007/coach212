@@ -539,6 +539,17 @@ class AppSession extends ChangeNotifier {
             note.isNotEmpty ? '« $note »\nOuvre Coach212 pour adapter son programme ou lui écrire.' : 'Ouvre Coach212 pour adapter son programme ou lui écrire.',
           );
         }
+        // Mot de passe oublié par un client (ou un coach, pour le propriétaire).
+        try {
+          for (final r in await api.passwordRequests()) {
+            final key = 'mdp:${r['userId']}@${r['requestedAt']}';
+            if (seen.contains(key)) continue;
+            seen.add(key);
+            alerted = true;
+            final first = (r['name'] as String? ?? 'Un client').split(' ').first;
+            await notifications.showNow('🔑 $first a oublié son mot de passe', 'Ouvre Coach212 pour lui envoyer un code par WhatsApp.');
+          }
+        } catch (_) {}
         await prefs.setStringList(_kSeenAlerts, seen.length > 200 ? seen.sublist(seen.length - 200) : seen);
       }
       final n = await api.unread();
@@ -553,7 +564,9 @@ class AppSession extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> signedIn(AppUser u) async {
+  /// [withPassword] : connexion tapée à la main (mot de passe ou code) : on proposera ensuite
+  /// l'empreinte / le visage pour ne plus avoir à le taper.
+  Future<void> signedIn(AppUser u, {bool withPassword = false}) async {
     // Autre compte que celui mémorisé : on oublie l'empreinte de l'ancien.
     if (remembered != null && remembered!.id != u.id) await _forgetBiometric();
     user = u;
@@ -562,8 +575,73 @@ class AppSession extends ChangeNotifier {
       user = await api.me();
     } catch (_) {}
     await _remember();
+    if (withPassword) await _checkQuickLoginOffer();
     await _afterLogin();
   }
+
+  // ----- Ne plus taper son mot de passe : empreinte (Android) ou passkey (navigateur) proposée une fois -----
+  static const _kQuickOffered = 'coach212_quick_login_offered';
+  /// À proposer après une connexion par mot de passe : 'biometric' (app Android), 'passkey' (navigateur) ou null.
+  String? quickLoginOffer;
+
+  Future<void> _checkQuickLoginOffer() async {
+    final u = user;
+    if (u == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    if ((prefs.getStringList(_kQuickOffered) ?? const []).contains(u.id)) return;
+    if (biometric.platformSupported) {
+      if (!biometricLock && await biometric.available()) quickLoginOffer = 'biometric';
+    } else if (passkeys.supported && u.passkeys == 0) {
+      quickLoginOffer = 'passkey';
+    }
+  }
+
+  /// La proposition a été vue (acceptée ou non) : on ne la refait pas pour ce compte sur cet appareil.
+  Future<void> quickLoginOfferSeen() async {
+    quickLoginOffer = null;
+    final u = user;
+    if (u == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_kQuickOffered, {...?prefs.getStringList(_kQuickOffered), u.id}.toList());
+  }
+
+  // ----- Identifiants : nom, email, mot de passe -----
+  Future<void> updateName(String name) async {
+    final n = await api.updateName(name);
+    user = user!.copyWith(name: n);
+    await _remember();
+    notifyListeners();
+  }
+
+  /// Renvoie vrai si le propriétaire de Coach212 garde ses droits grâce à ce changement.
+  Future<bool> updateEmail(String email, String password) async {
+    final r = await api.updateEmail(email, password);
+    user = user!.copyWith(email: r.email);
+    await _remember();
+    notifyListeners();
+    return r.ownerKept;
+  }
+
+  /// Nouveau mot de passe : cet appareil reste connecté (nouveau jeton, aussi pour l'empreinte), les autres sont déconnectés.
+  Future<void> changePassword(String current, String next) async {
+    await api.changePassword(current, next);
+    if (biometricLock && api.token != null) {
+      await biometric.saveToken(api.token!);
+      hasBioToken = true;
+    }
+    notifyListeners();
+  }
+
+  Future<String> createRecoveryCode(String password) async {
+    final code = await api.createRecoveryCode(password);
+    user = user!.copyWith(hasRecoveryCode: true);
+    notifyListeners();
+    return code;
+  }
+
+  /// Mot de passe oublié : nouveau mot de passe avec le code reçu (ou le code de secours), puis connexion.
+  Future<void> resetPassword({required String email, required String code, required String password}) async =>
+      signedIn(await api.resetPassword(email: email, code: code, password: password), withPassword: true);
 
   /// Garde le compte (nom, photo, email) pour l'écran « Bon retour », et renouvelle le jeton.
   Future<void> _remember() async {
@@ -589,6 +667,7 @@ class AppSession extends ChangeNotifier {
     user = null;
     client = null;
     locked = false;
+    quickLoginOffer = null;
     notifyListeners();
   }
 

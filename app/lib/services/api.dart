@@ -65,7 +65,7 @@ class CoachSubscription {
 }
 
 class AppUser {
-  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName, this.avatarUrl, this.coachAvatarUrl, this.passkeys = 0, this.brand, this.subscription, this.isAdmin = false, this.coachMode, this.coachRequest, this.reviewPrompt = false, this.notices = const []});
+  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName, this.avatarUrl, this.coachAvatarUrl, this.passkeys = 0, this.brand, this.subscription, this.isAdmin = false, this.coachMode, this.coachRequest, this.reviewPrompt = false, this.notices = const [], this.hasRecoveryCode = false});
   final String id;
   final String role;
   final String name;
@@ -90,6 +90,8 @@ class AppUser {
   final bool reviewPrompt;
   /// Avis à lire une fois : un client a supprimé son compte, le coach a fermé le sien…
   final List<AppNotice> notices;
+  /// Un code de secours (mot de passe oublié) a été créé pour ce compte.
+  final bool hasRecoveryCode;
   bool get isCoach => role == 'coach';
   bool get followedByAi => !isCoach && coachId == null && coachMode == 'ia';
   /// Le client a choisi son suivi (coach humain ou Coach IA) : son espace est ouvert.
@@ -112,13 +114,15 @@ class AppUser {
         coachRequest: CoachRequest.fromJson(j['coachRequest']),
         reviewPrompt: j['reviewPrompt'] == true,
         notices: [for (final n in (j['notices'] as List? ?? const [])) if (n is Map) AppNotice.fromJson(n)],
+        hasRecoveryCode: j['hasRecoveryCode'] == true,
       );
 
-  AppUser copyWith({String? avatarUrl, bool clearAvatar = false, int? passkeys, CoachBrand? brand, List<AppNotice>? notices}) => AppUser(
-        id: id, role: role, name: name, email: email, coachId: coachId, coachName: coachName,
+  AppUser copyWith({String? avatarUrl, bool clearAvatar = false, int? passkeys, CoachBrand? brand, List<AppNotice>? notices, String? name, String? email, bool? hasRecoveryCode}) => AppUser(
+        id: id, role: role, name: name ?? this.name, email: email ?? this.email, coachId: coachId, coachName: coachName,
         avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl), coachAvatarUrl: coachAvatarUrl, passkeys: passkeys ?? this.passkeys,
         brand: brand ?? this.brand, subscription: subscription, isAdmin: isAdmin,
         coachMode: coachMode, coachRequest: coachRequest, reviewPrompt: reviewPrompt, notices: notices ?? this.notices,
+        hasRecoveryCode: hasRecoveryCode ?? this.hasRecoveryCode,
       );
 }
 
@@ -272,6 +276,34 @@ class Api {
   /// Supprime définitivement le compte connecté (mot de passe demandé).
   Future<void> deleteAccount(String password) => post('/me/account/delete', {'password': password});
   Future<void> dismissNotice(int id) => delete('/me/notices/$id');
+
+  // ----- Identifiants -----
+  Future<String> updateName(String name) async => (await put('/me/name', {'name': name}))['name'] as String;
+  /// Nouvel email, confirmé par le mot de passe. [ownerKept] : le propriétaire garde ses droits.
+  Future<({String email, bool ownerKept})> updateEmail(String email, String password) async {
+    final r = await put('/me/email', {'email': email, 'password': password}) as Map<String, dynamic>;
+    return (email: r['email'] as String, ownerKept: r['ownerKept'] == true);
+  }
+
+  /// Nouveau mot de passe : l'API renvoie un nouveau jeton (les autres appareils sont déconnectés).
+  Future<void> changePassword(String current, String next) async {
+    final r = await put('/me/password', {'password': current, 'newPassword': next});
+    await _saveToken(r['token'] as String);
+  }
+
+  /// Code de secours personnel, montré une seule fois.
+  Future<String> createRecoveryCode(String password) async => (await post('/me/recovery-code', {'password': password}))['code'] as String;
+
+  /// « Mot de passe oublié » : prévient le coach (ou le propriétaire de Coach212).
+  Future<void> forgotPassword(String email) => post('/auth/forgot', {'email': email});
+  /// Nouveau mot de passe avec le code reçu (ou le code de secours) : connecte directement.
+  Future<AppUser> resetPassword({required String email, required String code, required String password}) =>
+      _auth('/auth/reset', {'email': email, 'code': code, 'password': password});
+
+  /// Demandes « mot de passe oublié » à traiter (coach : ses clients ; propriétaire : coachs et clients du Coach IA).
+  Future<List<Map<String, dynamic>>> passwordRequests() async => (await get('/password-requests') as List).cast<Map<String, dynamic>>();
+  Future<Map<String, dynamic>> issueResetCode(String uid) async => await post('/users/$uid/reset-code') as Map<String, dynamic>;
+  Future<void> dismissPasswordRequest(String uid) => delete('/password-requests/$uid');
 
   /// Reprend un jeton gardé (connexion par empreinte), puis le renouvelle.
   Future<void> useToken(String t) => _saveToken(t);

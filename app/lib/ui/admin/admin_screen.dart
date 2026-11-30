@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/api.dart';
 import '../coach/brand_cards.dart';
 import '../common.dart';
+import '../password_recovery.dart';
 import 'platform_screen.dart';
 import '../marketplace/marketplace.dart';
 
@@ -96,6 +97,8 @@ class _AdminScreenState extends State<AdminScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
               children: [
+                // Coachs et clients du Coach IA qui ont oublié leur mot de passe.
+                PasswordRequestsCard(key: ValueKey(future)),
                 GridView.count(
                   crossAxisCount: wide ? 4 : 2,
                   shrinkWrap: true,

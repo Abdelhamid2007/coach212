@@ -10,6 +10,7 @@ import 'ui/common.dart';
 import 'ui/lock_screen.dart';
 import 'ui/marketplace/marketplace.dart';
 import 'ui/onboarding.dart';
+import 'ui/password_recovery.dart';
 
 void main() {
   final session = AppSession(Api())..start();
@@ -77,6 +78,8 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
     }
   }
 
+  bool _offering = false;
+
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
@@ -84,6 +87,14 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
     final user = s.user;
     if (user == null) return const AuthScreen();
     if (s.locked) return const LockScreen();
+    // Connexion par mot de passe : on propose une fois l'empreinte / le visage pour ne plus le taper.
+    if (s.quickLoginOffer != null && !_offering) {
+      _offering = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (mounted) await offerQuickLogin(context);
+        _offering = false;
+      });
+    }
     if (user.isCoach) return const CoachHome();
     // Nouveau client : il choisit le Coach IA ou un coach humain de l'annuaire.
     if (!user.hasClientSpace) return const ChooseCoachScreen();

@@ -1,10 +1,12 @@
 // Connexion, style néobanque : fond sombre, grand bouton empreinte, compte mémorisé.
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show TextInput;
 import 'package:material_ui/material_ui.dart';
 
 import '../services/session.dart';
 import 'common.dart';
+import 'password_recovery.dart';
 
 enum _Mode { login, client, coach }
 
@@ -53,7 +55,9 @@ class _AuthScreenState extends State<AuthScreen> {
         _Mode.client => await s.api.registerClient(name: name.text, email: email.text, password: password.text),
         _Mode.coach => await s.api.registerCoach(name: name.text, email: email.text, password: password.text, brandName: brandName.text),
       };
-      await s.signedIn(u);
+      // Le gestionnaire de mots de passe (Google, Samsung, navigateur) propose d'enregistrer l'email et le mot de passe.
+      TextInput.finishAutofillContext();
+      await s.signedIn(u, withPassword: true);
     });
   }
 
@@ -64,8 +68,15 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> rememberedPasswordLogin(RememberedUser r) async {
     final s = AppScope.of(context);
-    await _run(() async => s.signedIn(await s.api.login(r.email, password.text)));
+    await _run(() async {
+      final u = await s.api.login(r.email, password.text);
+      TextInput.finishAutofillContext();
+      await s.signedIn(u, withPassword: true);
+    });
   }
+
+  void forgotPassword(String emailHint) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ForgotPasswordScreen(email: emailHint)));
 
   @override
   void initState() {
@@ -196,16 +207,20 @@ class _AuthScreenState extends State<AuthScreen> {
         const SizedBox(height: 28),
         _GhostButton(label: 'Utiliser mon mot de passe', icon: Icons.password, onTap: () => setState(() => usePassword = true)),
       ] else ...[
-        _GlassField(
-          controller: password,
-          label: 'Mot de passe',
-          icon: Icons.lock_outline,
-          obscure: hidePassword,
-          onToggleObscure: () => setState(() => hidePassword = !hidePassword),
-          onSubmitted: (_) => rememberedPasswordLogin(r),
-          autofocus: usePassword,
+        AutofillGroup(
+          child: _GlassField(
+            controller: password,
+            label: 'Mot de passe',
+            icon: Icons.lock_outline,
+            obscure: hidePassword,
+            onToggleObscure: () => setState(() => hidePassword = !hidePassword),
+            onSubmitted: (_) => rememberedPasswordLogin(r),
+            autofocus: usePassword,
+            autofillHints: const [AutofillHints.password],
+          ),
         ),
-        const SizedBox(height: 16),
+        _ForgotLink(onTap: () => forgotPassword(r.email)),
+        const SizedBox(height: 4),
         _PrimaryButton(label: 'Se connecter', busy: busy, onTap: () => rememberedPasswordLogin(r)),
         if (quick) ...[
           const SizedBox(height: 12),
@@ -253,20 +268,33 @@ class _AuthScreenState extends State<AuthScreen> {
         style: TextStyle(color: muted),
       ),
       const SizedBox(height: 20),
-      if (mode != _Mode.login) ...[
-        _GlassField(controller: name, label: 'Nom complet', icon: Icons.person_outline),
-        const SizedBox(height: 12),
-      ],
-      _GlassField(controller: email, label: 'Email', icon: Icons.alternate_email, keyboard: TextInputType.emailAddress),
-      const SizedBox(height: 12),
-      _GlassField(
-        controller: password,
-        label: 'Mot de passe (8 caractères min.)',
-        icon: Icons.lock_outline,
-        obscure: hidePassword,
-        onToggleObscure: () => setState(() => hidePassword = !hidePassword),
-        onSubmitted: (_) => submit(),
+      // Champs reconnus par le gestionnaire de mots de passe : il les remplit et propose de les enregistrer.
+      AutofillGroup(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (mode != _Mode.login) ...[
+            _GlassField(controller: name, label: 'Nom complet', icon: Icons.person_outline, autofillHints: const [AutofillHints.name]),
+            const SizedBox(height: 12),
+          ],
+          _GlassField(
+            controller: email,
+            label: 'Email',
+            icon: Icons.alternate_email,
+            keyboard: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.username, AutofillHints.email],
+          ),
+          const SizedBox(height: 12),
+          _GlassField(
+            controller: password,
+            label: 'Mot de passe (8 caractères min.)',
+            icon: Icons.lock_outline,
+            obscure: hidePassword,
+            onToggleObscure: () => setState(() => hidePassword = !hidePassword),
+            onSubmitted: (_) => submit(),
+            autofillHints: [mode == _Mode.login ? AutofillHints.password : AutofillHints.newPassword],
+          ),
+        ]),
       ),
+      if (mode == _Mode.login) _ForgotLink(onTap: () => forgotPassword(email.text.trim())),
       if (mode == _Mode.coach) ...[
         const SizedBox(height: 12),
         _GlassField(controller: brandName, label: 'Nom de ton activité (facultatif)', icon: Icons.storefront_outlined),
@@ -287,7 +315,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
       ],
-      const SizedBox(height: 20),
+      SizedBox(height: mode == _Mode.login ? 4 : 20),
       _PrimaryButton(label: mode == _Mode.login ? 'Se connecter' : 'Créer mon compte', busy: busy, onTap: submit),
       if (mode == _Mode.login && s.canPasskeyLogin) ...[
         const SizedBox(height: 12),
@@ -401,6 +429,7 @@ class _GlassField extends StatelessWidget {
     this.onSubmitted,
     this.keyboard,
     this.autofocus = false,
+    this.autofillHints,
   });
   final TextEditingController controller;
   final String label;
@@ -410,6 +439,7 @@ class _GlassField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final TextInputType? keyboard;
   final bool autofocus;
+  final Iterable<String>? autofillHints;
 
   @override
   Widget build(BuildContext context) {
@@ -419,6 +449,8 @@ class _GlassField extends StatelessWidget {
       obscureText: obscure,
       autofocus: autofocus,
       keyboardType: keyboard,
+      autofillHints: autofillHints,
+      autocorrect: false,
       textCapitalization: TextCapitalization.none,
       onSubmitted: onSubmitted,
       style: const TextStyle(color: Colors.white, fontSize: 16),
@@ -444,6 +476,21 @@ class _GlassField extends StatelessWidget {
       ),
     );
   }
+}
+
+/// « Mot de passe oublié ? », aligné à droite sous le champ.
+class _ForgotLink extends StatelessWidget {
+  const _ForgotLink({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          onPressed: onTap,
+          style: TextButton.styleFrom(foregroundColor: Colors.white.withValues(alpha: 0.8)),
+          child: const Text('Mot de passe oublié ?'),
+        ),
+      );
 }
 
 class _PrimaryButton extends StatelessWidget {

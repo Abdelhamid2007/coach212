@@ -58,6 +58,8 @@ export interface Claims {
   sub: string;
   role: 'coach' | 'client';
   coach?: string | null;
+  /** Version de session (users.session_version) : absente des anciens jetons, vaut alors 0. */
+  sv?: number;
   exp: number;
 }
 
