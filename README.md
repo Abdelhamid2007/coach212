@@ -159,8 +159,8 @@ Comment ça marche (`api/src/cmi.ts`) :
 - Le client est envoyé sur la page de paiement du CMI (formulaire signé, modèle « 3D Pay Hosting », hash SHA-512 `ver3`). Le CMI appelle ensuite `https://<api>/cmi/callback` de serveur à serveur : le hash est vérifié avec la clé du coach, ainsi que l'identifiant marchand et le montant, puis l'abonnement est prolongé par `applyPayment` (une seule fois, même si le CMI rappelle). La réponse `ACTION=POSTAUTH` demande au CMI d'encaisser ; un paiement refusé, ou un client qui n'a plus d'abonnement, n'est pas encaissé.
 
 Mise en route :
-1. Générer une chaîne aléatoire longue (par ex. `openssl rand -base64 32`) puis, dans `api/` : `npx wrangler secret put CMI_ENCRYPTION_KEY`. **Ne jamais la changer ni la perdre** : les clés déjà enregistrées par les coachs ne pourraient plus être lues (ils devraient les ressaisir).
-2. Appliquer la migration `0017_cmi.sql` (`npm run db:migrate`).
+1. **Secret `CMI_ENCRYPTION_KEY`** : tableau de bord Cloudflare (marche aussi depuis le navigateur du téléphone) > Workers & Pages > `coach212-api` > Settings > Variables and Secrets > Add > type **Secret**, nom `CMI_ENCRYPTION_KEY`, valeur : une chaîne aléatoire d'au moins 32 caractères (par exemple un mot de passe généré par le gestionnaire de mots de passe du téléphone, 40 caractères ou plus). Ou en ligne de commande dans `api/` : `npx wrangler secret put CMI_ENCRYPTION_KEY`. **Ne jamais la changer ni la perdre** : les clés déjà enregistrées par les coachs ne pourraient plus être lues (ils devraient les ressaisir).
+2. La migration `0017_cmi.sql` est appliquée automatiquement par le déploiement de `main` (`.github/workflows/deploy.yml`).
 3. Côté coach : demander le contrat à sa banque (guide dans l'app : menu ⋮ de la carte CMI > « Comment obtenir un contrat CMI »), saisir les identifiants de test, faire le paiement d'essai, puis passer en production.
 
 À vérifier pendant la phase de test avec le CMI : que l'adresse de callback `https://<api>/cmi/callback` est bien acceptée pour le compte marchand, et que la réponse `ACTION=POSTAUTH` encaisse bien la pré-autorisation (`TranType=PreAuth`), comme dans le kit d'intégration du CMI.
