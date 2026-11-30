@@ -231,22 +231,39 @@ class Workout {
 
 /// Système d'entraînement choisi par le coach pour un client.
 enum TrainingSplit {
-  auto('Automatique', 'Auto', 'Selon le nombre de séances du client : corps entier (1 à 3), haut / bas (4), poussée / tirage / jambes (5 et 6).', 0),
-  pplArms('Push / Pull / Legs + Bras', 'PPL + Bras', 'Poussée (pecs, épaules, triceps), tirage (dos, biceps), jambes, puis une séance bras. Cycle de 4 séances.', 4),
-  ppl('Push / Pull / Legs', 'PPL', 'Poussée (pecs, épaules, triceps), tirage (dos, biceps), jambes. Cycle de 3 séances, en A / B à partir de 6 séances par semaine.', 3),
-  upperLower('Haut / bas du corps', 'Haut / bas', 'Alternance haut du corps et bas du corps. Cycle de 2 séances, en A / B à partir de 4 séances par semaine.', 2),
-  broSplit('Un muscle par jour', 'Un muscle / jour', 'Pectoraux, dos, épaules, bras, jambes : un groupe musculaire par séance. Cycle de 5 séances.', 5);
+  auto('Automatique', 'Auto', 'Selon le nombre de séances par semaine : corps entier (1 à 3), haut / bas (4), poussée / tirage / jambes (5 et 6).',
+      0, 'selon tes jours', '45 à 60 min'),
+  fullBody('Full body (corps entier)', 'Full body', 'Tout le corps à chaque séance. Idéal quand on a peu de jours : chaque muscle travaille 2 à 3 fois par semaine.',
+      3, '2 à 3 j/sem.', '60 à 75 min'),
+  upperLower('Haut / bas du corps', 'Haut / bas', 'Alternance haut du corps et bas du corps. Cycle de 2 séances, en A / B à partir de 4 séances par semaine.',
+      2, '4 j/sem.', '50 à 60 min'),
+  ppl('Push / Pull / Legs', 'PPL', 'Poussée (pecs, épaules, triceps), tirage (dos, biceps), jambes. Cycle de 3 séances, en A / B à partir de 6 séances par semaine.',
+      3, '3 ou 6 j/sem.', '45 à 60 min'),
+  pplArms('Push / Pull / Legs + Bras', 'PPL + Bras', 'Poussée (pecs, épaules, triceps), tirage (dos, biceps), jambes, puis une séance bras. Cycle de 4 séances.',
+      4, '4 j/sem.', '45 à 60 min'),
+  broSplit('Un muscle par jour', 'Un muscle / jour', 'Pectoraux, dos, épaules, bras, jambes : un groupe musculaire par séance. Séances courtes mais plus de jours.',
+      5, '5 j/sem.', '40 à 50 min');
 
-  const TrainingSplit(this.label, this.short, this.description, this.cycle);
+  const TrainingSplit(this.label, this.short, this.description, this.cycle, this.days, this.duration);
   final String label;
   final String short;
   final String description;
   /// Nombre de séances différentes du cycle (0 = dépend du nombre de séances par semaine).
   final int cycle;
+  /// Jours d'entraînement conseillés par semaine.
+  final String days;
+  /// Durée conseillée d'une séance.
+  final String duration;
 
-  /// Valeur enregistrée (API, programme). Inconnue ou absente = automatique.
+  /// « 2 à 3 j/sem. · 60 à 75 min par séance ».
+  String get timeLabel => '$days · $duration par séance';
+
+  /// Valeur enregistrée (API, programme, profil). Inconnue ou absente = automatique.
   static TrainingSplit parse(Object? s) => values.where((v) => v.name == s).firstOrNull ?? auto;
 }
+
+/// Système suivi par le client : celui fixé par le coach, sinon celui choisi par le client.
+TrainingSplit effectiveSplit(TrainingSplit coach, Profile p) => coach != TrainingSplit.auto ? coach : TrainingSplit.parse(p.trainingSplit);
 
 class Program {
   Program(this.name, this.workouts, {this.notes = '', this.split});
@@ -343,6 +360,11 @@ List<(String, List<_Slot>)> _splitWorkouts(TrainingSplit split, int days) {
       [for (final w in a) ('${w.$1} A', w.$2), for (final w in b) ('${w.$1} B', w.$2)];
   return switch (split) {
     TrainingSplit.ppl => days >= 6 ? ab([push, pull, legs], [pushB, pullB, legsB]) : [push, pull, legs],
+    TrainingSplit.fullBody => [
+        ('Corps entier A', [_quadri, _pecs, _dos, _epaules, _ischios, _abdos]),
+        ('Corps entier B', [_fessiers, _dosRow, _pecs, _quadriIso, _biceps, _triceps, _abdos]),
+        if (days >= 3) ('Corps entier C', [_quadri, _dos, _pecsIso, _lateraux, _ischios, _abdos]),
+      ],
     TrainingSplit.pplArms => [
         push, pull, legs,
         ('Bras', [_biceps, _triceps, _biceps, _triceps, _lateraux, _abdos]),
@@ -394,7 +416,7 @@ Program _generateSplit(Profile p, TrainingSplit split) {
   final workouts = <Workout>[];
   var limited = false;
   for (final (name, slots) in plan) {
-    final kind = name.replaceFirst(RegExp(r' [AB]$'), '');
+    final kind = name.replaceFirst(RegExp(r' [ABC]$'), '');
     final earlier = usedByKind.putIfAbsent(kind, () => {});
     final used = <String>{};
     final list = <ProgramExercise>[];
