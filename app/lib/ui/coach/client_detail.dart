@@ -12,6 +12,7 @@ import '../client/scan.dart';
 import '../common.dart';
 import '../exercise_video.dart';
 import '../messages_screen.dart';
+import '../strength_widgets.dart';
 import '../onboarding.dart';
 import '../settings_screen.dart' show pickFacePhoto;
 import '../watch_widgets.dart';
@@ -575,6 +576,8 @@ class _TrainingEditorState extends State<_TrainingEditor> {
         icon: const Icon(Icons.add),
         label: const Text('Ajouter une séance'),
       ),
+      const SectionTitle('Charges et records du client'),
+      StrengthOverview(sessions: widget.client.sessions, emptyText: 'Aucune charge notée pour l\'instant. Elles apparaîtront dès sa première séance.'),
       if (sessions.isNotEmpty) ...[
         const SectionTitle('Dernières séances du client'),
         for (final s in sessions)
@@ -582,7 +585,10 @@ class _TrainingEditorState extends State<_TrainingEditor> {
             child: ListTile(
               dense: true,
               title: Text('${frDate(DateTime.parse(s['date'] as String))} · ${s['data']['workout']}'),
-              subtitle: Text('${s['data']['durationMin']} min · ${(s['data']['sets'] as List).length} séries validées'),
+              subtitle: Text([
+                '${s['data']['durationMin']} min · ${(s['data']['sets'] as List).length} séries validées',
+                if (s['data']['records'] is num) '🏆 ${s['data']['records']} record${(s['data']['records'] as num) > 1 ? 's' : ''}',
+              ].join(' · ')),
             ),
           ),
       ],
