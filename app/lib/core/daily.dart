@@ -3,63 +3,24 @@ import 'package:coach212/l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'models.dart';
+import 'schedule.dart';
 
-// ---------------- Villes du Maroc et horaires du jeûne ----------------
+export 'schedule.dart';
 
-const moroccanCities = <String, (double lat, double lon)>{
-  'Casablanca': (33.5731, -7.5898),
-  'Rabat': (34.0209, -6.8416),
-  'Marrakech': (31.6295, -7.9811),
-  'Fès': (34.0181, -5.0078),
-  'Tanger': (35.7595, -5.8340),
-  'Agadir': (30.4278, -9.5981),
-  'Meknès': (33.8935, -5.5473),
-  'Oujda': (34.6814, -1.9086),
-  'Kénitra': (34.2610, -6.5802),
-  'Tétouan': (35.5889, -5.3626),
-  'El Jadida': (33.2316, -8.5007),
-  'Safi': (32.2994, -9.2372),
-  'Béni Mellal': (32.3373, -6.3498),
-  'Nador': (35.1681, -2.9335),
-  'Laâyoune': (27.1253, -13.1625),
-  'Dakhla': (23.6848, -15.9580),
-  'Errachidia': (31.9314, -4.4288),
-  'Ouarzazate': (30.9189, -6.8934),
-};
-
-/// Heure (UTC) à laquelle le soleil passe à `angle` degrés sous l'horizon.
-/// morning = true pour l'aube. Algorithme NOAA simplifié (précision ~1-2 min).
-DateTime? _sunAngleTimeUtc(DateTime date, double lat, double lon, double angle, {required bool morning}) {
-  final n = DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(date.year, 1, 1)).inDays + 1;
-  final gamma = 2 * math.pi / 365 * (n - 1);
-  final eqTime = 229.18 *
-      (0.000075 + 0.001868 * math.cos(gamma) - 0.032077 * math.sin(gamma) - 0.014615 * math.cos(2 * gamma) - 0.040849 * math.sin(2 * gamma));
-  final decl = 0.006918 - 0.399912 * math.cos(gamma) + 0.070257 * math.sin(gamma) - 0.006758 * math.cos(2 * gamma) +
-      0.000907 * math.sin(2 * gamma) - 0.002697 * math.cos(3 * gamma) + 0.00148 * math.sin(3 * gamma);
-  final latR = lat * math.pi / 180;
-  final zenith = (90 + angle) * math.pi / 180;
-  final cosHa = (math.cos(zenith) / (math.cos(latR) * math.cos(decl))) - math.tan(latR) * math.tan(decl);
-  if (cosHa < -1 || cosHa > 1) return null;
-  final ha = math.acos(cosHa) * 180 / math.pi;
-  final minutes = 720 - 4 * (lon + (morning ? ha : -ha)) - eqTime;
-  return DateTime.utc(date.year, date.month, date.day).add(Duration(seconds: (minutes * 60).round()));
-}
+// ---------------- Horaires du jeûne ----------------
 
 class FastingTimes {
   FastingTimes(this.fajr, this.maghrib);
-  /// Début du jeûne (fajr) et rupture (maghrib), en heure locale de l'appareil.
+  /// Début du jeûne (fajr) et rupture (maghrib), à l'heure locale de la ville du profil.
   final DateTime fajr;
   final DateTime maghrib;
 }
 
-/// Horaires approximatifs selon la convention marocaine (fajr à 19°, maghrib = coucher + 5 min).
-/// À vérifier avec le calendrier officiel du ministère des Habous.
+/// Horaires approximatifs selon la convention marocaine (fajr à 19°, maghrib = coucher + 5 min),
+/// à l'heure de la ville du profil. À vérifier avec le calendrier officiel du ministère des Habous.
 FastingTimes? fastingTimes(DateTime date, String city) {
-  final c = moroccanCities[city] ?? moroccanCities['Casablanca']!;
-  final fajr = _sunAngleTimeUtc(date, c.$1, c.$2, 19, morning: true);
-  final sunset = _sunAngleTimeUtc(date, c.$1, c.$2, 0.833, morning: false);
-  if (fajr == null || sunset == null) return null;
-  return FastingTimes(fajr.toLocal(), sunset.add(const Duration(minutes: 5)).toLocal());
+  final t = prayerTimes(date, city);
+  return FastingTimes(t[Prayer.fajr], t[Prayer.maghrib]);
 }
 
 // ---------------- Sommeil ----------------
@@ -89,7 +50,8 @@ DayContext defaultDayContext(Profile p, DateTime date, {bool ramadan = false}) {
   const schedule = {
     1: [3], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6], 7: [1, 2, 3, 4, 5, 6, 7],
   };
-  final days = schedule[p.trainingDaysPerWeek.clamp(1, 7)]!;
+  final plan = p.weekPlan;
+  final days = plan != null && plan.trainingDays.isNotEmpty ? plan.trainingDays : schedule[p.trainingDaysPerWeek.clamp(1, 7)]!;
   final place = days.contains(weekday)
       ? (p.place == TrainingPlace.aucun ? TrainingPlace.maison : (mode == DayMode.teletravail && p.place == TrainingPlace.salle ? TrainingPlace.salle : p.place))
       : TrainingPlace.aucun;
@@ -97,8 +59,57 @@ DayContext defaultDayContext(Profile p, DateTime date, {bool ramadan = false}) {
   return DayContext(mode: fasting ? DayMode.jeune : mode, place: place, fasting: fasting);
 }
 
-/// Heure de séance conseillée selon le mode du jour.
+/// Créneau de séance du jour d'après le planning de la semaine (null si le client n'a pas de planning
+/// ou ne s'entraîne pas ce jour-là). Les jours de jeûne, la séance est placée au plus près de 90 min après le ftour.
+SlotResult? plannedSession(Profile p, DateTime date, {bool fasting = false}) {
+  final plan = p.weekPlan;
+  if (plan == null || !plan.trainingDays.contains(date.weekday)) return null;
+  return sessionSlot(p, plan, date, fasting: fasting);
+}
+
+/// Créneau de séance pour ce jour selon les plages libres de [plan] (jours d'entraînement ou non).
+SlotResult sessionSlot(Profile p, WeekPlan plan, DateTime date, {bool fasting = false}) {
+  var preferred = parseMinutes(p.preferredTrainingTime);
+  if (fasting) {
+    final t = fastingTimes(date, p.city);
+    if (t != null) preferred = t.maghrib.hour * 60 + t.maghrib.minute + 90;
+  }
+  return placeSession(
+    free: plan.freeOn(date.weekday),
+    duration: plan.sessionMinutes,
+    busy: plan.avoidPrayers ? prayerBusy(date, p.city) : const [],
+    preferred: preferred,
+  );
+}
+
+/// Prochaine date, à partir de [from] (aujourd'hui par défaut), qui tombe ce jour de la semaine.
+DateTime nextWeekday(int weekday, {DateTime? from}) {
+  final f = from ?? DateTime.now();
+  return DateTime(f.year, f.month, f.day + (weekday - f.weekday + 7) % 7);
+}
+
+/// Jours de la semaine où une séance trouve sa place dans les plages libres.
+Set<int> daysWithSlot(Profile p, WeekPlan plan, {DateTime? from}) =>
+    {for (var d = 1; d <= 7; d++) if (sessionSlot(p, plan, nextWeekday(d, from: from)).slot != null) d};
+
+/// « Lun 18:30, Mer 19:00, Ven 18:30 · prières évitées » (null sans planning).
+String? weekPlanSummary(Profile p, {DateTime? from}) {
+  final plan = p.weekPlan;
+  if (plan == null || plan.trainingDays.isEmpty) return null;
+  final days = plan.trainingDays.toList()..sort();
+  final parts = [
+    for (final d in days)
+      '${weekdayShort[d - 1]} ${switch (sessionSlot(p, plan, nextWeekday(d, from: from)).slot) { final s? => formatMinutes(s.start), null => '?' }}',
+  ];
+  return tr('${parts.join(', ')} · ${plan.sessionMinutes} min${plan.avoidPrayers ? ' · hors prières' : ''}');
+}
+
+/// Heure de séance conseillée : le créneau du planning s'il y en a un, sinon selon le mode du jour.
 String suggestedTrainingTime(Profile p, DayContext day, {DateTime? date}) {
+  if (date != null) {
+    final slot = plannedSession(p, date, fasting: day.fasting)?.slot;
+    if (slot != null) return formatMinutes(slot.start);
+  }
   if (day.fasting && date != null) {
     final t = fastingTimes(date, p.city);
     if (t != null) {
@@ -150,9 +161,12 @@ List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl, {DateTime
     out.add(Reminder(formatMinutes((start + step * i).round()), tr('Bois un verre d\'eau 💧'), tr('Objectif du jour : ${(waterMl / 1000).toStringAsFixed(1)} L'), 'eau'));
   }
   if (day.training) {
-    final t = parseMinutes(suggestedTrainingTime(p, day, date: date));
-    out.add(Reminder(formatMinutes(t - 60), tr('Séance dans 1 h 🏋️'), tr('Séance ${day.place.label.toLowerCase()} prévue à ${formatMinutes(t)}'), 'seance'));
-    out.add(Reminder(formatMinutes(t + 150), tr('Séance faite ?'), tr('Coche ta séance dans l\'app pour ton coach'), 'seance'));
+    final slot = date == null ? null : plannedSession(p, date, fasting: day.fasting)?.slot;
+    final t = slot?.start ?? parseMinutes(suggestedTrainingTime(p, day, date: date));
+    final end = slot?.end ?? t + 90;
+    out.add(Reminder(formatMinutes(t - 60), tr('Séance dans 1 h 🏋️'),
+        slot == null ? tr('Séance ${day.place.label.toLowerCase()} prévue à ${formatMinutes(t)}') : tr('Séance ${day.place.label.toLowerCase()} de ${formatMinutes(t)} à ${formatMinutes(end)}'), 'seance'));
+    out.add(Reminder(formatMinutes(end + 60), tr('Séance faite ?'), tr('Coche ta séance dans l\'app pour ton coach'), 'seance'));
   }
   if (includeWeighIn && !day.fasting) {
     out.add(Reminder(formatMinutes(wake + 10), tr('Pesée du matin ⚖️'), tr('À jeun, après être passé aux toilettes'), 'pesee'));
@@ -184,6 +198,7 @@ List<TimedReminder> timedReminders(
   required String wakeTime,
   Set<String> disabledKinds = const {},
   Set<DateTime> waterDoneDays = const {},
+  String? city,
 }) {
   final wake = parseMinutes(wakeTime);
   final out = <TimedReminder>[];
@@ -195,7 +210,9 @@ List<TimedReminder> timedReminders(
       if (disabledKinds.contains(r.kind)) continue;
       if (r.kind == 'eau' && waterDone) continue;
       final minutes = parseMinutes(r.time);
-      final at = DateTime(base.year, base.month, base.day + (minutes < wake ? 1 : 0), minutes ~/ 60, minutes % 60);
+      final wall = minutes + (minutes < wake ? 1440 : 0);
+      // Heures du client = heures de sa ville (fuseau du profil), même si le téléphone est réglé autrement.
+      final at = city == null ? DateTime(base.year, base.month, base.day, wall ~/ 60, wall % 60) : cityInstant(base, wall, city);
       if (!at.isAfter(now)) continue;
       if (!seen.add('${at.toIso8601String()}|${r.kind}')) continue;
       out.add(TimedReminder(at, r));

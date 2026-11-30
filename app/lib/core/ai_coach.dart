@@ -2,6 +2,7 @@
 // cibles nutrition, charges d'entraînement et évaluation du bilan (photos, % de masse grasse estimé).
 import 'package:coach212/l10n/l10n.dart';
 import 'models.dart';
+import 'planner.dart';
 import 'training.dart';
 
 /// Charge prescrite par l'IA pour un exercice (prochaine séance).
@@ -61,9 +62,11 @@ class AiAssessment {
 
 /// Cibles avant / après un ajustement.
 class AiTargets {
-  const AiTargets({required this.kcal, required this.proteinG, required this.fatG, required this.carbsG, this.mealStructure});
+  const AiTargets({required this.kcal, required this.proteinG, required this.fatG, required this.carbsG, this.mealStructure, this.additions = const []});
   final int kcal, proteinG, fatG, carbsG;
   final MealStructure? mealStructure;
+  /// Aliments ajoutés au plan de repas par le coach IA.
+  final List<AiAddition> additions;
 
   static AiTargets? fromJson(Object? j) {
     if (j is! Map) return null;
@@ -71,6 +74,7 @@ class AiTargets {
     return AiTargets(
       kcal: n('kcal'), proteinG: n('proteinG'), fatG: n('fatG'), carbsG: n('carbsG'),
       mealStructure: MealStructure.values.where((s) => s.name == j['mealStructure']).firstOrNull,
+      additions: AiAddition.listFromJson(j['additions']),
     );
   }
 }
@@ -139,12 +143,23 @@ List<String> aiChanges(AiTargets? b, AiTargets? a) {
     return '$label : $x → $y $unit (${d > 0 ? '+' : '−'}${d.abs()})';
   }
   return [
-    if (a.kcal != b.kcal) line(tr('Calories'), b.kcal, a.kcal, 'kcal'),
-    if (a.proteinG != b.proteinG) line(tr('Protéines'), b.proteinG, a.proteinG, 'g'),
-    if (a.fatG != b.fatG) line(tr('Lipides'), b.fatG, a.fatG, 'g'),
-    if (a.carbsG != b.carbsG) line(tr('Glucides'), b.carbsG, a.carbsG, 'g'),
-    if (a.mealStructure != b.mealStructure) tr('Repas : ${b.mealStructure?.label ?? 'automatique'} → ${a.mealStructure?.label ?? 'automatique'}'),
+    if (a.kcal != b.kcal) line('Calories', b.kcal, a.kcal, 'kcal'),
+    if (a.proteinG != b.proteinG) line('Protéines', b.proteinG, a.proteinG, 'g'),
+    if (a.fatG != b.fatG) line('Lipides', b.fatG, a.fatG, 'g'),
+    if (a.carbsG != b.carbsG) line('Glucides', b.carbsG, a.carbsG, 'g'),
+    if (a.mealStructure != b.mealStructure) 'Repas : ${b.mealStructure?.label ?? 'automatique'} → ${a.mealStructure?.label ?? 'automatique'}',
+    for (final x in a.additions)
+      if (!b.additions.any((y) => _same(x, y))) tr('Ajout : ${_addition(x)}'),
+    for (final y in b.additions)
+      if (!a.additions.any((x) => _same(x, y))) tr('Retiré : ${_addition(y)}'),
   ];
+}
+
+bool _same(AiAddition x, AiAddition y) => x.foodId == y.foodId && x.grams == y.grams && x.slot == y.slot;
+
+String _addition(AiAddition x) {
+  final slot = Slot.values.where((s) => s.name == x.slot).firstOrNull?.label.toLowerCase() ?? x.slot;
+  return tr('${x.grams.round()} g ${x.food?.name ?? x.foodId} ($slot, ${x.nutrientLabel})');
 }
 
 class AiCoachState {

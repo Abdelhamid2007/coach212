@@ -201,4 +201,19 @@ void main() {
     expect(find.textContaining('Squat barre : 82,5 kg × 8 reps × 3 séries'), findsOneWidget);
     expect(fake.plans['client1/loads']!['squat_barre']['weightKg'], 82.5);
   });
+
+  testWidgets('client : les ajouts du coach IA apparaissent dans ses repas', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    fake.plans['client1/targets'] = {
+      'overrides': {'proteinG': 180},
+      'aiAdditions': [{'foodId': 'yaourt_grec', 'grams': 150, 'slot': 'snack', 'nutrient': 'proteines', 'reason': 'Pour atteindre tes protéines.'}],
+    };
+    await startAs(tester, fake, 'client1');
+    await tapText(tester, 'Repas');
+    await settle(tester);
+    await tester.scrollUntilVisible(find.textContaining('Ajouté par ton coach IA'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Ajouté par ton coach IA : 150 g Yaourt type grec / skyr. Pour atteindre tes protéines.'), findsOneWidget);
+  });
 }

@@ -15,11 +15,18 @@ import '../exercise_swap.dart';
 import '../exercise_video.dart';
 import '../onboarding.dart';
 import '../strength_widgets.dart';
+import 'week_plan.dart';
 
 class TrainingTab extends StatelessWidget {
   const TrainingTab({super.key, required this.client, required this.date});
   final ClientData client;
   final DateTime date;
+
+  /// « séance 18:30 – 19:30 » (planning) ou « conseillé à 18:30 ».
+  String _timeLabel(Profile p, DayContext ctx) {
+    final slot = plannedSession(p, date, fasting: ctx.fasting)?.slot;
+    return slot != null ? tr('séance ${slot.label}') : tr('conseillé à ${suggestedTrainingTime(p, ctx, date: date)}');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,8 +52,16 @@ class TrainingTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr(workout.name), style: t.titleLarge),
-              Text(tr('${ctx.place.label} · conseillé à ${suggestedTrainingTime(p, ctx, date: date)}')),
+              Text(workout.name, style: t.titleLarge),
+              Row(children: [
+                Expanded(child: Text('${ctx.place.label} · ${_timeLabel(p, ctx)}')),
+                TextButton.icon(
+                  key: const ValueKey('training_week_plan'),
+                  onPressed: () => openWeekPlan(context, client),
+                  icon: const Icon(Icons.calendar_month, size: 18),
+                  label: Text(tr('Planning')),
+                ),
+              ]),
               const SizedBox(height: 12),
               for (final e in workout.exercises)
                 ListTile(

@@ -131,11 +131,12 @@ class _ProfileTab extends StatelessWidget {
       ),
       SectionTitle(tr('Identité et objectif')),
       Card(child: Column(children: [
-        row(tr('Sexe, âge'), tr('${p.sex.name}, ${p.age} ans')),
-        row(tr('Taille, poids de départ'), tr('${p.heightCm} cm, ${p.weightKg} kg (IMC ${bmi(p).toStringAsFixed(1)})')),
-        row(tr('Objectif'), p.goal.label + (p.secondaryGoal != null ? ' + ${p.secondaryGoal!.label}' : '')),
-        if (p.targetWeightKg != null) row(tr('Poids cible'), '${p.targetWeightKg} kg${p.targetDate != null ? ' pour le ${p.targetDate}' : ''}'),
-        row(tr('Ville'), p.city),
+        row('Sexe, âge', '${p.sex.name}, ${p.age} ans'),
+        row('Taille, poids de départ', '${p.heightCm} cm, ${p.weightKg} kg (IMC ${bmi(p).toStringAsFixed(1)})'),
+        row('Objectif', p.goal.label + (p.secondaryGoal != null ? ' + ${p.secondaryGoal!.label}' : '')),
+        if (p.targetWeightKg != null) row('Poids cible', '${p.targetWeightKg} kg${p.targetDate != null ? ' pour le ${p.targetDate}' : ''}'),
+        row('Ville', p.city),
+        if (weekPlanSummary(p) case final w?) row(tr('Planning'), w),
       ])),
       SectionTitle(tr('Santé')),
       Card(child: Column(children: [

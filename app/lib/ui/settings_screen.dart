@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/daily.dart';
 import '../services/session.dart';
 import 'account_deletion.dart';
 import 'admin/admin_screen.dart';
@@ -15,6 +16,7 @@ import 'password_recovery.dart';
 import 'guides.dart';
 import 'marketplace/marketplace.dart';
 import 'client/subscription_screen.dart';
+import 'client/week_plan.dart';
 import 'watch_widgets.dart';
 
 /// Choisit une photo de visage (caméra frontale ou galerie), réduite pour rester légère.
@@ -178,6 +180,17 @@ class SettingsScreen extends StatelessWidget {
               subtitle: Text(tr('Échéance, paiements, comment payer')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
+            ),
+          ),
+        if (client != null)
+          Card(
+            child: ListTile(
+              key: const ValueKey('settings_week_plan'),
+              leading: const IconBadge(Icons.calendar_month, color: mint),
+              title: Text(tr('Mon planning de la semaine')),
+              subtitle: Text(weekPlanSummary(client!.profile!) ?? tr('Tes jours, tes heures libres, les prières : l\'app place tes séances')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => openWeekPlan(context, client!),
             ),
           ),
         if (client != null)

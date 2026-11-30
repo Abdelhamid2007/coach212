@@ -61,7 +61,7 @@ const foods = <Food>[
   Food('lait_sans_lactose', 'Lait sans lactose', 46, 3.3, 4.8, 1.5, sodiumMg: 44),
   Food('jben', 'Jben (fromage frais)', 100, 10, 3, 5.5, sodiumMg: 350, allergens: _l),
   Food('fromage_frais_0', 'Fromage frais 0 %', 50, 8, 4, 0.2, sodiumMg: 40, allergens: _l, highFodmap: true),
-  Food('fromage_portion', 'Fromage fondu en portion', 240, 10, 6, 19, sodiumMg: 900, allergens: _l, unit: '1 portion ≈ 17 g'),
+  Food('fromage_portion', 'Fromage fondu en portion (La Vache qui rit, Kiri…)', 240, 10, 6, 19, sodiumMg: 900, allergens: _l, unit: '1 portion ≈ 17 g'),
   Food('edam', 'Edam', 330, 26, 0, 25, sodiumMg: 800, allergens: _l),
 
   // --- Féculents et céréales ---
@@ -131,7 +131,36 @@ const foods = <Food>[
   Food('sesame', 'Graines de sésame', 570, 18, 23, 50, fiber: 12, sodiumMg: 11, allergens: {Allergen.sesame}),
   Food('miel', 'Miel', 305, 0.3, 82, 0, sodiumMg: 4, highFodmap: true, gi: GI.moyen, unit: '1 c. à café ≈ 7 g'),
 
-  // --- Épices et divers ---
+  // --- Produits du commerce marocain (valeurs moyennes d'étiquette, à vérifier sur l'emballage) ---
+  // Laitages et fromages
+  Food('skyr', 'Skyr nature 0 %', 60, 11, 4, 0.2, sodiumMg: 40, allergens: _l, unit: '1 pot ≈ 140 g'),
+  Food('yaourt_proteine', 'Yaourt protéiné nature (type HiPRO)', 55, 10, 3.5, 0.2, sodiumMg: 45, allergens: _l, unit: '1 pot ≈ 160 g'),
+  Food('perly', 'Perly nature (fromage frais)', 90, 7, 6, 4, sodiumMg: 40, allergens: _l, highFodmap: true, unit: '1 pot ≈ 80 g'),
+  Food('cottage', 'Cottage cheese (fromage blanc granulé)', 98, 11, 3.4, 4.3, sodiumMg: 360, allergens: _l, unit: '1 pot ≈ 200 g'),
+  Food('raibi', 'Raïbi Jamila', 85, 3, 13.5, 2.2, sodiumMg: 45, allergens: _l, highFodmap: true, gi: GI.moyen, unit: '1 pot ≈ 100 g'),
+  Food('yaourt_a_boire', 'Yaourt à boire (Danup, Yawmy…)', 80, 2.8, 13, 1.8, sodiumMg: 45, allergens: _l, highFodmap: true, gi: GI.moyen, unit: '1 bouteille ≈ 180 g'),
+  Food('vache_qui_rit_light', 'La Vache qui rit Light', 145, 13, 7, 7, sodiumMg: 800, allergens: _l, unit: '1 portion ≈ 16 g'),
+  Food('mozzarella', 'Mozzarella', 250, 18, 2, 19, sodiumMg: 450, allergens: _l, unit: '1 boule ≈ 125 g'),
+  // Protéines en conserve et tranches
+  Food('thon_huile', 'Thon à l\'huile (boîte, égoutté)', 190, 26, 0, 9.5, sodiumMg: 350, allergens: {Allergen.poisson}, unit: '1 boîte ≈ 110 g égouttée'),
+  Food('sardines_boite', 'Sardines en boîte à l\'huile (égouttées)', 210, 24, 0, 12, sodiumMg: 400, allergens: {Allergen.poisson}, unit: '1 boîte ≈ 90 g égouttée'),
+  Food('poulet_tranches', 'Blanc de poulet / dinde en tranches (halal)', 110, 20, 2, 2.5, sodiumMg: 900, unit: '1 tranche ≈ 20 g'),
+  // Céréales, pains et sources de fibres
+  Food('pain_son', 'Pain au son (khobz nkhala)', 230, 9, 40, 3, fiber: 9, sodiumMg: 450, allergens: _g, highFodmap: true, gi: GI.moyen),
+  Food('pain_mie_complet', 'Pain de mie complet', 250, 9, 43, 4, fiber: 6, sodiumMg: 450, allergens: _g, highFodmap: true, gi: GI.moyen, unit: '1 tranche ≈ 25 g'),
+  Food('biscottes_completes', 'Biscottes complètes', 400, 12, 68, 6, fiber: 10, sodiumMg: 500, allergens: _g, highFodmap: true, gi: GI.moyen, unit: '1 biscotte ≈ 9 g'),
+  Food('galettes_riz', 'Galettes de riz soufflé', 385, 8, 80, 3, fiber: 3, sodiumMg: 20, gi: GI.haut, unit: '1 galette ≈ 9 g'),
+  Food('belboula', 'Belboula (orge concassée, crue)', 345, 10, 68, 2, fiber: 12, sodiumMg: 10, allergens: _g, highFodmap: true, gi: GI.bas),
+  Food('son_avoine', 'Son d\'avoine', 370, 17, 50, 7, fiber: 15, sodiumMg: 5, gi: GI.bas, unit: '1 c. à soupe ≈ 10 g'),
+  Food('muesli', 'Muesli sans sucre ajouté', 360, 10, 60, 6, fiber: 8, sodiumMg: 20, allergens: _g, highFodmap: true, gi: GI.moyen),
+  // Graines et matières grasses
+  Food('beurre_cacahuete', 'Beurre de cacahuète sans sucre', 600, 25, 14, 50, fiber: 7, sodiumMg: 15, allergens: {Allergen.arachide}, unit: '1 c. à soupe ≈ 15 g'),
+  Food('graines_chia', 'Graines de chia', 490, 17, 8, 31, fiber: 34, sodiumMg: 15, unit: '1 c. à soupe ≈ 12 g'),
+  Food('graines_lin', 'Graines de lin', 530, 18, 2, 42, fiber: 27, sodiumMg: 30, unit: '1 c. à soupe ≈ 10 g'),
+  Food('graines_courge', 'Graines de courge', 560, 30, 10, 49, fiber: 6, sodiumMg: 10, unit: '1 poignée ≈ 30 g'),
+  Food('huile_tournesol', 'Huile de tournesol', 900, 0, 0, 100, unit: '1 c. à soupe ≈ 10 g'),
+
+
   Food('sauce_tomate', 'Concentré de tomate', 80, 4, 15, 0.5, fiber: 4, sodiumMg: 60, refluxTrigger: true),
   Food('bouillon_cube', 'Bouillon cube', 230, 10, 15, 15, sodiumMg: 20000),
   Food('epices', 'Épices (cumin, paprika, curcuma, gingembre)', 300, 12, 50, 12, fiber: 30, sodiumMg: 50),
@@ -140,5 +169,15 @@ const foods = <Food>[
   Food('the_menthe', 'Thé à la menthe sans sucre', 1, 0, 0.2, 0, refluxTrigger: true),
   Food('cafe', 'Café noir', 2, 0.1, 0, 0, refluxTrigger: true),
 ];
+
+/// Produits du commerce marocain : proposés aussi en remplacement d'un aliment d'un autre groupe
+/// qui apporte le même nutriment principal (voir food_alternatives.dart).
+const commercialProducts = {
+  'skyr', 'yaourt_proteine', 'perly', 'cottage', 'raibi', 'yaourt_a_boire', 'vache_qui_rit_light', 'mozzarella',
+  'lben', 'raib', 'yaourt_grec', 'jben', 'edam',
+  'thon_huile', 'thon_naturel', 'sardines_boite', 'poulet_tranches',
+  'pain_son', 'pain_mie_complet', 'biscottes_completes', 'galettes_riz', 'belboula', 'son_avoine', 'muesli', 'avoine',
+  'beurre_cacahuete', 'graines_chia', 'graines_lin', 'graines_courge', 'amlou',
+};
 
 final Map<String, Food> foodById = {for (final f in foods) f.id: f};

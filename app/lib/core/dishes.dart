@@ -5,9 +5,11 @@ import 'foods.dart';
 import 'models.dart';
 
 class Ingredient {
-  const Ingredient(this.foodId, this.grams, {this.replaces, this.originalGrams});
+  const Ingredient(this.foodId, this.grams, {this.replaces, this.originalGrams, this.aiReason});
   final String foodId;
   final double grams;
+  /// Aliment ajouté par le coach IA (protéines, micronutriments) : la raison affichée au client.
+  final String? aiReason;
   /// Aliment d'origine quand le client a choisi une alternative (voir food_alternatives.dart).
   final String? replaces;
   final double? originalGrams;

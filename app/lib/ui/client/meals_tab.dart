@@ -32,7 +32,7 @@ class MealsTab extends StatelessWidget {
           final swap = swapId == null ? null : client.allDishes.where((d) => d.id == swapId).firstOrNull;
           final meal = swap == null
               ? m
-              : PlannedMeal(m.slot, swap, scaleDish(swap, m.targetKcal.toDouble()), m.targetKcal).withFoodSwaps(p.foodSwaps, p);
+              : m.withDish(swap, p);
           // Les choix « ce repas seulement » passent après les choix permanents.
           return meal.withFoodSwaps(readSwaps(foodSwaps['$i']), p);
         }(),
@@ -262,7 +262,9 @@ class _MealCard extends StatelessWidget {
                     i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : tr('${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})'),
                     style: const TextStyle(fontSize: 12),
                   ),
-                  avatar: Icon(i.replaces == null ? Icons.swap_horiz : Icons.published_with_changes, size: 14, color: i.replaces == null ? null : brand),
+                  avatar: i.aiReason != null
+                      ? const Icon(Icons.auto_awesome, size: 14, color: Color(0xFF7B61FF))
+                      : Icon(i.replaces == null ? Icons.swap_horiz : Icons.published_with_changes, size: 14, color: i.replaces == null ? null : brand),
                   side: i.replaces == null ? null : BorderSide(color: brand),
                   onPressed: () => onFood(i),
                 )
@@ -273,9 +275,19 @@ class _MealCard extends StatelessWidget {
                     i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : tr('${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})'),
                     style: const TextStyle(fontSize: 12),
                   ),
-                  avatar: i.food.salty ? const Icon(Icons.grain, size: 14, color: Colors.orange) : null,
+                  avatar: i.aiReason != null
+                      ? const Icon(Icons.auto_awesome, size: 14, color: Color(0xFF7B61FF))
+                      : i.food.salty
+                          ? const Icon(Icons.grain, size: 14, color: Colors.orange)
+                          : null,
                 ),
           ]),
+          // Ajouts du coach IA : pourquoi cet aliment est là.
+          for (final i in meal.ingredients.where((i) => i.aiReason != null))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(tr('Ajouté par ton coach IA : ${fmtG(i.grams)} ${i.food.name}. ${i.aiReason}'), style: t.bodySmall?.copyWith(color: const Color(0xFF7B61FF))),
+            ),
           if (!eaten && meal.ingredients.any((i) => hasAlternatives(i.replaces ?? i.foodId)))
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -314,6 +326,20 @@ class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
     final d = kcal.round();
     return d.abs() < 10 ? tr('mêmes calories') : '${d > 0 ? '+' : ''}$d kcal';
   }
+
+  Widget _tile(FoodAlternative a) => ListTile(
+        selected: a.food.id == widget.current,
+        title: Text(a.food.name),
+        subtitle: Text([
+          fmtG(a.grams),
+          tr('P ${a.macros.protein.round()} · G ${a.macros.carbs.round()} · L ${a.macros.fat.round()}${a.macros.fiber >= 3 ? ' · fibres ${a.macros.fiber.round()}' : ''}'),
+          _delta(a.kcalDelta),
+          if (!a.sameGroup) '${sourceLabel(a.key)}, ${a.key.label}',
+          ?a.food.unit,
+        ].join(' · ')),
+        trailing: a.food.id == widget.current ? const Icon(Icons.check) : null,
+        onTap: () => Navigator.pop(context, (a.food.id, always)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -355,20 +381,19 @@ class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
             onTap: () => Navigator.pop(context, (o.id, always)),
           ),
         if (widget.alternatives.isEmpty)
-          Padding(padding: EdgeInsets.all(16), child: Text(tr('Aucune alternative compatible avec ton profil. Demande à ton coach.'))),
-        for (final a in widget.alternatives)
-          ListTile(
-            selected: a.food.id == widget.current,
-            title: Text(a.food.name),
-            subtitle: Text([
-              fmtG(a.grams),
-              tr('P ${a.macros.protein.round()} · G ${a.macros.carbs.round()} · L ${a.macros.fat.round()}'),
-              _delta(a.kcalDelta),
-              ?a.food.unit,
-            ].join(' · ')),
-            trailing: a.food.id == widget.current ? const Icon(Icons.check) : null,
-            onTap: () => Navigator.pop(context, (a.food.id, always)),
+          const Padding(padding: EdgeInsets.all(16), child: Text('Aucune alternative compatible avec ton profil. Demande à ton coach.')),
+        for (final a in widget.alternatives.where((a) => a.sameGroup)) _tile(a),
+        if (widget.alternatives.any((a) => !a.sameGroup)) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Text(tr('Produits du commerce marocain'), style: t.titleSmall),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+            child: Text(tr('Même apport en protéines, glucides, lipides ou fibres. Valeurs moyennes : vérifie l\'étiquette.'), style: t.bodySmall),
+          ),
+          for (final a in widget.alternatives.where((a) => !a.sameGroup)) _tile(a),
+        ],
       ]),
     );
   }
