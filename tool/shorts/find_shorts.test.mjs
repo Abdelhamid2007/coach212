@@ -1,4 +1,4 @@
-// node --test tool/shorts
+// node --test 'tool/shorts/*.test.mjs'
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
