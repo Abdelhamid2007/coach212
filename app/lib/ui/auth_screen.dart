@@ -11,7 +11,8 @@ enum _Mode { login, client, coach }
 const _ink = navyDeep;
 const _glass = Color(0x14FFFFFF);
 const _glassBorder = Color(0x1FFFFFFF);
-const _mint = electric;
+const _mint = brandRed; // accent de la marque
+const _onMint = Colors.white; // texte et icônes posés sur le rouge
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -123,16 +124,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _logoRow() => Row(children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(color: electric, borderRadius: BorderRadius.circular(11)),
-          child: const Icon(Icons.bolt, size: 22, color: navyDeep),
-        ),
-        const SizedBox(width: 10),
-        const Text('Coach212', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
-      ]);
+  Widget _logoRow() => const Row(children: [BrandLockup(size: 40, color: Colors.white)]);
 
   Widget _pitch(BuildContext context, {required bool wide}) {
     return Column(
@@ -169,7 +161,7 @@ class _AuthScreenState extends State<AuthScreen> {
       Center(
         child: Container(
           padding: const EdgeInsets.all(4),
-          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [_mint, Color(0xFF2F80ED), _mint])),
+          decoration: const BoxDecoration(shape: BoxShape.circle, gradient: SweepGradient(colors: [_mint, saffron, _mint])),
           child: Container(
             padding: const EdgeInsets.all(4),
             decoration: const BoxDecoration(shape: BoxShape.circle, color: _ink),
@@ -287,7 +279,7 @@ class _AuthScreenState extends State<AuthScreen> {
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
           activeColor: _mint,
-          checkColor: _ink,
+          checkColor: _onMint,
           title: Text(
             'J\'accepte que mes données de santé (poids, mesures, photos, maladies, allergies) soient enregistrées '
             'et visibles uniquement par moi et mon coach.',
@@ -325,9 +317,9 @@ class _Glow extends StatelessWidget {
         );
     return IgnorePointer(
       child: Stack(clipBehavior: Clip.hardEdge, children: [
-        Positioned(top: -160, right: -120, child: blob(const Color(0xFF1E4DB7), 520)),
-        Positioned(top: 160, left: -220, child: blob(const Color(0xFF16386E), 420)),
-        Positioned(bottom: -220, right: -100, child: blob(electric.withValues(alpha: 0.5), 380)),
+        Positioned(top: -160, right: -120, child: blob(const Color(0xFF8A1C22), 520)),
+        Positioned(top: 160, left: -220, child: blob(const Color(0xFF2A3245), 420)),
+        Positioned(bottom: -220, right: -100, child: blob(saffron.withValues(alpha: 0.35), 380)),
       ]),
     );
   }
@@ -340,7 +332,7 @@ class _GlassCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: const Color(0xCC0B1730),
+          color: const Color(0xCC161C29),
           borderRadius: BorderRadius.circular(28),
           border: Border.all(color: _glassBorder),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 40, offset: const Offset(0, 20))],
@@ -466,12 +458,12 @@ class _PrimaryButton extends StatelessWidget {
           onPressed: busy ? null : onTap,
           style: FilledButton.styleFrom(
             backgroundColor: _mint,
-            foregroundColor: _ink,
+            foregroundColor: _onMint,
             disabledBackgroundColor: _mint.withValues(alpha: 0.5),
             shape: const StadiumBorder(),
             textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
-          child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: _ink)) : Text(label),
+          child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: _onMint)) : Text(label),
         ),
       );
 }
@@ -537,12 +529,12 @@ class _PulseButtonState extends State<_PulseButton> with SingleTickerProviderSta
                   height: 96,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(colors: [_mint, Color(0xFF0FB862)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    gradient: const LinearGradient(colors: [brandRedBright, brandRedDeep], begin: Alignment.topLeft, end: Alignment.bottomRight),
                     boxShadow: [BoxShadow(color: _mint.withValues(alpha: 0.45), blurRadius: 30)],
                   ),
                   child: widget.busy
-                      ? const Padding(padding: EdgeInsets.all(34), child: CircularProgressIndicator(strokeWidth: 3, color: _ink))
-                      : const Icon(Icons.fingerprint, size: 56, color: _ink),
+                      ? const Padding(padding: EdgeInsets.all(34), child: CircularProgressIndicator(strokeWidth: 3, color: _onMint))
+                      : const Icon(Icons.fingerprint, size: 56, color: _onMint),
                 ),
               ),
             ),

@@ -22,7 +22,7 @@ class ApiException implements Exception {
 class CoachBrand {
   const CoachBrand({required this.name, this.color, this.logoUrl});
   final String name;
-  /// Couleur ARGB, ou null pour le vert Coach212.
+  /// Couleur ARGB, ou null pour le rouge Coach212.
   final int? color;
   final String? logoUrl;
 

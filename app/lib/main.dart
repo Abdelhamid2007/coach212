@@ -114,17 +114,16 @@ class _Splash extends StatelessWidget {
   const _Splash();
   @override
   Widget build(BuildContext context) => const Scaffold(
-        body: DecoratedBox(
-          decoration: BoxDecoration(gradient: brandGradient),
-          child: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.bolt, size: 64, color: electric),
-              SizedBox(height: 12),
-              Text('Coach212', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
-              SizedBox(height: 24),
-              SizedBox(width: 28, height: 28, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3)),
-            ]),
-          ),
+        // Même écran que le démarrage Android et le chargement du site : fond encre, logo, logotype.
+        backgroundColor: inkDeep,
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            BrandLogo(size: 112),
+            SizedBox(height: 18),
+            BrandWordmark(size: 34, color: Colors.white),
+            SizedBox(height: 28),
+            SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: brandRed, strokeWidth: 3)),
+          ]),
         ),
       );
 }

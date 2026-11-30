@@ -15,56 +15,110 @@ class AppScope extends InheritedNotifier<AppSession> {
   static AppSession of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }
 
-// Couleurs : vert électrique (énergie) et bleu marine (sérieux), look sportif.
-const electric = Color(0xFF1FE27A);
+// Identité Coach212 « Rouge Atlas » (source : tool/brand/brand.mjs) :
+// rouge marocain pour l'énergie, encre pour le sérieux, sable pour la chaleur.
+const brandRed = Color(0xFFE5383B); // logo, boutons, anneaux
+const brandRedDeep = Color(0xFFD02A30); // boutons sur fond clair (contraste du texte blanc)
+const brandRedBright = Color(0xFFFF5357); // accent en mode sombre
+const ink = Color(0xFF121826); // textes, en-têtes
+const inkDeep = Color(0xFF0B0F18); // fonds sombres, écran de démarrage
+const sand = Color(0xFFF6F1EA); // fond clair
+const saffron = Color(0xFFF4A51C); // alertes, dépassements
+const mint = Color(0xFF2BB673); // réussite
+
+// Anciens noms, gardés pour tout le code existant : ils suivent la nouvelle identité.
+const electric = brandRed; // accent principal (anneaux, boutons)
 const _electric = electric;
-const navy = Color(0xFF0B1E3F);
-const navyDeep = Color(0xFF050E22);
+const navy = ink;
+const navyDeep = inkDeep;
 const brand = electric;
-const accent = Color(0xFFFF8A3D); // orange, pour les alertes et les calories
+const accent = saffron; // alertes et calories dépassées
 const waterColor = Color(0xFF2F80ED);
-const stepsColor = Color(0xFF12C96A);
+const stepsColor = mint;
 const sleepColor = Color(0xFF7B61FF);
 
-/// Dégradé marine, utilisé pour les en-têtes et les cartes « héros ».
-const brandGradient = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [Color(0xFF16386E), navy, navyDeep],
-);
+/// Dégradé encre, utilisé pour les en-têtes et les cartes « héros ».
+const brandGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF283044), ink, inkDeep]);
 
-/// Thème de l'app. [accentColor] : couleur d'accent choisie par le coach (sinon le vert Coach212).
+/// Logo Coach212 (bras contracté et « 212 »), le même que l'icône de l'app et le favicon.
+class BrandLogo extends StatelessWidget {
+  const BrandLogo({super.key, this.size = 40});
+  final double size;
+  @override
+  Widget build(BuildContext context) => Image.asset('assets/brand/logo.png', width: size, height: size, filterQuality: FilterQuality.medium, semanticLabel: 'Coach212');
+}
+
+/// Logotype « COACH212 » : « COACH » dans la couleur du texte, « 212 » en rouge.
+class BrandWordmark extends StatelessWidget {
+  const BrandWordmark({super.key, this.size = 22, this.color});
+  final double size;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: [
+        const TextSpan(text: 'COACH'),
+        TextSpan(
+          text: '212',
+          style: TextStyle(color: Theme.of(context).brightness == Brightness.dark || color == Colors.white ? brandRedBright : brandRed),
+        ),
+      ],
+    ),
+    style: TextStyle(fontFamily: 'Anton', fontSize: size, height: 1.1, letterSpacing: 0.6, color: color ?? Theme.of(context).colorScheme.onSurface),
+  );
+}
+
+/// Logo et logotype côte à côte.
+class BrandLockup extends StatelessWidget {
+  const BrandLockup({super.key, this.size = 36, this.color});
+  final double size;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      BrandLogo(size: size),
+      SizedBox(width: size * 0.3),
+      BrandWordmark(size: size * 0.62, color: color),
+    ],
+  );
+}
+
+/// Thème de l'app. [accentColor] : couleur d'accent choisie par le coach (sinon le rouge Coach212).
 ThemeData buildTheme(Brightness b, {int? accentColor}) {
   final dark = b == Brightness.dark;
   final custom = accentColor != null;
-  final electric = custom ? Color(accentColor) : _electric;
+  // Rouge un peu plus foncé sur fond clair (texte blanc lisible), plus vif sur fond sombre.
+  final electric = custom ? Color(accentColor) : (dark ? brandRedBright : brandRedDeep);
+  // Teinte des éléments sélectionnés (menu du bas, puces, segments).
+  final tint = electric.withValues(alpha: dark ? 0.25 : (custom ? 0.35 : 0.16));
   final onAccent = ThemeData.estimateBrightnessForColor(electric) == Brightness.dark ? Colors.white : navyDeep;
   final scheme = dark
       ? ColorScheme.fromSeed(
-          seedColor: navy,
+          seedColor: _electric,
           brightness: b,
           primary: electric,
           onPrimary: onAccent,
           secondary: electric,
           onSecondary: onAccent,
-          secondaryContainer: custom ? Color.alphaBlend(electric.withValues(alpha: 0.2), const Color(0xFF070F1E)) : const Color(0xFF123A2A),
+          secondaryContainer: Color.alphaBlend(electric.withValues(alpha: 0.2), inkDeep),
           onSecondaryContainer: electric,
           tertiary: accent,
-          surface: const Color(0xFF070F1E),
+          surface: inkDeep,
         )
       : ColorScheme.fromSeed(
-          seedColor: navy,
+          seedColor: _electric,
           brightness: b,
-          primary: navy,
+          primary: ink,
           onPrimary: Colors.white,
-          secondary: custom ? electric : const Color(0xFF0FA65A),
-          onSecondary: custom ? onAccent : Colors.white,
-          secondaryContainer: custom ? Color.alphaBlend(electric.withValues(alpha: 0.25), Colors.white) : const Color(0xFFC9F7DC),
+          secondary: electric,
+          onSecondary: onAccent,
+          secondaryContainer: Color.alphaBlend(electric.withValues(alpha: custom ? 0.25 : 0.14), Colors.white),
           onSecondaryContainer: navy,
           tertiary: accent,
-          surface: const Color(0xFFF2F5FA),
+          surface: sand,
         );
-  final cardColor = dark ? const Color(0xFF0F1B2F) : Colors.white;
+  final cardColor = dark ? const Color(0xFF161C29) : Colors.white;
   final base = ThemeData(colorScheme: scheme, useMaterial3: true);
   final t = base.textTheme;
   final radius14 = BorderRadius.circular(14);
@@ -98,7 +152,7 @@ ThemeData buildTheme(Brightness b, {int? accentColor}) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? const Color(0xFF15233A) : const Color(0xFFEAEFF6),
+      fillColor: dark ? const Color(0xFF1E2533) : const Color(0xFFEEE7DC),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide.none),
       enabledBorder: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide.none),
@@ -121,17 +175,17 @@ ThemeData buildTheme(Brightness b, {int? accentColor}) {
       height: 66,
       backgroundColor: cardColor,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: electric.withValues(alpha: dark ? 0.25 : 0.35),
+      indicatorColor: tint,
       labelTextStyle: WidgetStatePropertyAll(t.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
     ),
     chipTheme: ChipThemeData(
       shape: const StadiumBorder(),
       side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
-      selectedColor: electric.withValues(alpha: dark ? 0.25 : 0.35),
+      selectedColor: tint,
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? electric.withValues(alpha: dark ? 0.25 : 0.35) : null),
+        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? tint : null),
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: dark ? electric : navy),
