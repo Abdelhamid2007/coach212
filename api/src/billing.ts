@@ -3,12 +3,13 @@
 // Le coach marque lui-même les paiements reçus (virement, espèces…), le client peut déclarer
 // « j'ai payé » pour que le coach confirme, ou payer par carte si son coach a relié Stripe
 // (stripe.ts). Tout paiement passe par `applyPayment`, que le webhook Stripe appelle aussi
-// (provider 'stripe', provider_ref = session Checkout). Une autre passerelle (CMI…) suivrait le même chemin.
+// (provider 'stripe', provider_ref = session Checkout), comme le callback CMI (provider 'cmi', provider_ref = oid).
 import { Hono } from 'hono';
 import type { Claims } from './crypto';
+import { cardProvider } from './cmi';
 
 type Db = D1Database;
-type BillingEnv = { DB: Db; JWT_SECRET: string; STRIPE_SECRET_KEY?: string };
+type BillingEnv = { DB: Db; JWT_SECRET: string; STRIPE_SECRET_KEY?: string; CMI_ENCRYPTION_KEY?: string };
 type AvatarFn = (c: any, key: string | null | undefined) => Promise<string | null>;
 
 // ---------- Règles (fonctions pures, testées) ----------
@@ -479,9 +480,10 @@ export function billingRoutes(avatarUrl: AvatarFn) {
     const rules = await rulesOf(db, s.coach_id);
     const pending = await db.prepare("SELECT * FROM payments WHERE client_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1").bind(me.sub).first<any>();
     const { results: history } = await db.prepare("SELECT * FROM payments WHERE client_id=? AND status='paid' ORDER BY paid_at DESC LIMIT 12").bind(me.sub).all<any>();
-    // Paiement par carte (Stripe) : plateforme configurée et compte Stripe du coach validé (voir stripe.ts).
-    const co = await db.prepare('SELECT stripe_account_id, stripe_charges_enabled FROM coaches WHERE user_id=?').bind(s.coach_id).first<any>();
-    const onlinePayment = !!c.env.STRIPE_SECRET_KEY?.trim() && !!co?.stripe_account_id && !!co?.stripe_charges_enabled;
+    // Paiement par carte : CMI en production (cmi.ts) ou compte Stripe du coach validé (stripe.ts).
+    const co = await db.prepare('SELECT stripe_account_id, stripe_charges_enabled, cmi_client_id, cmi_store_key_enc, cmi_mode FROM coaches WHERE user_id=?').bind(s.coach_id).first<any>();
+    const onlineProvider = cardProvider(c.env, co, s.currency);
+    const onlinePayment = !!onlineProvider;
     return c.json({
       subscription: subOut(s, todayMorocco(), rules),
       graceDays: rules.graceDays,
@@ -489,6 +491,7 @@ export function billingRoutes(avatarUrl: AvatarFn) {
       // Le lien de paiement est créé à la demande (POST /me/subscription/checkout) quand onlinePayment est vrai.
       checkoutUrl: null,
       onlinePayment,
+      onlineProvider,
       pending: pending ? paymentOut(pending) : null,
       history: history.map(paymentOut),
     });

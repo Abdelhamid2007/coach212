@@ -163,6 +163,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         final pending = data['pending'] as Map<String, dynamic>?;
         final instructions = (data['instructions'] as String? ?? '').trim();
         final online = data['onlinePayment'] == true;
+        final viaCmi = data['onlineProvider'] == 'cmi';
         final history = (data['history'] as List? ?? []).cast<Map<String, dynamic>>();
         final daysLeft = (sub['daysLeft'] as num?)?.toInt();
         final status = switch (state) {
@@ -220,7 +221,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: ListTile(
                   leading: const IconBadge(Icons.credit_card, color: waterColor),
                   title: const Text('Paiement par carte en cours'),
-                  subtitle: const Text('Une fois payé sur la page Stripe, ton abonnement est prolongé tout seul (quelques secondes).'),
+                  subtitle: Text('Une fois payé sur la page ${viaCmi ? 'du CMI' : 'Stripe'}, ton abonnement est prolongé tout seul (quelques secondes).'),
                   trailing: TextButton(onPressed: refresh, child: const Text('Actualiser')),
                 ),
               ),
@@ -235,7 +236,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text('Paiement sécurisé par Stripe, versé directement à ton coach.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                  child: Text(viaCmi ? 'Paiement sécurisé 3D Secure par le CMI, versé directement à ton coach.' : 'Paiement sécurisé par Stripe, versé directement à ton coach.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
                 ),
               ],
               if (pending == null && state != 'suspended' && state != 'active') ...[

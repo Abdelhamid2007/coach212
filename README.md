@@ -11,7 +11,7 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - Changer de coach ou revenir au Coach IA depuis « Mon compte » : les données restent au client, l'ancien coach n'y a plus accès.
 - **Avis** : seul un client suivi au moins 14 jours (ou qui a payé) peut noter, un avis par client et par coach, modifiable, jusqu'à 90 jours après avoir quitté le coach. Invitation à noter après 30 jours. Le coach répond une fois publiquement ; un avis peut être signalé et seul le propriétaire de Coach212 le masque. Classement par moyenne bayésienne, coachs « Nouveau » (moins de 3 avis) mêlés à la liste.
 - **Côté coach** : carte « Annuaire Coach212 » dans « Ma page » (visible ou non, ce qui manque : page publiée, une formule avec prix, photo ou logo, abonnement Coach212 actif ou en essai), spécialités, langues, en ligne/présentiel, avis reçus. **Propriétaire** : masquer un coach de l'annuaire, modérer les avis signalés.
-- Tant qu'il n'a pas de coach humain, le client suivi par le Coach IA peut choisir un coach à tout moment (« Trouver un coach » en haut de son espace ou dans Mon compte). Une fois la demande acceptée, sa formule est à régler dans « Mon abonnement », **par carte** si le coach a relié Stripe (pastille « Paiement par carte » dans l'annuaire), sinon par les moyens indiqués par le coach.
+- Tant qu'il n'a pas de coach humain, le client suivi par le Coach IA peut choisir un coach à tout moment (« Trouver un coach » en haut de son espace ou dans Mon compte). Une fois la demande acceptée, sa formule est à régler dans « Mon abonnement », **par carte** si le coach a branché le CMI ou relié Stripe (pastille « Paiement par carte » dans l'annuaire), sinon par les moyens indiqués par le coach.
 - Pas de commission sur les clients de l'annuaire pour l'instant (`PLATFORM_FEE_PERCENT` = 0) : les coachs paient seulement leur abonnement Coach212.
 
 **Client**
@@ -40,11 +40,12 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - **Abonnements des clients** (onglet Paiements) : formules (prix, durée 1/3/6/12 mois), abonnement par client avec prix personnalisé, paiements marqués à la main (virement, espèces, chèque), paiements déclarés par le client à confirmer, historique et annulation d'une saisie, relance dans la messagerie et sur WhatsApp, revenu mensuel et encaissé du mois.
   - Échéance : bandeau côté client 3 jours avant, tolérance réglable (3 jours par défaut), puis **accès coupé** (le client garde la messagerie et la page « Mon abonnement », ses données sont gardées). Le coach peut aussi suspendre ou réactiver à la main, ou retirer l'abonnement (accès libre). Un client sans abonnement n'est jamais bloqué.
   - Relances automatiques chaque jour à 9 h (heure du Maroc) via la tâche planifiée du Worker (`[triggers]` dans `wrangler.toml`) : une seule par étape et par échéance.
-  - **Paiement par carte (Stripe Connect)**, en plus des moyens manuels : le coach relie son compte Stripe dans l'onglet Paiements, ses clients paient par Stripe Checkout et l'abonnement est prolongé tout seul (voir « Paiement par carte avec Stripe » plus bas). Tout paiement passe par `applyPayment` (`api/src/billing.ts`) ; une autre passerelle (CMI…) suivrait le même chemin.
+  - **Paiement par carte (Stripe Connect)**, en plus des moyens manuels : le coach relie son compte Stripe dans l'onglet Paiements, ses clients paient par Stripe Checkout et l'abonnement est prolongé tout seul (voir « Paiement par carte avec Stripe » plus bas). Tout paiement passe par `applyPayment` (`api/src/billing.ts`).
+  - **Paiement par carte CMI** pour les coachs au Maroc (en dirhams) : le coach saisit les identifiants marchand de son contrat CMI dans l'onglet Paiements, ses clients paient sur la page 3D Secure du CMI (voir « Paiement par carte avec le CMI » plus bas).
 
 **Suppression du compte** (Mon compte > Supprimer mon compte, mot de passe demandé ; exigé par Google Play, loi 09-08 / RGPD)
-- Effacé tout de suite et pour de bon : profil et santé, journal, mesures, photos (D1 et R2), séances, plans, messages et vocaux (des deux côtés), passkeys, alertes, analyses du Coach IA, demandes et codes d'invitation. Pour un coach en plus : page de vente, plats, modèles, formules, réglages de paiement, fiche annuaire, logo, avis reçus ; Stripe est délié (le compte Stripe reste au coach).
-- Client suivi par un coach : le coach voit un avis « X a supprimé son compte », l'abonnement est retiré, un paiement déclaré en attente est annulé, un paiement par carte ouvert est fermé chez Stripe.
+- Effacé tout de suite et pour de bon : profil et santé, journal, mesures, photos (D1 et R2), séances, plans, messages et vocaux (des deux côtés), passkeys, alertes, analyses du Coach IA, demandes et codes d'invitation. Pour un coach en plus : page de vente, plats, modèles, formules, réglages de paiement, fiche annuaire, logo, avis reçus ; Stripe est délié (le compte Stripe reste au coach) et les identifiants CMI sont effacés.
+- Client suivi par un coach : le coach voit un avis « X a supprimé son compte », l'abonnement est retiré, un paiement déclaré en attente est annulé, un paiement par carte ouvert est fermé (chez Stripe, ou lien CMI désactivé).
 - Coach avec des clients : chaque client passe au Coach IA avec toutes ses données et son programme, et voit un avis l'invitant à choisir un autre coach.
 - Gardé sans rien de personnel : les paiements déjà encaissés (comptabilité du coach) et les avis laissés (signés « Client »). La ligne du compte reste vide (email remplacé, nom vide, connexion impossible) et l'email peut resservir.
 - Le compte propriétaire de Coach212 ne se supprime pas depuis l'app. Page publique pour la fiche Google Play (« URL de suppression du compte ») : `https://<api>/suppression-compte`.
@@ -147,9 +148,26 @@ Les clients d'un coach qui a relié son compte Stripe peuvent payer leur formule
 5. **Côté coach** : onglet Paiements > « Relier mon compte Stripe », choix du pays de son entreprise, puis inscription sur Stripe (identité, IBAN…). Dès que Stripe a validé le compte, la carte « Paiement par carte actif » apparaît et ses clients voient « Payer … par carte ».
 6. Tester en mode test avec la carte `4242 4242 4242 4242` avant de passer aux clés `sk_live_…` (il faut alors refaire le webhook en mode live).
 
+## Paiement par carte avec le CMI (coachs au Maroc, facultatif)
+
+Stripe n'ouvre pas de compte au Maroc : les coachs marocains passent par le **CMI** (Centre Monétique Interbancaire), la passerelle des banques marocaines. Chaque coach signe son propre contrat avec sa banque ; l'argent arrive sur **son** compte bancaire, la banque prend sa commission, Coach212 ne touche rien.
+
+Comment ça marche (`api/src/cmi.ts`) :
+- Le coach saisit son **identifiant marchand** (Client ID) et sa **clé de hachage** (store key) dans l'onglet Paiements > « Brancher le CMI ». La clé est chiffrée (AES-256-GCM) avec le secret `CMI_ENCRYPTION_KEY` du Worker : jamais en clair en base, jamais renvoyée à l'app.
+- **Mode test** : les identifiants de test pointent sur `testpayment.cmi.co.ma`. Le coach fait un « Paiement d'essai » de 10 DH avec une carte de test du CMI ; aucun abonnement n'est touché et ses clients ne voient pas encore la carte.
+- **Production** : le coach saisit ses identifiants de production en mode Production (`payment.cmi.co.ma`). Ses clients voient « Payer … par carte » dans « Mon abonnement » (formules en MAD). Si le coach a aussi Stripe, le CMI passe en premier pour les formules en dirhams.
+- Le client est envoyé sur la page de paiement du CMI (formulaire signé, modèle « 3D Pay Hosting », hash SHA-512 `ver3`). Le CMI appelle ensuite `https://<api>/cmi/callback` de serveur à serveur : le hash est vérifié avec la clé du coach, ainsi que l'identifiant marchand et le montant, puis l'abonnement est prolongé par `applyPayment` (une seule fois, même si le CMI rappelle). La réponse `ACTION=POSTAUTH` demande au CMI d'encaisser ; un paiement refusé, ou un client qui n'a plus d'abonnement, n'est pas encaissé.
+
+Mise en route :
+1. **Secret `CMI_ENCRYPTION_KEY`** : tableau de bord Cloudflare (marche aussi depuis le navigateur du téléphone) > Workers & Pages > `coach212-api` > Settings > Variables and Secrets > Add > type **Secret**, nom `CMI_ENCRYPTION_KEY`, valeur : une chaîne aléatoire d'au moins 32 caractères (par exemple un mot de passe généré par le gestionnaire de mots de passe du téléphone, 40 caractères ou plus). Ou en ligne de commande dans `api/` : `npx wrangler secret put CMI_ENCRYPTION_KEY`. **Ne jamais la changer ni la perdre** : les clés déjà enregistrées par les coachs ne pourraient plus être lues (ils devraient les ressaisir).
+2. La migration `0017_cmi.sql` est appliquée automatiquement par le déploiement de `main` (`.github/workflows/deploy.yml`).
+3. Côté coach : demander le contrat à sa banque (guide dans l'app : menu ⋮ de la carte CMI > « Comment obtenir un contrat CMI »), saisir les identifiants de test, faire le paiement d'essai, puis passer en production.
+
+À vérifier pendant la phase de test avec le CMI : que l'adresse de callback `https://<api>/cmi/callback` est bien acceptée pour le compte marchand, et que la réponse `ACTION=POSTAUTH` encaisse bien la pré-autorisation (`TranType=PreAuth`), comme dans le kit d'intégration du CMI.
+
 ## Prochaines étapes prévues
 - Autres fonctions IA (même clé API Anthropic) : % de masse grasse depuis les photos, calories depuis une photo d'assiette, plans générés, résumés des bilans, assistant client.
-- Paiement en ligne local pour les coachs au Maroc (CMI ou autre passerelle marocaine, à brancher sur `applyPayment`), rapport PDF mensuel, mode hors ligne, arabe et anglais.
+- Rapport PDF mensuel, mode hors ligne, arabe et anglais.
 
 ## Nouveautés v0.2
 
