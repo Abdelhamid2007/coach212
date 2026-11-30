@@ -1,0 +1,92 @@
+// Choix d'un exercice de remplacement (appareil absent ou occupé), côté client pendant la séance et côté coach.
+import 'package:material_ui/material_ui.dart';
+
+import '../core/alternatives.dart';
+import '../core/models.dart';
+import '../core/training.dart';
+import 'exercise_video.dart';
+
+/// Choix fait dans la fenêtre de remplacement.
+class SwapChoice {
+  const SwapChoice(this.exerciseId, {this.keep = false});
+  final String exerciseId;
+  /// Garder ce remplacement pour les prochaines séances.
+  final bool keep;
+}
+
+/// Ouvre la liste des exercices qui remplacent [pe] avec le matériel [eq].
+/// [offerKeep] affiche l'option « aussi pour les prochaines séances » (client).
+/// [warning] s'affiche en haut (ex. séries déjà cochées qui seront effacées).
+Future<SwapChoice?> pickAlternative(BuildContext context, ProgramExercise pe, Set<Equipment> eq,
+    {bool offerKeep = false, bool keepByDefault = false, Set<String> inWorkout = const {}, String? warning}) {
+  final original = pe.replaces ?? pe.exerciseId;
+  final options = exerciseAlternatives(original, eq).where((a) => a.exercise.id != pe.exerciseId).toList();
+  var keep = keepByDefault;
+  return showModalBottomSheet<SwapChoice>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setLocal) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.85),
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
+            Text('Remplacer « ${pe.exercise.name} »', style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text('Appareil absent ou occupé ? Choisis un exercice qui travaille les mêmes muscles. Séries, répétitions et repos restent les mêmes.',
+                style: Theme.of(ctx).textTheme.bodySmall),
+            if (warning != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(warning, style: TextStyle(color: Colors.orange.shade800, fontSize: 13)),
+              ),
+            const SizedBox(height: 8),
+            if (pe.replaces != null)
+              Card(
+                child: ListTile(
+                  key: const ValueKey('swap_back'),
+                  leading: const Icon(Icons.undo),
+                  title: Text('Revenir à ${exerciseById[original]?.name ?? original}'),
+                  subtitle: const Text('Exercice prévu par le programme'),
+                  onTap: () => Navigator.pop(ctx, SwapChoice(original, keep: keep)),
+                ),
+              ),
+            if (options.isEmpty)
+              const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('Aucun autre exercice possible avec ton matériel pour ces muscles.'))),
+            for (final a in options)
+              Card(
+                child: ListTile(
+                  key: ValueKey('swap_${a.exercise.id}'),
+                  leading: Icon(a.score == 3 ? Icons.swap_horiz : Icons.alt_route, color: a.score == 3 ? Colors.green : null),
+                  title: Text(a.exercise.name),
+                  subtitle: Text([
+                    a.reason,
+                    a.exercise.equipment.isEmpty ? 'poids du corps' : _equipmentLabel(a.exercise, eq),
+                    if (inWorkout.contains(a.exercise.id)) 'déjà dans la séance',
+                  ].join(' · ')),
+                  trailing: ExerciseVideoButton(exercise: ProgramExercise(a.exercise.id, pe.sets, pe.reps, pe.restSec)),
+                  onTap: () => Navigator.pop(ctx, SwapChoice(a.exercise.id, keep: keep)),
+                ),
+              ),
+            if (offerKeep)
+              SwitchListTile(
+                key: const ValueKey('swap_keep'),
+                contentPadding: EdgeInsets.zero,
+                value: keep,
+                onChanged: (v) => setLocal(() => keep = v),
+                title: const Text('Aussi pour les prochaines séances'),
+                subtitle: const Text('Ma salle n\'a pas cet appareil. Ton coach le verra.'),
+              ),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Matériel utilisé parmi celui du client (« Haltères », « Salle complète »…).
+String _equipmentLabel(Exercise e, Set<Equipment> eq) {
+  final used = e.equipment.where(eq.contains).toList();
+  final pick = used.where((x) => x != Equipment.salleComplete).firstOrNull ?? used.firstOrNull ?? e.equipment.first;
+  return pick == Equipment.salleComplete ? 'salle' : pick.label.toLowerCase();
+}

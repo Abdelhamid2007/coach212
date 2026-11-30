@@ -130,7 +130,7 @@ const exerciseVideos = <String, String>{
 final exerciseById = {for (final e in exercises) e.id: e};
 
 class ProgramExercise {
-  ProgramExercise(this.exerciseId, this.sets, this.reps, this.restSec, {this.note = '', this.videoUrl = ''});
+  ProgramExercise(this.exerciseId, this.sets, this.reps, this.restSec, {this.note = '', this.videoUrl = '', this.replaces});
   final String exerciseId;
   int sets;
   String reps; // "8-12", "30 s", "20 min"
@@ -138,7 +138,10 @@ class ProgramExercise {
   String note;
   /// Vidéo choisie par le coach (lien YouTube). Vide = recherche YouTube automatique.
   String videoUrl;
+  /// Exercice du programme que le client a remplacé par celui-ci (appareil absent ou occupé), sinon null.
+  final String? replaces;
   Exercise get exercise => exerciseById[exerciseId]!;
+  Exercise? get replaced => replaces == null ? null : exerciseById[replaces];
 
   /// Vidéo YouTube à lire dans l'app : celle du coach, sinon le Short anatomique, sinon la vidéo par défaut.
   String? get youtubeId => youtubeVideoId(videoUrl) ?? exerciseShorts[exerciseId] ?? exerciseVideos[exerciseId];
@@ -153,10 +156,10 @@ class ProgramExercise {
   Uri get videoUri => parseVideoUrl(videoUrl) ?? youtubeSearchUri(exercise);
 
   Map<String, dynamic> toJson() =>
-      {'exerciseId': exerciseId, 'sets': sets, 'reps': reps, 'restSec': restSec, 'note': note, if (videoUrl.isNotEmpty) 'videoUrl': videoUrl};
+      {'exerciseId': exerciseId, 'sets': sets, 'reps': reps, 'restSec': restSec, 'note': note, if (videoUrl.isNotEmpty) 'videoUrl': videoUrl, if (replaces != null) 'replaces': replaces};
   factory ProgramExercise.fromJson(Map<String, dynamic> j) => ProgramExercise(
         j['exerciseId'] as String, (j['sets'] as num).toInt(), j['reps'] as String, (j['restSec'] as num).toInt(),
-        note: j['note'] as String? ?? '', videoUrl: j['videoUrl'] as String? ?? '');
+        note: j['note'] as String? ?? '', videoUrl: j['videoUrl'] as String? ?? '', replaces: j['replaces'] as String?);
 }
 
 /// Recherche YouTube de l'exercice (en français, centrée sur la technique).
@@ -457,7 +460,7 @@ Workout adaptWorkoutForDay(Workout w, DayContext day) {
   return Workout('${w.name} (adaptée jeûne)', [
     for (final e in w.exercises)
       ProgramExercise(e.exerciseId, e.sets > 2 ? e.sets - 1 : e.sets, e.reps == '3-5' ? '6-8' : e.reps, e.restSec + 30,
-          note: 'Jeûne : intensité modérée${e.note.isEmpty ? '' : ' · ${e.note}'}', videoUrl: e.videoUrl),
+          note: 'Jeûne : intensité modérée${e.note.isEmpty ? '' : ' · ${e.note}'}', videoUrl: e.videoUrl, replaces: e.replaces),
   ]);
 }
 
