@@ -29,6 +29,8 @@ service = "limpide"
 #   AI_MODEL             : optionnel, modèle Claude du coach IA (claude-opus-5-5 par défaut)
 #   STRIPE_SECRET_KEY    : optionnel, clé secrète Stripe de la plateforme Coach212 (paiement par carte des clients)
 #   STRIPE_WEBHOOK_SECRET: secrets des webhooks Stripe (whsec_…, séparés par une virgule), obligatoire avec STRIPE_SECRET_KEY
+#   CMI_ENCRYPTION_KEY   : optionnel, chaîne aléatoire longue qui chiffre les clés de hachage CMI des coachs
+#                          (paiement par carte au Maroc). Ne jamais la changer : les clés enregistrées deviendraient illisibles.
 # Variables facultatives (tableau de bord ou [vars]) :
 #   PLATFORM_FEE_PERCENT : commission par défaut (si le propriétaire ne l'a pas réglée dans l'app), en %
 #   APP_URL              : adresse du site (ex. https://coach212.pages.dev), affichée après un paiement

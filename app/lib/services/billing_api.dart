@@ -36,8 +36,18 @@ extension BillingApi on Api {
   /// Lien de connexion au tableau de bord Stripe Express du coach (virements reçus).
   Future<String> stripeDashboard() async => (await post('/coach/stripe/dashboard'))['url'] as String;
 
+  // ----- Paiement par carte (CMI, Maroc) -----
+  /// État du CMI du coach : available (CMI activé sur Coach212), status (none, test, live), clientId, lastTest…
+  Future<Map<String, dynamic>> cmiStatus() async => await get('/coach/cmi') as Map<String, dynamic>;
+  /// Enregistre l'identifiant marchand et la clé de hachage (vide = garder la clé déjà enregistrée).
+  Future<Map<String, dynamic>> saveCmi({required String clientId, String storeKey = '', required String mode}) async =>
+      await put('/coach/cmi', {'clientId': clientId, 'storeKey': storeKey, 'mode': mode}) as Map<String, dynamic>;
+  /// Lien vers un paiement d'essai de 10 DH sur la plateforme de test du CMI.
+  Future<String> testCmi() async => (await post('/coach/cmi/test'))['url'] as String;
+  Future<void> removeCmi() => delete('/coach/cmi');
+
   // ----- Client -----
-  /// Lien Stripe Checkout pour payer sa formule par carte.
+  /// Lien de paiement par carte (page CMI ou Stripe Checkout, selon le coach).
   Future<String> subscriptionCheckout({int? months}) async => (await post('/me/subscription/checkout', {'months': ?months}))['url'] as String;
   Future<Map<String, dynamic>> mySubscription() async => await get('/me/subscription') as Map<String, dynamic>;
   Future<void> declarePayment({required String method, String reference = '', String note = ''}) => post('/me/subscription/declare', {'method': method, 'reference': reference, 'note': note});

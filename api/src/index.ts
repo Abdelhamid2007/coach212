@@ -12,6 +12,7 @@ import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LA
 import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
 import { adjustmentJson, aiActive, aiHistory, revertAdjustment, runAiCoach, runWeeklyAiCoach } from './ai_coach_db';
 import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
+import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
 import { deleteAccount } from './account';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
@@ -49,6 +50,8 @@ export interface Env {
   PLATFORM_FEE_PERCENT?: string;
   /** Adresse du site Coach212, affichée après un paiement Stripe. */
   APP_URL?: string;
+  /** Secret qui chiffre les clés de hachage CMI des coachs (chaîne aléatoire longue). Sans lui, pas de CMI. */
+  CMI_ENCRYPTION_KEY?: string;
 }
 
 type Vars = { user: Claims };
@@ -331,6 +334,8 @@ app.post('/p/:slug/demande', async (c) => {
 
 // ---------- Stripe : webhook et page de retour (publics, le webhook est signé) ----------
 app.route('/', stripePublicRoutes());
+// ---------- CMI : page de paiement, callback (vérifié par le hash) et retour ----------
+app.route('/', cmiPublicRoutes());
 
 // ---------- Tout ce qui suit demande un jeton ----------
 app.use('*', async (c, next) => {
@@ -350,7 +355,9 @@ app.use('*', async (c, next) => {
 
 // ---------- Abonnements et paiements des clients ----------
 app.route('/', billingRoutes(avatarUrl));
-// Paiement par carte : compte Stripe du coach (Connect) et Stripe Checkout pour le client.
+// Paiement par carte : CMI (Maroc, identifiants marchand du coach) puis Stripe Connect.
+// Le CMI passe en premier sur /me/subscription/checkout et laisse la main à Stripe sinon.
+app.route('/', cmiRoutes());
 app.route('/', stripeRoutes());
 
 /** Le demandeur peut-il lire/écrire les données de `uid` ? (lui-même, ou son coach) */
@@ -659,7 +666,7 @@ app.post('/coach/leads/:id/accept', async (c) => {
         .bind(lead.client_id, me.sub, plan.id, plan.name, plan.price_cents, plan.months, start, addDays(start, -1))] : []),
       c.env.DB.prepare('INSERT INTO messages (from_id,to_id,body) VALUES (?,?,?)')
         .bind(me.sub, lead.client_id, `Bienvenue ${lead.name.split(' ')[0]} ! J'ai accepté ta demande, je suis maintenant ton coach. ${u?.name ?? ''}`.trim()
-          + (plan ? `\n\nTa formule « ${plan.name} » est prête : règle-la dans Mon compte > Mon abonnement${acceptsCards(c.env, (await coachRow(c, me.sub)) as any) ? ' (paiement par carte possible)' : ''}.` : '')),
+          + (plan ? `\n\nTa formule « ${plan.name} » est prête : règle-la dans Mon compte > Mon abonnement${cardProvider(c.env, (await coachRow(c, me.sub)) as any) ? ' (paiement par carte possible)' : ''}.` : '')),
     ]);
     return c.json({ attached: true, clientId: lead.client_id, name: lead.name, phone: lead.phone, subscription: plan ? plan.name : null });
   }
@@ -761,7 +768,7 @@ async function directoryJson(c: any, r: any, page: PageData) {
     id: r.id, name: brand.name, coachName: r.name, avatarUrl: (await avatarUrl(c, r.avatar_key)) ?? brand.logoUrl,
     brand, city: page.city, headline: page.headline, listing: parseListing(r.listing), priceFrom: priceFrom(page),
     rating: roundRating(r.rating), reviews: r.review_count, isNew: r.review_count < NEW_COACH_REVIEWS, createdAt: r.created_at,
-    onlinePayment: acceptsCards(c.env, r),
+    onlinePayment: !!cardProvider(c.env, r),
   };
 }
 

@@ -106,6 +106,7 @@ export async function deleteAccount(env: AccountEnv, uid: string): Promise<Delet
   // Paiements : ceux déjà encaissés restent (comptabilité), ceux en attente sont annulés.
   q("UPDATE payments SET status='cancelled' WHERE (client_id=? OR coach_id=?) AND status='pending'", uid, uid);
   q("UPDATE stripe_checkouts SET status='expired', completed_at=datetime('now') WHERE (client_id=? OR coach_id=?) AND status='open'", uid, uid);
+  q("UPDATE cmi_orders SET status='expired', store_key_enc=NULL, completed_at=datetime('now') WHERE (client_id=? OR coach_id=?) AND status='open'", uid, uid);
 
   let coachNotified = false;
   if (isCoach) {

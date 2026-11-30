@@ -7,6 +7,7 @@ import '../../services/billing_api.dart';
 import '../client/subscription_screen.dart' show subStateColor;
 import '../common.dart';
 import 'coach_home.dart' show whatsappUrl;
+import 'cmi_card.dart';
 import 'stripe_card.dart';
 
 String _day(String? iso) {
@@ -545,6 +546,7 @@ class _BillingScreenState extends State<BillingScreen> {
                   _Tile(icon: Icons.block, label: 'Accès coupé', value: '${totals['suspended']}', color: Colors.redAccent),
                 ],
               ),
+              const CmiCard(),
               const StripeConnectCard(),
               if (pending.isNotEmpty) ...[
                 const SectionTitle('Paiements à confirmer'),
