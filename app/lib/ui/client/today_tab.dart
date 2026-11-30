@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/daily.dart';
 import '../../core/models.dart';
 import '../../services/session.dart';
+import '../challenges.dart';
 import '../common.dart';
 import '../watch_widgets.dart';
 import 'wellbeing_card.dart';
@@ -33,7 +34,7 @@ class TodayTab extends StatelessWidget {
     final predicted = p.targetWeightKg == null ? null : predictGoalDate(client.weightPoints, p.targetWeightKg!);
     final streakDays = client.currentStreak;
     final weightChange = client.weightPoints.length < 2 ? 0.0 : client.weightPoints.last.kg - client.weightPoints.first.kg;
-    final badges = earnedBadges(streakDays: streakDays, totalSessions: client.sessions.length, kgChange: weightChange, checkins: client.checkins.length);
+    final badges = earnedBadges(streakDays: streakDays, totalSessions: client.sessions.length, kgChange: weightChange, checkins: client.checkins.length, challengesWon: client.challengesWon);
 
     // Bilan énergétique : dépense réelle (Samsung Health) ou estimée.
     final burned = (log['totalKcal'] as num?)?.toDouble() ?? ((log['activeKcal'] as num?) != null ? t.tdee / p.activity.factor * 1.1 + (log['activeKcal'] as num).toDouble() : null);
@@ -308,6 +309,8 @@ class TodayTab extends StatelessWidget {
               ),
             ),
           ],
+          // ---------- Défis lancés par le coach ----------
+          ClientChallenges(client: client),
           if (log['workoutMinutes'] != null) Text('Activité enregistrée : ${log['workoutMinutes']} min'),
 
           // ---------- Séance ----------
