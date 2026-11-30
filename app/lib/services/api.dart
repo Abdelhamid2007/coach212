@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/ai_coach.dart';
 import '../core/training.dart';
 
 const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8787');
@@ -248,6 +249,12 @@ class Api {
   /// Système d'entraînement du client (choisi par son coach).
   Future<TrainingSplit> trainingSplit(String uid) async => TrainingSplit.parse((await get('/users/$uid/training-split'))['split']);
   Future<void> saveTrainingSplit(String uid, TrainingSplit split) => put('/users/$uid/training-split', {'split': split.name});
+
+  // Coach IA : ajustement hebdomadaire du plan nutrition.
+  Future<AiCoachState> aiCoach(String uid) async => AiCoachState.fromJson(await get('/users/$uid/ai-coach') as Map<String, dynamic>);
+  Future<void> setAiCoachMode(String uid, bool auto) => put('/users/$uid/ai-coach', {'mode': auto ? 'auto' : 'off'});
+  Future<AiAdjustment> runAiCoach(String uid) async => AiAdjustment.fromJson(await post('/users/$uid/ai-coach/run') as Map<String, dynamic>);
+  Future<AiAdjustment> revertAiAdjustment(String uid, int id) async => AiAdjustment.fromJson(await post('/users/$uid/ai-coach/$id/revert') as Map<String, dynamic>);
 
   Future<List<Map<String, dynamic>>> dishes() async => (await get('/dishes') as List).cast<Map<String, dynamic>>();
   Future<void> saveDish(String id, Map<String, dynamic> data) => put('/dishes/$id', data);

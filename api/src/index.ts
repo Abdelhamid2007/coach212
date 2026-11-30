@@ -8,6 +8,8 @@ import { VOICE_MAX_BYTES, VOICE_MAX_MS, VOICE_TYPES, voiceLabel } from './voice'
 import { cleanPage, parseLead, renderNotice, renderPage, slugify, validSlug, type PageData } from './vitrine';
 import { parseSplit, storedSplit } from './training';
 import { addDays, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
+import { AiCoachError, CLIENT_RUN_DAYS } from './ai_coach';
+import { adjustmentJson, aiActive, aiHistory, revertAdjustment, runAiCoach, runWeeklyAiCoach } from './ai_coach_db';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
   generateAuthenticationOptions,
@@ -32,6 +34,10 @@ export interface Env {
   RP_ID?: string;
   /** Emails des super-admins Coach212, séparés par des virgules (en plus de users.is_admin). */
   ADMIN_EMAILS?: string;
+  /** Clé de l'API Anthropic pour le coach IA (secret, jamais dans le dépôt). */
+  ANTHROPIC_API_KEY?: string;
+  /** Modèle Claude du coach IA (claude-opus-5-5 par défaut). */
+  AI_MODEL?: string;
 }
 
 type Vars = { user: Claims };
@@ -842,6 +848,68 @@ app.put('/users/:uid/training-split', async (c) => {
   return c.json({ ok: true, split });
 });
 
+// ---------- Coach IA : ajustement hebdomadaire du plan nutrition ----------
+app.get('/users/:uid/ai-coach', async (c) => {
+  const uid = c.req.param('uid');
+  if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  const u = await c.env.DB.prepare('SELECT coach_id, ai_coach FROM users WHERE id=?').bind(uid).first<any>();
+  const history = await aiHistory(c.env.DB, uid);
+  const last = history.find((h) => h.status !== 'error');
+  return c.json({
+    mode: u?.ai_coach === 'auto' ? 'auto' : 'off',
+    hasHumanCoach: !!u?.coach_id,
+    active: aiActive(u),
+    configured: !!c.env.ANTHROPIC_API_KEY,
+    lastRunAt: last?.created_at ?? null,
+    history: history.map(adjustmentJson),
+  });
+});
+
+app.put('/users/:uid/ai-coach', async (c) => {
+  const uid = c.req.param('uid');
+  const me = c.get('user');
+  if (me.role !== 'coach' || me.sub === uid || !(await canAccess(c, uid))) return c.json({ error: 'Réservé au coach du client' }, 403);
+  const b = await c.req.json<any>().catch(() => null);
+  if (b?.mode !== 'auto' && b?.mode !== 'off') return bad('Mode inconnu');
+  await c.env.DB.prepare('UPDATE users SET ai_coach=? WHERE id=?').bind(b.mode, uid).run();
+  return c.json({ ok: true, mode: b.mode });
+});
+
+app.post('/users/:uid/ai-coach/run', async (c) => {
+  const uid = c.req.param('uid');
+  const me = c.get('user');
+  if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  const u = await c.env.DB.prepare('SELECT role, coach_id, ai_coach FROM users WHERE id=?').bind(uid).first<any>();
+  if (u?.role !== 'client') return bad('Réservé aux clients');
+  if (!aiActive(u)) return c.json({ error: "Le coach IA n'est pas activé pour ce client" }, 403);
+  // Un client sans coach peut relancer l'analyse une fois par semaine ; le coach, quand il veut (10 min d'écart).
+  const wait = me.role === 'coach' ? "-10 minutes" : `-${CLIENT_RUN_DAYS} days`;
+  const recent = await c.env.DB.prepare(`SELECT 1 FROM ai_adjustments WHERE user_id=? AND status<>'error' AND created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now',?)`).bind(uid, wait).first();
+  if (recent) return c.json({ error: me.role === 'coach' ? 'Analyse déjà faite il y a quelques minutes' : `Une analyse par semaine : la prochaine sera possible dans quelques jours` }, 429);
+  try {
+    const row = await runAiCoach(c.env, uid, 'manual');
+    return c.json(adjustmentJson(row));
+  } catch (e) {
+    if (e instanceof AiCoachError) return c.json({ error: e.message }, 503);
+    console.error('Coach IA', e);
+    return c.json({ error: "L'analyse n'a pas pu se faire, réessaie plus tard" }, 502);
+  }
+});
+
+app.post('/users/:uid/ai-coach/:id/revert', async (c) => {
+  const uid = c.req.param('uid');
+  const me = c.get('user');
+  if (!(await canAccess(c, uid))) return c.json({ error: 'Accès refusé' }, 403);
+  // Le coach du client, ou le client lui-même s'il n'a pas de coach humain.
+  if (me.role !== 'coach') {
+    const u = await c.env.DB.prepare('SELECT coach_id FROM users WHERE id=?').bind(uid).first<any>();
+    if (u?.coach_id) return c.json({ error: 'Demande à ton coach' }, 403);
+  }
+  const r = await revertAdjustment(c.env.DB, uid, Number(c.req.param('id')));
+  if (typeof r === 'string') return bad(r);
+  return c.json(adjustmentJson(r));
+});
+
 // ---------- Plats du coach ----------
 function coachIdOf(me: Claims) {
   return me.role === 'coach' ? me.sub : me.coach || '';
@@ -1081,9 +1149,11 @@ app.get('/images/search', async (c) => {
 
 export default {
   fetch: app.fetch,
-  // Tâche quotidienne (wrangler.toml, [triggers]) : relances de paiement.
+  // Tâche quotidienne (wrangler.toml, [triggers]) : relances de paiement et coach IA.
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(sendReminders(env.DB).then((n) => console.log(`Relances envoyées : ${n}`)));
+    // Coach IA : analyse hebdomadaire des clients suivis par l'IA (rien sans clé ANTHROPIC_API_KEY).
+    ctx.waitUntil(runWeeklyAiCoach(env).then((r) => console.log(`Coach IA : ${r.done} analyses, ${r.errors} erreurs`)));
   },
 };
 export { app };

@@ -12,6 +12,7 @@
   },
   "license": "ISC",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@simplewebauthn/server": "^13.3.3",
     "hono": "^4.13.23"
   },

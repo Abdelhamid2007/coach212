@@ -12,6 +12,9 @@ class FakeBackend {
   final splits = <String, String>{}; // système d'entraînement par client
   final templates = <String, Map<String, dynamic>>{};
   final messages = <Map<String, dynamic>>[];
+  /// Coach IA : état par client (mode, historique renvoyé par GET /users/:uid/ai-coach).
+  final aiCoach = <String, Map<String, dynamic>>{};
+  int aiRuns = 0;
   String? currentUser;
   Map<String, dynamic>? lastInvite;
   Map<String, dynamic>? lastWellbeing;
@@ -238,6 +241,38 @@ class FakeBackend {
                 return json({'ok': true, 'split': splits[uid]});
               }
               return json({'split': splits[uid] ?? 'auto'});
+            case 'ai-coach':
+              final st = aiCoach.putIfAbsent(uid, () => {
+                    'mode': 'off', 'active': users[uid]?['coachId'] == null, 'configured': true,
+                    'hasHumanCoach': users[uid]?['coachId'] != null, 'lastRunAt': null, 'history': <Map<String, dynamic>>[],
+                  });
+              final history = st['history'] as List;
+              if (req.method == 'PUT') {
+                st['mode'] = (body as Map)['mode'];
+                st['active'] = st['mode'] == 'auto' || st['hasHumanCoach'] != true;
+                return json({'ok': true, 'mode': st['mode']});
+              }
+              if (seg.length == 4 && seg[3] == 'run') {
+                aiRuns++;
+                final entry = {
+                  'id': history.length + 1, 'createdAt': '2026-11-30T09:00:00.000Z', 'trigger': 'manual', 'status': 'applied',
+                  'before': {'kcal': 2300, 'proteinG': 170, 'fatG': 70, 'carbsG': 245, 'mealStructure': null},
+                  'after': {'kcal': 2150, 'proteinG': 175, 'fatG': 65, 'carbsG': 210, 'mealStructure': null},
+                  'reason': 'Poids stable depuis 2 semaines avec un bon suivi.', 'message': 'Bravo pour ta régularité ! On baisse un peu les calories.',
+                  'guards': <String>[],
+                };
+                history.insert(0, entry);
+                st['lastRunAt'] = entry['createdAt'];
+                plans['$uid/targets'] = {'overrides': {'kcal': 2150, 'proteinG': 175, 'fatG': 65, 'carbsG': 210}};
+                return json(entry);
+              }
+              if (seg.length == 5 && seg[4] == 'revert') {
+                final e = history.firstWhere((h) => h['id'] == int.parse(seg[3])) as Map<String, dynamic>;
+                e['status'] = 'reverted';
+                plans['$uid/targets'] = {'overrides': e['before']};
+                return json(e);
+              }
+              return json(st);
             case 'plans':
               final k = '$uid/${seg[3]}';
               if (req.method == 'PUT') {
