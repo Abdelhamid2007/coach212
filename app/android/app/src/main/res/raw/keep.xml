@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garde l'icône de notification : elle n'est utilisée que depuis Dart, R8 la supprimerait. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_coach212" />

@@ -120,6 +120,31 @@ class ClientData extends ChangeNotifier {
 
   Map<String, dynamic> dayLog(String date) => dayLogs[date] ?? {};
 
+  /// Types de rappels coupés par le client : le dernier choix enregistré vaut pour les jours suivants.
+  Set<String> get remindersOff {
+    final today = isoDate(DateTime.now());
+    final keys = dayLogs.keys.where((k) => k.compareTo(today) <= 0 && dayLogs[k]!['remindersOff'] is List).toList()..sort();
+    if (keys.isEmpty) return {};
+    return (dayLogs[keys.last]!['remindersOff'] as List).cast<String>().toSet();
+  }
+
+  /// Rappels des prochains jours, placés sur le calendrier (hier soir inclus pour les rappels après minuit).
+  List<TimedReminder> upcomingReminders({int days = 7, DateTime? now}) {
+    final p = profile;
+    if (p == null) return [];
+    final n = now ?? DateTime.now();
+    final today = DateTime(n.year, n.month, n.day);
+    final list = <(DateTime, List<Reminder>)>[];
+    final waterDone = <DateTime>{};
+    for (var i = -1; i < days; i++) {
+      final d = DateTime(today.year, today.month, today.day + i);
+      final t = targets(d);
+      list.add((d, remindersForDay(p, dayContext(d), t.waterMl, date: d)));
+      if (((dayLog(isoDate(d))['waterMl'] as num?) ?? 0) >= t.waterMl) waterDone.add(d);
+    }
+    return timedReminders(list, now: n, wakeTime: p.wakeTime, disabledKinds: remindersOff, waterDoneDays: waterDone);
+  }
+
   DayContext dayContext(DateTime date) {
     final saved = dayLogs[isoDate(date)]?['context'];
     if (saved is Map<String, dynamic>) return DayContext.fromJson(saved);
@@ -419,19 +444,63 @@ class AppSession extends ChangeNotifier {
   }
 
   Future<void> _afterLogin() async {
+    await _cancelReminders();
     client = null;
     if (user != null && user!.hasClientSpace) {
       client = ClientData(api, user!.id);
       await client!.load();
+      client!.addListener(_remindersChanged);
     }
     startWatch();
+    await scheduleReminders();
     notifyListeners();
+  }
+
+  // ----- Rappels du client (eau, séance, pesée, coucher) -----
+  // Reprogrammés tout seuls à l'ouverture, au retour dans l'app et à chaque changement
+  // (profil, mode du jour, eau bue, rappels coupés), 7 jours d'avance.
+  Timer? _remindersTimer;
+  String? _remindersKey;
+
+  void _remindersChanged() {
+    if (!remindersActive) return;
+    _remindersTimer?.cancel();
+    _remindersTimer = Timer(const Duration(seconds: 2), scheduleReminders);
+  }
+
+  /// Rappels programmés sur ce téléphone (app Android, hors tests).
+  bool get remindersActive => watchEnabled && notifications.supported;
+
+  Future<int> scheduleReminders({bool force = false}) async {
+    final c = client;
+    if (!remindersActive || c == null || c.profile == null) return 0;
+    try {
+      final list = c.upcomingReminders();
+      final key = list.map((t) => '${t.at.toIso8601String()}|${t.reminder.kind}|${t.reminder.title}|${t.reminder.body}').join(';');
+      if (!force && key == _remindersKey) return list.length;
+      final n = await notifications.scheduleAll(list);
+      _remindersKey = key;
+      return n;
+    } catch (e) {
+      debugPrint('Rappels non programmés : $e');
+      return 0;
+    }
+  }
+
+  Future<void> _cancelReminders() async {
+    _remindersTimer?.cancel();
+    _remindersKey = null;
+    client?.removeListener(_remindersChanged);
+    if (!remindersActive) return;
+    try {
+      await notifications.cancelReminders();
+    } catch (_) {}
   }
 
   // ----- Veille : alertes santé (coach) et nouveaux messages -> notification -----
   Timer? _watchTimer;
   int? _lastUnread;
-  /// Désactivée dans les tests.
+  /// Désactivée dans les tests (avec les rappels programmés).
   bool watchEnabled = true;
   static const _kSeenAlerts = 'coach212_seen_alerts';
 
@@ -515,6 +584,7 @@ class AppSession extends ChangeNotifier {
   Future<void> logout() async {
     stopHealthAutoSync();
     stopWatch();
+    await _cancelReminders();
     await api.logout();
     user = null;
     client = null;
@@ -617,6 +687,7 @@ class AppSession extends ChangeNotifier {
   void resumed() {
     final at = _pausedAt;
     _pausedAt = null;
+    scheduleReminders(); // nouveau jour, ou rappels effacés par le téléphone
     if (user != null && biometricLock && biometric.platformSupported && at != null && DateTime.now().difference(at) > const Duration(minutes: 3)) {
       locked = true;
       notifyListeners();

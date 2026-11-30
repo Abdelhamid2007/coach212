@@ -163,6 +163,25 @@ void main() {
       expect(r.where((e) => e.kind == 'seance').length, 2);
       expect(r.firstWhere((e) => e.kind == 'seance').time, '17:00');
     });
+    test('rappels placés sur plusieurs jours, sans les passés ni les coupés', () {
+      final p = homme();
+      final ctx = DayContext(mode: DayMode.bureau, place: TrainingPlace.salle);
+      final d1 = DateTime(2026, 11, 30), d2 = DateTime(2026, 12, 1);
+      final r = [Reminder('07:10', 'Pesée', '', 'pesee'), Reminder('12:00', 'Eau', '', 'eau'), Reminder('00:30', 'Coucher', '', 'coucher')];
+      final t = timedReminders([(d1, r), (d2, r)], now: DateTime(2026, 11, 30, 10), wakeTime: '07:00');
+      expect(t.map((e) => e.at).toList(), [
+        DateTime(2026, 11, 30, 12),
+        DateTime(2026, 12, 1, 0, 30), // après minuit : le lendemain
+        DateTime(2026, 12, 1, 7, 10),
+        DateTime(2026, 12, 1, 12),
+        DateTime(2026, 12, 2, 0, 30),
+      ]);
+      final off = timedReminders([(d1, r), (d2, r)], now: DateTime(2026, 11, 30, 10), wakeTime: '07:00', disabledKinds: {'coucher'}, waterDoneDays: {d1});
+      expect(off.map((e) => e.reminder.kind).toList(), ['pesee', 'eau']);
+      // Les rappels réels d'une journée tombent tous dans le futur sur 7 jours.
+      final week = timedReminders([for (var i = 0; i < 7; i++) (DateTime(2026, 12, 1 + i), remindersForDay(p, ctx, 3000))], now: DateTime(2026, 11, 30, 23), wakeTime: p.wakeTime);
+      expect(week.length, 7 * remindersForDay(p, ctx, 3000).length);
+    });
     test('mode du jour par défaut', () {
       final p = homme()..officeDays = [1, 2, 3]..trainingDaysPerWeek = 3;
       expect(defaultDayContext(p, DateTime(2026, 11, 30)).mode, DayMode.bureau); // lundi
