@@ -11,7 +11,8 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - Changer de coach ou revenir au Coach IA depuis « Mon compte » : les données restent au client, l'ancien coach n'y a plus accès.
 - **Avis** : seul un client suivi au moins 14 jours (ou qui a payé) peut noter, un avis par client et par coach, modifiable, jusqu'à 90 jours après avoir quitté le coach. Invitation à noter après 30 jours. Le coach répond une fois publiquement ; un avis peut être signalé et seul le propriétaire de Coach212 le masque. Classement par moyenne bayésienne, coachs « Nouveau » (moins de 3 avis) mêlés à la liste.
 - **Côté coach** : carte « Annuaire Coach212 » dans « Ma page » (visible ou non, ce qui manque : page publiée, une formule avec prix, photo ou logo, abonnement Coach212 actif ou en essai), spécialités, langues, en ligne/présentiel, avis reçus. **Propriétaire** : masquer un coach de l'annuaire, modérer les avis signalés.
-- Pas de commission sur les clients de l'annuaire pour l'instant (le paiement en ligne n'est pas branché) : les coachs paient seulement leur abonnement Coach212.
+- Tant qu'il n'a pas de coach humain, le client suivi par le Coach IA peut choisir un coach à tout moment (« Trouver un coach » en haut de son espace ou dans Mon compte). Une fois la demande acceptée, sa formule est à régler dans « Mon abonnement », **par carte** si le coach a relié Stripe (pastille « Paiement par carte » dans l'annuaire), sinon par les moyens indiqués par le coach.
+- Pas de commission sur les clients de l'annuaire pour l'instant (`PLATFORM_FEE_PERCENT` = 0) : les coachs paient seulement leur abonnement Coach212.
 
 **Client**
 - Formulaire d'accueil en 7 étapes : identité, objectif (10 objectifs), santé (maladies, allergies, blessures, médicaments), quotidien (travail, bureau/télétravail, sommeil, Ramadan), sport (niveau, salle/maison, matériel), alimentation (nombre de repas, aliments refusés), résumé.
@@ -39,7 +40,7 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - **Abonnements des clients** (onglet Paiements) : formules (prix, durée 1/3/6/12 mois), abonnement par client avec prix personnalisé, paiements marqués à la main (virement, espèces, chèque), paiements déclarés par le client à confirmer, historique et annulation d'une saisie, relance dans la messagerie et sur WhatsApp, revenu mensuel et encaissé du mois.
   - Échéance : bandeau côté client 3 jours avant, tolérance réglable (3 jours par défaut), puis **accès coupé** (le client garde la messagerie et la page « Mon abonnement », ses données sont gardées). Le coach peut aussi suspendre ou réactiver à la main, ou retirer l'abonnement (accès libre). Un client sans abonnement n'est jamais bloqué.
   - Relances automatiques chaque jour à 9 h (heure du Maroc) via la tâche planifiée du Worker (`[triggers]` dans `wrangler.toml`) : une seule par étape et par échéance.
-  - Passerelle de paiement (CMI, Stripe) prévue sans être branchée : tout paiement passe par `applyPayment` (`api/src/billing.ts`), que le futur webhook appellera, et `GET /me/subscription` renvoie `checkoutUrl` (bouton « Payer en ligne » déjà prêt dans l'app). Aucune clé n'est nécessaire aujourd'hui.
+  - **Paiement par carte (Stripe Connect)**, en plus des moyens manuels : le coach relie son compte Stripe dans l'onglet Paiements, ses clients paient par Stripe Checkout et l'abonnement est prolongé tout seul (voir « Paiement par carte avec Stripe » plus bas). Tout paiement passe par `applyPayment` (`api/src/billing.ts`) ; une autre passerelle (CMI…) suivrait le même chemin.
 
 > Les adaptations santé ne remplacent pas l'avis d'un médecin. Les horaires du jeûne sont estimés (fajr 19°, maghrib + 5 min) : à vérifier avec le calendrier officiel.
 
@@ -121,9 +122,22 @@ Chaque semaine, l'IA (API Claude) relit les données du client : pesées et tend
 - **Données envoyées** : uniquement des chiffres et le profil santé (ni nom, ni email, ni photo).
 - **Brancher la clé** : créer une clé sur https://console.anthropic.com (Settings > API Keys), puis dans `api/` : `npx wrangler secret put ANTHROPIC_API_KEY` (ou tableau de bord Cloudflare > Workers & Pages > `coach212-api` > Settings > Variables and Secrets > type Secret). Sans clé, rien n'est analysé et l'app l'indique au coach. Modèle : `claude-opus-5-5` par défaut, modifiable avec la variable `AI_MODEL`. Coût indicatif : quelques centimes par client et par semaine.
 
+## Paiement par carte avec Stripe (facultatif)
+
+Les clients d'un coach qui a relié son compte Stripe peuvent payer leur formule par carte dans l'app (« Mon abonnement »). Le paiement est fait **directement sur le compte Stripe du coach** : l'argent arrive chez lui, Stripe lui prend ses frais, Coach212 ne touche rien (commission `PLATFORM_FEE_PERCENT`, 0 par défaut). Le webhook confirme le paiement : l'abonnement est prolongé, l'accès revient, le client et le coach reçoivent un message. Virement, Cashplus, espèces et « J'ai payé » restent possibles. Sans clé Stripe, rien ne change dans l'app.
+
+**À savoir avant de commencer** : Stripe n'ouvre pas de compte pour une entreprise basée au Maroc. Il faut une société dans un pays pris en charge (France, Espagne, Émirats arabes unis, États-Unis…) pour le compte plateforme de Coach212, et chaque coach qui veut la carte doit aussi avoir une entreprise dans un de ces pays. Les coachs installés au Maroc gardent les moyens manuels.
+
+1. **Compte plateforme** : créer le compte Stripe de Coach212 (https://dashboard.stripe.com/register) au nom de la société, puis **Connect > Commencer** et choisir « Plateforme » (les coachs ont leur propre compte Stripe, des comptes « Standard »). Remplir le profil de la plateforme demandé par Stripe.
+2. **Clé secrète** : Développeurs > Clés API > clé secrète (`sk_test_…` pour essayer, `sk_live_…` pour de vrai). Dans `api/` : `npx wrangler secret put STRIPE_SECRET_KEY` (ou tableau de bord Cloudflare > Workers & Pages > `coach212-api` > Settings > Variables and Secrets > type Secret). La clé reste dans le Worker, jamais dans l'app ni dans le dépôt.
+3. **Webhook** : Développeurs > Webhooks > Ajouter une destination > **Événements des comptes connectés** (Connect), adresse `https://<api>/stripe/webhook`, événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` et `account.updated`. Copier le secret de signature (`whsec_…`) : `npx wrangler secret put STRIPE_WEBHOOK_SECRET`.
+4. Optionnel : variable `APP_URL` (adresse du site) pour le lien « Retourne dans Coach212 » après un paiement ; `PLATFORM_FEE_PERCENT` le jour où Coach212 prendra une commission.
+5. **Côté coach** : onglet Paiements > « Relier mon compte Stripe », choix du pays de son entreprise, puis inscription sur Stripe (identité, IBAN…). Dès que Stripe a validé le compte, la carte « Paiement par carte actif » apparaît et ses clients voient « Payer … par carte ».
+6. Tester en mode test avec la carte `4242 4242 4242 4242` avant de passer aux clés `sk_live_…` (il faut alors refaire le webhook en mode live).
+
 ## Prochaines étapes prévues
 - Autres fonctions IA (même clé API Anthropic) : % de masse grasse depuis les photos, calories depuis une photo d'assiette, plans générés, résumés des bilans, assistant client.
-- Paiement en ligne des abonnements (CMI ou Stripe, à brancher sur `applyPayment`), rapport PDF mensuel, mode hors ligne, arabe et anglais.
+- Paiement en ligne local pour les coachs au Maroc (CMI ou autre passerelle marocaine, à brancher sur `applyPayment`), rapport PDF mensuel, mode hors ligne, arabe et anglais.
 
 ## Nouveautés v0.2
 
