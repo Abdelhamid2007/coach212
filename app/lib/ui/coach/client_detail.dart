@@ -10,6 +10,7 @@ import '../../core/training.dart';
 import '../../services/session.dart';
 import '../client/progress_tab.dart';
 import '../client/scan.dart';
+import '../ai_coach_card.dart';
 import '../challenges.dart';
 import '../common.dart';
 import '../exercise_video.dart';
@@ -388,6 +389,13 @@ class _NutritionTabState extends State<_NutritionTab> {
         OutlinedButton.icon(onPressed: saveAsTemplate, icon: const Icon(Icons.bookmark_add_outlined), label: const Text('Enregistrer comme modèle')),
       ]),
       const SizedBox(height: 8),
+      AiCoachCard(
+        client: c,
+        coachView: true,
+        onPlanChanged: () {
+          if (mounted) setState(() => (o = TargetOverrides.fromJson(c.overrides.toJson()), rev++));
+        },
+      ),
       if (adj != null)
         Card(
           color: Colors.amber.withValues(alpha: 0.15),
