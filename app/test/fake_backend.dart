@@ -22,6 +22,8 @@ class FakeBackend {
   final billingPlans = <Map<String, dynamic>>[];
   final payments = <Map<String, dynamic>>[];
   Map<String, dynamic>? declared;
+  Map<String, dynamic>? coachPage; // page de vente enregistrée
+  final leads = <Map<String, dynamic>>[];
   /// Multi-coachs : marque, abonnement et super-admins.
   final brands = <String, Map<String, dynamic>>{};
   final subscriptions = <String, Map<String, dynamic>>{};
@@ -118,6 +120,28 @@ class FakeBackend {
         if (path.startsWith('/coach/alerts/')) {
           handled = {'id': seg[2], ...?body as Map<String, dynamic>?};
           alert = null;
+          return json({'ok': true});
+        }
+        if (path == '/coach/page') {
+          if (req.method == 'PUT') {
+            coachPage = body as Map<String, dynamic>;
+            return json({'ok': true, 'slug': body['slug'], 'url': 'http://api/p/${body['slug']}', 'previewUrl': 'http://api/p/${body['slug']}?apercu=x'});
+          }
+          final slug = coachPage?['slug'] ?? 'coach-test';
+          return json({
+            'saved': coachPage != null, 'slug': slug, 'published': coachPage?['published'] ?? false, 'data': coachPage?['data'] ?? {},
+            'url': 'http://api/p/$slug', 'previewUrl': 'http://api/p/$slug?apercu=x',
+          });
+        }
+        if (path == '/coach/leads') return json(leads);
+        if (path.startsWith('/coach/leads/')) {
+          final lead = leads.firstWhere((l) => l['id'] == seg[2]);
+          if (seg[3] == 'accept') {
+            lead['status'] = 'accepted';
+            lead['inviteCode'] = 'LEAD2345';
+            return json({'code': 'LEAD2345', 'name': lead['name'], 'phone': lead['phone']});
+          }
+          lead['status'] = 'declined';
           return json({'ok': true});
         }
         if (path == '/coach/invites') {

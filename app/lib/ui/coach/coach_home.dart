@@ -11,6 +11,7 @@ import '../settings_screen.dart';
 import 'billing_screen.dart';
 import 'client_detail.dart';
 import 'dishes_screen.dart';
+import 'sales_page.dart';
 import 'risk_board.dart';
 
 class CoachHome extends StatefulWidget {
@@ -21,15 +22,28 @@ class CoachHome extends StatefulWidget {
 
 class _CoachHomeState extends State<CoachHome> {
   int tab = 0;
+  int newLeads = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Pastille « Ma page » : demandes d'inscription en attente.
+    AppScope.of(context).api.leads().then((l) => _setLeads(l.where((x) => x['status'] == 'new').length), onError: (_) {});
+  }
+
+  void _setLeads(int n) {
+    if (mounted && n != newLeads) setState(() => newLeads = n);
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final wide = MediaQuery.sizeOf(context).width > 900;
-    final pages = [const _ClientsPage(), const DishesScreen(), const BillingScreen()];
+    final pages = [const _ClientsPage(), const DishesScreen(), SalesPageTab(onLeadsChanged: _setLeads), const BillingScreen()];
+    Widget pageIcon(IconData i) => Badge(isLabelVisible: newLeads > 0, label: Text('$newLeads'), child: Icon(i));
     return Scaffold(
       appBar: AppBar(
-        title: Text(const ['Mes clients', 'Mes plats', 'Abonnements'][tab]),
+        title: Text(const ['Mes clients', 'Mes plats', 'Ma page', 'Abonnements'][tab]),
         actions: [
           if (s.user!.isAdmin)
             IconButton(
@@ -53,10 +67,11 @@ class _CoachHomeState extends State<CoachHome> {
             selectedIndex: tab,
             labelType: NavigationRailLabelType.all,
             onDestinationSelected: (i) => setState(() => tab = i),
-            destinations: const [
-              NavigationRailDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: Text('Clients')),
-              NavigationRailDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: Text('Plats')),
-              NavigationRailDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: Text('Paiements')),
+            destinations: [
+              const NavigationRailDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: Text('Clients')),
+              const NavigationRailDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: Text('Plats')),
+              NavigationRailDestination(icon: pageIcon(Icons.storefront_outlined), selectedIcon: pageIcon(Icons.storefront), label: const Text('Ma page')),
+              const NavigationRailDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: Text('Paiements')),
             ],
           ),
         Expanded(
@@ -71,10 +86,11 @@ class _CoachHomeState extends State<CoachHome> {
           : NavigationBar(
               selectedIndex: tab,
               onDestinationSelected: (i) => setState(() => tab = i),
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Clients'),
-                NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'Plats'),
-                NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: 'Paiements'),
+              destinations: [
+                const NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Clients'),
+                const NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: 'Plats'),
+                NavigationDestination(icon: pageIcon(Icons.storefront_outlined), selectedIcon: pageIcon(Icons.storefront), label: 'Ma page'),
+                const NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: 'Paiements'),
               ],
             ),
     );
@@ -201,27 +217,7 @@ class _ClientsPageState extends State<_ClientsPage> {
       final clientName = name.text.trim();
       final code = await AppScope.of(context).api.newInvite(name: clientName.isEmpty ? null : clientName, phone: digits.isEmpty ? null : '+$digits');
       if (!mounted) return;
-      final coachName = AppScope.of(context).user!.name;
-      final msg = inviteMessage(clientName: clientName, coachName: coachName, code: code);
-      await showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Code d\'activation'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            SelectableText(code, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, letterSpacing: 4)),
-            const SizedBox(height: 8),
-            Text('${clientName.isEmpty ? 'Ton client' : clientName} crée son compte (« Je suis client »), puis entre ce code une seule fois pour activer son espace.'),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: msg)), child: const Text('Copier le message')),
-            FilledButton.icon(
-              icon: const Icon(Icons.chat),
-              label: const Text('Envoyer sur WhatsApp'),
-              onPressed: () => launchUrl(whatsappUrl(digits, msg), mode: LaunchMode.externalApplication),
-            ),
-          ],
-        ),
-      );
+      await showActivationCode(context, code: code, clientName: clientName, digits: digits);
     });
   }
 
@@ -422,6 +418,31 @@ class _StatTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Code d'activation d'un nouveau client, avec le message WhatsApp prêt à envoyer.
+Future<void> showActivationCode(BuildContext context, {required String code, required String clientName, required String digits}) {
+  final coachName = AppScope.of(context).user!.name;
+  final msg = inviteMessage(clientName: clientName, coachName: coachName, code: code);
+  return showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Code d\'activation'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        SelectableText(code, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, letterSpacing: 4)),
+        const SizedBox(height: 8),
+        Text('${clientName.isEmpty ? 'Ton client' : clientName} crée son compte (« Je suis client »), puis entre ce code une seule fois pour activer son espace.'),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: msg)), child: const Text('Copier le message')),
+        FilledButton.icon(
+          icon: const Icon(Icons.chat),
+          label: const Text('Envoyer sur WhatsApp'),
+          onPressed: () => launchUrl(whatsappUrl(digits, msg), mode: LaunchMode.externalApplication),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Chiffres du numéro WhatsApp au format international (06… devient 2126…).

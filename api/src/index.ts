@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { hashPassword, verifyPassword, signJwt, verifyJwt, randomCode, hmac, type Claims } from './crypto';
 import { searchImages } from './images';
 import { allowedWhileSuspended, billingRoutes, isClientSuspended, sendReminders } from './billing';
+import { cleanPage, parseLead, renderNotice, renderPage, slugify, validSlug, type PageData } from './vitrine';
 import { addDays, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
@@ -224,6 +225,59 @@ async function signedPhotoUrl(c: { env: Env; req: { url: string } }, key: string
   return `${base}/photos/${key}?exp=${exp}&sig=${sig}`;
 }
 
+// ---------- Page de vente publique du coach + questionnaire d'entrée (sans connexion) ----------
+const html = (body: string, status = 200) =>
+  new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' } });
+
+function pageUrl(c: { req: { url: string } }, slug: string) {
+  return `${new URL(c.req.url).origin}/p/${slug}`;
+}
+const previewSig = (c: { env: Env }, coachId: string) => hmac(c.env.JWT_SECRET, `apercu:${coachId}`);
+
+async function publicPage(c: any, slug: string) {
+  const row = await c.env.DB.prepare(`SELECT p.coach_id, p.slug, p.data, p.published, u.name, u.avatar_key
+    FROM coach_pages p JOIN users u ON u.id=p.coach_id AND u.role='coach' WHERE p.slug=?`).bind(String(slug).toLowerCase()).first();
+  if (!row) return null;
+  return { ...row, page: cleanPage(JSON.parse(row.data)) as PageData };
+}
+
+app.get('/p/:slug', async (c) => {
+  const p = await publicPage(c, c.req.param('slug'));
+  const preview = !!p && c.req.query('apercu') === (await previewSig(c, p.coach_id));
+  if (!p || (!p.published && !preview)) return html(renderNotice('Page introuvable', "Cette page de coach n'existe pas ou n'est pas encore publiée."), 404);
+  return html(renderPage({
+    coachName: p.name, avatarUrl: await avatarUrl(c, p.avatar_key), slug: p.slug, page: p.page,
+    pageUrl: pageUrl(c, p.slug), actionUrl: `/p/${p.slug}/demande`, preview,
+  }));
+});
+
+app.post('/p/:slug/demande', async (c) => {
+  const p = await publicPage(c, c.req.param('slug'));
+  if (!p || !p.published) return html(renderNotice('Page introuvable', "Cette page de coach n'existe pas ou n'est plus publiée."), 404);
+  const back = `/p/${p.slug}#inscription`;
+  const form = await c.req.parseBody().catch(() => ({}));
+  const f: Record<string, string> = {};
+  for (const [k, v] of Object.entries(form)) if (typeof v === 'string') f[k] = v;
+  const thanks = () => html(renderNotice('Merci, ta demande est envoyée !', `${p.name} va la lire et te répondre sur WhatsApp avec ton code d'accès à l'app Coach212.`));
+  if (f.website) return thanks(); // robot : champ caché rempli
+  const lead = parseLead(f, p.page);
+  if (typeof lead === 'string') return html(renderNotice('Il manque une information', `${lead}\nTes réponses sont gardées : reviens en arrière pour corriger.`, back), 400);
+  const recent = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM leads WHERE coach_id=? AND created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 hour')")
+    .bind(p.coach_id).first<any>();
+  if ((recent?.n ?? 0) >= 30) return html(renderNotice('Trop de demandes', 'Le coach a reçu beaucoup de demandes. Réessaie dans une heure.', back), 429);
+  const data = JSON.stringify(lead.data);
+  // Une seule demande en attente par numéro : une nouvelle demande remplace la précédente.
+  const pending = await c.env.DB.prepare("SELECT id FROM leads WHERE coach_id=? AND phone=? AND status='new'").bind(p.coach_id, lead.phone).first<any>();
+  if (pending) {
+    await c.env.DB.prepare("UPDATE leads SET name=?, email=?, data=?, created_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
+      .bind(lead.name, lead.email || null, data, pending.id).run();
+  } else {
+    await c.env.DB.prepare('INSERT INTO leads (id,coach_id,name,phone,email,data) VALUES (?,?,?,?,?,?)')
+      .bind(crypto.randomUUID(), p.coach_id, lead.name, lead.phone, lead.email || null, data).run();
+  }
+  return thanks();
+});
+
 // ---------- Tout ce qui suit demande un jeton ----------
 app.use('*', async (c, next) => {
   const h = c.req.header('Authorization') || '';
@@ -388,14 +442,19 @@ app.delete('/passkeys/:id', async (c) => {
 });
 
 // ---------- Coach ----------
+/** Essai terminé, abonnement expiré ou compte suspendu : plus de nouveaux clients (invitation ou demande acceptée). */
+async function inviteBlocked(c: any, coachId: string): Promise<Response | null> {
+  const sub = subscriptionJson(await coachRow(c, coachId), today());
+  if (sub.canInvite || (await isAdmin(c, coachId))) return null;
+  const why = sub.access === 'suspendu' ? 'Ton compte coach est suspendu' : sub.access === 'essai_termine' ? 'Ton essai gratuit est terminé' : 'Ton abonnement Coach212 a expiré';
+  return c.json({ error: `${why} : tes clients actuels gardent l'accès, mais tu ne peux plus inviter de nouveaux clients.`, code: 'subscription' }, 402);
+}
+
 app.post('/coach/invites', async (c) => {
   const me = c.get('user');
   if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
-  const sub = subscriptionJson(await coachRow(c, me.sub), today());
-  if (!sub.canInvite && !(await isAdmin(c, me.sub))) {
-    const why = sub.access === 'suspendu' ? 'Ton compte coach est suspendu' : sub.access === 'essai_termine' ? 'Ton essai gratuit est terminé' : 'Ton abonnement Coach212 a expiré';
-    return c.json({ error: `${why} : tes clients actuels gardent l'accès, mais tu ne peux plus inviter de nouveaux clients.`, code: 'subscription' }, 402);
-  }
+  const blocked = await inviteBlocked(c, me.sub);
+  if (blocked) return blocked;
   const b = await c.req.json<any>().catch(() => ({}));
   const code = randomCode();
   const name = b.name ? String(b.name).slice(0, 100) : null;
@@ -441,6 +500,75 @@ app.get('/coach/clients', async (c) => {
     unread: r.unread,
     alert: r.alert ? (({ id, date, data }) => ({ id, date, ...data }))(JSON.parse(r.alert)) : null,
   }))));
+});
+
+// ---------- Page de vente du coach et demandes reçues ----------
+app.get('/coach/page', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const row = await c.env.DB.prepare('SELECT slug, data, published FROM coach_pages WHERE coach_id=?').bind(me.sub).first<any>();
+  const u = await c.env.DB.prepare('SELECT name FROM users WHERE id=?').bind(me.sub).first<any>();
+  const slug = row?.slug ?? slugify(u?.name || 'coach');
+  const sig = await previewSig(c, me.sub);
+  return c.json({
+    saved: !!row, slug, published: !!row?.published, data: cleanPage(row ? JSON.parse(row.data) : {}),
+    url: pageUrl(c, slug), previewUrl: `${pageUrl(c, slug)}?apercu=${sig}`,
+  });
+});
+
+app.put('/coach/page', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const b = await c.req.json<any>().catch(() => null);
+  if (!b) return bad('Données invalides');
+  const slug = String(b.slug || '').toLowerCase().trim();
+  if (!validSlug(slug)) return bad("Adresse invalide : 3 à 40 lettres minuscules, chiffres ou tirets (ex. coach-yassine)");
+  const data = JSON.stringify(cleanPage(b.data));
+  if (data.length > MAX_JSON) return bad('Page trop volumineuse');
+  const taken = await c.env.DB.prepare('SELECT coach_id FROM coach_pages WHERE slug=?').bind(slug).first<any>();
+  if (taken && taken.coach_id !== me.sub) return c.json({ error: 'Cette adresse est déjà prise, choisis-en une autre' }, 409);
+  await c.env.DB.prepare(`INSERT INTO coach_pages (coach_id,slug,data,published,updated_at) VALUES (?,?,?,?,datetime('now'))
+    ON CONFLICT(coach_id) DO UPDATE SET slug=excluded.slug, data=excluded.data, published=excluded.published, updated_at=excluded.updated_at`)
+    .bind(me.sub, slug, data, b.published === true ? 1 : 0).run();
+  const sig = await previewSig(c, me.sub);
+  return c.json({ ok: true, slug, url: pageUrl(c, slug), previewUrl: `${pageUrl(c, slug)}?apercu=${sig}` });
+});
+
+app.get('/coach/leads', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const { results } = await c.env.DB.prepare(`SELECT id,name,phone,email,data,status,invite_code,created_at,handled_at FROM leads
+    WHERE coach_id=? ORDER BY CASE status WHEN 'new' THEN 0 ELSE 1 END, created_at DESC LIMIT 200`).bind(me.sub).all<any>();
+  return c.json(results.map((r) => ({
+    id: r.id, name: r.name, phone: r.phone, email: r.email, status: r.status, inviteCode: r.invite_code,
+    createdAt: r.created_at, handledAt: r.handled_at, ...JSON.parse(r.data),
+  })));
+});
+
+// Accepter une demande : un code d'activation est créé pour ce client (même invitation WhatsApp que d'habitude).
+app.post('/coach/leads/:id/accept', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const lead = await c.env.DB.prepare('SELECT * FROM leads WHERE id=? AND coach_id=?').bind(c.req.param('id'), me.sub).first<any>();
+  if (!lead) return c.json({ error: 'Demande introuvable' }, 404);
+  if (lead.status === 'accepted' && lead.invite_code) return c.json({ code: lead.invite_code, name: lead.name, phone: lead.phone });
+  const blocked = await inviteBlocked(c, me.sub);
+  if (blocked) return blocked;
+  const code = randomCode();
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO invites (code,coach_id,client_name,phone) VALUES (?,?,?,?)').bind(code, me.sub, lead.name, lead.phone),
+    c.env.DB.prepare("UPDATE leads SET status='accepted', invite_code=?, handled_at=datetime('now') WHERE id=?").bind(code, lead.id),
+  ]);
+  return c.json({ code, name: lead.name, phone: lead.phone });
+});
+
+app.post('/coach/leads/:id/decline', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const res = await c.env.DB.prepare("UPDATE leads SET status='declined', handled_at=datetime('now') WHERE id=? AND coach_id=? AND status='new'")
+    .bind(c.req.param('id'), me.sub).run();
+  if (!res.meta.changes) return c.json({ error: 'Demande introuvable ou déjà traitée' }, 404);
+  return c.json({ ok: true });
 });
 
 // ---------- Marque du coach (affichée à ses clients) ----------
