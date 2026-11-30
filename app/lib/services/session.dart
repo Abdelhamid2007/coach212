@@ -637,7 +637,7 @@ class AppSession extends ChangeNotifier {
   }
 
   // ----- Marque du coach (nom, logo, couleur vus par ses clients) -----
-  /// Couleur d'accent de l'app : celle du coach (ou du coach du client), sinon le vert Coach212.
+  /// Couleur d'accent de l'app : celle du coach (ou du coach du client), sinon le rouge Coach212.
   int? get accentColor => user?.brand?.color;
 
   Future<void> saveBrand({required String name, int? color}) async {

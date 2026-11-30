@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône de notification : bras contracté Coach212, blanc sur fond transparent. Généré par tool/brand/generate.mjs -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group android:translateX="5.5" android:translateY="4" android:scaleX="0.9" android:scaleY="0.9">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M 6 96 L 6 72 C 8 56 18 40 34 36 C 48 33 58 40 60 52 C 61 46 60 42 58 37 C 53 36 51 32 52 27 L 53 15 C 54 8 61 5 69 5 C 78 5 84 9 84 16 L 84 29 C 84 33 82 36 80 37 C 86 47 92 60 92 73 C 92 88 82 96 68 96 Z" />
+    </group>
+</vector>

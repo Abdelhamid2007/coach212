@@ -35,16 +35,34 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="coach212">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="Coach212">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#121826">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png"/>
 
   <title>Coach212</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Écran de chargement Coach212 (le même que dans l'app), retiré dès que Flutter affiche sa première image. -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #0B0F18; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0B0F18; transition: opacity .3s; z-index: 10; }
+    #splash img.logo { width: 112px; height: 112px; }
+    #splash img.wordmark { height: 34px; }
+    #splash i { width: 22px; height: 22px; margin-top: 10px; border: 3px solid rgba(229, 56, 59, .25); border-top-color: #E5383B; border-radius: 50%; animation: spin .9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
+  <div id="splash"><img class="logo" src="favicon.svg" alt="Coach212"><img class="wordmark" src="icons/wordmark-white.svg" alt=""><i></i></div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (s) { s.style.opacity = 0; setTimeout(function () { s.remove(); }, 300); }
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

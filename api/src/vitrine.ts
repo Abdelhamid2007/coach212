@@ -2,6 +2,8 @@
 // Tout est rendu côté Worker en HTML simple : la page s'ouvre vite, sans l'app,
 // et WhatsApp affiche un aperçu du lien (balises Open Graph).
 
+import { FAVICON } from './brand';
+
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 export const RESERVED_SLUGS = new Set(['admin', 'api', 'coach', 'coach212', 'demande', 'p', 'apercu']);
 
@@ -160,29 +162,29 @@ function initials(name: string) {
 }
 
 const STYLE = `
-:root{--navy:#0B1E3F;--deep:#050E22;--green:#1FE27A;--orange:#FF8A3D;--bg:#F4F6FA;--card:#fff;--text:#0B1E3F;--muted:#5B6782;--line:#E2E7F0}
-@media (prefers-color-scheme:dark){:root{--bg:#050E22;--card:#0F2247;--text:#EEF2FA;--muted:#A7B3CC;--line:#1E3462}}
+:root{--navy:#121826;--deep:#0B0F18;--accent:#E5383B;--orange:#F4A51C;--bg:#F6F1EA;--card:#fff;--text:#121826;--muted:#6B6459;--line:#E8E0D4}
+@media (prefers-color-scheme:dark){:root{--accent:#FF5357;--bg:#0B0F18;--card:#161C29;--text:#F4F1EC;--muted:#A9A498;--line:#262E3E}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
 a{color:inherit}.wrap{max-width:960px;margin:0 auto;padding:0 16px}
-.hero{background:linear-gradient(135deg,var(--deep),var(--navy) 60%,#123a6b);color:#fff;padding:40px 0 56px}
+.hero{background:linear-gradient(135deg,var(--deep),var(--navy) 60%,#283044);color:#fff;padding:40px 0 56px}
 .hero .wrap{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
-.avatar{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid var(--green);flex:none;background:#123a6b;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:var(--green)}
+.avatar{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);flex:none;background:#283044;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:var(--accent)}
 .hero h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:6px 0 10px}
-.hero p{margin:0;color:#C9D4EA;font-size:18px;max-width:620px}
-.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--green);letter-spacing:.04em;text-transform:uppercase}
-.btn{display:inline-block;background:var(--green);color:#03240F;font-weight:800;text-decoration:none;border:0;border-radius:999px;padding:14px 26px;font-size:17px;cursor:pointer;margin-top:20px}
+.hero p{margin:0;color:#D6D2CB;font-size:18px;max-width:620px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+.btn{display:inline-block;background:var(--accent);color:#fff;font-weight:800;text-decoration:none;border:0;border-radius:999px;padding:14px 26px;font-size:17px;cursor:pointer;margin-top:20px}
 .btn:hover{filter:brightness(1.05)}
 section{padding:36px 0}section h2{font-size:26px;margin:0 0 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-.offer{display:flex;flex-direction:column}.offer.hl{border:2px solid var(--green)}
+.offer{display:flex;flex-direction:column}.offer.hl{border:2px solid var(--accent)}
 .offer h3{margin:0 0 4px;font-size:20px}.price{font-size:30px;font-weight:800}.price small{font-size:15px;color:var(--muted);font-weight:600}
 .offer ul{padding-left:20px;margin:10px 0 0}.offer li{margin:4px 0}
 .pick{margin-top:auto;align-self:flex-start;padding:10px 22px;font-size:15px}.offer>:nth-last-child(2){margin-bottom:16px}
-.badge{align-self:flex-start;background:var(--green);color:#03240F;font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;margin-bottom:8px}
+.badge{align-self:flex-start;background:var(--accent);color:#fff;font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;margin-bottom:8px}
 .muted{color:var(--muted)}
-blockquote{margin:0;font-style:italic}.who{margin-top:10px;font-weight:700}.res{color:var(--green);font-weight:800}
+blockquote{margin:0;font-style:italic}.who{margin-top:10px;font-weight:700}.res{color:var(--accent);font-weight:800}
 form .row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:12px}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:12px}
 input,select,textarea{width:100%;margin-top:6px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -196,8 +198,8 @@ footer{padding:28px 0 40px;text-align:center;font-size:13px;color:var(--muted)}
 
 function shell(title: string, body: string, meta = '') {
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title>${meta}<style>${STYLE}</style></head><body>${body}
-<footer>Propulsé par <strong>Coach212</strong></footer></body></html>`;
+<title>${esc(title)}</title><link rel="icon" href="${FAVICON}">${meta}<style>${STYLE}</style></head><body>${body}
+<footer>Propulsé par <img src="${FAVICON}" alt="" width="16" height="16" style="vertical-align:-3px"> <strong>Coach212</strong></footer></body></html>`;
 }
 
 export function renderNotice(title: string, text: string, back?: string) {
@@ -238,7 +240,7 @@ ${o.description ? `<p class="muted">${nl2br(o.description)}</p>` : ''}${o.featur
     ? `<label>Formule qui t'intéresse<select name="offer">${options(page.offers.map((o) => o.name), 'Je ne sais pas encore')}</select></label>`
     : '';
   const body = `
-${p.preview ? '<div style="background:#FF8A3D;color:#fff;text-align:center;padding:8px;font-weight:700">Aperçu : cette page n\'est pas encore publiée</div>' : ''}
+${p.preview ? '<div style="background:#F4A51C;color:#121826;text-align:center;padding:8px;font-weight:700">Aperçu : cette page n\'est pas encore publiée</div>' : ''}
 <header class="hero"><div class="wrap">${avatar}<div style="flex:1;min-width:240px"><span class="tag">Coach ${esc(coachName)}</span>
 <h1>${esc(headline)}</h1>${page.subtitle ? `<p>${nl2br(page.subtitle)}</p>` : ''}
 ${facts.length ? `<p style="margin-top:10px;font-size:15px">${facts.join(' · ')}</p>` : ''}

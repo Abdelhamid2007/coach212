@@ -43,6 +43,11 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 
 > Les adaptations santé ne remplacent pas l'avis d'un médecin. Les horaires du jeûne sont estimés (fajr 19°, maghrib + 5 min) : à vérifier avec le calendrier officiel.
 
+## Identité visuelle
+
+Logo : un bras contracté avec « 212 » dans le biceps, blanc sur **Rouge Atlas**. Palette : Rouge Atlas `#E5383B`, Encre `#121826`, Sable `#F6F1EA`, Safran `#F4A51C`, Menthe `#2BB673` (thème clair et sombre dans `app/lib/ui/common.dart`).
+Tout part de `tool/brand/brand.mjs` : `node tool/brand/generate.mjs` régénère l'icône Android (adaptative, monochrome), l'icône de notification, l'écran de démarrage, le favicon, les icônes PWA, le logo de l'app et celui de la page de vente. La marque Coach212 est celle de la plateforme ; chaque coach garde son nom, son logo et sa couleur d'accent pour ses clients.
+
 ## Structure
 
 ```

@@ -60,7 +60,7 @@ class BodyFigure extends StatelessWidget {
     return SizedBox(
       width: height * 0.55,
       height: height,
-      child: CustomPaint(painter: _BodyPainter(view, spot, color ?? (dark ? const Color(0xFF3A5A8C) : const Color(0xFFB9C6DC)))),
+      child: CustomPaint(painter: _BodyPainter(view, spot, color ?? (dark ? const Color(0xFF3A4256) : const Color(0xFFD9D0C3)))),
     );
   }
 }

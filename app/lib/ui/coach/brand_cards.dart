@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/api.dart';
 import '../common.dart';
 
-/// Couleurs d'accent proposées (la première est le vert Coach212).
-const brandColors = <int>[0xFF1FE27A, 0xFF2F80ED, 0xFF7B61FF, 0xFFE91E63, 0xFFFF8A3D, 0xFFF2C94C, 0xFF00BFA5, 0xFFD32F2F, 0xFF795548, 0xFF0B1E3F];
+/// Couleurs d'accent proposées (la première est le rouge Coach212).
+const brandColors = <int>[0xFFE5383B, 0xFF2F80ED, 0xFF7B61FF, 0xFFE91E63, 0xFFFF8A3D, 0xFFF2C94C, 0xFF00BFA5, 0xFF1FE27A, 0xFF795548, 0xFF0B1E3F];
 
 class BrandCard extends StatefulWidget {
   const BrandCard({super.key});
