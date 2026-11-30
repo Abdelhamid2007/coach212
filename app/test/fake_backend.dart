@@ -14,6 +14,7 @@ class FakeBackend {
   Map<String, dynamic>? lastInvite;
   Map<String, dynamic>? lastWellbeing;
   Map<String, dynamic>? alert; // alerte santé ouverte du client
+  List<Map<String, dynamic>> risk = []; // signaux de décrochage (/coach/risk)
   Map<String, dynamic>? handled;
   /// Multi-coachs : marque, abonnement et super-admins.
   final brands = <String, Map<String, dynamic>>{};
@@ -106,6 +107,7 @@ class FakeBackend {
           lastWellbeing = body as Map<String, dynamic>;
           return json({'ok': true, 'notified': (body['symptoms'] as List).isNotEmpty});
         }
+        if (path == '/coach/risk') return json(risk);
         if (path == '/coach/alerts') return json(alert == null ? [] : [alert]);
         if (path.startsWith('/coach/alerts/')) {
           handled = {'id': seg[2], ...?body as Map<String, dynamic>?};

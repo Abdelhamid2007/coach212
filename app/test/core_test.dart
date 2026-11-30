@@ -7,6 +7,7 @@ import 'package:coach212/core/planner.dart';
 import 'package:coach212/core/daily.dart';
 import 'package:coach212/core/training.dart';
 import 'package:coach212/core/scan.dart';
+import 'package:coach212/core/risk.dart';
 
 Profile homme() => Profile(sex: Sex.homme, age: 30, heightCm: 180, weightKg: 85, activity: ActivityLevel.modere, goal: Goal.perteGras);
 
@@ -307,5 +308,60 @@ void main() {
     expect(exerciseVideos.keys.toSet(), exercises.map((e) => e.id).toSet());
     expect(ProgramExercise('pompes', 3, '10', 60).youtubeId, exerciseVideos['pompes']);
     expect(ProgramExercise('pompes', 3, '10', 60, videoUrl: 'https://youtu.be/dQw4w9WgXcQ').youtubeId, 'dQw4w9WgXcQ');
+  });
+
+  group('risque de décrochage', () {
+    final now = DateTime(2026, 11, 30, 10);
+    String ago(int d) => isoDate(now.subtract(Duration(days: d)));
+    Map<String, dynamic> client({Goal goal = Goal.perteGras, String? lastLog, String? lastCheckin, Object? profile = true, int age = 60}) => {
+          'id': 'c1', 'name': 'Sara Alami', 'createdAt': ago(age),
+          'profile': profile == true ? (Profile()..goal = goal..trainingDaysPerWeek = 3).toJson() : null,
+          'lastLog': lastLog, 'lastCheckin': lastCheckin,
+        };
+    List<Map<String, dynamic>> weights(List<(int, double)> pts) => [for (final (d, kg) in pts) {'date': ago(d), 'weight': kg}];
+
+    test('client assidu : risque faible', () {
+      final r = assessRisk(client(lastLog: ago(0), lastCheckin: ago(3)),
+          {'logDays7': 7, 'sessions14': 6, 'lastWeighIn': ago(1), 'weights': weights([(21, 80), (14, 79.4), (7, 78.9), (1, 78.3)])}, now: now);
+      expect(r.factors, isEmpty);
+      expect(r.level, RiskLevel.faible);
+    });
+
+    test('ne logue plus et saute ses séances : risque élevé', () {
+      final r = assessRisk(client(lastLog: ago(9), lastCheckin: ago(10)), {'logDays7': 0, 'sessions14': 0, 'lastWeighIn': ago(9), 'weights': []}, now: now);
+      expect(r.level, RiskLevel.eleve);
+      expect(r.main!.reason, RiskReason.journal);
+      expect(r.main!.label, 'Ne logue plus depuis 9 j');
+      expect(r.has(RiskReason.seances), isTrue);
+      expect(r.has(RiskReason.bilan), isTrue);
+      expect(r.score, lessThanOrEqualTo(100));
+    });
+
+    test('séances sautées en partie', () {
+      final r = assessRisk(client(lastLog: ago(0), lastCheckin: ago(2)), {'logDays7': 6, 'sessions14': 2, 'lastWeighIn': ago(2)}, now: now);
+      expect(r.factors.single.reason, RiskReason.seances);
+      expect(r.factors.single.label, 'Séances sautées (2 sur 6 prévues)');
+      expect(r.level, RiskLevel.moyen);
+    });
+
+    test('poids qui stagne selon l\'objectif', () {
+      final flat = [(20, 80.0), (13, 80.1), (6, 79.9), (1, 80.0)];
+      final stalled = assessRisk(client(lastLog: ago(0), lastCheckin: ago(2)), {'logDays7': 7, 'sessions14': 6, 'lastWeighIn': ago(1), 'weights': weights(flat)}, now: now);
+      expect(stalled.factors.single.reason, RiskReason.stagnation);
+      expect(stalled.factors.single.label, startsWith('Poids qui stagne'));
+      // Le même poids stable n'est pas un problème en maintien.
+      final ok = assessRisk(client(goal: Goal.maintien, lastLog: ago(0), lastCheckin: ago(2)), {'logDays7': 7, 'sessions14': 6, 'lastWeighIn': ago(1), 'weights': weights(flat)}, now: now);
+      expect(ok.factors, isEmpty);
+      final dates = [for (final (d, kg) in [(20, 70.0), (10, 70.2), (0, 70.6)]) (date: now.subtract(Duration(days: d)), kg: kg)];
+      expect(weightStall(Goal.perteGras, dates), startsWith('Poids en hausse (+0.6 kg'));
+      expect(weightStall(Goal.priseMuscle, dates), isNull);
+    });
+
+    test('nouveau client et formulaire d\'accueil', () {
+      expect(assessRisk(client(profile: null, age: 1), {}, now: now).factors, isEmpty);
+      final r = assessRisk(client(profile: null, age: 5), {}, now: now);
+      expect(r.main!.reason, RiskReason.accueil);
+      expect(riskQuickReplies('Sara', r).first, contains('formulaire d\'accueil'));
+    });
   });
 }

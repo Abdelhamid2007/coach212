@@ -531,6 +531,29 @@ app.put('/admin/coaches/:id/subscription', async (c) => {
   return c.json(subscriptionJson(await coachRow(c, id), today()));
 });
 
+// Signaux de décrochage par client (le score est calculé dans l'app, lib/core/risk.dart).
+app.get('/coach/risk', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const { results } = await c.env.DB.prepare(`
+    SELECT u.id, u.created_at,
+      (SELECT COUNT(DISTINCT date) FROM records r WHERE r.user_id=u.id AND r.kind='daylog' AND r.date>=date('now','-6 days')) AS log_days_7,
+      (SELECT COUNT(*) FROM records r WHERE r.user_id=u.id AND r.kind='session' AND r.date>=date('now','-13 days')) AS sessions_14,
+      (SELECT MAX(date) FROM records r WHERE r.user_id=u.id AND r.kind='session') AS last_session,
+      (SELECT json_group_array(json_object('date', r.date, 'weight', json_extract(r.data,'$.weight'))) FROM records r
+        WHERE r.user_id=u.id AND r.kind='measurement' AND r.date>=date('now','-35 days') AND json_extract(r.data,'$.weight') IS NOT NULL) AS weights,
+      (SELECT MAX(date) FROM records r WHERE r.user_id=u.id AND r.kind='measurement' AND json_extract(r.data,'$.weight') IS NOT NULL) AS last_weigh_in
+    FROM users u WHERE u.coach_id=?`).bind(me.sub).all<any>();
+  return c.json(results.map((r) => ({
+    id: r.id, createdAt: r.created_at,
+    logDays7: r.log_days_7, sessions14: r.sessions_14, lastSession: r.last_session, lastWeighIn: r.last_weigh_in,
+    weights: (JSON.parse(r.weights || '[]') as { date: string; weight: unknown }[])
+      .map((w) => ({ date: w.date, weight: Number(w.weight) }))
+      .filter((w) => Number.isFinite(w.weight) && w.weight > 0)
+      .sort((a, b) => a.date.localeCompare(b.date)),
+  })));
+});
+
 // ---------- Profil ----------
 app.get('/users/:uid/profile', async (c) => {
   const uid = c.req.param('uid');

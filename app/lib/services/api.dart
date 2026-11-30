@@ -248,6 +248,7 @@ class Api {
   Future<void> deleteDish(String id) => delete('/dishes/$id');
 
   Future<List<Map<String, dynamic>>> clients() async => (await get('/coach/clients') as List).cast<Map<String, dynamic>>();
+  Future<List<Map<String, dynamic>>> coachRisk() async => (await get('/coach/risk') as List).cast<Map<String, dynamic>>();
   Future<String> newInvite({String? name, String? phone}) async => (await post('/coach/invites', {'name': name, 'phone': phone}))['code'] as String;
 
   Future<List<Map<String, dynamic>>> messages(String other, {int after = 0}) async =>
