@@ -1,0 +1,202 @@
+// Carte « Coach IA » : dernier ajustement du plan, sa raison, l'historique,
+// et pour le coach le choix d'activer l'IA pour ce client.
+import 'package:material_ui/material_ui.dart';
+
+import '../core/ai_coach.dart';
+import '../services/session.dart';
+import 'common.dart';
+
+const aiColor = Color(0xFF7B61FF);
+
+class AiCoachCard extends StatefulWidget {
+  const AiCoachCard({super.key, required this.client, this.coachView = false, this.onPlanChanged});
+  final ClientData client;
+  final bool coachView;
+  /// Appelé quand les cibles du client ont changé (ajustement appliqué ou annulé).
+  final VoidCallback? onPlanChanged;
+  @override
+  State<AiCoachCard> createState() => _AiCoachCardState();
+}
+
+class _AiCoachCardState extends State<AiCoachCard> {
+  AiCoachState? state;
+  String? error;
+  bool busy = false;
+  bool showAll = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final s = await widget.client.api.aiCoach(widget.client.uid);
+      if (mounted) setState(() => (state = s, error = null));
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    }
+  }
+
+  Future<void> _act(Future<void> Function() action, {String? success}) async {
+    setState(() => busy = true);
+    await guard(context, () async {
+      await action();
+      await _load();
+    }, success: success);
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> _run() => _act(() async {
+        final a = await widget.client.api.runAiCoach(widget.client.uid);
+        // Les nouvelles cibles sont dans le plan : on recharge les données du client.
+        if (a.status == AiStatus.applied) {
+          await widget.client.load();
+          widget.onPlanChanged?.call();
+        }
+      }, success: 'Analyse terminée');
+
+  Future<void> _revert(AiAdjustment a) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Annuler cet ajustement ?'),
+        content: Text('Les cibles d\'avant sont remises :\n${aiChanges(a.after, a.before).join('\n')}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Non')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Annuler l\'ajustement')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _act(() async {
+      await widget.client.api.revertAiAdjustment(widget.client.uid, a.id);
+      await widget.client.load();
+      widget.onPlanChanged?.call();
+    }, success: 'Cibles d\'avant remises');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    final coach = widget.coachView;
+    if (s == null) {
+      if (!coach) return const SizedBox.shrink();
+      return Card(child: ListTile(leading: const IconBadge(Icons.auto_awesome, color: aiColor), title: const Text('Coach IA'), subtitle: Text(error == null ? 'Chargement…' : 'Indisponible pour l\'instant')));
+    }
+    // Côté client, la carte n'apparaît que s'il est suivi par l'IA.
+    if (!coach && !s.active) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    final canDecide = coach || !s.hasHumanCoach;
+    final visible = s.history.where((h) => coach || h.status != AiStatus.error).toList();
+    final latest = visible.firstOrNull;
+    final older = visible.skip(1).toList();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const IconBadge(Icons.auto_awesome, color: aiColor),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(coach ? 'Coach IA' : 'Mon coach IA', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(
+                  !s.active
+                      ? 'Désactivé pour ce client'
+                      : s.nextRunAt == null
+                          ? 'Ajuste ton plan chaque semaine selon tes résultats'
+                          : 'Prochaine analyse vers le ${frDate(s.nextRunAt!, weekday: false)}',
+                  style: t.bodySmall,
+                ),
+              ]),
+            ),
+          ]),
+          if (coach && s.hasHumanCoach)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Ajuster le plan automatiquement chaque semaine'),
+              subtitle: const Text('Calories, protéines, lipides, glucides et repas, avec garde-fous santé. Tu peux annuler chaque changement.'),
+              value: s.mode == 'auto',
+              onChanged: busy ? null : (v) => _act(() => widget.client.api.setAiCoachMode(widget.client.uid, v), success: v ? 'Coach IA activé' : 'Coach IA désactivé'),
+            ),
+          if (!s.configured)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                coach ? 'La clé de l\'API Anthropic n\'est pas encore branchée sur le serveur : aucune analyse ne sera faite.' : 'Bientôt disponible.',
+                style: t.bodySmall?.copyWith(color: Colors.orange.shade800),
+              ),
+            ),
+          if (latest != null) ...[
+            const SizedBox(height: 10),
+            _Entry(a: latest, coachView: coach, highlight: true),
+          ] else if (s.active)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text('Aucune analyse pour l\'instant. ${coach ? 'Elle se fera automatiquement chaque semaine.' : 'Pèse-toi 2 à 3 matins par semaine et note tes repas : l\'IA ajustera ton plan chaque semaine.'}', style: t.bodySmall),
+            ),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            if (canDecide && s.active && s.configured)
+              FilledButton.tonalIcon(
+                onPressed: busy ? null : _run,
+                icon: busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_awesome),
+                label: Text(busy ? 'Analyse en cours…' : coach ? 'Analyser maintenant' : 'Analyser ma semaine'),
+              ),
+            if (canDecide && s.lastApplied != null && s.lastApplied == latest)
+              TextButton.icon(onPressed: busy ? null : () => _revert(latest!), icon: const Icon(Icons.undo), label: const Text('Annuler ce changement')),
+            if (older.isNotEmpty)
+              TextButton(onPressed: () => setState(() => showAll = !showAll), child: Text(showAll ? 'Masquer l\'historique' : 'Historique (${older.length})')),
+          ]),
+          if (showAll)
+            for (final a in older) ...[const Divider(height: 20), _Entry(a: a, coachView: coach)],
+        ]),
+      ),
+    );
+  }
+}
+
+class _Entry extends StatelessWidget {
+  const _Entry({required this.a, required this.coachView, this.highlight = false});
+  final AiAdjustment a;
+  final bool coachView;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final color = switch (a.status) {
+      AiStatus.applied => aiColor,
+      AiStatus.kept => stepsColor,
+      AiStatus.reverted => Colors.grey,
+      AiStatus.skipped => Colors.orange,
+      AiStatus.error => Colors.red,
+    };
+    final changes = a.changes;
+    // Le client lit le message qui lui est adressé ; le coach voit aussi la raison technique.
+    final text = !coachView && (a.message ?? '').isNotEmpty ? a.message! : a.reason;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Pill(a.status.label, color: color),
+        const SizedBox(width: 8),
+        Expanded(child: Text('${frDate(a.createdAt)}${a.trigger == 'manual' ? ' · à la demande' : ''}', style: t.bodySmall)),
+      ]),
+      if (changes.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        for (final c in changes) Text('• $c', style: t.bodyMedium?.copyWith(fontWeight: highlight ? FontWeight.w700 : null)),
+      ],
+      const SizedBox(height: 6),
+      Text(text, style: t.bodyMedium),
+      if (coachView && (a.message ?? '').isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Text('Message au client : ${a.message}', style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
+      ],
+      if (a.guards.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Text('Garde-fous : ${a.guards.join(' · ')}', style: t.bodySmall?.copyWith(color: Colors.orange.shade800)),
+      ],
+    ]);
+  }
+}

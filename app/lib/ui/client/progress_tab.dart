@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/daily.dart';
 import '../../core/nutrition.dart';
 import '../../services/session.dart';
+import '../ai_coach_card.dart';
 import '../coach/weekly_review_card.dart';
 import '../common.dart';
 import '../guides.dart';
@@ -46,6 +47,8 @@ class ProgressTab extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuidesScreen(profile: client.profile))),
           ),
         ),
+      // Coach IA (client sans coach humain, ou coach qui l'a activé) : dernier ajustement et sa raison.
+      if (!coachView) AiCoachCard(client: client),
       Wrap(spacing: 8, runSpacing: 8, children: [
         if (client.currentWeight != null) InfoChip(Icons.monitor_weight, '${client.currentWeight!.toStringAsFixed(1)} kg'),
         if (rate != null) InfoChip(Icons.trending_flat, '${rate >= 0 ? '+' : ''}${rate.toStringAsFixed(2)} kg/sem.'),

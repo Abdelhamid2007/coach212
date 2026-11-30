@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/alternatives.dart';
 import '../core/challenges.dart';
 import '../core/daily.dart';
 import '../core/dishes.dart';
@@ -34,6 +35,8 @@ class ClientData extends ChangeNotifier {
   Program? program;
   /// Système d'entraînement choisi par le coach (sert au programme généré tant que le coach n'en a pas envoyé).
   TrainingSplit split = TrainingSplit.auto;
+  /// Remplacements gardés par le client pour les prochaines séances : exercice du programme → exercice choisi.
+  Map<String, String> swaps = {};
   List<Dish> coachDishes = [];
   List<Map<String, dynamic>> measurements = [];
   Map<String, Map<String, dynamic>> dayLogs = {};
@@ -74,6 +77,8 @@ class ClientData extends ChangeNotifier {
         api.plan(uid, 'challenges').catchError((_) => null),
         // Toléré si l'API n'a pas encore le choix du système d'entraînement.
         api.trainingSplit(uid).catchError((_) => TrainingSplit.auto),
+        // Toléré si l'API n'a pas encore les remplacements d'exercices.
+        api.records(uid, 'swap').catchError((_) => <Map<String, dynamic>>[]),
       ]);
       final p = results[0] as Map<String, dynamic>?;
       profile = p == null ? null : Profile.fromJson(p);
@@ -98,6 +103,11 @@ class ClientData extends ChangeNotifier {
       baskets = results[11] as List<Map<String, dynamic>>;
       challenges = Challenge.listFromPlan(results[12] as Map<String, dynamic>?);
       split = results[13] as TrainingSplit;
+      final sw = (results[14] as List<Map<String, dynamic>>).where((r) => r['id'] == swapRecordId).firstOrNull;
+      swaps = {
+        for (final e in (((sw?['data'] as Map?)?['swaps'] as Map?) ?? const {}).entries)
+          if (e.key is String && e.value is String) e.key as String: e.value as String,
+      };
     } catch (e) {
       error = e.toString();
       suspended = e is ApiException && e.status == 402;
@@ -161,7 +171,7 @@ class ClientData extends ChangeNotifier {
     if (prog.workouts.isEmpty) return null;
     // Séance suivante dans la rotation : nombre de séances déjà faites.
     final done = sessions.where((s) => (s['date'] as String).compareTo(isoDate(date)) < 0).length;
-    final w = prog.workouts[done % prog.workouts.length];
+    final w = applySwaps(prog.workouts[done % prog.workouts.length], swaps);
     final lighten = ctx.fasting && (coachRules['fastingLight'] ?? true) == true;
     return lighten ? adaptWorkoutForDay(w, ctx) : w;
   }
@@ -255,6 +265,19 @@ class ClientData extends ChangeNotifier {
     checkins.add({'id': key, 'date': key, 'data': data});
     notifyListeners();
     await api.saveRecord(uid, 'checkin', key, key, data);
+  }
+
+  static const swapRecordId = 'exercices';
+
+  /// Garde (ou retire, si [replacement] est null) le remplacement d'un exercice du programme pour les prochaines séances.
+  Future<void> setSwap(String original, String? replacement) async {
+    if (replacement == null || replacement == original) {
+      swaps.remove(original);
+    } else {
+      swaps[original] = replacement;
+    }
+    notifyListeners();
+    await api.saveRecord(uid, 'swap', swapRecordId, isoDate(DateTime.now()), {'swaps': swaps});
   }
 
   Future<void> saveSession(DateTime date, Map<String, dynamic> data) async {

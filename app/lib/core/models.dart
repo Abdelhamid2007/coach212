@@ -166,7 +166,9 @@ class Profile {
     this.fastsRamadan = true,
     this.ramadanActive = false,
     this.stepsGoal,
-  })  : equipment = equipment ?? [Equipment.aucun],
+    Map<String, String>? foodSwaps,
+  })  : foodSwaps = foodSwaps ?? {},
+        equipment = equipment ?? [Equipment.aucun],
         allergies = allergies ?? [],
         conditions = conditions ?? [],
         refusedFoods = refusedFoods ?? [],
@@ -206,6 +208,8 @@ class Profile {
   bool ramadanActive;
   /// Cible de pas par jour choisie par le client (sinon calculée selon l'objectif et le jour).
   int? stepsGoal;
+  /// Alternatives choisies par le client pour tous ses repas (aliment introuvable → remplaçant).
+  Map<String, String> foodSwaps;
 
   bool has(Condition c) => conditions.contains(c);
 
@@ -240,6 +244,7 @@ class Profile {
         'fastsRamadan': fastsRamadan,
         'ramadanActive': ramadanActive,
         if (stepsGoal != null) 'stepsGoal': stepsGoal,
+        if (foodSwaps.isNotEmpty) 'foodSwaps': foodSwaps,
       };
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
@@ -273,6 +278,10 @@ class Profile {
         fastsRamadan: j['fastsRamadan'] as bool? ?? true,
         ramadanActive: j['ramadanActive'] as bool? ?? false,
         stepsGoal: (j['stepsGoal'] as num?)?.toInt(),
+        foodSwaps: {
+          for (final e in ((j['foodSwaps'] as Map?) ?? const {}).entries)
+            if (e.key is String && e.value is String) e.key as String: e.value as String,
+        },
       );
 }
 

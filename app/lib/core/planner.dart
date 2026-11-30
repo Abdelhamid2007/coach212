@@ -1,5 +1,7 @@
 // Génération du plan de repas du jour : filtre santé/allergies puis ajustement des grammages.
+import 'food_alternatives.dart';
 import 'dishes.dart';
+import 'foods.dart';
 import 'models.dart';
 import 'nutrition.dart';
 
@@ -33,6 +35,17 @@ class PlannedMeal {
   final List<Ingredient> ingredients;
   final int targetKcal;
   Macros get macros => ingredients.fold(Macros.zero, (m, i) => m + macrosOf(i.food, i.grams));
+
+  /// Aliments remplacés par le client dans ce repas.
+  List<Ingredient> get replaced => [for (final i in ingredients) if (i.replaces != null) i];
+
+  /// Nom pour le journal : le plat et les alternatives choisies, ex. « Tajine (Dinde au lieu de Blanc de poulet) ».
+  String get logName => replaced.isEmpty
+      ? dish.name
+      : '${dish.name} (${replaced.map((i) => '${i.food.name} au lieu de ${i.replacedFood?.name ?? i.replaces}').join(', ')})';
+
+  PlannedMeal withFoodSwaps(Map<String, String> swaps, Profile p) =>
+      swaps.isEmpty ? this : PlannedMeal(slot, dish, applyFoodSwaps(ingredients, swaps, p), targetKcal);
 
   Map<String, dynamic> toJson() => {
         'slot': slot.name, 'dishId': dish.id, 'targetKcal': targetKcal,
@@ -130,8 +143,13 @@ DayPlan buildDayPlan({
     final (slot, dish, _) = chosen[i];
     var kcal = capped[i];
     if (slot != Slot.snack && mainTotal > 0) kcal += surplus * kcal / mainTotal;
-    meals.add(PlannedMeal(slot, dish, scaleDish(dish, kcal), kcal.round()));
+    meals.add(PlannedMeal(slot, dish, applyFoodSwaps(scaleDish(dish, kcal), profile.foodSwaps, profile), kcal.round()));
   }
+  final active = [
+    for (final e in profile.foodSwaps.entries)
+      if (e.key != e.value && foodById[e.key] != null && foodById[e.value] != null) '${foodById[e.key]!.name} → ${foodById[e.value]!.name}',
+  ];
+  if (active.isNotEmpty) notes.add('Alternatives choisies : ${active.join(', ')}.');
 
   if (profile.has(Condition.reflux)) notes.add('Reflux : dîner léger, au moins 3 h avant le coucher.');
   if (day.fasting) notes.add('Jeûne : boire régulièrement entre le ftour et le shour.');
