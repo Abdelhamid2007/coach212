@@ -83,3 +83,27 @@ test('exercises.json couvre exactement les exercices de l\'app', () => {
   assert.deepEqual(list.map((e) => e.exercise_id).sort(), [...ids].sort());
   for (const e of list) assert.ok(e.name_en && e.exercise_name, e.exercise_id);
 });
+
+const squat = { name_en: 'Bodyweight Squat', aliases_en: ['Air Squat', 'Squat'], exclude_en: ['pistol', 'split'] };
+
+test('nom complet obligatoire : un titre qui cite à moitié l\'exercice est écarté', () => {
+  const band = { name_en: 'Resistance Band Row', aliases_en: ['Band Row'] };
+  assert.equal(scoreVideo(video({ snippet: { title: 'Resistance Band Arm Exercises 3D animation' } }), band), null);
+  assert.ok(scoreVideo(video({ snippet: { title: 'Band Row 3D animation' } }), band) > 0);
+});
+
+test('variantes écartées ou pénalisées, même sur une chaîne prioritaire', () => {
+  const pref = { channelTitle: 'Muscle & Motion' };
+  assert.equal(scoreVideo(video({ snippet: { ...pref, title: 'PISTOL SQUAT' } }), squat), null);
+  assert.equal(scoreVideo(video({ snippet: { ...pref, title: 'Lateral Split Squat' } }), squat), null);
+  const plain = scoreVideo(video({ snippet: { title: 'Squat 3D anatomy' } }), squat);
+  const variant = scoreVideo(video({ snippet: { title: 'Jump Squat 3D anatomy' } }), squat);
+  assert.ok(plain > variant + 30);
+});
+
+test('comparaisons, erreurs et extraits trop courts', () => {
+  const plain = scoreVideo(video({ snippet: { title: 'Squat 3D anatomy' } }), squat);
+  assert.ok(scoreVideo(video({ snippet: { title: 'Squat mistakes 3D anatomy' } }), squat) < plain - 20);
+  assert.ok(scoreVideo(video({ snippet: { title: 'Squat vs. lunge 3D anatomy' } }), squat) < plain - 20);
+  assert.equal(scoreVideo(video({ snippet: { title: 'Squat 3D anatomy' }, contentDetails: { duration: 'PT3S' } }), squat), null);
+});

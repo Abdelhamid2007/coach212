@@ -6,7 +6,11 @@
 //   node tool/shorts/find_shorts.mjs --only squat,dc_barre
 //   node tool/shorts/find_shorts.mjs --apply          # écrit aussi app/lib/core/exercise_shorts.dart
 //
-// Options : --input <fichier.json>  --out <fichier.json>  --only <ids>  --apply  --no-cache
+// Les exercices qui ont déjà une vidéo dans tool/shorts/exercise_shorts.json sont gardés ;
+// --refresh les recherche à nouveau. Pour écarter une vidéo après relecture : mets youtube_video_id à null
+// et ajoute son id dans rejected_ids de l'exercice, puis relance.
+//
+// Options : --input <fichier.json>  --out <fichier.json>  --only <ids>  --apply  --refresh  --no-cache
 // La clé se lit dans YOUTUBE_API_KEY (variable d'environnement ou fichier .env à la racine du dépôt).
 // Aucune dépendance : Node 22 suffit.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -29,6 +33,22 @@ export const queryTemplates = [
 export const preferredChannels = ['Exercise Corrector', 'Muscle & Motion', 'Muscle and Motion', 'FitToon Gym', 'FitToon', 'Workout Express'];
 
 export const MAX_SECONDS = 60;
+/** En dessous, c'est souvent un extrait de 3 s sans démonstration complète. */
+export const MIN_SECONDS = 5;
+
+/**
+ * Variantes d'un mouvement : si le titre en cite une qui n'est pas dans le nom de l'exercice,
+ * c'est probablement un autre exercice (« Pistol squat » pour « Squat », « Pec deck » pour « Cable fly »).
+ */
+const variantWords = [
+  'pistol', 'lateral', 'side', 'single leg', 'single arm', 'one arm', 'reverse', 'decline', 'incline', 'sumo', 'front',
+  'hack', 'smith', 'cable', 'machine', 'band', 'barbell', 'dumbbell', 'kettlebell', 'seated', 'lying', 'standing',
+  'hanging', 'jump', 'close grip', 'wide grip', 'pec deck', 'split', 'bulgarian', 'goblet', 'lunge', 'diamond', 'pike',
+  'hammer', 'preacher', 'rope', 'rear delt', 'high row',
+];
+
+/** Vidéos qui parlent de l'exercice sans bien le montrer (comparaisons, erreurs, bienfaits). */
+const offTopic = [/\bvs\.?\b|\bversus\b/i, /\bmistakes?\b|\bavoid\b|\bstop doing\b|\bdangerous\b/i, /\bvariations?\b/i, /\bbenefits?\b/i, /\bday \d+\b/i];
 
 /** Vlogs, compilations, face caméra : titres à écarter. */
 const excluded = [
@@ -103,7 +123,7 @@ export function isExcluded(title) {
 export function scoreVideo(video, exercise, queryIndex = 0) {
   const sn = video.snippet ?? {};
   const seconds = isoDurationSeconds(video.contentDetails?.duration);
-  if (seconds > MAX_SECONDS || seconds === 0) return null;
+  if (seconds > MAX_SECONDS || seconds < MIN_SECONDS) return null;
   if (video.status && (video.status.embeddable === false || video.status.privacyStatus !== 'public')) return null;
   if (video.contentDetails?.regionRestriction?.blocked?.includes('MA')) return null;
   if (isExcluded(sn.title)) return null;
@@ -111,7 +131,12 @@ export function scoreVideo(video, exercise, queryIndex = 0) {
   const names = [exercise.name_en, ...(exercise.aliases_en ?? [])];
   const titleMatch = nameMatch(sn.title, names);
   const fullMatch = Math.max(titleMatch, nameMatch(`${sn.title} ${(sn.tags ?? []).join(' ')}`, names));
-  if (fullMatch < 0.5) return null; // vidéo d'un autre exercice
+  if (fullMatch < 1) return null; // le nom complet (ou un alias) doit apparaître : sinon, autre exercice
+  const title = normalize(sn.title);
+  if ((exercise.exclude_en ?? []).some((w) => title.includes(normalize(w)))) return null;
+  const ownWords = normalize(names.join(' '));
+  const variants = variantWords.filter((w) => title.includes(normalize(w)) && !ownWords.includes(normalize(w))).length;
+  const offTopicHits = offTopic.filter((r) => r.test(sn.title ?? '')).length;
 
   const preferred = isPreferredChannel(sn.channelTitle);
   const text = `${sn.title} ${sn.description ?? ''} ${(sn.tags ?? []).join(' ')}`;
@@ -121,6 +146,8 @@ export function scoreVideo(video, exercise, queryIndex = 0) {
   const views = Number(video.statistics?.viewCount ?? 0);
   return (
     (preferred ? 100 : 0) +
+    variants * -40 +
+    offTopicHits * -30 +
     hints * 10 +
     titleMatch * 40 +
     fullMatch * 10 +
@@ -149,8 +176,17 @@ async function api(path, params, { key, useCache }) {
   const cacheFile = join(cacheDir, `${path}-${Buffer.from(url.search).toString('base64url').slice(0, 180)}.json`);
   if (useCache && existsSync(cacheFile)) return JSON.parse(readFileSync(cacheFile, 'utf8'));
   url.searchParams.set('key', key);
-  const res = await fetch(url);
-  const body = await res.json();
+  let res;
+  let body;
+  // Limite « par minute » : on attend et on réessaie (3 fois au plus).
+  for (let attempt = 0; ; attempt++) {
+    res = await fetch(url);
+    body = await res.json();
+    const reason = body?.error?.errors?.[0]?.reason;
+    if (res.ok || reason !== 'rateLimitExceeded' || attempt >= 3) break;
+    console.error('Limite par minute atteinte : pause de 65 s…');
+    await new Promise((r) => setTimeout(r, 65_000));
+  }
   if (!res.ok) {
     const reason = body?.error?.errors?.[0]?.reason ?? res.status;
     const err = new Error(`YouTube API ${path} : ${body?.error?.message ?? res.statusText} (${reason})`);
@@ -163,7 +199,7 @@ async function api(path, params, { key, useCache }) {
 }
 
 /** Cherche le meilleur Short pour un exercice. Arrête dès qu'un très bon candidat est trouvé (économise le quota). */
-async function findShort(exercise, opts) {
+async function findShort(exercise, opts, skip = new Set()) {
   let best = null;
   for (const [qi, template] of queryTemplates.entries()) {
     const q = template(exercise.name_en);
@@ -176,6 +212,7 @@ async function findShort(exercise, opts) {
     if (!ids.length) continue;
     const details = await api('videos', { part: 'snippet,contentDetails,status,statistics', id: ids.join(','), maxResults: 50 }, opts);
     for (const v of details.items ?? []) {
+      if (skip.has(v.id)) continue;
       const score = scoreVideo(v, exercise, qi);
       if (score != null && (!best || score > best.score)) best = { score, video: v, query: q };
     }
@@ -206,6 +243,7 @@ function parseArgs(argv) {
     else if (a === '--only') o.only = new Set(argv[++i].split(','));
     else if (a === '--apply') o.apply = true;
     else if (a === '--no-cache') o.useCache = false;
+    else if (a === '--refresh') o.refresh = true;
     else throw new Error(`Option inconnue : ${a}`);
   }
   return o;
@@ -218,14 +256,25 @@ async function main() {
   const list = o.only ? all.filter((e) => o.only.has(e.exercise_id)) : all;
 
   // Reprend les résultats déjà trouvés (utile avec --only, ou après un quota épuisé).
+  // Un exercice qui a déjà sa vidéo n'est pas recherché à nouveau (sauf --refresh) : ça économise le quota
+  // et garde les choix relus à la main. rejected_ids liste les vidéos écartées après relecture.
   const previous = existsSync(o.out) ? JSON.parse(readFileSync(o.out, 'utf8')) : [];
   const byId = new Map(previous.map((r) => [r.exercise_id, r]));
+  const used = new Set(previous.map((r) => r.youtube_video_id).filter(Boolean));
 
   let quotaHit = false;
   for (const ex of list) {
+    const old = byId.get(ex.exercise_id);
+    if (old?.youtube_video_id && !o.refresh) {
+      console.log(`GARDÉ  ${ex.exercise_id.padEnd(18)} ${old.youtube_video_id}  ${old.title ?? ''}`);
+      continue;
+    }
+    if (old?.youtube_video_id) used.delete(old.youtube_video_id);
+    const rejected = old?.rejected_ids ?? [];
     let best = null;
     try {
-      best = await findShort(ex, { key, useCache: o.useCache });
+      // Une même vidéo ne sert qu'à un exercice.
+      best = await findShort(ex, { key, useCache: o.useCache }, new Set([...used, ...rejected]));
     } catch (e) {
       if (e.reason === 'quotaExceeded' || e.reason === 'dailyLimitExceeded') {
         console.error(`Quota YouTube épuisé pour aujourd'hui. Relance demain : les exercices déjà trouvés sont gardés.`);
@@ -245,7 +294,9 @@ async function main() {
       channel: v?.snippet.channelTitle ?? null,
       query: best?.query ?? null,
       score: best ? Math.round(best.score) : null,
+      ...(rejected.length ? { rejected_ids: rejected } : {}),
     };
+    if (v) used.add(v.id);
     byId.set(ex.exercise_id, row);
     console.log(v ? `OK     ${ex.exercise_id.padEnd(18)} ${v.id}  ${row.duration}s  ${row.channel} · ${row.title}` : `AUCUN  ${ex.exercise_id}`);
   }

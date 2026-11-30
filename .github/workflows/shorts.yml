@@ -3,12 +3,18 @@ name: Shorts anatomiques
 # Lancement à la main (onglet Actions > Shorts anatomiques > Run workflow).
 # Nécessite le secret YOUTUBE_API_KEY (Settings > Secrets and variables > Actions).
 # Produit l'artefact « shorts » : exercise_shorts.json et exercise_shorts.dart à relire avant de les committer.
+# Les exercices qui ont déjà une vidéo dans tool/shorts/exercise_shorts.json ne sont pas recherchés à nouveau.
 on:
   workflow_dispatch:
     inputs:
       only:
         description: 'Exercices à chercher (ids séparés par des virgules, vide = tous)'
         required: false
+
+# Une seule recherche à la fois : deux lancements en parallèle dépassent la limite de recherches par minute.
+concurrency:
+  group: shorts
+  cancel-in-progress: false
 
 jobs:
   find:
