@@ -429,3 +429,25 @@ export function claudeClient(apiKey: string, model = DEFAULT_MODEL, fetchFn?: ty
     return { proposal: parseProposal(raw), model: res.model };
   };
 }
+
+/** Petit appel pour vérifier que la clé fonctionne (bouton « Tester la clé » du coach). */
+export async function checkClaude(apiKey: string, model = DEFAULT_MODEL, fetchFn?: typeof fetch): Promise<{ ok: true; model: string } | { ok: false; error: string }> {
+  const client = new Anthropic({ apiKey, ...(fetchFn ? { fetch: fetchFn } : {}), maxRetries: 1 });
+  try {
+    const res = await client.messages.create({
+      model,
+      max_tokens: 1024,
+      output_config: { effort: 'low' },
+      messages: [{ role: 'user', content: 'Réponds seulement : OK' }],
+    });
+    return { ok: true, model: res.model };
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) return { ok: false, error: 'Clé refusée : vérifie qu\'elle a été copiée en entier (elle commence par sk-ant-).' };
+    if (e instanceof Anthropic.PermissionDeniedError) return { ok: false, error: 'Clé sans autorisation pour ce modèle : vérifie ton compte Anthropic.' };
+    if (e instanceof Anthropic.NotFoundError) return { ok: false, error: `Modèle « ${model} » introuvable : vérifie la variable AI_MODEL.` };
+    if (e instanceof Anthropic.RateLimitError) return { ok: false, error: 'Limite d\'utilisation atteinte : réessaie dans quelques minutes.' };
+    if (e instanceof Anthropic.APIError && /credit|billing|balance/i.test(e.message)) return { ok: false, error: 'Crédit insuffisant : ajoute du crédit sur console.anthropic.com (Plans & Billing).' };
+    if (e instanceof Anthropic.APIError) return { ok: false, error: `Erreur de l'API Anthropic (${e.status ?? 'réseau'}) : réessaie plus tard.` };
+    return { ok: false, error: 'Impossible de joindre l\'API Anthropic : réessaie plus tard.' };
+  }
+}

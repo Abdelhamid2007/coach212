@@ -282,6 +282,11 @@ class Api {
   Future<AiCoachState> aiCoach(String uid) async => AiCoachState.fromJson(await get('/users/$uid/ai-coach') as Map<String, dynamic>);
   Future<void> setAiCoachMode(String uid, bool auto) => put('/users/$uid/ai-coach', {'mode': auto ? 'auto' : 'off'});
   Future<AiAdjustment> runAiCoach(String uid) async => AiAdjustment.fromJson(await post('/users/$uid/ai-coach/run') as Map<String, dynamic>);
+  /// Vérifie la clé Anthropic du serveur : null si elle marche, sinon le problème.
+  Future<String?> aiCheck() async {
+    final r = await post('/coach/ai-check') as Map<String, dynamic>;
+    return r['ok'] == true ? null : (r['error'] as String? ?? 'La clé ne fonctionne pas');
+  }
   Future<AiAdjustment> revertAiAdjustment(String uid, int id) async => AiAdjustment.fromJson(await post('/users/$uid/ai-coach/$id/revert') as Map<String, dynamic>);
 
   Future<List<Map<String, dynamic>>> dishes() async => (await get('/dishes') as List).cast<Map<String, dynamic>>();

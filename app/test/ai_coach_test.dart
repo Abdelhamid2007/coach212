@@ -59,6 +59,10 @@ void main() {
     await tapText(tester, 'Ajuster le plan automatiquement chaque semaine');
     await settle(tester);
     expect(fake.aiCoach['client1']!['mode'], 'auto');
+    await tapText(tester, 'Tester la clé');
+    await settle(tester);
+    expect(find.text('La clé fonctionne : l\'IA répond.'), findsOneWidget);
+    await tapText(tester, 'OK');
     await tapText(tester, 'Analyser maintenant');
     await settle(tester);
     expect(fake.aiRuns, 1);
