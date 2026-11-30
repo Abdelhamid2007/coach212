@@ -416,6 +416,10 @@ class FakeBackend {
                     'hasHumanCoach': users[uid]?['coachId'] != null, 'lastRunAt': null, 'history': <Map<String, dynamic>>[],
                   });
               final history = st['history'] as List;
+              if (seg.length == 4 && seg[3] == 'photo-consent') {
+                st['photoConsent'] = (body as Map)['consent'];
+                return json({'ok': true, 'photoConsent': st['photoConsent']});
+              }
               if (req.method == 'PUT') {
                 st['mode'] = (body as Map)['mode'];
                 st['active'] = st['mode'] == 'auto' || st['hasHumanCoach'] != true;
@@ -429,8 +433,16 @@ class FakeBackend {
                   'after': {'kcal': 2150, 'proteinG': 175, 'fatG': 65, 'carbsG': 210, 'mealStructure': null},
                   'reason': 'Poids stable depuis 2 semaines avec un bon suivi.', 'message': 'Bravo pour ta régularité ! On baisse un peu les calories.',
                   'guards': <String>[],
+                  'assessment': {
+                    'bodyFatPct': st['photoConsent'] == true ? 18 : null, 'bodyFatLow': st['photoConsent'] == true ? 16 : null, 'bodyFatHigh': st['photoConsent'] == true ? 20 : null,
+                    'photoComparison': st['photoConsent'] == true ? 'Taille plus fine de face.' : '', 'trainingSummary': 'Squat en progrès sur 3 séances.',
+                    'photosAnalysed': st['photoConsent'] == true ? 8 : 0,
+                  },
+                  'loadsBefore': <String, dynamic>{},
+                  'loadsAfter': {'squat_barre': {'weightKg': 82.5, 'reps': 8, 'sets': 3, 'note': '+2,5 kg', 'setAt': '2026-11-30T09:00:00.000Z'}},
                 };
                 history.insert(0, entry);
+                plans['$uid/loads'] = {...?plans['$uid/loads'], ...entry['loadsAfter'] as Map<String, dynamic>};
                 st['lastRunAt'] = entry['createdAt'];
                 plans['$uid/targets'] = {'overrides': {'kcal': 2150, 'proteinG': 175, 'fatG': 65, 'carbsG': 210}};
                 return json(entry);
@@ -439,6 +451,7 @@ class FakeBackend {
                 final e = history.firstWhere((h) => h['id'] == int.parse(seg[3])) as Map<String, dynamic>;
                 e['status'] = 'reverted';
                 plans['$uid/targets'] = {'overrides': e['before']};
+                plans.remove('$uid/loads');
                 return json(e);
               }
               return json(st);

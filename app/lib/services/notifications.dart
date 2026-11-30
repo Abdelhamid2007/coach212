@@ -97,6 +97,7 @@ class Notifications {
         'seance' => 'Rappels entraînement',
         'pesee' => 'Rappel pesée',
         'coucher' => 'Rappel coucher',
+        'bilan' => 'Bilan du vendredi',
         'alertes' => 'Alertes santé des clients',
         'messages' => 'Messages',
         _ => 'Rappels',

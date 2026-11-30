@@ -39,6 +39,6 @@ service = "limpide"
 RP_ID = "coach212.pages.dev"
 
 # Chaque jour à 8 h UTC (9 h au Maroc) : relances de paiement des abonnements
-# et analyse hebdomadaire du coach IA (clients dont la dernière analyse date d'au moins 7 jours).
+# et, le dimanche, rattrapage du coach IA (clients sans analyse depuis 6 jours : bilan du vendredi pas envoyé).
 [triggers]
 crons = ["0 8 * * *"]

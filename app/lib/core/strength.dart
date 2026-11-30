@@ -1,4 +1,5 @@
 // Suivi de charge : séries enregistrées, dernière performance, records et progression proposée.
+import 'ai_coach.dart';
 import 'training.dart';
 
 /// Une série validée : charge (kg, 0 = poids du corps) et répétitions.
@@ -146,4 +147,14 @@ Suggestion? suggestNext(ProgramExercise pe, ExercisePerf? last) {
     return Suggestion(down, range.min, 'Trop loin de la fourchette la dernière fois : on allège un peu.');
   }
   return Suggestion(working, (lowest + 1).clamp(range.min, range.max), 'Même charge, une répétition de plus.');
+}
+
+/// Proposition pour la prochaine séance : la charge fixée par le coach IA au dernier bilan si elle est
+/// plus récente que la dernière séance de l'exercice, sinon la double progression.
+Suggestion? suggestForSession(ProgramExercise pe, ExercisePerf? last, AiLoad? ai) {
+  final at = ai?.setAt?.toLocal();
+  if (ai != null && ai.reps > 0 && at != null && (last == null || !last.date.isAfter(DateTime(at.year, at.month, at.day)))) {
+    return Suggestion(ai.weightKg, ai.reps, 'Fixé par ton coach IA au dernier bilan${ai.note.isEmpty ? '' : ' : ${ai.note}'}.');
+  }
+  return suggestNext(pe, last);
 }

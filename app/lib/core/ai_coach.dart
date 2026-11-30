@@ -1,5 +1,62 @@
-// Coach IA : état et historique des ajustements hebdomadaires du plan (calculés par l'API).
+// Coach IA : état et historique des ajustements hebdomadaires du plan (calculés par l'API) :
+// cibles nutrition, charges d'entraînement et évaluation du bilan (photos, % de masse grasse estimé).
 import 'models.dart';
+import 'training.dart';
+
+/// Charge prescrite par l'IA pour un exercice (prochaine séance).
+class AiLoad {
+  const AiLoad({required this.weightKg, required this.reps, required this.sets, this.note = '', this.setAt});
+  final double weightKg;
+  final int reps, sets;
+  final String note;
+  /// Date de la prescription : elle ne vaut que pour les séances suivantes.
+  final DateTime? setAt;
+
+  static AiLoad? fromJson(Object? j) {
+    if (j is! Map) return null;
+    return AiLoad(
+      weightKg: (j['weightKg'] as num?)?.toDouble() ?? 0,
+      reps: (j['reps'] as num?)?.round() ?? 0,
+      sets: (j['sets'] as num?)?.round() ?? 0,
+      note: j['note'] as String? ?? '',
+      setAt: DateTime.tryParse('${j['setAt']}'),
+    );
+  }
+
+  static Map<String, AiLoad> mapFromJson(Object? j) => {
+        if (j is Map)
+          for (final e in j.entries)
+            if (e.key is String && AiLoad.fromJson(e.value) != null) e.key as String: AiLoad.fromJson(e.value)!,
+      };
+
+  String get label => '${weightKg > 0 ? '${_kg(weightKg)} kg × ' : ''}$reps reps × $sets séries';
+}
+
+String _kg(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1).replaceAll('.', ',');
+
+/// Évaluation du bilan par l'IA.
+class AiAssessment {
+  const AiAssessment({this.bodyFatPct, this.bodyFatLow, this.bodyFatHigh, this.photoComparison = '', this.trainingSummary = '', this.photosAnalysed = 0});
+  /// Estimation visuelle approximative (null sans photos ou sans consentement).
+  final double? bodyFatPct, bodyFatLow, bodyFatHigh;
+  final String photoComparison, trainingSummary;
+  final int photosAnalysed;
+
+  static AiAssessment? fromJson(Object? j) {
+    if (j is! Map) return null;
+    double? d(String k) => (j[k] as num?)?.toDouble();
+    return AiAssessment(
+      bodyFatPct: d('bodyFatPct'), bodyFatLow: d('bodyFatLow'), bodyFatHigh: d('bodyFatHigh'),
+      photoComparison: j['photoComparison'] as String? ?? '',
+      trainingSummary: j['trainingSummary'] as String? ?? '',
+      photosAnalysed: (j['photosAnalysed'] as num?)?.round() ?? 0,
+    );
+  }
+
+  String? get bodyFatLabel => bodyFatPct == null
+      ? null
+      : '≈ ${_kg(bodyFatPct!)} %${bodyFatLow != null && bodyFatHigh != null ? ' (entre ${_kg(bodyFatLow!)} et ${_kg(bodyFatHigh!)} %)' : ''}';
+}
 
 /// Cibles avant / après un ajustement.
 class AiTargets {
@@ -18,6 +75,7 @@ class AiTargets {
 }
 
 enum AiStatus {
+  pending('Analyse en cours…'),
   applied('Plan ajusté'),
   kept('Plan gardé'),
   skipped('Pas d\'ajustement'),
@@ -29,7 +87,10 @@ enum AiStatus {
 }
 
 class AiAdjustment {
-  AiAdjustment({required this.id, required this.createdAt, required this.status, required this.reason, this.trigger = 'cron', this.message, this.before, this.after, this.guards = const []});
+  AiAdjustment({
+    required this.id, required this.createdAt, required this.status, required this.reason, this.trigger = 'cron', this.message, this.before, this.after,
+    this.guards = const [], this.assessment, this.loadsBefore = const {}, this.loadsAfter = const {},
+  });
   final int id;
   final DateTime createdAt;
   final AiStatus status;
@@ -39,6 +100,9 @@ class AiAdjustment {
   final AiTargets? before, after;
   /// Règles de sécurité qui ont modifié la proposition de l'IA.
   final List<String> guards;
+  final AiAssessment? assessment;
+  /// Charges changées par cet ajustement (avant / après).
+  final Map<String, AiLoad> loadsBefore, loadsAfter;
 
   factory AiAdjustment.fromJson(Map<String, dynamic> j) => AiAdjustment(
         id: (j['id'] as num).toInt(),
@@ -50,10 +114,20 @@ class AiAdjustment {
         before: AiTargets.fromJson(j['before']),
         after: AiTargets.fromJson(j['after']),
         guards: ((j['guards'] as List?) ?? const []).map((e) => '$e').toList(),
+        assessment: AiAssessment.fromJson(j['assessment']),
+        loadsBefore: AiLoad.mapFromJson(j['loadsBefore']),
+        loadsAfter: AiLoad.mapFromJson(j['loadsAfter']),
       );
 
   /// Lignes lisibles des changements (« Calories : 2300 → 2150 kcal (−150) »).
   List<String> get changes => aiChanges(before, after);
+
+  /// Lignes lisibles des charges (« Squat barre : 80 kg × 10 reps × 3 séries → 82,5 kg × 8 reps × 3 séries »).
+  List<String> get loadChanges => [
+        for (final e in loadsAfter.entries)
+          '${exerciseById[e.key]?.name ?? e.key} : ${loadsBefore[e.key] == null ? '' : '${loadsBefore[e.key]!.label} → '}${e.value.label}'
+              '${e.value.note.isEmpty ? '' : ' (${e.value.note})'}',
+      ];
 }
 
 List<String> aiChanges(AiTargets? b, AiTargets? a) {
@@ -72,7 +146,7 @@ List<String> aiChanges(AiTargets? b, AiTargets? a) {
 }
 
 class AiCoachState {
-  AiCoachState({required this.mode, required this.active, required this.configured, required this.hasHumanCoach, required this.history, this.lastRunAt});
+  AiCoachState({required this.mode, required this.active, required this.configured, required this.hasHumanCoach, required this.history, this.lastRunAt, this.photoConsent});
   /// Choix du coach humain : 'auto' ou 'off'.
   final String mode;
   /// Le client est suivi par l'IA (pas de coach humain, ou coach qui l'a activé).
@@ -82,6 +156,8 @@ class AiCoachState {
   final bool hasHumanCoach;
   final DateTime? lastRunAt;
   final List<AiAdjustment> history;
+  /// Accord du client pour l'analyse de ses photos (null : jamais demandé).
+  final bool? photoConsent;
 
   factory AiCoachState.fromJson(Map<String, dynamic> j) => AiCoachState(
         mode: j['mode'] as String? ?? 'off',
@@ -89,12 +165,30 @@ class AiCoachState {
         configured: j['configured'] == true,
         hasHumanCoach: j['hasHumanCoach'] == true,
         lastRunAt: DateTime.tryParse('${j['lastRunAt']}')?.toLocal(),
+        photoConsent: j['photoConsent'] is bool ? j['photoConsent'] as bool : null,
         history: [for (final h in (j['history'] as List? ?? const [])) AiAdjustment.fromJson(h as Map<String, dynamic>)],
       );
 
   /// Dernier ajustement appliqué (le seul qui peut être annulé).
   AiAdjustment? get lastApplied => history.where((h) => h.status == AiStatus.applied).firstOrNull;
 
-  /// Prochaine analyse automatique (7 jours après la dernière).
-  DateTime? get nextRunAt => lastRunAt?.add(const Duration(days: 7));
+  /// Une analyse tourne en ce moment.
+  bool get running => history.firstOrNull?.status == AiStatus.pending;
+
+  /// Prochain bilan : le vendredi qui suit la dernière analyse (au moins 4 jours après).
+  DateTime? get nextRunAt {
+    final last = lastRunAt;
+    if (last == null) return null;
+    var d = DateTime(last.year, last.month, last.day).add(const Duration(days: 4));
+    while (d.weekday != DateTime.friday) {
+      d = d.add(const Duration(days: 1));
+    }
+    return d;
+  }
+
+  /// Estimations de masse grasse des derniers bilans (la plus récente en premier).
+  List<(DateTime, double)> get bodyFatTrend => [
+        for (final h in history)
+          if (h.assessment?.bodyFatPct != null) (h.createdAt, h.assessment!.bodyFatPct!),
+      ];
 }

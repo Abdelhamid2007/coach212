@@ -1,11 +1,12 @@
 /// <reference types="node" />
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { app } from '../src/index';
 import { signJwt } from '../src/crypto';
 import {
   applyGuardrails,
+  applyLoadGuardrails,
   baselineTargets,
   buildClientSummary,
   checkClaude,
@@ -18,7 +19,8 @@ import {
   type MacroTargets,
   type Proposal,
 } from '../src/ai_coach';
-import { runAiCoach, runWeeklyAiCoach } from '../src/ai_coach_db';
+import { revertAdjustment, runAiCoach, runWeeklyAiCoach } from '../src/ai_coach_db';
+import { EXERCISES } from '../src/exercises';
 
 function fakeD1(): D1Database {
   const db = new DatabaseSync(':memory:');
@@ -42,7 +44,8 @@ const day = (n: number) => {
 };
 const before: MacroTargets = { kcal: 2300, proteinG: 170, fatG: 70, carbsG: 245, mealStructure: null };
 const prop = (o: Partial<Proposal> = {}): Proposal => ({
-  decision: 'adjust', kcal: 2150, proteinG: 175, fatG: 65, carbsG: 210, mealStructure: 'unchanged', reason: 'Stagnation', message: 'Salut', ...o,
+  decision: 'adjust', kcal: 2150, proteinG: 175, fatG: 65, carbsG: 210, mealStructure: 'unchanged', reason: 'Stagnation', message: 'Salut',
+  bodyFatPct: 0, bodyFatLow: 0, bodyFatHigh: 0, photoComparison: '', trainingSummary: '', loads: [], ...o,
 });
 
 describe('cibles de base', () => {
@@ -207,13 +210,15 @@ async function setup(withKey = false) {
   return { DB, raw, env, call, coach, client, solo };
 }
 
-const fakeClaude = (p: Partial<Proposal> = {}): ClaudeFn & { calls: string[] } => {
+const fakeClaude = (p: Partial<Proposal> = {}): ClaudeFn & { calls: string[]; images: any[][] } => {
   const calls: string[] = [];
-  const fn = (async (_s: string, user: string) => {
+  const fn: any = (async (_s: string, user: string, images: any[] = []) => {
     calls.push(user);
+    fn.images.push(images);
     return { proposal: prop(p), model: 'claude-opus-5-5' };
-  }) as any;
+  });
   fn.calls = calls;
+  fn.images = [];
   return fn;
 };
 
@@ -281,5 +286,113 @@ describe('coach IA de bout en bout', () => {
     const { call, solo, raw } = await setup(true);
     raw.exec(`INSERT INTO ai_adjustments (user_id,trigger,status,reason) VALUES ('solo','manual','kept','ok')`);
     expect((await call('/users/solo/ai-coach/run', { method: 'POST' }, solo)).status).toBe(429);
+  });
+});
+
+describe('charges d\'entraînement (surcharge progressive)', () => {
+  const session = (n: number, sets: [string, number, number][]) => ({ date: day(n), data: { sets: sets.map(([exerciseId, weight, reps]) => ({ exerciseId, weight, reps })) } });
+  const sessions = [
+    session(10, [['squat_barre', 80, 8], ['squat_barre', 80, 8], ['curl_halteres', 12, 10], ['pompes', 0, 15]]),
+    session(3, [['squat_barre', 80, 10], ['squat_barre', 80, 9], ['curl_halteres', 12, 12], ['pompes', 0, 18]]),
+  ];
+  const load = (exerciseId: string, weightKg: number, reps = 8) => ({ exerciseId, weightKg, reps, sets: 3, note: '' });
+
+  it('limite la hausse, garde le poids du corps et ignore les exercices pas faits', () => {
+    expect(EXERCISES.squat_barre.compound).toBe(true);
+    const { loads, guards } = applyLoadGuardrails(
+      [load('squat_barre', 100), load('curl_halteres', 13), load('pompes', 10, 20), load('dc_barre', 60)], sessions, homme, TODAY);
+    expect(loads.squat_barre.weightKg).toBe(88); // +10 % de 80 (plus que 5 kg)
+    expect(loads.curl_halteres.weightKg).toBe(13);
+    expect(loads.pompes).toMatchObject({ weightKg: 0, reps: 20 });
+    expect(loads.dc_barre).toBeUndefined();
+    expect(guards.some((g) => g.includes('hausse limitée'))).toBe(true);
+  });
+
+  it('permet une décharge mais pas plus de -30 %, et aucune hausse pendant la grossesse', () => {
+    expect(applyLoadGuardrails([load('squat_barre', 72)], sessions, homme, TODAY).loads.squat_barre.weightKg).toBe(72);
+    expect(applyLoadGuardrails([load('squat_barre', 20)], sessions, homme, TODAY).loads.squat_barre.weightKg).toBe(56);
+    const enceinte = { ...homme, sex: 'femme', conditions: ['grossesse'] };
+    expect(applyLoadGuardrails([load('squat_barre', 82.5)], sessions, enceinte, TODAY).loads.squat_barre.weightKg).toBe(80);
+  });
+
+  it('lit l\'estimation de masse grasse et les charges de la réponse', () => {
+    const p = parseProposal({ ...prop(), bodyFatPct: 18, bodyFatLow: 0, bodyFatHigh: 0, loads: [load('squat_barre', 82.5), load('inconnu', 10)] });
+    expect([p.bodyFatPct, p.bodyFatLow, p.bodyFatHigh]).toEqual([18, 16, 20]);
+    expect(p.loads.map((l) => l.exerciseId)).toEqual(['squat_barre']);
+    expect(parseProposal({ ...prop(), bodyFatPct: 95 }).bodyFatPct).toBe(0);
+  });
+
+  it('la liste des exercices reste celle de l\'app', () => {
+    const dart = readFileSync(new URL('../../app/lib/core/training.dart', import.meta.url), 'utf8');
+    const ids = [...dart.matchAll(/^\s*Exercise\('([a-z0-9_]+)'/gm)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(30);
+    expect(Object.keys(EXERCISES).sort()).toEqual([...ids].sort());
+    for (const m of dart.matchAll(/^\s*Exercise\('([a-z0-9_]+)'.*?(compound: true)?\)?,?$/gm)) {
+      expect(EXERCISES[m[1]].compound, m[1]).toBe(/compound: true/.test(m[0]));
+    }
+  });
+});
+
+describe('bilan du vendredi : photos et charges', () => {
+  async function withBilan() {
+    const s = await setup();
+    const { raw } = s;
+    for (const [n, w] of [[10, 80], [3, 80]] as const) {
+      raw.prepare("INSERT INTO records (user_id,kind,id,date,data) VALUES ('solo','session',?,?,?)")
+        .run(`s${n}`, day(n), JSON.stringify({ sets: [{ exerciseId: 'squat_barre', weight: w, reps: 10 }, { exerciseId: 'squat_barre', weight: w, reps: 10 }] }));
+    }
+    for (const [n, pose] of [[10, 'face'], [10, 'dos'], [2, 'face'], [2, 'dos'], [2, 'droite'], [2, 'gauche']] as const) {
+      const key = `solo/${day(n)}-${pose}`;
+      raw.prepare('INSERT INTO photo_blobs (key,content_type,data) VALUES (?,?,?)').run(key, 'image/jpeg', new Uint8Array([1, 2, 3]));
+      raw.prepare("INSERT INTO records (user_id,kind,id,date,data) VALUES ('solo','photo',?,?,?)").run(`p${n}${pose}`, day(n), JSON.stringify({ key, pose }));
+    }
+    return s;
+  }
+  const proposal = { bodyFatPct: 19, bodyFatLow: 17, bodyFatHigh: 21, photoComparison: 'Taille affinée de face.', trainingSummary: 'Squat en progrès.', loads: [{ exerciseId: 'squat_barre', weightKg: 82.5, reps: 8, sets: 3, note: '+2,5 kg' }] };
+
+  it('n\'envoie aucune photo sans consentement, et pas d\'estimation de masse grasse', async () => {
+    const { env } = await withBilan();
+    const claude = fakeClaude(proposal);
+    const row = await runAiCoach(env, 'solo', 'manual', { claude, today: TODAY });
+    expect(claude.images[0]).toHaveLength(0);
+    expect(claude.calls[0]).toContain("pas autorisé l'analyse de ses photos");
+    expect(JSON.parse(row.assessment!)).toMatchObject({ bodyFatPct: null, photosAnalysed: 0, trainingSummary: 'Squat en progrès.' });
+  });
+
+  it('avec consentement : photos des deux semaines, charges écrites puis annulées', async () => {
+    const { env, raw } = await withBilan();
+    raw.exec("UPDATE users SET ai_photo_consent=1 WHERE id='solo'");
+    const claude = fakeClaude(proposal);
+    const row = await runAiCoach(env, 'solo', 'manual', { claude, today: TODAY });
+    const labels = claude.images[0].map((i: any) => i.label);
+    expect(labels).toHaveLength(6);
+    expect(labels[0]).toContain('semaine actuelle');
+    expect(labels.filter((l: string) => l.includes('précédente'))).toHaveLength(2);
+    expect(claude.images[0][0]).toMatchObject({ mediaType: 'image/jpeg', data: 'AQID' });
+    expect(claude.calls[0]).not.toContain('Sara');
+    expect(row.status).toBe('applied');
+    expect(JSON.parse(row.assessment!)).toMatchObject({ bodyFatPct: 19, bodyFatLow: 17, bodyFatHigh: 21, photosAnalysed: 6 });
+    const loads = () => JSON.parse((raw.prepare("SELECT data FROM plans WHERE user_id='solo' AND kind='loads'").get() as any).data);
+    expect(loads().squat_barre).toMatchObject({ weightKg: 82.5, reps: 8, sets: 3 });
+    expect(await revertAdjustment(env.DB, 'solo', row.id)).toMatchObject({ status: 'reverted' });
+    expect(loads().squat_barre).toBeUndefined();
+  });
+
+  it('routes : consentement du client et analyse en arrière-plan', async () => {
+    const { call, solo, client } = await setup(true);
+    expect((await call('/users/solo/ai-coach/photo-consent', { method: 'PUT', body: JSON.stringify({ consent: true }) })).status).toBe(403);
+    expect((await call('/users/solo/ai-coach/photo-consent', { method: 'PUT', body: JSON.stringify({ consent: true }) }, client)).status).toBe(403);
+    expect((await call('/users/solo/ai-coach/photo-consent', { method: 'PUT', body: JSON.stringify({ consent: true }) }, solo)).status).toBe(200);
+    const st = await (await call('/users/solo/ai-coach', {}, solo)).json() as any;
+    expect(st.photoConsent).toBe(true);
+    // L'API refuse la clé : la ligne « en cours » passe en erreur (aucun appel réseau réel).
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid' } }), { status: 401, headers: { 'content-type': 'application/json' } }));
+    const r = await call('/users/solo/ai-coach/run', { method: 'POST' }, solo);
+    expect(r.status).toBe(202);
+    expect(((await r.json()) as any).status).toBe('pending');
+    const h = ((await (await call('/users/solo/ai-coach', {}, solo)).json()) as any).history;
+    expect(h[0].status).toBe('error');
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
   });
 });

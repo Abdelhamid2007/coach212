@@ -123,6 +123,9 @@ class Reminder {
   final String kind; // eau, seance, coucher, pesee, bilan
 }
 
+/// Heure du rappel de bilan du vendredi (10 h).
+const bilanMinutes = 10 * 60;
+
 List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl, {DateTime? date, bool includeWeighIn = true}) {
   final out = <Reminder>[];
   final wake = parseMinutes(p.wakeTime);
@@ -152,6 +155,11 @@ List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl, {DateTime
   }
   if (includeWeighIn && !day.fasting) {
     out.add(Reminder(formatMinutes(wake + 10), 'Pesée du matin ⚖️', 'À jeun, après être passé aux toilettes', 'pesee'));
+  }
+  if (date?.weekday == DateTime.friday) {
+    // Bilan hebdomadaire du vendredi, vers 10 h (une heure après le réveil pour les lève-tard).
+    out.add(Reminder(formatMinutes(math.max(bilanMinutes, wake + 60)), 'Bilan de la semaine 📸',
+        '4 photos (face, dos, profil droit, profil gauche), poids et mensurations : ton coach ajuste ton plan.', 'bilan'));
   }
   out.add(Reminder(formatMinutes(parseMinutes(bedtime(p.wakeTime, p.sleepHours)) - 30), 'Prépare-toi à dormir 😴',
       'Couche-toi à ${bedtime(p.wakeTime, p.sleepHours)} pour ${p.sleepHours} h de sommeil', 'coucher'));
