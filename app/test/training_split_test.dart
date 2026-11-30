@@ -90,6 +90,26 @@ void main() {
       }
     });
 
+    test('Full body', () {
+      final prog = generateProgram(homme(days: 3), split: TrainingSplit.fullBody);
+      expect(prog.workouts.map((w) => w.name), ['Corps entier A', 'Corps entier B', 'Corps entier C']);
+      for (final w in prog.workouts) {
+        expect(muscles(w), containsAll({Muscle.pectoraux, Muscle.dos}), reason: w.name);
+        expect(muscles(w).intersection({Muscle.quadriceps, Muscle.fessiers, Muscle.ischios}), isNotEmpty, reason: w.name);
+      }
+      expect(generateProgram(homme(days: 2), split: TrainingSplit.fullBody).workouts, hasLength(2));
+      expect(TrainingSplit.fullBody.timeLabel, '2 à 3 j/sem. · 60 à 75 min par séance');
+    });
+
+    test('choix du client, sauf si le coach impose un système', () {
+      final p = homme()..trainingSplit = 'fullBody';
+      expect(Profile.fromJson(p.toJson()).trainingSplit, 'fullBody');
+      expect(Profile.fromJson({}).trainingSplit, 'auto');
+      expect(effectiveSplit(TrainingSplit.auto, p), TrainingSplit.fullBody);
+      expect(effectiveSplit(TrainingSplit.ppl, p), TrainingSplit.ppl);
+      expect(effectiveSplit(TrainingSplit.auto, homme()), TrainingSplit.auto);
+    });
+
     test('système gardé dans le JSON et par les modèles', () {
       final prog = generateProgram(homme(), split: TrainingSplit.broSplit);
       expect(prog.toJson()['split'], 'broSplit');
@@ -170,5 +190,47 @@ void main() {
       data.sessions.add({'id': 's$i', 'date': '2026-12-0${i + 1}', 'data': {}});
     }
     expect(names, ['Poussée', 'Tirage', 'Jambes', 'Bras']);
+  });
+
+  testWidgets('client : choisit son système dans son profil et le change plus tard', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'coach212_token': 'jeton'});
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = homme(days: 3).toJson();
+    fake.currentUser = 'client1';
+    final session = AppSession(Api(client: fake.client, baseUrl: 'http://api'))..watchEnabled = false;
+    await tester.runAsync(session.start);
+    await tester.pumpWidget(Coach212App(session: session));
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Finder f) async {
+      if (f.evaluate().isEmpty) {
+        final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable().first;
+        await tester.scrollUntilVisible(f, 300, scrollable: list);
+      }
+      await tester.ensureVisible(f.first);
+      await tester.pumpAndSettle();
+      await tester.tap(f.first);
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> show(Finder f) async {
+      final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable().first;
+      await tester.scrollUntilVisible(f, 300, scrollable: list);
+    }
+
+    await tap(find.text('Séance'));
+    await show(find.text('Système : Automatique'));
+    await tap(find.byKey(const ValueKey('change_split')));
+    expect(find.textContaining('60 à 75 min par séance'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('profile_split_fullBody')));
+    await tap(find.byKey(const ValueKey('profile_save')));
+    expect(fake.profiles['client1']!['trainingSplit'], 'fullBody');
+    await show(find.text('Système : Full body (corps entier)'));
+    expect(find.textContaining('Full body · 3 j/sem.'), findsWidgets);
   });
 }

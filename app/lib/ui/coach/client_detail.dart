@@ -534,7 +534,7 @@ class _TrainingEditor extends StatefulWidget {
 class _TrainingEditorState extends State<_TrainingEditor> {
   late Program program = widget.client.program != null
       ? Program.fromJson(widget.client.program!.toJson())
-      : generateProgram(widget.client.profile!, split: widget.client.split);
+      : generateProgram(widget.client.profile!, split: widget.client.activeSplit);
   late bool assigned = widget.client.program != null;
   late TrainingSplit split = widget.client.split;
   bool savingSplit = false;
@@ -568,7 +568,7 @@ class _TrainingEditorState extends State<_TrainingEditor> {
       if (!mounted) return;
       setState(() {
         split = s;
-        program = generateProgram(c.profile!, split: s);
+        program = generateProgram(c.profile!, split: effectiveSplit(s, c.profile!));
         pendingSend = assigned;
       });
     }, success: assigned ? 'Système enregistré : vérifie le programme puis envoie-le au client' : 'Système enregistré : le client suit maintenant ce programme');
@@ -577,6 +577,8 @@ class _TrainingEditorState extends State<_TrainingEditor> {
 
   Widget splitPicker(BuildContext context) {
     final days = widget.client.profile!.trainingDaysPerWeek;
+    final clientChoice = TrainingSplit.parse(widget.client.profile!.trainingSplit);
+    final active = effectiveSplit(split, widget.client.profile!);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -590,17 +592,24 @@ class _TrainingEditorState extends State<_TrainingEditor> {
             for (final s in TrainingSplit.values)
               ChoiceChip(
                 key: ValueKey('split_${s.name}'),
-                label: Text(s.label),
+                label: Text(s == TrainingSplit.auto && clientChoice != TrainingSplit.auto ? 'Choix du client' : s.label),
                 selected: s == split,
                 onSelected: savingSplit ? null : (_) => chooseSplit(s),
               ),
           ]),
           const SizedBox(height: 8),
-          Text(split.description, style: const TextStyle(fontSize: 13)),
-          if (split.cycle > days)
+          if (split == TrainingSplit.auto && clientChoice != TrainingSplit.auto)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('${widget.name} a choisi « ${clientChoice.label} » dans son profil. Choisis un autre système pour l\'imposer.',
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            ),
+          Text(active.description, style: const TextStyle(fontSize: 13)),
+          Text('Conseillé : ${active.timeLabel}', style: const TextStyle(fontSize: 13)),
+          if (active.cycle > days)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('${widget.name} prévoit $days séance${days > 1 ? 's' : ''} par semaine : le cycle de ${split.cycle} séances s\'étale sur plus d\'une semaine.',
+              child: Text('${widget.name} prévoit $days séance${days > 1 ? 's' : ''} par semaine : le cycle de ${active.cycle} séances s\'étale sur plus d\'une semaine.',
                   style: TextStyle(fontSize: 13, color: Colors.orange.shade800)),
             ),
         ]),
@@ -652,11 +661,11 @@ class _TrainingEditorState extends State<_TrainingEditor> {
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
         if (!assigned) const Chip(label: Text('Programme proposé automatiquement, pas encore envoyé')),
-        if (pendingSend) Chip(label: Text('Nouveau programme ${split.short} pas encore envoyé'), backgroundColor: Colors.orange.shade100),
+        if (pendingSend) Chip(label: Text('Nouveau programme ${effectiveSplit(split, widget.client.profile!).short} pas encore envoyé'), backgroundColor: Colors.orange.shade100),
         OutlinedButton.icon(
           icon: const Icon(Icons.auto_fix_high),
           label: const Text('Regénérer depuis le profil'),
-          onPressed: () => setState(() => program = generateProgram(widget.client.profile!, split: split)),
+          onPressed: () => setState(() => program = generateProgram(widget.client.profile!, split: effectiveSplit(split, widget.client.profile!))),
         ),
         FilledButton.icon(onPressed: save, icon: const Icon(Icons.send), label: const Text('Envoyer au client')),
         FilledButton.tonalIcon(onPressed: applyTemplate, icon: const Icon(Icons.library_books), label: const Text('Appliquer un modèle')),

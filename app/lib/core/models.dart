@@ -147,6 +147,7 @@ class Profile {
     this.activity = ActivityLevel.leger,
     this.level = Level.debutant,
     this.trainingDaysPerWeek = 3,
+    this.trainingSplit = 'auto',
     this.place = TrainingPlace.salle,
     List<Equipment>? equipment,
     List<Allergen>? allergies,
@@ -185,6 +186,8 @@ class Profile {
   ActivityLevel activity;
   Level level;
   int trainingDaysPerWeek;
+  /// Système d'entraînement choisi par le client (nom de TrainingSplit, « auto » par défaut).
+  String trainingSplit;
   TrainingPlace place;
   List<Equipment> equipment;
   List<Allergen> allergies;
@@ -225,6 +228,7 @@ class Profile {
         'activity': activity.name,
         'level': level.name,
         'trainingDaysPerWeek': trainingDaysPerWeek,
+        'trainingSplit': trainingSplit,
         'place': place.name,
         'equipment': equipment.map((e) => e.name).toList(),
         'allergies': allergies.map((e) => e.name).toList(),
@@ -259,6 +263,7 @@ class Profile {
         activity: _enumByName(ActivityLevel.values, j['activity']) ?? ActivityLevel.leger,
         level: _enumByName(Level.values, j['level']) ?? Level.debutant,
         trainingDaysPerWeek: (j['trainingDaysPerWeek'] as num?)?.toInt() ?? 3,
+        trainingSplit: j['trainingSplit'] as String? ?? 'auto',
         place: _enumByName(TrainingPlace.values, j['place']) ?? TrainingPlace.salle,
         equipment: _enumList(Equipment.values, j['equipment']),
         allergies: _enumList(Allergen.values, j['allergies']),

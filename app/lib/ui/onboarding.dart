@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/daily.dart';
 import '../core/models.dart';
+import '../core/training.dart';
 import '../core/nutrition.dart';
 import '../services/session.dart';
 import 'common.dart';
@@ -10,9 +11,11 @@ import 'guides.dart';
 import 'settings_screen.dart' show pickFacePhoto;
 
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key, required this.client, this.editing = false});
+  const OnboardingScreen({super.key, required this.client, this.editing = false, this.initialStep = 0});
   final ClientData client;
   final bool editing;
+  /// Étape ouverte au départ (4 = Sport, pour changer de système d'entraînement).
+  final int initialStep;
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
@@ -32,7 +35,7 @@ const goalDescriptions = {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   late Profile p;
-  int step = 0;
+  late int step = widget.initialStep;
   bool saving = false;
   final waist = TextEditingController();
   final neck = TextEditingController();
@@ -70,6 +73,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           },
         ),
       );
+
+  Widget _splitTile(TrainingSplit s) {
+    final selected = TrainingSplit.parse(p.trainingSplit) == s;
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      key: ValueKey('profile_split_${s.name}'),
+      margin: const EdgeInsets.only(bottom: 6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 2 : 1),
+      ),
+      child: ListTile(
+        dense: true,
+        onTap: () => setState(() => p.trainingSplit = s.name),
+        leading: Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: selected ? scheme.primary : null),
+        title: Text(s.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('${s.timeLabel}\n${s.description}'),
+        isThreeLine: true,
+      ),
+    );
+  }
 
   Widget _chips<T extends Enum>(List<T> values, List<T> selected, String Function(T) label) => Wrap(
         spacing: 8,
@@ -261,6 +285,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(child: Slider(value: p.trainingDaysPerWeek.toDouble(), min: 1, max: 6, divisions: 5, label: '${p.trainingDaysPerWeek}', onChanged: (v) => setState(() => p.trainingDaysPerWeek = v.round()))),
             Text('${p.trainingDaysPerWeek}'),
           ]),
+          const SizedBox(height: 8),
+          Text('Système d\'entraînement', style: t.titleSmall),
+          const Text('Choisis selon le temps que tu as. Tu pourras le changer plus tard dans ton profil.', style: TextStyle(fontSize: 13)),
+          const SizedBox(height: 6),
+          for (final s in TrainingSplit.values) _splitTile(s),
+          if (TrainingSplit.parse(p.trainingSplit) case final sp when sp.cycle > p.trainingDaysPerWeek)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Avec ${p.trainingDaysPerWeek} séance${p.trainingDaysPerWeek > 1 ? 's' : ''} par semaine, le cycle de ${sp.cycle} séances s\'étale sur plus d\'une semaine. Conseillé : ${sp.days}',
+                  style: TextStyle(fontSize: 13, color: Colors.orange.shade800)),
+            ),
           _time('Heure préférée pour s\'entraîner', p.preferredTrainingTime, (v) => p.preferredTrainingTime = v),
         ]),
       ),
@@ -317,7 +352,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.editing ? 'Modifier le profil' : 'Bienvenue sur Coach212'),
-        actions: [if (!widget.editing) TextButton(onPressed: AppScope.of(context).logout, child: const Text('Déconnexion'))],
+        actions: [
+          if (!widget.editing) TextButton(onPressed: AppScope.of(context).logout, child: const Text('Déconnexion')),
+          // En modification, on peut enregistrer depuis n'importe quelle étape (ex. changer de système d'entraînement).
+          if (widget.editing) TextButton(key: const ValueKey('profile_save'), onPressed: saving ? null : save, child: const Text('Enregistrer')),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(

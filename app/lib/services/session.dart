@@ -36,6 +36,8 @@ class ClientData extends ChangeNotifier {
   Program? program;
   /// Système d'entraînement choisi par le coach (sert au programme généré tant que le coach n'en a pas envoyé).
   TrainingSplit split = TrainingSplit.auto;
+  /// Système réellement suivi : celui du coach, sinon celui choisi par le client dans son profil.
+  TrainingSplit get activeSplit => profile == null ? split : effectiveSplit(split, profile!);
   /// Remplacements gardés par le client pour les prochaines séances : exercice du programme → exercice choisi.
   Map<String, String> swaps = {};
   /// Augmente à chaque analyse lancée par le bilan : la carte « Coach IA » se recharge.
@@ -200,7 +202,7 @@ class ClientData extends ChangeNotifier {
   Workout? workoutFor(DateTime date) {
     final ctx = dayContext(date);
     if (!ctx.training) return null;
-    final prog = program ?? generateProgram(profile!, split: split);
+    final prog = program ?? generateProgram(profile!, split: effectiveSplit(split, profile!));
     if (prog.workouts.isEmpty) return null;
     // Séance suivante dans la rotation : nombre de séances déjà faites.
     final done = sessions.where((s) => (s['date'] as String).compareTo(isoDate(date)) < 0).length;

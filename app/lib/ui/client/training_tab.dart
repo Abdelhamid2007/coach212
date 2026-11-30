@@ -12,6 +12,7 @@ import '../../services/session.dart';
 import '../common.dart';
 import '../exercise_swap.dart';
 import '../exercise_video.dart';
+import '../onboarding.dart';
 import '../strength_widgets.dart';
 
 class TrainingTab extends StatelessWidget {
@@ -24,7 +25,7 @@ class TrainingTab extends StatelessWidget {
     final p = client.profile!;
     final ctx = client.dayContext(date);
     final workout = client.workoutFor(date);
-    final program = client.program ?? generateProgram(p);
+    final program = client.program ?? generateProgram(p, split: client.activeSplit);
     final prs = client.personalRecords();
     final done = client.dayLog(isoDate(date))['workoutDone'] == true;
     final t = Theme.of(context).textTheme;
@@ -88,6 +89,20 @@ class TrainingTab extends StatelessWidget {
       SectionTitle(program.name),
       if (client.program == null)
         const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('Programme proposé automatiquement en attendant celui de ton coach.')),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.view_week_outlined),
+          title: Text('Système : ${(client.program?.split ?? client.activeSplit).label}'),
+          subtitle: Text(client.program == null
+              ? 'Conseillé : ${client.activeSplit.timeLabel}'
+              : 'Programme envoyé par ton coach. Ton choix de système lui reste visible.'),
+          trailing: TextButton(
+            key: const ValueKey('change_split'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client, editing: true, initialStep: 4))),
+            child: const Text('Changer'),
+          ),
+        ),
+      ),
       if (program.notes.isNotEmpty) Text(program.notes, style: t.bodySmall),
       for (final w in program.workouts.map((w) => applySwaps(w, client.swaps)))
         Card(
