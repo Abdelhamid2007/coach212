@@ -1,16 +1,18 @@
-// Paiement en ligne des clients par Stripe Connect.
+// Paiement en ligne des clients par Stripe Connect (« destination charges »).
 //
 // - Coach212 a un compte Stripe « plateforme » avec Connect activé (clé STRIPE_SECRET_KEY).
-// - Chaque coach relie son propre compte Stripe (compte « Standard ») depuis l'onglet Paiements :
-//   Stripe vérifie son identité, puis active les paiements (charges_enabled).
-// - Le client paie sa formule par Stripe Checkout. Le paiement est fait directement sur le compte
-//   du coach (« direct charge ») : l'argent arrive chez le coach, Stripe prélève ses frais au coach.
-// - Le webhook Connect (STRIPE_WEBHOOK_SECRET) confirme le paiement et appelle `applyPayment`,
-//   comme une saisie du coach : l'abonnement est prolongé et le client retrouve son accès.
-// - Commission Coach212 : PLATFORM_FEE_PERCENT (0 par défaut, rien n'est prélevé).
+// - Chaque coach relie son compte Stripe Express depuis l'onglet Paiements : Stripe vérifie son
+//   identité et son compte bancaire, puis active les virements (charges_enabled).
+// - Le client paie sa formule par Stripe Checkout, sur le compte de Coach212. Stripe garde la
+//   commission de Coach212 (application_fee_amount) et reverse le reste au coach (transfer_data),
+//   qui reçoit ensuite ses virements sur son compte bancaire.
+// - Le webhook (STRIPE_WEBHOOK_SECRET) confirme le paiement et appelle `applyPayment`, comme une
+//   saisie du coach : l'abonnement est prolongé et le client retrouve son accès.
+// - Commission Coach212 : réglée par le propriétaire dans l'app (tableau de bord propriétaire),
+//   sinon PLATFORM_FEE_PERCENT, sinon 0.
 //
 // Aucune clé dans le code : tout passe par les secrets du Worker. Sans STRIPE_SECRET_KEY,
-// le paiement par carte est simplement caché et les moyens manuels restent seuls.
+// le paiement par carte n'est pas proposé et les moyens manuels restent seuls.
 import { Hono } from 'hono';
 import type { Claims } from './crypto';
 import { applyPayment, formatMoney, frDay } from './billing';
@@ -56,7 +58,27 @@ export function stripeConfigured(env: Pick<StripeEnv, 'STRIPE_SECRET_KEY'>) {
 /** Commission Coach212 en % (0 par défaut, 30 % au maximum). */
 export function feePercent(env: Pick<StripeEnv, 'PLATFORM_FEE_PERCENT'>) {
   const n = Number(String(env.PLATFORM_FEE_PERCENT ?? '').replace(',', '.'));
-  return Number.isFinite(n) && n > 0 ? Math.min(30, n) : 0;
+  return Number.isFinite(n) && n > 0 ? Math.min(MAX_FEE_PERCENT, n) : 0;
+}
+
+/** Plafond de la commission Coach212. */
+export const MAX_FEE_PERCENT = 30;
+
+/** Commission réglée par le propriétaire dans l'app (table platform_settings), sinon PLATFORM_FEE_PERCENT, sinon 0. */
+export function parseFeePercent(v: unknown): number | null {
+  const n = Number(String(v ?? '').trim().replace(',', '.'));
+  if (String(v ?? '').trim() === '' || !Number.isFinite(n) || n < 0) return null;
+  return Math.min(MAX_FEE_PERCENT, Math.round(n * 100) / 100);
+}
+
+export async function platformFeePercent(env: Pick<StripeEnv, 'DB' | 'PLATFORM_FEE_PERCENT'>) {
+  const row = await env.DB.prepare("SELECT value FROM platform_settings WHERE key='fee_percent'").first<any>().catch(() => null);
+  return parseFeePercent(row?.value) ?? feePercent(env);
+}
+
+export async function setPlatformFeePercent(db: Db, percent: number) {
+  await db.prepare(`INSERT INTO platform_settings (key,value,updated_at) VALUES ('fee_percent',?,datetime('now'))
+    ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`).bind(String(percent)).run();
 }
 
 export function feeCents(amountCents: number, percent: number) {
@@ -138,6 +160,8 @@ export function checkoutParams(x: {
   feeCents: number;
   coachName: string;
   returnBase: string;
+  /** Compte Stripe du coach (acct_…) : il reçoit le montant moins la commission. */
+  destination: string;
 }) {
   const metadata = { coach212_client: x.clientId, coach212_coach: x.coachId, coach212_months: String(x.months) };
   const period = x.months === 1 ? '1 mois' : `${x.months} mois`;
@@ -160,6 +184,7 @@ export function checkoutParams(x: {
     payment_intent_data: {
       description: `Coach212 · ${x.planName} · ${period}`,
       metadata,
+      transfer_data: { destination: x.destination },
       ...(x.feeCents > 0 ? { application_fee_amount: x.feeCents } : {}),
     },
   };
@@ -218,8 +243,9 @@ async function stripeApi(env: StripeEnv, method: 'GET' | 'POST' | 'DELETE', path
 }
 
 /** Ferme une session Stripe Checkout encore ouverte (compte supprimé) : le lien de paiement ne marche plus. */
-export async function expireCheckout(env: StripeEnv, sessionId: string, account: string) {
-  await stripeApi(env, 'POST', `/checkout/sessions/${encodeURIComponent(sessionId)}/expire`, {}, account);
+export async function expireCheckout(env: StripeEnv, sessionId: string, _account?: string) {
+  // Les sessions sont créées sur le compte plateforme (destination charges) : pas d'en-tête Stripe-Account.
+  await stripeApi(env, 'POST', `/checkout/sessions/${encodeURIComponent(sessionId)}/expire`, {});
 }
 
 async function saveAccount(db: Db, acct: any) {
@@ -258,9 +284,9 @@ export async function settleCheckout(db: Db, session: any, account: string | und
       db.prepare("UPDATE stripe_checkouts SET status='paid', completed_at=datetime('now') WHERE id=?").bind(row.id),
       gone?.deleted_at
         ? db.prepare("INSERT INTO notices (user_id, kind, body) VALUES (?, 'orphan_payment', ?)").bind(row.coach_id,
-          `💳 Paiement par carte de ${formatMoney(row.amount_cents, row.currency)} reçu sur ton compte Stripe d'un client qui a supprimé son compte. Rembourse-le depuis ton tableau de bord Stripe.`)
+          `💳 Paiement par carte de ${formatMoney(row.amount_cents, row.currency)} reçu d'un client qui a supprimé son compte. Coach212 va le rembourser (contacte-nous si besoin).`)
         : db.prepare('INSERT INTO messages (from_id,to_id,body) VALUES (?,?,?)').bind(row.client_id, row.coach_id,
-          `💳 Paiement par carte de ${formatMoney(row.amount_cents, row.currency)} reçu sur ton compte Stripe, mais je n'ai plus d'abonnement chez toi. Rembourse-le depuis ton tableau de bord Stripe ou recrée mon abonnement.\n(message automatique)`),
+          `💳 Paiement par carte de ${formatMoney(row.amount_cents, row.currency)} reçu, mais je n'ai plus d'abonnement chez toi. Recrée mon abonnement, ou demande à Coach212 de me rembourser.\n(message automatique)`),
     ]);
     return 'orphan';
   }
@@ -282,9 +308,14 @@ export function stripePublicRoutes() {
 
   r.post('/stripe/webhook', async (c) => {
     const payload = await c.req.text();
-    const secret = c.env.STRIPE_WEBHOOK_SECRET?.trim();
-    if (!secret) return c.json({ error: 'Webhook non configuré' }, 503);
-    if (!(await verifyStripeSignature(payload, c.req.header('Stripe-Signature'), secret))) return c.json({ error: 'Signature invalide' }, 400);
+    // Deux destinations possibles chez Stripe (événements du compte plateforme et des comptes connectés) :
+    // leurs secrets sont séparés par une virgule.
+    const secrets = String(c.env.STRIPE_WEBHOOK_SECRET ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (!secrets.length) return c.json({ error: 'Webhook non configuré' }, 503);
+    const header = c.req.header('Stripe-Signature');
+    let ok = false;
+    for (const secret of secrets) if (!ok && (await verifyStripeSignature(payload, header, secret))) ok = true;
+    if (!ok) return c.json({ error: 'Signature invalide' }, 400);
     const event = JSON.parse(payload);
     const o = event.data?.object ?? {};
     const db = c.env.DB;
@@ -332,16 +363,16 @@ export function stripeRoutes() {
   r.use('/coach/stripe/*', coachOnly);
 
   const coach = (c: any) => c.env.DB.prepare('SELECT * FROM coaches WHERE user_id=?').bind(c.get('user').sub).first();
-  const statusJson = (c: any, row: any) => ({
+  const statusJson = async (c: any, row: any) => ({
     available: stripeConfigured(c.env),
     status: onlineStatus(row),
     acceptsCards: acceptsCards(c.env, row),
     country: row?.stripe_country ?? null,
-    feePercent: feePercent(c.env),
+    feePercent: await platformFeePercent(c.env),
     countries: Object.entries(STRIPE_COUNTRIES).map(([code, name]) => ({ code, name })),
   });
 
-  r.get('/coach/stripe', async (c) => c.json(statusJson(c, await coach(c))));
+  r.get('/coach/stripe', async (c) => c.json(await statusJson(c, await coach(c))));
 
   // Relier son compte Stripe : création du compte (une fois) puis lien d'inscription Stripe.
   r.post('/coach/stripe/connect', async (c) => {
@@ -356,8 +387,10 @@ export function stripeRoutes() {
         if (country === 'MA') return c.json({ error: "Stripe n'ouvre pas de compte pour une activité basée au Maroc. Il faut une société dans un pays pris en charge (France, Espagne, Émirats…)." }, 400);
         if (!STRIPE_COUNTRIES[country]) return c.json({ error: 'Choisis le pays de ton entreprise' }, 400);
         const u = await db.prepare('SELECT name,email FROM users WHERE id=?').bind(me).first<any>();
+        // Compte Express : Stripe gère l'inscription et les virements, Coach212 encaisse puis reverse.
         const acct = await stripeApi(c.env, 'POST', '/accounts', {
-          type: 'standard', country, email: u?.email,
+          type: 'express', country, email: u?.email,
+          capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
           business_profile: { name: row.brand_name || u?.name },
           metadata: { coach212_coach: me },
         });
@@ -379,10 +412,22 @@ export function stripeRoutes() {
   // Relit le compte chez Stripe (le webhook account.updated le fait aussi tout seul).
   r.post('/coach/stripe/refresh', async (c) => {
     const row = await coach(c);
-    if (!row?.stripe_account_id) return c.json(statusJson(c, row));
+    if (!row?.stripe_account_id) return c.json(await statusJson(c, row));
     try {
       await saveAccount(c.env.DB, await stripeApi(c.env, 'GET', `/accounts/${row.stripe_account_id}`));
-      return c.json(statusJson(c, await coach(c)));
+      return c.json(await statusJson(c, await coach(c)));
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  // Tableau de bord Express du coach (virements reçus, compte bancaire) : lien de connexion à usage unique.
+  r.post('/coach/stripe/dashboard', async (c) => {
+    const row = await coach(c);
+    if (!row?.stripe_account_id) return c.json({ error: 'Aucun compte Stripe relié' }, 404);
+    try {
+      const link = await stripeApi(c.env, 'POST', `/accounts/${row.stripe_account_id}/login_links`, {});
+      return c.json({ url: link.url });
     } catch (e) {
       return fail(c, e);
     }
@@ -392,10 +437,10 @@ export function stripeRoutes() {
   r.delete('/coach/stripe', async (c) => {
     await c.env.DB.prepare("UPDATE coaches SET stripe_account_id=NULL, stripe_charges_enabled=0, stripe_details_submitted=0, stripe_country=NULL, stripe_updated_at=datetime('now') WHERE user_id=?")
       .bind(c.get('user').sub).run();
-    return c.json(statusJson(c, null));
+    return c.json(await statusJson(c, null));
   });
 
-  // Le client paie sa formule par carte : session Stripe Checkout sur le compte de son coach.
+  // Le client paie sa formule par carte : session Stripe Checkout sur le compte Coach212, reversée au coach moins la commission.
   r.post('/me/subscription/checkout', async (c) => {
     const me = c.get('user');
     if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
@@ -409,12 +454,13 @@ export function stripeRoutes() {
     const months = Math.max(1, Math.min(24, Math.round(Number(b.months ?? s.months)) || s.months));
     const amount = Math.round((s.price_cents * months) / s.months);
     if (amount < 500) return c.json({ error: 'Montant trop faible pour un paiement par carte' }, 400);
-    const fee = feeCents(amount, feePercent(c.env));
+    const fee = feeCents(amount, await platformFeePercent(c.env));
     try {
       const session = await stripeApi(c.env, 'POST', '/checkout/sessions', checkoutParams({
         clientId: me.sub, coachId: s.coach_id, email: s.email, planName: s.plan_name, months, amountCents: amount,
         currency: s.currency, feeCents: fee, coachName: row.brand_name || row.name, returnBase: origin(c),
-      }), row.stripe_account_id);
+        destination: row.stripe_account_id,
+      }));
       await db.prepare(`INSERT INTO stripe_checkouts (id,client_id,coach_id,account_id,amount_cents,currency,months,fee_cents) VALUES (?,?,?,?,?,?,?,?)`)
         .bind(session.id, me.sub, s.coach_id, row.stripe_account_id, amount, s.currency, months, fee).run();
       return c.json({ url: session.url, id: session.id, amount: amount / 100, months });

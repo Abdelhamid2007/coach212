@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/billing_api.dart';
 import '../common.dart';
 
-/// Carte « Paiement par carte (Stripe) ». Cachée tant que Stripe n'est pas activé sur Coach212.
+/// Carte « Paiement par carte (Stripe) », toujours visible (bouton grisé tant que Stripe n'est pas activé sur Coach212).
 class StripeConnectCard extends StatefulWidget {
   const StripeConnectCard({super.key});
   @override
@@ -89,6 +89,13 @@ class _StripeConnectCardState extends State<StripeConnectCard> {
     if (mounted) setState(() => busy = false);
   }
 
+  Future<void> openDashboard() async {
+    await guard(context, () async {
+      final url = await AppScope.of(context).api.stripeDashboard();
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    });
+  }
+
   Future<void> disconnect() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -111,7 +118,11 @@ class _StripeConnectCardState extends State<StripeConnectCard> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null || d['available'] != true) return const SizedBox.shrink();
+    // API ancienne ou injoignable : rien à montrer.
+    if (d == null) return const SizedBox.shrink();
+    // Stripe pas encore activé sur Coach212 : la carte reste visible, le bouton est grisé avec une explication.
+    final available = d['available'] == true;
+    final admin = AppScope.of(context).user?.isAdmin == true;
     final status = d['status'] as String? ?? 'none';
     final fee = (d['feePercent'] as num? ?? 0);
     final cs = Theme.of(context).colorScheme;
@@ -120,8 +131,9 @@ class _StripeConnectCardState extends State<StripeConnectCard> {
           Icons.verified,
           stepsColor,
           'Paiement par carte actif',
-          'Tes clients peuvent payer leur formule par carte dans l\'app. L\'argent arrive sur ton compte Stripe, l\'abonnement est prolongé tout seul. '
-              '${fee > 0 ? 'Commission Coach212 : ${fee.toString().replaceAll('.', ',')} %.' : 'Aucune commission Coach212.'}',
+          'Tes clients paient leur formule par carte dans l\'app et l\'abonnement est prolongé tout seul. Coach212 encaisse le paiement, '
+              '${fee > 0 ? 'garde sa commission de ${fee.toString().replaceAll('.', ',')} % ' : 'ne prend aucune commission '}'
+              'et Stripe te verse le reste sur ton compte bancaire.',
         ),
       'review' => (Icons.hourglass_top, accent, 'Stripe vérifie ton compte', 'Ça prend en général quelques minutes à 2 jours. Touche « Vérifier » pour voir si c\'est validé.'),
       'incomplete' => (Icons.pending_actions, accent, 'Inscription Stripe à terminer', 'Il manque des informations sur Stripe (identité, IBAN…). Continue là où tu t\'es arrêté.'),
@@ -129,7 +141,12 @@ class _StripeConnectCardState extends State<StripeConnectCard> {
           Icons.credit_card,
           waterColor,
           'Paiement par carte (Stripe)',
-          'Tes clients paient en ligne et l\'argent arrive directement sur ton compte Stripe. Il faut une entreprise dans un pays pris en charge par Stripe (pas le Maroc). Les virements, Cashplus et espèces restent possibles.',
+          available
+              ? 'Tes clients paient en ligne. Coach212 encaisse par Stripe, garde sa commission${fee > 0 ? ' (${fee.toString().replaceAll('.', ',')} %)' : ''} et te reverse le reste sur ton compte Stripe, puis ton compte bancaire. '
+                  'Stripe demande une entreprise ou un statut dans un pays pris en charge (pas le Maroc). Les virements, Cashplus et espèces restent possibles.'
+              : admin
+                  ? 'Pas encore activé : ajoute les secrets STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET au Worker Cloudflare (README, « Paiement par carte avec Stripe »). Le bouton ci-dessous marchera ensuite pour tous les coachs.'
+                  : 'Bientôt disponible : Coach212 active le paiement par carte. Tu pourras alors relier ton compte Stripe ici. En attendant, tes clients paient par virement, Cashplus ou espèces.',
         ),
     };
     return Card(
@@ -159,11 +176,11 @@ class _StripeConnectCardState extends State<StripeConnectCard> {
               TextButton.icon(
                 icon: const Icon(Icons.open_in_new, size: 18),
                 label: const Text('Tableau de bord Stripe'),
-                onPressed: () => launchUrl(Uri.parse('https://dashboard.stripe.com'), mode: LaunchMode.externalApplication),
+                onPressed: busy ? null : openDashboard,
               ),
             if (status == 'review' || status == 'incomplete') TextButton(onPressed: busy ? null : () => check(), child: const Text('Vérifier')),
             if (status == 'incomplete') FilledButton.tonal(onPressed: busy ? null : connect, child: const Text('Continuer sur Stripe')),
-            if (status == 'none') FilledButton.tonal(onPressed: busy ? null : connect, child: const Text('Relier mon compte Stripe')),
+            if (status == 'none') FilledButton.tonal(onPressed: busy || !available ? null : connect, child: const Text('Relier mon compte Stripe')),
           ]),
         ]),
       ),
