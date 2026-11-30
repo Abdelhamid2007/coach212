@@ -320,6 +320,95 @@ void main() {
     expect(prefs.getString('coach212_theme'), 'dark');
   });
 
+  Finder dialogField(int i) => find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).at(i);
+
+  testWidgets('mon compte : nom, email et mot de passe modifiables', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    final session = await startAs(tester, fake, 'coach1');
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+
+    await tapText(tester, 'Nom');
+    await tester.enterText(dialogField(0), 'Karim Benali');
+    await tapText(tester, 'Enregistrer');
+    expect(session.user!.name, 'Karim Benali');
+    expect(fake.users['coach1']!['name'], 'Karim Benali');
+
+    // Email : confirmé par le mot de passe actuel.
+    await tapText(tester, 'Email');
+    await tester.enterText(dialogField(0), 'karim@test.ma');
+    await tester.enterText(dialogField(1), 'mauvais');
+    await tapText(tester, 'Enregistrer');
+    expect(find.text('Mot de passe incorrect'), findsOneWidget);
+    await tester.enterText(dialogField(1), 'motdepasse1');
+    await tapText(tester, 'Enregistrer');
+    expect(session.user!.email, 'karim@test.ma');
+    expect(session.remembered!.email, 'karim@test.ma');
+
+    // Mot de passe : nouveau jeton gardé pour cet appareil.
+    await tapText(tester, 'Mot de passe');
+    await tester.enterText(dialogField(0), 'motdepasse1');
+    await tester.enterText(dialogField(1), 'court');
+    await tapText(tester, 'Enregistrer');
+    expect(find.textContaining('8 caractères minimum'), findsOneWidget);
+    await tester.enterText(dialogField(1), 'nouveau123');
+    await tapText(tester, 'Enregistrer');
+    expect(fake.passwords['coach1'], 'nouveau123');
+    expect(session.api.token, 'jeton-nouveau');
+
+    // Code de secours : montré une fois.
+    await tapText(tester, 'Code de secours');
+    await tester.enterText(dialogField(0), 'nouveau123');
+    await tapText(tester, 'Créer le code');
+    expect(find.text('ABCD-EFGH-JKLM-NPQR'), findsOneWidget);
+    expect(session.user!.hasRecoveryCode, isTrue);
+  });
+
+  testWidgets('mot de passe oublié : demande au coach, puis nouveau mot de passe avec le code', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final session = AppSession(Api(client: fake.client, baseUrl: 'http://api'))..watchEnabled = false;
+    await tester.runAsync(session.start);
+    await tester.pumpWidget(Coach212App(session: session));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, 'Email'), 'client1@test.ma');
+    await tapText(tester, 'Mot de passe oublié ?');
+    await tapText(tester, 'Prévenir mon coach');
+    expect(fake.forgotRequests, ['client1']);
+    expect(find.text('C\'est envoyé'), findsOneWidget);
+
+    // Le coach a envoyé le code par WhatsApp.
+    fake.resetCode = 'K7M2P9QX';
+    await tester.enterText(find.widgetWithText(TextField, 'Code reçu ou code de secours'), 'zzzz0000');
+    await tester.enterText(find.widgetWithText(TextField, 'Nouveau mot de passe (8 caractères min.)'), 'nouveau123');
+    await tapText(tester, 'Changer mon mot de passe');
+    expect(find.text('Code incorrect ou expiré'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Code reçu ou code de secours'), 'k7m2-p9qx');
+    await tapText(tester, 'Changer mon mot de passe');
+    expect(session.user?.id, 'client1');
+    expect(fake.passwords['client1'], 'nouveau123');
+    expect(find.text('Mot de passe oublié'), findsNothing);
+  });
+
+  testWidgets('mot de passe oublié : le coach voit la demande et envoie un code', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.forgotRequests.add('client1');
+    await startAs(tester, fake, 'coach1');
+    expect(find.text('Client Test a oublié son mot de passe'), findsOneWidget);
+    await tapText(tester, 'Envoyer un code');
+    expect(find.text('K7M2P9QX'), findsOneWidget);
+    expect(find.text('Envoyer sur WhatsApp'), findsOneWidget);
+    await tapText(tester, 'Fermer');
+    expect(find.text('Client Test a oublié son mot de passe'), findsNothing);
+  });
+
   testWidgets('mon compte : supprimer son compte avec son mot de passe', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     final session = await startAs(tester, fake, 'coach1');

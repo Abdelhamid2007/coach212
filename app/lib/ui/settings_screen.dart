@@ -10,6 +10,7 @@ import 'admin/admin_screen.dart';
 import 'coach/brand_cards.dart';
 import 'common.dart';
 import 'onboarding.dart';
+import 'password_recovery.dart';
 import 'guides.dart';
 import 'marketplace/marketplace.dart';
 import 'client/subscription_screen.dart';
@@ -112,6 +113,10 @@ class SettingsScreen extends StatelessWidget {
         // ---------- Sécurité ----------
         const SectionTitle('Connexion rapide'),
         const _SecurityCard(),
+
+        // ---------- Identifiants : nom, email, mot de passe, code de secours ----------
+        const SectionTitle('Identifiants'),
+        const CredentialsCard(),
 
         // ---------- Apparence ----------
         const SectionTitle('Apparence'),

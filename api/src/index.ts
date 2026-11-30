@@ -15,6 +15,7 @@ import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, set
 import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
 import { planPrices, platformPublicRoutes, platformRoutes, readSettings } from './platform';
 import { deleteAccount } from './account';
+import { credentialPublicRoutes, credentialRoutes, validEmail, validPassword } from './credentials';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
   generateAuthenticationOptions,
@@ -77,14 +78,8 @@ app.onError((err, c) => {
 
 const bad = (msg: string) => new Response(JSON.stringify({ error: msg }), { status: 400, headers: { 'Content-Type': 'application/json' } });
 
-function validEmail(e: unknown): e is string {
-  return typeof e === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length < 200;
-}
-function validPassword(p: unknown): p is string {
-  return typeof p === 'string' && p.length >= 8 && p.length < 200;
-}
 
-type UserRow = { id: string; role: 'coach' | 'client'; coach_id: string | null; name: string; email: string; avatar_key?: string | null };
+type UserRow = { id: string; role: 'coach' | 'client'; coach_id: string | null; name: string; email: string; avatar_key?: string | null; session_version?: number | null };
 
 async function avatarUrl(c: { env: Env; req: { url: string } }, key: string | null | undefined) {
   // Lien long (30 j) : la photo s'affiche aussi sur l'écran « Bon retour », avant la connexion.
@@ -92,7 +87,8 @@ async function avatarUrl(c: { env: Env; req: { url: string } }, key: string | nu
 }
 
 async function issue(c: { env: Env; req: { url: string } }, u: UserRow) {
-  const token = await signJwt({ sub: u.id, role: u.role, coach: u.coach_id }, c.env.JWT_SECRET);
+  // sv : version de session, augmentée quand le mot de passe change (les anciens jetons sont refusés).
+  const token = await signJwt({ sub: u.id, role: u.role, coach: u.coach_id, sv: u.session_version ?? 0 }, c.env.JWT_SECRET);
   return { token, user: { id: u.id, role: u.role, coachId: u.coach_id, name: u.name, email: u.email, avatarUrl: await avatarUrl(c, u.avatar_key) } };
 }
 
@@ -153,6 +149,9 @@ app.post('/auth/login', async (c) => {
   if (!u || !(await verifyPassword(String(b.password || ''), u.pass_hash))) return c.json({ error: 'Email ou mot de passe incorrect' }, 401);
   return c.json(await issue(c, u));
 });
+
+// Mot de passe oublié (demande au coach ou au propriétaire, code à usage unique) et nouveau mot de passe.
+app.route('/', credentialPublicRoutes(issue));
 
 // ---------- Passkeys : connexion par empreinte / visage (WebAuthn) ----------
 /** Domaine (rpID) et origine attendus, d'après l'en-tête Origin du navigateur. */
@@ -346,8 +345,10 @@ app.use('*', async (c, next) => {
   const claims = h.startsWith('Bearer ') ? await verifyJwt(h.slice(7), c.env.JWT_SECRET) : null;
   if (!claims) return c.json({ error: 'Non connecté' }, 401);
   // Compte supprimé : son ancien jeton ne sert plus à rien.
-  const alive = await c.env.DB.prepare('SELECT deleted_at FROM users WHERE id=?').bind(claims.sub).first<any>();
+  const alive = await c.env.DB.prepare('SELECT deleted_at, session_version FROM users WHERE id=?').bind(claims.sub).first<any>();
   if (!alive || alive.deleted_at) return c.json({ error: 'Ce compte a été supprimé', code: 'account_deleted' }, 401);
+  // Mot de passe changé depuis un autre appareil : ce jeton ne sert plus.
+  if ((claims.sv ?? 0) !== (alive.session_version ?? 0)) return c.json({ error: 'Mot de passe changé : reconnecte-toi', code: 'session_expired' }, 401);
   c.set('user', claims);
   // Abonnement impayé : le client garde son compte et la messagerie, le reste est bloqué.
   if (claims.role === 'client' && claims.coach && !allowedWhileSuspended(c.req.method, c.req.path) && (await isClientSuspended(c.env.DB, claims.sub))) {
@@ -364,6 +365,8 @@ app.route('/', cmiRoutes());
 app.route('/', stripeRoutes());
 // Réglages de la plateforme (propriétaire) et paiement par carte de l'abonnement Coach212 (coach).
 app.route('/', platformRoutes(isAdmin));
+// Identifiants (nom, email, mot de passe, code de secours) et codes « mot de passe oublié » envoyés par le coach.
+app.route('/', credentialRoutes(issue, isAdmin));
 
 /** Le demandeur peut-il lire/écrire les données de `uid` ? (lui-même, ou son coach) */
 async function canAccess(c: any, uid: string): Promise<boolean> {
@@ -402,7 +405,7 @@ async function isAdmin(c: any, uid: string): Promise<boolean> {
 
 app.get('/me', async (c) => {
   const me = c.get('user');
-  const u = await c.env.DB.prepare('SELECT id,email,name,role,coach_id,coach_mode,avatar_key FROM users WHERE id=?').bind(me.sub).first<any>();
+  const u = await c.env.DB.prepare('SELECT id,email,name,role,coach_id,coach_mode,avatar_key,recovery_hash IS NOT NULL AS has_recovery FROM users WHERE id=?').bind(me.sub).first<any>();
   if (!u) return c.json({ error: 'Compte introuvable' }, 404);
   let coach = null;
   if (u.coach_id) {
@@ -415,7 +418,7 @@ app.get('/me', async (c) => {
   return c.json({
     id: u.id, email: u.email, name: u.name, role: u.role, coachId: u.coach_id, coach,
     ...(u.role === 'client' ? { coachMode: u.coach_id ? 'humain' : u.coach_mode === 'ia' ? 'ia' : null, coachRequest: await pendingRequest(c, u.id), reviewPrompt: await reviewPrompt(c, u) } : {}),
-    avatarUrl: await avatarUrl(c, u.avatar_key), passkeys: keys[0]?.n ?? 0,
+    avatarUrl: await avatarUrl(c, u.avatar_key), passkeys: keys[0]?.n ?? 0, hasRecoveryCode: !!u.has_recovery,
     notices: notices.map((n) => ({ id: n.id, kind: n.kind, body: n.body, createdAt: n.created_at })),
     ...(own ? { brand: await brandJson(c, own, u.name), subscription: subscriptionJson(own, today()), isAdmin: await isAdmin(c, u.id) } : {}),
   });

@@ -19,6 +19,7 @@ import '../exercise_video.dart';
 import '../messages_screen.dart';
 import '../strength_widgets.dart';
 import '../onboarding.dart';
+import '../password_recovery.dart' show sendResetCode;
 import '../settings_screen.dart' show pickFacePhoto;
 import '../watch_widgets.dart';
 import 'templates_screen.dart';
@@ -65,7 +66,15 @@ class _ClientDetailState extends State<ClientDetail> {
             const SizedBox(width: 12),
             Flexible(child: Text(widget.name, overflow: TextOverflow.ellipsis)),
           ]),
-          actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: client.load)],
+          actions: [
+            // Le client a oublié son mot de passe : code à usage unique envoyé par WhatsApp.
+            IconButton(
+              tooltip: 'Mot de passe oublié : envoyer un code',
+              icon: const Icon(Icons.lock_reset),
+              onPressed: () => sendResetCode(context, uid: widget.clientId, name: widget.name),
+            ),
+            IconButton(icon: const Icon(Icons.refresh), onPressed: client.load),
+          ],
           bottom: const TabBar(isScrollable: true, tabs: [
             Tab(text: 'Profil'),
             Tab(text: 'Journal'),

@@ -20,6 +20,10 @@ class FakeBackend {
   final deleted = <String>{};
   final notices = <String, List<Map<String, dynamic>>>{};
   Map<String, dynamic>? lastInvite;
+  /// Identifiants : mot de passe de chaque compte (motdepasse1 par défaut), demandes « mot de passe oublié », code envoyé.
+  final passwords = <String, String>{};
+  final forgotRequests = <String>[];
+  String? resetCode;
   Map<String, dynamic>? lastWellbeing;
   Map<String, dynamic>? alert; // alerte santé ouverte du client
   List<Map<String, dynamic>> risk = []; // signaux de décrochage (/coach/risk)
@@ -98,6 +102,55 @@ class FakeBackend {
         final isJson = !(req.headers['content-type'] ?? '').startsWith('multipart/');
         final body = req.body.isEmpty || !isJson ? null : jsonDecode(req.body);
 
+        // ----- Identifiants -----
+        String pass(String uid) => passwords[uid] ?? 'motdepasse1';
+        if (path == '/auth/login') {
+          final u = users.values.where((u) => u['email'] == body['email']).firstOrNull;
+          if (u == null || pass(u['id'] as String) != body['password']) return json({'error': 'Email ou mot de passe incorrect'}, 401);
+          currentUser = u['id'] as String;
+          return json({'token': 'jeton-${u['id']}', 'user': u});
+        }
+        if (path == '/me/name') return json({'name': (users[currentUser]!['name'] = body['name'])});
+        if (path == '/me/email') {
+          if (body['password'] != pass(currentUser!)) return json({'error': 'Mot de passe incorrect'}, 401);
+          users[currentUser]!['email'] = body['email'];
+          return json({'email': body['email'], 'ownerKept': admins.contains(currentUser)});
+        }
+        if (path == '/me/password') {
+          if (body['password'] != pass(currentUser!)) return json({'error': 'Mot de passe actuel incorrect'}, 401);
+          passwords[currentUser!] = body['newPassword'] as String;
+          return json({'token': 'jeton-nouveau', 'user': users[currentUser]});
+        }
+        if (path == '/me/recovery-code') {
+          if (body['password'] != pass(currentUser!)) return json({'error': 'Mot de passe incorrect'}, 401);
+          users[currentUser]!['hasRecoveryCode'] = true;
+          return json({'code': 'ABCD-EFGH-JKLM-NPQR'});
+        }
+        if (path == '/auth/forgot') {
+          final u = users.values.where((u) => u['email'] == body['email']).firstOrNull;
+          if (u != null) forgotRequests.add(u['id'] as String);
+          return json({'ok': true});
+        }
+        if (path == '/auth/reset') {
+          final u = users.values.where((u) => u['email'] == body['email']).firstOrNull;
+          final code = (body['code'] as String).toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+          if (u == null || resetCode == null || code != resetCode) return json({'error': 'Code incorrect ou expiré'}, 401);
+          passwords[u['id'] as String] = body['password'] as String;
+          resetCode = null;
+          currentUser = u['id'] as String;
+          return json({'token': 'jeton-${u['id']}', 'user': u, 'usedRecovery': false});
+        }
+        if (path == '/password-requests') {
+          return json([
+            for (final id in forgotRequests)
+              {'userId': id, 'name': users[id]!['name'], 'email': users[id]!['email'], 'role': users[id]!['role'], 'requestedAt': '2026-11-30 10:00:00', 'phone': '0612345678'},
+          ]);
+        }
+        if (seg.length == 3 && seg[0] == 'users' && seg[2] == 'reset-code') {
+          forgotRequests.remove(seg[1]);
+          resetCode = 'K7M2P9QX';
+          return json({'code': resetCode, 'expiresAt': 0, 'name': users[seg[1]]!['name'], 'email': users[seg[1]]!['email'], 'phone': '0612345678'});
+        }
         if (path == '/me/account/delete') {
           if (body?['password'] != 'motdepasse1') return json({'error': 'Mot de passe incorrect'}, 401);
           deleted.add(currentUser!);
