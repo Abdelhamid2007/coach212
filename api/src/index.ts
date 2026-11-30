@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { hashPassword, verifyPassword, signJwt, verifyJwt, randomCode, hmac, type Claims } from './crypto';
 import { searchImages } from './images';
 import { allowedWhileSuspended, billingRoutes, isClientSuspended, sendReminders } from './billing';
+import { VOICE_MAX_BYTES, VOICE_MAX_MS, VOICE_TYPES, voiceLabel } from './voice';
 import { cleanPage, parseLead, renderNotice, renderPage, slugify, validSlug, type PageData } from './vitrine';
 import { addDays, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
@@ -36,7 +37,7 @@ type Vars = { user: Claims };
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
 const RECORD_KINDS = new Set(['measurement', 'daylog', 'food', 'checkin', 'session', 'photo', 'basket']);
-const PLAN_KINDS = new Set(['nutrition', 'training', 'targets']);
+const PLAN_KINDS = new Set(['nutrition', 'training', 'targets', 'challenges']);
 const ID_RE = /^[A-Za-z0-9_\-:.]{1,80}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_JSON = 64 * 1024;
@@ -208,14 +209,29 @@ app.get('/photos/:key{.+}', async (c) => {
   const exp = Number(c.req.query('exp'));
   const sig = c.req.query('sig') || '';
   if (!exp || exp < Date.now() / 1000 || sig !== (await hmac(c.env.JWT_SECRET, `${key}:${exp}`))) return c.text('Lien expiré', 403);
-  const headers = (type: string) => ({ 'Content-Type': type, 'Cache-Control': 'private, max-age=3600' });
+  const headers = (type: string) => ({ 'Content-Type': type, 'Cache-Control': 'private, max-age=3600', 'Accept-Ranges': 'bytes' });
   if (c.env.PHOTOS) {
     const obj = await c.env.PHOTOS.get(key);
     if (obj) return new Response(obj.body, { headers: headers(obj.httpMetadata?.contentType || 'image/jpeg') });
   }
   const row = await c.env.DB.prepare('SELECT content_type, data FROM photo_blobs WHERE key=?').bind(key).first<any>();
   if (!row) return c.text('Introuvable', 404);
-  return new Response(new Uint8Array(row.data as ArrayBuffer | number[]), { headers: headers(row.content_type) });
+  const bytes = new Uint8Array(row.data as ArrayBuffer | number[]);
+  // Lecture partielle (Range) : Safari et les lecteurs audio la demandent pour les messages vocaux.
+  const range = /^bytes=(\d*)-(\d*)$/.exec(c.req.header('Range') || '');
+  if (range && (range[1] || range[2])) {
+    const size = bytes.length;
+    let start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+    let end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (start >= size || start > end) {
+      return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+    }
+    return new Response(bytes.slice(start, end + 1), {
+      status: 206,
+      headers: { ...headers(row.content_type), 'Content-Range': `bytes ${start}-${end}/${size}` },
+    });
+  }
+  return new Response(bytes, { headers: headers(row.content_type) });
 });
 
 async function signedPhotoUrl(c: { env: Env; req: { url: string } }, key: string, ttlSeconds = 6 * 3600) {
@@ -834,6 +850,37 @@ app.delete('/dishes/:id', async (c) => {
   return c.json({ ok: true });
 });
 
+// ---------- Modèles du coach (programmes et plans repas) ----------
+const TEMPLATE_KINDS = new Set(['training', 'nutrition']);
+
+app.get('/templates', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const { results } = await c.env.DB.prepare('SELECT id,kind,data,updated_at FROM templates WHERE coach_id=? ORDER BY updated_at DESC').bind(me.sub).all<any>();
+  return c.json(results.map((r) => ({ ...JSON.parse(r.data), id: r.id, kind: r.kind, updatedAt: r.updated_at })));
+});
+
+app.put('/templates/:id', async (c) => {
+  const me = c.get('user');
+  const id = c.req.param('id');
+  if (me.role !== 'coach' || !ID_RE.test(id)) return c.json({ error: 'Réservé au coach' }, 403);
+  const text = await c.req.text();
+  if (text.length > MAX_JSON * 4) return bad('Modèle trop volumineux');
+  const body = JSON.parse(text);
+  if (!body || typeof body !== 'object' || !TEMPLATE_KINDS.has(body.kind)) return bad('Type de modèle inconnu');
+  const existing = await c.env.DB.prepare('SELECT coach_id FROM templates WHERE id=?').bind(id).first<any>();
+  if (existing && existing.coach_id !== me.sub) return c.json({ error: 'Accès refusé' }, 403);
+  await c.env.DB.prepare(`INSERT INTO templates (id,coach_id,kind,data,updated_at) VALUES (?,?,?,?,datetime('now'))
+    ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, data=excluded.data, updated_at=excluded.updated_at`).bind(id, me.sub, body.kind, text).run();
+  return c.json({ ok: true });
+});
+
+app.delete('/templates/:id', async (c) => {
+  const me = c.get('user');
+  await c.env.DB.prepare('DELETE FROM templates WHERE id=? AND coach_id=?').bind(c.req.param('id'), me.sub).run();
+  return c.json({ ok: true });
+});
+
 // ---------- Messagerie ----------
 async function canMessage(c: any, other: string) {
   const me: Claims = c.get('user');
@@ -846,11 +893,40 @@ app.get('/messages/:other', async (c) => {
   const other = c.req.param('other');
   if (!(await canMessage(c, other))) return c.json({ error: 'Accès refusé' }, 403);
   const after = Number(c.req.query('after') || 0);
-  const { results } = await c.env.DB.prepare(`SELECT id,from_id,to_id,body,created_at,read_at FROM messages
+  const { results } = await c.env.DB.prepare(`SELECT id,from_id,to_id,body,created_at,read_at,media_key,media_type,duration_ms FROM messages
     WHERE id>? AND ((from_id=? AND to_id=?) OR (from_id=? AND to_id=?)) ORDER BY id LIMIT 500`)
     .bind(after, me.sub, other, other, me.sub).all<any>();
   await c.env.DB.prepare("UPDATE messages SET read_at=datetime('now') WHERE from_id=? AND to_id=? AND read_at IS NULL").bind(other, me.sub).run();
-  return c.json(results.map((m) => ({ id: m.id, from: m.from_id, to: m.to_id, body: m.body, createdAt: m.created_at, read: !!m.read_at })));
+  return c.json(await Promise.all(results.map((m) => messageJson(c, m))));
+});
+
+async function messageJson(c: any, m: any) {
+  return {
+    id: m.id, from: m.from_id, to: m.to_id, body: m.body, createdAt: m.created_at, read: !!m.read_at,
+    ...(m.media_key ? { kind: 'voice', mediaUrl: await signedPhotoUrl(c, m.media_key), mediaType: m.media_type, durationMs: m.duration_ms } : {}),
+  };
+}
+
+// ---------- Messages vocaux (gardés dans D1, comme les photos) ----------
+app.post('/messages/:other/voice', async (c) => {
+  const me = c.get('user');
+  const other = c.req.param('other');
+  if (!(await canMessage(c, other))) return c.json({ error: 'Accès refusé' }, 403);
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get('file') as unknown as File | null;
+  if (!file || typeof file === 'string' || !file.size) return bad('Message vocal manquant');
+  if (file.size > VOICE_MAX_BYTES) return bad('Message vocal trop long (1 Mo max., environ 3 minutes)');
+  const durationMs = Math.round(Number(form!.get('durationMs') || 0));
+  if (!(durationMs > 0) || durationMs > VOICE_MAX_MS + 2000) return bad('Durée invalide (3 minutes max.)');
+  // Type du fichier, ou celui annoncé par l'app (le fichier arrive parfois en application/octet-stream).
+  const clean = (t: unknown) => String(t || '').split(';')[0].trim().toLowerCase();
+  const type = [clean(file.type), clean(form!.get('mimeType'))].find((t) => VOICE_TYPES.has(t)) || 'audio/mp4';
+  const key = `voice/${me.sub}/${crypto.randomUUID()}`;
+  const body = voiceLabel(durationMs);
+  await c.env.DB.prepare('INSERT INTO photo_blobs (key, content_type, data) VALUES (?,?,?)').bind(key, type, await file.arrayBuffer()).run();
+  const r = await c.env.DB.prepare('INSERT INTO messages (from_id,to_id,body,media_key,media_type,duration_ms) VALUES (?,?,?,?,?,?) RETURNING id, created_at')
+    .bind(me.sub, other, body, key, type, durationMs).first<any>();
+  return c.json(await messageJson(c, { id: r.id, from_id: me.sub, to_id: other, body, created_at: r.created_at, media_key: key, media_type: type, duration_ms: durationMs }));
 });
 
 app.post('/messages/:other', async (c) => {

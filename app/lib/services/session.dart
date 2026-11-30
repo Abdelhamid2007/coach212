@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/challenges.dart';
 import '../core/daily.dart';
 import '../core/dishes.dart';
 import '../core/models.dart';
@@ -67,6 +68,8 @@ class ClientData extends ChangeNotifier {
         api.records(uid, 'photo'),
         // Toléré si l'API n'a pas encore les paniers.
         api.records(uid, 'basket', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))).catchError((_) => <Map<String, dynamic>>[]),
+        // Toléré si l'API n'a pas encore les défis.
+        api.plan(uid, 'challenges').catchError((_) => null),
       ]);
       final p = results[0] as Map<String, dynamic>?;
       profile = p == null ? null : Profile.fromJson(p);
@@ -89,6 +92,7 @@ class ClientData extends ChangeNotifier {
       sessions = results[9] as List<Map<String, dynamic>>;
       photos = results[10] as List<Map<String, dynamic>>;
       baskets = results[11] as List<Map<String, dynamic>>;
+      challenges = Challenge.listFromPlan(results[12] as Map<String, dynamic>?);
     } catch (e) {
       error = e.toString();
       suspended = e is ApiException && e.status == 402;
@@ -275,6 +279,42 @@ class ClientData extends ChangeNotifier {
       }
     }
     return out;
+  }
+
+  // ----- Défis lancés par le coach -----
+
+  List<Challenge> challenges = [];
+
+  /// Journée vue par un défi (`id` : défi libre coché ce jour-là).
+  ChallengeDay challengeDay(String date, [String? id]) {
+    final log = dayLog(date);
+    final checked = log['challenges'];
+    return ChallengeDay(
+      steps: (log['steps'] as num?)?.toDouble() ?? 0,
+      waterMl: (log['waterMl'] as num?)?.toDouble() ?? 0,
+      sleepHours: (log['sleepHours'] as num?)?.toDouble(),
+      workoutDone: log['workoutDone'] == true || sessions.any((s) => s['date'] == date),
+      foodLogged: foodEntries.any((f) => f['date'] == date),
+      checked: id != null && checked is Map && checked[id] == true,
+    );
+  }
+
+  ChallengeProgress progressOf(Challenge c, {DateTime? now}) => challengeProgress(c, (d) => challengeDay(d, c.id), now ?? DateTime.now());
+
+  List<ChallengeProgress> challengeProgressList({DateTime? now}) => [for (final c in challenges) progressOf(c, now: now)];
+  int get challengesWon => challengeProgressList().where((p) => p.status == ChallengeStatus.won).length;
+
+  /// Défi libre : le client coche (ou décoche) le jour.
+  Future<void> setChallengeChecked(Challenge c, DateTime date, bool value) {
+    final old = dayLog(isoDate(date))['challenges'];
+    return updateDayLog(date, {'challenges': {...(old is Map ? old : const {}), c.id: value}});
+  }
+
+  /// Le coach enregistre la liste des défis du client.
+  Future<void> saveChallenges(List<Challenge> list) async {
+    challenges = list;
+    notifyListeners();
+    await api.savePlan(uid, 'challenges', {'items': [for (final c in list) c.toJson()]});
   }
 
   int get currentStreak => streak({

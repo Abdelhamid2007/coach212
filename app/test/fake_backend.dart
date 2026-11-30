@@ -9,6 +9,7 @@ class FakeBackend {
   final profiles = <String, Map<String, dynamic>>{};
   final records = <String, Map<String, Map<String, dynamic>>>{}; // "uid/kind" -> id -> {date,data}
   final plans = <String, Map<String, dynamic>>{};
+  final templates = <String, Map<String, dynamic>>{};
   final messages = <Map<String, dynamic>>[];
   String? currentUser;
   Map<String, dynamic>? lastInvite;
@@ -64,7 +65,8 @@ class FakeBackend {
         final seg = path.split('/').where((s) => s.isNotEmpty).toList();
         http.Response json(Object? o, [int code = 200]) =>
             http.Response.bytes(utf8.encode(jsonEncode(o)), code, headers: {'content-type': 'application/json'});
-        final body = req.body.isEmpty ? null : jsonDecode(req.body);
+        final isJson = !(req.headers['content-type'] ?? '').startsWith('multipart/');
+        final body = req.body.isEmpty || !isJson ? null : jsonDecode(req.body);
 
         if (path == '/me') {
           final u = users[currentUser]!;
@@ -104,6 +106,17 @@ class FakeBackend {
           return json(sub);
         }
         if (path == '/dishes') return json([]);
+        if (seg.first == 'templates') {
+          if (req.method == 'PUT') {
+            templates[seg[1]] = body as Map<String, dynamic>;
+            return json({'ok': true});
+          }
+          if (req.method == 'DELETE') {
+            templates.remove(seg[1]);
+            return json({'ok': true});
+          }
+          return json([for (final e in templates.entries) {...e.value, 'id': e.key}]);
+        }
         if (path == '/messages-unread') return json({'unread': 0});
         if (path == '/coach/clients') {
           return json([
@@ -153,12 +166,23 @@ class FakeBackend {
           final u = users[currentUser]!..['coachId'] = 'coach1';
           return json({'token': 'jeton2', 'user': u});
         }
+        if (seg.first == 'messages' && seg.length == 3 && seg[2] == 'voice') {
+          final form = req.body;
+          final ms = RegExp(r'name="durationMs"\r\n\r\n(\d+)').firstMatch(form)?.group(1);
+          messages.add({
+            'id': messages.length + 1, 'from': currentUser, 'to': seg[1], 'body': '🎤 Message vocal',
+            'createdAt': DateTime.now().toUtc().toIso8601String(),
+            'kind': 'voice', 'mediaUrl': 'http://api/photos/voice/x?exp=1&sig=s', 'mediaType': 'audio/mp4', 'durationMs': int.parse(ms ?? '0'),
+          });
+          return json(messages.last);
+        }
         if (seg.first == 'messages') {
           if (req.method == 'POST') {
             messages.add({'id': messages.length + 1, 'from': currentUser, 'to': seg[1], 'body': body['body'], 'createdAt': DateTime.now().toUtc().toIso8601String()});
             return json(messages.last);
           }
-          return json(messages.where((m) => m['from'] == seg[1] || m['to'] == seg[1]).toList());
+          final after = int.tryParse(req.url.queryParameters['after'] ?? '') ?? 0;
+          return json(messages.where((m) => (m['from'] == seg[1] || m['to'] == seg[1]) && (m['id'] as int) > after).toList());
         }
         if (path == '/me/subscription') {
           return json({'subscription': subscription, 'instructions': 'RIB 0123 4567', 'graceDays': 3, 'checkoutUrl': null, 'pending': declared, 'history': []});

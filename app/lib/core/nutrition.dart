@@ -68,12 +68,14 @@ double proteinRefWeight(Profile p) {
   return 25 * math.pow(p.heightCm / 100, 2).toDouble();
 }
 
-Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides}) {
+/// [rule] remplace la règle de l'objectif du client (modèle de plan repas du coach).
+Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides, GoalRule? rule}) {
   final notes = <String>[];
-  final rule = goalRules[p.goal]!;
+  final custom = rule != null;
+  rule ??= goalRules[p.goal]!;
   final expenditure = tdee(p);
   var adjust = rule.kcalAdjust;
-  if (p.goal == Goal.sante && bmi(p) > 27) {
+  if (!custom && p.goal == Goal.sante && bmi(p) > 27) {
     adjust = -0.10;
     notes.add('Léger déficit car IMC supérieur à 27.');
   }
