@@ -102,8 +102,19 @@ Chaque exercice peut avoir un Short de 60 s maximum avec une animation 3D des mu
 Règles appliquées : trois requêtes par ordre de priorité (`<exercice> 3d muscle anatomy animation shorts`, puis `muscle activation 3d animation`, puis `anatomy in motion`), filtres API `videoDuration=short` et `videoEmbeddable=true`, puis 60 s maximum, vidéo publique et intégrable, pas de compilations (« Top 10… »), de vlogs ni de routines, nom complet de l'exercice dans le titre (variantes comme « pistol squat » écartées, comparaisons et « erreurs à éviter » pénalisées), 5 à 60 s, une même vidéo pour un seul exercice, indices d'animation (3D, anatomy, animation, muscles worked) obligatoires sauf pour les chaînes prioritaires (Exercise Corrector, Muscle & Motion, FitToon Gym / Workout Express) qui passent en tête.
 Quota gratuit : 10 000 unités par jour, une recherche coûte 100 unités. Le script s'arrête à la première requête qui donne un bon résultat, garde les réponses en cache (`tool/shorts/.cache/`) et reprend là où il s'est arrêté si le quota est épuisé.
 
+## Coach IA (ajustement hebdomadaire du plan)
+
+Chaque semaine, l'IA (API Claude) relit les données du client : pesées et tendance du poids, mensurations, journal alimentaire, pas, eau, sommeil, séances, bilans hebdomadaires et ajustements précédents. Elle décide de garder le plan ou de l'ajuster (calories, protéines, lipides, glucides, structure des repas) et **le changement est appliqué directement** dans les cibles du client.
+
+- **Qui est suivi** : un client sans coach humain (futur choix « Coach IA » de la marketplace) l'est toujours ; un coach humain peut l'activer pour chacun de ses clients (fiche client > Nutrition > « Ajuster le plan automatiquement chaque semaine »).
+- **Quand** : la tâche planifiée quotidienne analyse les clients dont la dernière analyse date d'au moins 7 jours. Le coach peut aussi lancer « Analyser maintenant » ; un client sans coach peut lancer « Analyser ma semaine » une fois par semaine.
+- **Historique visible** : chaque analyse est gardée (ce qui a changé, la raison, le message au client, les garde-fous appliqués). Le client la voit dans Progrès, le coach dans l'onglet Nutrition. Le dernier ajustement peut être annulé (par le coach, ou par le client s'il n'a pas de coach).
+- **Garde-fous** (codés dans `api/src/ai_coach.ts`, ils passent après l'IA) : 250 kcal de changement maximum par semaine, plancher (1500 kcal homme, 1200 femme, et 90 % du métabolisme de base) et plafond (125 % de la dépense), pas de baisse si la perte dépasse 1,5 % par semaine, aucun déficit pendant la grossesse, protéines entre 1,2 et 2,5 g/kg et jamais augmentées en cas de maladie rénale, lipides entre 20 et 40 % des calories, glucides au moins 50 g et 40 % maximum en cas de diabète ou SOPK, structure de repas compatible avec le reflux ou le diabète. Pas d'analyse (et pas d'appel à l'IA) si le client a signalé de la fièvre, une douleur ou un état « fort » cette semaine, ou s'il a moins de 2 pesées sur 14 jours.
+- **Données envoyées** : uniquement des chiffres et le profil santé (ni nom, ni email, ni photo).
+- **Brancher la clé** : créer une clé sur https://console.anthropic.com (Settings > API Keys), puis dans `api/` : `npx wrangler secret put ANTHROPIC_API_KEY` (ou tableau de bord Cloudflare > Workers & Pages > `coach212-api` > Settings > Variables and Secrets > type Secret). Sans clé, rien n'est analysé et l'app l'indique au coach. Modèle : `claude-opus-5-5` par défaut, modifiable avec la variable `AI_MODEL`. Coût indicatif : quelques centimes par client et par semaine.
+
 ## Prochaines étapes prévues
-- Fonctions IA (clé API Anthropic) : % de masse grasse depuis les photos, calories depuis une photo d'assiette, plans générés, résumés des bilans, assistant client.
+- Autres fonctions IA (même clé API Anthropic) : % de masse grasse depuis les photos, calories depuis une photo d'assiette, plans générés, résumés des bilans, assistant client.
 - Paiement en ligne des abonnements (CMI ou Stripe, à brancher sur `applyPayment`), rapport PDF mensuel, mode hors ligne, arabe et anglais.
 
 ## Nouveautés v0.2
