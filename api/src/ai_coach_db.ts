@@ -3,6 +3,7 @@
 import {
   AiCoachError,
   applyGuardrails,
+  applyAdditionGuardrails,
   applyLoadGuardrails,
   buildClientSummary,
   claudeClient,
@@ -10,6 +11,7 @@ import {
   effectiveTargets,
   recentIllness,
   sameTargets,
+  storedAdditions,
   SYSTEM_PROMPT,
   WEEK_DAYS,
   weeklyChangePct,
@@ -188,6 +190,8 @@ export async function writeTargets(db: Db, uid: string, t: MacroTargets, adjustm
   const row = await db.prepare("SELECT data FROM plans WHERE user_id=? AND kind='targets'").bind(uid).first<any>();
   const plan = row ? JSON.parse(row.data) : {};
   plan.overrides = { ...(plan.overrides || {}), kcal: t.kcal, proteinG: t.proteinG, fatG: t.fatG, carbsG: t.carbsG, mealStructure: t.mealStructure };
+  // Ajouts du coach IA au plan de repas (l'app les place dans les repas).
+  plan.aiAdditions = t.additions ?? [];
   plan.ai = adjustmentId == null ? null : { adjustmentId, updatedAt: new Date().toISOString() };
   await db.prepare(`INSERT INTO plans (user_id,kind,data,updated_at) VALUES (?,'targets',?,datetime('now'))
     ON CONFLICT(user_id,kind) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at`).bind(uid, JSON.stringify(plan)).run();
@@ -211,7 +215,8 @@ export async function runAiCoach(env: AiEnv, uid: string, trigger: Trigger, opts
   if (!profRow) return save({ ...base, status: 'skipped', reason: "Profil pas encore rempli : l'analyse commencera après le formulaire d'accueil." });
   const profile = JSON.parse(profRow.data);
   const planRow = await db.prepare("SELECT data FROM plans WHERE user_id=? AND kind='targets'").bind(uid).first<any>();
-  const before = effectiveTargets(profile, planRow ? JSON.parse(planRow.data).overrides : null);
+  const planData = planRow ? JSON.parse(planRow.data) : null;
+  const before = { ...effectiveTargets(profile, planData?.overrides), additions: storedAdditions(planData?.aiAdditions) };
   const beforeJson = JSON.stringify(before);
 
   const [measurements, daylogs, foods, checkins, sessions] = await Promise.all([
@@ -254,7 +259,10 @@ export async function runAiCoach(env: AiEnv, uid: string, trigger: Trigger, opts
   const { proposal, model } = await claude(SYSTEM_PROMPT, `Données du client (JSON) :\n${JSON.stringify(summary)}${note}`, images);
 
   const lastKg = weights[weights.length - 1].kg;
-  const { after, guards } = applyGuardrails(proposal, { profile, before, weightKg: lastKg, weeklyChangePct: weeklyChangePct(weights, today) });
+  const g = applyGuardrails(proposal, { profile, before, weightKg: lastKg, weeklyChangePct: weeklyChangePct(weights, today) });
+  const add = applyAdditionGuardrails(proposal.additions, profile);
+  const after = { ...g.after, additions: add.additions };
+  const guards = [...g.guards, ...add.guards];
   const load = applyLoadGuardrails(proposal.loads, sessions, profile, today);
   const loadsAfter = { ...loadsBefore, ...load.loads };
   const loadsChanged = Object.entries(load.loads).some(([id, l]) => !sameLoad(loadsBefore[id], l));

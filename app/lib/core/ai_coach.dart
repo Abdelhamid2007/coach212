@@ -1,6 +1,7 @@
 // Coach IA : état et historique des ajustements hebdomadaires du plan (calculés par l'API) :
 // cibles nutrition, charges d'entraînement et évaluation du bilan (photos, % de masse grasse estimé).
 import 'models.dart';
+import 'planner.dart';
 import 'training.dart';
 
 /// Charge prescrite par l'IA pour un exercice (prochaine séance).
@@ -60,9 +61,11 @@ class AiAssessment {
 
 /// Cibles avant / après un ajustement.
 class AiTargets {
-  const AiTargets({required this.kcal, required this.proteinG, required this.fatG, required this.carbsG, this.mealStructure});
+  const AiTargets({required this.kcal, required this.proteinG, required this.fatG, required this.carbsG, this.mealStructure, this.additions = const []});
   final int kcal, proteinG, fatG, carbsG;
   final MealStructure? mealStructure;
+  /// Aliments ajoutés au plan de repas par le coach IA.
+  final List<AiAddition> additions;
 
   static AiTargets? fromJson(Object? j) {
     if (j is! Map) return null;
@@ -70,6 +73,7 @@ class AiTargets {
     return AiTargets(
       kcal: n('kcal'), proteinG: n('proteinG'), fatG: n('fatG'), carbsG: n('carbsG'),
       mealStructure: MealStructure.values.where((s) => s.name == j['mealStructure']).firstOrNull,
+      additions: AiAddition.listFromJson(j['additions']),
     );
   }
 }
@@ -142,7 +146,18 @@ List<String> aiChanges(AiTargets? b, AiTargets? a) {
     if (a.fatG != b.fatG) line('Lipides', b.fatG, a.fatG, 'g'),
     if (a.carbsG != b.carbsG) line('Glucides', b.carbsG, a.carbsG, 'g'),
     if (a.mealStructure != b.mealStructure) 'Repas : ${b.mealStructure?.label ?? 'automatique'} → ${a.mealStructure?.label ?? 'automatique'}',
+    for (final x in a.additions)
+      if (!b.additions.any((y) => _same(x, y))) 'Ajout : ${_addition(x)}',
+    for (final y in b.additions)
+      if (!a.additions.any((x) => _same(x, y))) 'Retiré : ${_addition(y)}',
   ];
+}
+
+bool _same(AiAddition x, AiAddition y) => x.foodId == y.foodId && x.grams == y.grams && x.slot == y.slot;
+
+String _addition(AiAddition x) {
+  final slot = Slot.values.where((s) => s.name == x.slot).firstOrNull?.label.toLowerCase() ?? x.slot;
+  return '${x.grams.round()} g ${x.food?.name ?? x.foodId} ($slot, ${x.nutrientLabel})';
 }
 
 class AiCoachState {

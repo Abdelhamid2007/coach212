@@ -236,10 +236,10 @@ List<Ingredient> applyFoodSwaps(List<Ingredient> ingredients, Map<String, String
         final grams = i.replaces == null ? i.grams : i.originalGrams!;
         final to = swaps[origin];
         if (to == null) return i;
-        if (to == origin) return Ingredient(origin, grams);
+        if (to == origin) return Ingredient(origin, grams, aiReason: i.aiReason);
         final from = foodById[origin], target = foodById[to];
         if (from == null || target == null || replacementKey(from, target) == null || foodIncompatibilities(target, p).isNotEmpty) return i;
-        return Ingredient(to, equivalentGrams(from, target, grams), replaces: origin, originalGrams: grams);
+        return Ingredient(to, equivalentGrams(from, target, grams), replaces: origin, originalGrams: grams, aiReason: i.aiReason);
       }(),
   ];
 }
