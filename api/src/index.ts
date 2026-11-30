@@ -12,6 +12,7 @@ import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LA
 import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
 import { adjustmentJson, aiActive, aiHistory, revertAdjustment, runAiCoach, runWeeklyAiCoach } from './ai_coach_db';
 import { acceptsCards, stripePublicRoutes, stripeRoutes } from './stripe';
+import { deleteAccount } from './account';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
   generateAuthenticationOptions,
@@ -278,6 +279,19 @@ async function publicPage(c: any, slug: string) {
   return { ...row, page: cleanPage(JSON.parse(row.data)) as PageData };
 }
 
+// Page publique pour Google Play (« URL de suppression du compte ») : comment supprimer son compte.
+app.get('/suppression-compte', (c) =>
+  html(renderNotice('Supprimer ton compte Coach212',
+    `Dans l'app Android ou sur le site (${c.env.APP_URL || 'https://coach212.pages.dev'}) :
+1. Connecte-toi.
+2. Touche ta photo en haut à droite pour ouvrir « Mon compte ».
+3. Tout en bas, choisis « Supprimer mon compte », puis confirme avec ton mot de passe.
+
+Sont effacés tout de suite et définitivement : ton profil et tes informations de santé, ton journal, tes mesures, tes photos, tes séances, tes messages et messages vocaux, et pour un coach sa page, ses plats, ses modèles et ses formules.
+Sont gardés sans ton nom ni ton email : les paiements déjà encaissés (obligation comptable du coach) et la note des avis que tu as laissés.
+
+Tu n'as plus accès à l'app ? Écris à ton coach ou au propriétaire de Coach212 depuis l'adresse email du compte pour demander la suppression.`)));
+
 app.get('/p/:slug', async (c) => {
   const p = await publicPage(c, c.req.param('slug'));
   const preview = !!p && c.req.query('apercu') === (await previewSig(c, p.coach_id));
@@ -323,6 +337,9 @@ app.use('*', async (c, next) => {
   const h = c.req.header('Authorization') || '';
   const claims = h.startsWith('Bearer ') ? await verifyJwt(h.slice(7), c.env.JWT_SECRET) : null;
   if (!claims) return c.json({ error: 'Non connecté' }, 401);
+  // Compte supprimé : son ancien jeton ne sert plus à rien.
+  const alive = await c.env.DB.prepare('SELECT deleted_at FROM users WHERE id=?').bind(claims.sub).first<any>();
+  if (!alive || alive.deleted_at) return c.json({ error: 'Ce compte a été supprimé', code: 'account_deleted' }, 401);
   c.set('user', claims);
   // Abonnement impayé : le client garde son compte et la messagerie, le reste est bloqué.
   if (claims.role === 'client' && claims.coach && !allowedWhileSuspended(c.req.method, c.req.path) && (await isClientSuspended(c.env.DB, claims.sub))) {
@@ -382,12 +399,33 @@ app.get('/me', async (c) => {
   }
   const { results: keys } = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM passkeys WHERE user_id=?').bind(u.id).all<any>();
   const own = u.role === 'coach' ? await coachRow(c, u.id) : null;
+  const { results: notices } = await c.env.DB.prepare('SELECT id, kind, body, created_at FROM notices WHERE user_id=? ORDER BY id DESC LIMIT 20').bind(u.id).all<any>();
   return c.json({
     id: u.id, email: u.email, name: u.name, role: u.role, coachId: u.coach_id, coach,
     ...(u.role === 'client' ? { coachMode: u.coach_id ? 'humain' : u.coach_mode === 'ia' ? 'ia' : null, coachRequest: await pendingRequest(c, u.id), reviewPrompt: await reviewPrompt(c, u) } : {}),
     avatarUrl: await avatarUrl(c, u.avatar_key), passkeys: keys[0]?.n ?? 0,
+    notices: notices.map((n) => ({ id: n.id, kind: n.kind, body: n.body, createdAt: n.created_at })),
     ...(own ? { brand: await brandJson(c, own, u.name), subscription: subscriptionJson(own, today()), isAdmin: await isAdmin(c, u.id) } : {}),
   });
+});
+
+// Avis lu (« Ton coach a fermé son compte »…) : il disparaît.
+app.delete('/me/notices/:id', async (c) => {
+  await c.env.DB.prepare('DELETE FROM notices WHERE id=? AND user_id=?').bind(Number(c.req.param('id')), c.get('user').sub).run();
+  return c.json({ ok: true });
+});
+
+// Suppression du compte par l'utilisateur, confirmée par son mot de passe (voir src/account.ts).
+app.post('/me/account/delete', async (c) => {
+  const me = c.get('user');
+  const b = await c.req.json<any>().catch(() => ({}));
+  const u = await c.env.DB.prepare('SELECT pass_hash FROM users WHERE id=?').bind(me.sub).first<any>();
+  if (!u) return c.json({ error: 'Compte introuvable' }, 404);
+  if (!(await verifyPassword(String(b.password || ''), u.pass_hash))) return c.json({ error: 'Mot de passe incorrect' }, 401);
+  if (await isAdmin(c, me.sub)) return c.json({ error: 'Le compte propriétaire de Coach212 ne peut pas être supprimé depuis l\'app.' }, 403);
+  const done = await deleteAccount(c.env, me.sub);
+  if (!done) return c.json({ error: 'Compte introuvable' }, 404);
+  return c.json({ ok: true, ...done });
 });
 
 // Renouvelle le jeton (30 jours) : l'app l'appelle à l'ouverture pour rester connectée.
@@ -973,7 +1011,7 @@ app.get('/admin/overview', async (c) => {
   if (!(await isAdmin(c, c.get('user').sub))) return c.json({ error: 'Réservé au propriétaire de Coach212' }, 403);
   // Coachs inscrits avant la fiche « coaches » : on la crée.
   await c.env.DB.prepare(`INSERT OR IGNORE INTO coaches (user_id,plan,status,trial_ends_at)
-    SELECT id,'essai','essai',? FROM users WHERE role='coach'`).bind(addDays(today(), TRIAL_DAYS)).run();
+    SELECT id,'essai','essai',? FROM users WHERE role='coach' AND deleted_at IS NULL`).bind(addDays(today(), TRIAL_DAYS)).run();
   const { results } = await c.env.DB.prepare(`
     SELECT u.id, u.name, u.email, u.created_at, u.avatar_key, u.is_admin, co.*,
       (SELECT COUNT(*) FROM users cl WHERE cl.coach_id=u.id) AS clients,
@@ -983,7 +1021,7 @@ app.get('/admin/overview', async (c) => {
       (SELECT COUNT(*) FROM messages m WHERE m.from_id=u.id AND m.created_at>=date('now','-7 days')) AS messages_week,
       (SELECT MAX(m.created_at) FROM messages m WHERE m.from_id=u.id) AS last_message
     FROM users u JOIN coaches co ON co.user_id=u.id
-    WHERE u.role='coach' ORDER BY u.created_at`).all<any>();
+    WHERE u.role='coach' AND u.deleted_at IS NULL ORDER BY u.created_at`).all<any>();
   const d = today();
   const coaches = await Promise.all(results.map(async (r) => ({
     id: r.id, name: r.name, email: r.email, createdAt: r.created_at, isAdmin: !!r.is_admin,
@@ -1011,7 +1049,7 @@ app.get('/admin/overview', async (c) => {
 app.put('/admin/coaches/:id/subscription', async (c) => {
   if (!(await isAdmin(c, c.get('user').sub))) return c.json({ error: 'Réservé au propriétaire de Coach212' }, 403);
   const id = c.req.param('id');
-  const u = await c.env.DB.prepare("SELECT id FROM users WHERE id=? AND role='coach'").bind(id).first();
+  const u = await c.env.DB.prepare("SELECT id FROM users WHERE id=? AND role='coach' AND deleted_at IS NULL").bind(id).first();
   if (!u) return c.json({ error: 'Coach introuvable' }, 404);
   const row = await coachRow(c, id);
   const b = await c.req.json<any>().catch(() => ({}));

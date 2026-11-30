@@ -16,6 +16,9 @@ class FakeBackend {
   final aiCoach = <String, Map<String, dynamic>>{};
   int aiRuns = 0;
   String? currentUser;
+  /// Suppression de compte : comptes supprimés et avis en attente par utilisateur.
+  final deleted = <String>{};
+  final notices = <String, List<Map<String, dynamic>>>{};
   Map<String, dynamic>? lastInvite;
   Map<String, dynamic>? lastWellbeing;
   Map<String, dynamic>? alert; // alerte santé ouverte du client
@@ -84,11 +87,22 @@ class FakeBackend {
         final isJson = !(req.headers['content-type'] ?? '').startsWith('multipart/');
         final body = req.body.isEmpty || !isJson ? null : jsonDecode(req.body);
 
+        if (path == '/me/account/delete') {
+          if (body?['password'] != 'motdepasse1') return json({'error': 'Mot de passe incorrect'}, 401);
+          deleted.add(currentUser!);
+          return json({'ok': true});
+        }
+        if (seg.length == 3 && seg[0] == 'me' && seg[1] == 'notices' && req.method == 'DELETE') {
+          notices[currentUser]?.removeWhere((n) => '${n['id']}' == seg[2]);
+          return json({'ok': true});
+        }
         if (path == '/me') {
+          if (deleted.contains(currentUser)) return json({'error': 'Ce compte a été supprimé'}, 401);
           final u = users[currentUser]!;
           final coachId = u['coachId'] as String?;
           return json({
             ...u,
+            'notices': notices[currentUser] ?? const [],
             'coach': coachId == null ? null : {'id': coachId, 'name': users[coachId]?['name'], 'brand': brands[coachId]},
             if (u['role'] != 'coach') ...{
               'coachMode': coachId != null ? 'humain' : u['coachMode'],

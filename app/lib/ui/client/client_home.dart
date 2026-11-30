@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/session.dart';
+import '../account_deletion.dart';
 import '../common.dart';
 import '../messages_screen.dart';
 import '../marketplace/marketplace.dart';
@@ -86,6 +87,7 @@ class _ClientHomeState extends State<ClientHome> {
       ),
       body: Column(children: [
         const SubscriptionBanner(),
+        const NoticesBanner(),
         const CoachStatusCard(),
         Expanded(child: ListenableBuilder(listenable: c, builder: (_, _) => pages[tab.clamp(0, pages.length - 1)])),
       ]),

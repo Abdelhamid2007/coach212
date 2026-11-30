@@ -217,6 +217,11 @@ async function stripeApi(env: StripeEnv, method: 'GET' | 'POST' | 'DELETE', path
   return json;
 }
 
+/** Ferme une session Stripe Checkout encore ouverte (compte supprimé) : le lien de paiement ne marche plus. */
+export async function expireCheckout(env: StripeEnv, sessionId: string, account: string) {
+  await stripeApi(env, 'POST', `/checkout/sessions/${encodeURIComponent(sessionId)}/expire`, {}, account);
+}
+
 async function saveAccount(db: Db, acct: any) {
   await db.prepare(`UPDATE coaches SET stripe_charges_enabled=?, stripe_details_submitted=?, stripe_country=?, stripe_updated_at=datetime('now')
     WHERE stripe_account_id=?`).bind(acct.charges_enabled ? 1 : 0, acct.details_submitted ? 1 : 0, acct.country ?? null, acct.id).run();
@@ -247,10 +252,15 @@ export async function settleCheckout(db: Db, session: any, account: string | und
     }
     // Le client a changé de coach entre-temps : le coach est prévenu pour le rembourser ou le reprendre.
     console.error('Stripe : paiement sans abonnement', row.id, (e as Error).message);
+    // Client qui a supprimé son compte juste après avoir payé : le coach le voit dans un avis (plus de conversation).
+    const gone = await db.prepare('SELECT deleted_at FROM users WHERE id=?').bind(row.client_id).first<any>();
     await db.batch([
       db.prepare("UPDATE stripe_checkouts SET status='paid', completed_at=datetime('now') WHERE id=?").bind(row.id),
-      db.prepare('INSERT INTO messages (from_id,to_id,body) VALUES (?,?,?)').bind(row.client_id, row.coach_id,
-        `💳 Paiement par carte de ${formatMoney(row.amount_cents, row.currency)} reçu sur ton compte Stripe, mais je n'ai plus d'abonnement chez toi. Rembourse-le depuis ton tableau de bord Stripe ou recrée mon abonnement.\n(message automatique)`),
+      gone?.deleted_at
+        ? db.prepare("INSERT INTO notices (user_id, kind, body) VALUES (?, 'orphan_payment', ?)").bind(row.coach_id,
+          `💳 Paiement par carte de ${formatMoney(row.amount_cents, row.currency)} reçu sur ton compte Stripe d'un client qui a supprimé son compte. Rembourse-le depuis ton tableau de bord Stripe.`)
+        : db.prepare('INSERT INTO messages (from_id,to_id,body) VALUES (?,?,?)').bind(row.client_id, row.coach_id,
+          `💳 Paiement par carte de ${formatMoney(row.amount_cents, row.currency)} reçu sur ton compte Stripe, mais je n'ai plus d'abonnement chez toi. Rembourse-le depuis ton tableau de bord Stripe ou recrée mon abonnement.\n(message automatique)`),
     ]);
     return 'orphan';
   }

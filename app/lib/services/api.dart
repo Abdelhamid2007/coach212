@@ -65,7 +65,7 @@ class CoachSubscription {
 }
 
 class AppUser {
-  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName, this.avatarUrl, this.coachAvatarUrl, this.passkeys = 0, this.brand, this.subscription, this.isAdmin = false, this.coachMode, this.coachRequest, this.reviewPrompt = false});
+  AppUser({required this.id, required this.role, required this.name, required this.email, this.coachId, this.coachName, this.avatarUrl, this.coachAvatarUrl, this.passkeys = 0, this.brand, this.subscription, this.isAdmin = false, this.coachMode, this.coachRequest, this.reviewPrompt = false, this.notices = const []});
   final String id;
   final String role;
   final String name;
@@ -88,6 +88,8 @@ class AppUser {
   final CoachRequest? coachRequest;
   /// Le client est invité à noter son coach (après 30 jours de suivi, une fois).
   final bool reviewPrompt;
+  /// Avis à lire une fois : un client a supprimé son compte, le coach a fermé le sien…
+  final List<AppNotice> notices;
   bool get isCoach => role == 'coach';
   bool get followedByAi => !isCoach && coachId == null && coachMode == 'ia';
   /// Le client a choisi son suivi (coach humain ou Coach IA) : son espace est ouvert.
@@ -109,14 +111,26 @@ class AppUser {
         coachMode: j['coachMode'] as String? ?? (j['coachId'] != null ? 'humain' : null),
         coachRequest: CoachRequest.fromJson(j['coachRequest']),
         reviewPrompt: j['reviewPrompt'] == true,
+        notices: [for (final n in (j['notices'] as List? ?? const [])) if (n is Map) AppNotice.fromJson(n)],
       );
 
-  AppUser copyWith({String? avatarUrl, bool clearAvatar = false, int? passkeys, CoachBrand? brand}) => AppUser(
+  AppUser copyWith({String? avatarUrl, bool clearAvatar = false, int? passkeys, CoachBrand? brand, List<AppNotice>? notices}) => AppUser(
         id: id, role: role, name: name, email: email, coachId: coachId, coachName: coachName,
         avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl), coachAvatarUrl: coachAvatarUrl, passkeys: passkeys ?? this.passkeys,
         brand: brand ?? this.brand, subscription: subscription, isAdmin: isAdmin,
-        coachMode: coachMode, coachRequest: coachRequest, reviewPrompt: reviewPrompt,
+        coachMode: coachMode, coachRequest: coachRequest, reviewPrompt: reviewPrompt, notices: notices ?? this.notices,
       );
+}
+
+/// Avis affiché en haut de l'app jusqu'à ce que l'utilisateur le ferme.
+class AppNotice {
+  const AppNotice({required this.id, required this.kind, required this.body});
+  final int id;
+  /// client_deleted (pour le coach) ou coach_deleted (pour le client).
+  final String kind;
+  final String body;
+
+  factory AppNotice.fromJson(Map j) => AppNotice(id: (j['id'] as num).toInt(), kind: j['kind'] as String? ?? '', body: j['body'] as String? ?? '');
 }
 
 /// Demande envoyée à un coach depuis l'annuaire.
@@ -239,6 +253,10 @@ class Api {
 
   Future<AppUser> me() async => AppUser.fromJson(await get('/me') as Map<String, dynamic>);
   Future<void> logout() => _saveToken(null);
+
+  /// Supprime définitivement le compte connecté (mot de passe demandé).
+  Future<void> deleteAccount(String password) => post('/me/account/delete', {'password': password});
+  Future<void> dismissNotice(int id) => delete('/me/notices/$id');
 
   /// Reprend un jeton gardé (connexion par empreinte), puis le renouvelle.
   Future<void> useToken(String t) => _saveToken(t);

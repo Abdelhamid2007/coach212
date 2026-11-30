@@ -286,6 +286,55 @@ void main() {
     expect(prefs.getString('coach212_theme'), 'dark');
   });
 
+  testWidgets('mon compte : supprimer son compte avec son mot de passe', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    final session = await startAs(tester, fake, 'coach1');
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Supprimer mon compte');
+    expect(find.textContaining('Tes clients sont prévenus et passent au Coach IA'), findsOneWidget);
+    final button = find.widgetWithText(FilledButton, 'Supprimer définitivement');
+    await tester.enterText(find.widgetWithText(TextField, 'Ton mot de passe'), 'mauvais');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(button).onPressed, isNull); // case « Je comprends » pas cochée
+    await tapText(tester, 'Je comprends que mon compte et mes données seront supprimés définitivement.');
+    await tapText(tester, 'Supprimer définitivement');
+    expect(find.text('Mot de passe incorrect'), findsOneWidget);
+    expect(session.user, isNotNull);
+    await tester.enterText(find.widgetWithText(TextField, 'Ton mot de passe'), 'motdepasse1');
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Supprimer définitivement');
+    expect(fake.deleted, contains('coach1'));
+    expect(session.user, isNull);
+    expect(session.remembered, isNull);
+    expect(find.textContaining('Ton compte et tes données ont été supprimés'), findsOneWidget);
+  });
+
+  testWidgets('le propriétaire ne voit pas « Supprimer mon compte »', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.admins.add('coach1');
+    await startAs(tester, fake, 'coach1');
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Supprimer mon compte'), findsNothing);
+  });
+
+  testWidgets('client : avis « ton coach a fermé son compte », puis fermé', (tester) async {
+    final fake = FakeBackend()..addUser('c1', 'client');
+    fake.users['c1']!['coachMode'] = 'ia';
+    fake.profiles['c1'] = Profile().toJson();
+    fake.notices['c1'] = [
+      {'id': 7, 'kind': 'coach_deleted', 'body': 'Karim a fermé son compte Coach212. Le Coach IA te suit maintenant.'},
+    ];
+    await startAs(tester, fake, 'c1');
+    expect(find.textContaining('Karim a fermé son compte'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fermer'));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 20)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Karim a fermé son compte'), findsNothing);
+    expect(fake.notices['c1'], isEmpty);
+  });
+
   testWidgets('verrouillage biométrique : écran de déverrouillage au démarrage', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     await startAs(tester, fake, 'coach1', prefs: {'coach212_biometric_lock': true});

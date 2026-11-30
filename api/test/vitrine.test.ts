@@ -172,6 +172,7 @@ describe('page de vente : de la publication à l\'activation', () => {
     const refused = await call(`/coach/leads/${second.id}/accept`, { method: 'POST' });
     expect(refused.status).toBe(402);
     expect((await refused.json<any>()).code).toBe('subscription');
+    (DB as any).raw.exec(`INSERT INTO users (id,email,name,pass_hash,role,coach_id) VALUES ('c','cl@t.ma','Client','x','client','coach1')`);
     const client = await signJwt({ sub: 'c', role: 'client', coach: 'coach1' }, SECRET);
     expect((await call('/coach/page', {}, client)).status).toBe(403);
   });

@@ -592,6 +592,22 @@ class AppSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Suppression définitive du compte : effacé sur le serveur, puis oublié sur cet appareil.
+  Future<void> deleteAccount(String password) async {
+    await api.deleteAccount(password);
+    await forgetAccount();
+    await logout();
+  }
+
+  /// L'utilisateur ferme un avis (« Ton coach a fermé son compte »…).
+  Future<void> dismissNotice(AppNotice n) async {
+    final u = user;
+    if (u == null) return;
+    user = u.copyWith(notices: u.notices.where((x) => x.id != n.id).toList());
+    notifyListeners();
+    await api.dismissNotice(n.id);
+  }
+
   /// « Changer de compte » : on oublie ce compte sur cet appareil.
   Future<void> forgetAccount() async {
     await _forgetBiometric();
