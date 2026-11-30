@@ -2,7 +2,7 @@ name: Vidéos des exercices
 
 on:
   pull_request:
-    paths: [app/lib/core/training.dart, tool/check_videos.sh, .github/workflows/videos.yml]
+    paths: [app/lib/core/training.dart, app/lib/core/exercise_shorts.dart, tool/check_videos.sh, .github/workflows/videos.yml]
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:

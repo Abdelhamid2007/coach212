@@ -306,8 +306,28 @@ void main() {
       expect(exerciseVideos[e.id], matches(RegExp(r'^[A-Za-z0-9_-]{11}$')), reason: e.id);
     }
     expect(exerciseVideos.keys.toSet(), exercises.map((e) => e.id).toSet());
-    expect(ProgramExercise('pompes', 3, '10', 60).youtubeId, exerciseVideos['pompes']);
+    expect(ProgramExercise('pompes', 3, '10', 60).youtubeId, exerciseShorts['pompes'] ?? exerciseVideos['pompes']);
     expect(ProgramExercise('pompes', 3, '10', 60, videoUrl: 'https://youtu.be/dQw4w9WgXcQ').youtubeId, 'dQw4w9WgXcQ');
+  });
+  test('Shorts anatomiques : prioritaires, lus en vertical, la vidéo du coach reste prioritaire', () {
+    final ids = exercises.map((e) => e.id).toSet();
+    for (final entry in exerciseShorts.entries) {
+      expect(ids, contains(entry.key));
+      expect(entry.value, matches(RegExp(r'^[A-Za-z0-9_-]{11}$')), reason: entry.key);
+      final p = ProgramExercise(entry.key, 3, '10', 60);
+      expect(p.youtubeId, entry.value);
+      expect(p.isShortVideo, isTrue);
+    }
+    for (final e in exercises.where((e) => !exerciseShorts.containsKey(e.id))) {
+      expect(ProgramExercise(e.id, 3, '10', 60).isShortVideo, isFalse, reason: e.id);
+    }
+    final coachShort = ProgramExercise('pompes', 3, '10', 60, videoUrl: 'https://youtube.com/shorts/dQw4w9WgXcQ');
+    expect(coachShort.youtubeId, 'dQw4w9WgXcQ');
+    expect(coachShort.isShortVideo, isTrue);
+    final coachLong = ProgramExercise('pompes', 3, '10', 60, videoUrl: 'https://youtu.be/dQw4w9WgXcQ');
+    expect(coachLong.isShortVideo, isFalse);
+    expect(isYoutubeShortUrl('youtube.com/shorts/dQw4w9WgXcQ'), isTrue);
+    expect(isYoutubeShortUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), isFalse);
   });
 
   group('risque de décrochage', () {

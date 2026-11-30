@@ -1,0 +1,30 @@
+name: Shorts anatomiques
+
+# Lancement à la main (onglet Actions > Shorts anatomiques > Run workflow).
+# Nécessite le secret YOUTUBE_API_KEY (Settings > Secrets and variables > Actions).
+# Produit l'artefact « shorts » : exercise_shorts.json et exercise_shorts.dart à relire avant de les committer.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Exercices à chercher (ids séparés par des virgules, vide = tous)'
+        required: false
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tool/shorts/find_shorts.mjs --apply ${ONLY:+--only "$ONLY"}
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          ONLY: ${{ inputs.only }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shorts
+          path: |
+            tool/shorts/exercise_shorts.json
+            app/lib/core/exercise_shorts.dart

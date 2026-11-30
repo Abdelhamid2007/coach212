@@ -1,0 +1,368 @@
+[
+  {
+    "exercise_id": "pompes",
+    "exercise_name": "Pompes",
+    "name_en": "Push-Up",
+    "aliases_en": [
+      "Push Up",
+      "Pushup"
+    ]
+  },
+  {
+    "exercise_id": "pompes_inclinees",
+    "exercise_name": "Pompes mains surélevées",
+    "name_en": "Incline Push-Up",
+    "aliases_en": [
+      "Elevated Push Up"
+    ]
+  },
+  {
+    "exercise_id": "dc_barre",
+    "exercise_name": "Développé couché barre",
+    "name_en": "Barbell Bench Press",
+    "aliases_en": [
+      "Bench Press"
+    ]
+  },
+  {
+    "exercise_id": "dc_halteres",
+    "exercise_name": "Développé couché haltères",
+    "name_en": "Dumbbell Bench Press",
+    "aliases_en": [
+      "Dumbbell Chest Press"
+    ]
+  },
+  {
+    "exercise_id": "di_halteres",
+    "exercise_name": "Développé incliné haltères",
+    "name_en": "Incline Dumbbell Press",
+    "aliases_en": [
+      "Incline Dumbbell Bench Press"
+    ]
+  },
+  {
+    "exercise_id": "ecarte_poulie",
+    "exercise_name": "Écarté à la poulie",
+    "name_en": "Cable Fly",
+    "aliases_en": [
+      "Cable Crossover",
+      "Cable Chest Fly"
+    ]
+  },
+  {
+    "exercise_id": "tractions",
+    "exercise_name": "Tractions",
+    "name_en": "Pull-Up",
+    "aliases_en": [
+      "Pull Up",
+      "Pullup"
+    ]
+  },
+  {
+    "exercise_id": "tirage_vertical",
+    "exercise_name": "Tirage vertical",
+    "name_en": "Lat Pulldown",
+    "aliases_en": [
+      "Lat Pull Down"
+    ]
+  },
+  {
+    "exercise_id": "rowing_halteres",
+    "exercise_name": "Rowing haltère un bras",
+    "name_en": "One Arm Dumbbell Row",
+    "aliases_en": [
+      "Single Arm Dumbbell Row",
+      "Dumbbell Row"
+    ]
+  },
+  {
+    "exercise_id": "rowing_barre",
+    "exercise_name": "Rowing barre",
+    "name_en": "Barbell Row",
+    "aliases_en": [
+      "Bent Over Barbell Row",
+      "Bent Over Row"
+    ]
+  },
+  {
+    "exercise_id": "tirage_elastique",
+    "exercise_name": "Tirage horizontal à l'élastique",
+    "name_en": "Resistance Band Row",
+    "aliases_en": [
+      "Band Seated Row",
+      "Band Row"
+    ]
+  },
+  {
+    "exercise_id": "superman",
+    "exercise_name": "Superman au sol",
+    "name_en": "Superman Exercise",
+    "aliases_en": [
+      "Superman Back Extension",
+      "Superman Hold"
+    ]
+  },
+  {
+    "exercise_id": "rowing_serviette",
+    "exercise_name": "Rowing inversé sous une table",
+    "name_en": "Inverted Row",
+    "aliases_en": [
+      "Table Row",
+      "Bodyweight Row"
+    ]
+  },
+  {
+    "exercise_id": "dm_halteres",
+    "exercise_name": "Développé militaire haltères",
+    "name_en": "Dumbbell Shoulder Press",
+    "aliases_en": [
+      "Seated Dumbbell Shoulder Press",
+      "Dumbbell Overhead Press"
+    ]
+  },
+  {
+    "exercise_id": "elevations_lat",
+    "exercise_name": "Élévations latérales",
+    "name_en": "Dumbbell Lateral Raise",
+    "aliases_en": [
+      "Lateral Raise",
+      "Side Lateral Raise"
+    ]
+  },
+  {
+    "exercise_id": "pike_pushup",
+    "exercise_name": "Pompes piquées (pike push-up)",
+    "name_en": "Pike Push-Up",
+    "aliases_en": [
+      "Pike Push Up",
+      "Pike Pushup"
+    ]
+  },
+  {
+    "exercise_id": "face_pull",
+    "exercise_name": "Face pull",
+    "name_en": "Face Pull",
+    "aliases_en": [
+      "Cable Face Pull",
+      "Band Face Pull"
+    ]
+  },
+  {
+    "exercise_id": "curl_halteres",
+    "exercise_name": "Curl haltères",
+    "name_en": "Dumbbell Bicep Curl",
+    "aliases_en": [
+      "Dumbbell Curl",
+      "Biceps Curl"
+    ]
+  },
+  {
+    "exercise_id": "curl_elastique",
+    "exercise_name": "Curl à l'élastique",
+    "name_en": "Resistance Band Bicep Curl",
+    "aliases_en": [
+      "Band Curl",
+      "Band Bicep Curl"
+    ]
+  },
+  {
+    "exercise_id": "dips_banc",
+    "exercise_name": "Dips entre deux chaises",
+    "name_en": "Bench Dips",
+    "aliases_en": [
+      "Bench Dip",
+      "Chair Dips"
+    ]
+  },
+  {
+    "exercise_id": "extension_triceps",
+    "exercise_name": "Extension triceps à la poulie",
+    "name_en": "Triceps Pushdown",
+    "aliases_en": [
+      "Cable Triceps Pushdown",
+      "Tricep Pushdown"
+    ]
+  },
+  {
+    "exercise_id": "pompes_serrees",
+    "exercise_name": "Pompes mains serrées",
+    "name_en": "Close Grip Push-Up",
+    "aliases_en": [
+      "Diamond Push Up",
+      "Close Grip Push Up"
+    ]
+  },
+  {
+    "exercise_id": "squat",
+    "exercise_name": "Squat poids du corps",
+    "name_en": "Bodyweight Squat",
+    "aliases_en": [
+      "Air Squat",
+      "Squat"
+    ]
+  },
+  {
+    "exercise_id": "squat_barre",
+    "exercise_name": "Squat barre",
+    "name_en": "Barbell Back Squat",
+    "aliases_en": [
+      "Barbell Squat",
+      "Back Squat"
+    ]
+  },
+  {
+    "exercise_id": "goblet_squat",
+    "exercise_name": "Goblet squat",
+    "name_en": "Goblet Squat",
+    "aliases_en": []
+  },
+  {
+    "exercise_id": "presse",
+    "exercise_name": "Presse à cuisses",
+    "name_en": "Leg Press",
+    "aliases_en": [
+      "Seated Leg Press"
+    ]
+  },
+  {
+    "exercise_id": "fentes",
+    "exercise_name": "Fentes alternées",
+    "name_en": "Alternating Lunges",
+    "aliases_en": [
+      "Lunge",
+      "Walking Lunge"
+    ]
+  },
+  {
+    "exercise_id": "bulgare",
+    "exercise_name": "Squat bulgare",
+    "name_en": "Bulgarian Split Squat",
+    "aliases_en": []
+  },
+  {
+    "exercise_id": "sdt_roumain",
+    "exercise_name": "Soulevé de terre roumain",
+    "name_en": "Romanian Deadlift",
+    "aliases_en": [
+      "RDL",
+      "Dumbbell Romanian Deadlift"
+    ]
+  },
+  {
+    "exercise_id": "leg_curl",
+    "exercise_name": "Leg curl",
+    "name_en": "Lying Leg Curl",
+    "aliases_en": [
+      "Leg Curl",
+      "Hamstring Curl"
+    ]
+  },
+  {
+    "exercise_id": "pont_fessier",
+    "exercise_name": "Pont fessier",
+    "name_en": "Glute Bridge",
+    "aliases_en": []
+  },
+  {
+    "exercise_id": "hip_thrust",
+    "exercise_name": "Hip thrust",
+    "name_en": "Hip Thrust",
+    "aliases_en": [
+      "Barbell Hip Thrust"
+    ]
+  },
+  {
+    "exercise_id": "kb_swing",
+    "exercise_name": "Kettlebell swing",
+    "name_en": "Kettlebell Swing",
+    "aliases_en": []
+  },
+  {
+    "exercise_id": "mollets",
+    "exercise_name": "Mollets debout",
+    "name_en": "Standing Calf Raise",
+    "aliases_en": [
+      "Calf Raise"
+    ]
+  },
+  {
+    "exercise_id": "gainage",
+    "exercise_name": "Gainage (planche)",
+    "name_en": "Plank",
+    "aliases_en": [
+      "Forearm Plank"
+    ]
+  },
+  {
+    "exercise_id": "crunch",
+    "exercise_name": "Crunch",
+    "name_en": "Crunch",
+    "aliases_en": [
+      "Abdominal Crunch"
+    ]
+  },
+  {
+    "exercise_id": "releve_jambes",
+    "exercise_name": "Relevés de jambes",
+    "name_en": "Lying Leg Raise",
+    "aliases_en": [
+      "Leg Raise"
+    ]
+  },
+  {
+    "exercise_id": "dead_bug",
+    "exercise_name": "Dead bug",
+    "name_en": "Dead Bug",
+    "aliases_en": []
+  },
+  {
+    "exercise_id": "marche_rapide",
+    "exercise_name": "Marche rapide",
+    "name_en": "Brisk Walking",
+    "aliases_en": [
+      "Walking"
+    ]
+  },
+  {
+    "exercise_id": "jumping_jacks",
+    "exercise_name": "Jumping jacks",
+    "name_en": "Jumping Jacks",
+    "aliases_en": [
+      "Jumping Jack"
+    ]
+  },
+  {
+    "exercise_id": "burpees",
+    "exercise_name": "Burpees",
+    "name_en": "Burpee",
+    "aliases_en": [
+      "Burpees"
+    ]
+  },
+  {
+    "exercise_id": "mountain_climbers",
+    "exercise_name": "Mountain climbers",
+    "name_en": "Mountain Climber",
+    "aliases_en": [
+      "Mountain Climbers"
+    ]
+  },
+  {
+    "exercise_id": "velo",
+    "exercise_name": "Vélo / elliptique",
+    "name_en": "Stationary Bike",
+    "aliases_en": [
+      "Cycling",
+      "Elliptical"
+    ]
+  },
+  {
+    "exercise_id": "tapis",
+    "exercise_name": "Tapis de course (inclinaison)",
+    "name_en": "Incline Treadmill Walk",
+    "aliases_en": [
+      "Treadmill Walking",
+      "Treadmill"
+    ]
+  }
+]

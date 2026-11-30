@@ -1,5 +1,8 @@
 // Bibliothèque d'exercices et génération de programmes selon l'objectif, le niveau et le matériel.
+import 'exercise_shorts.dart';
 import 'models.dart';
+
+export 'exercise_shorts.dart' show exerciseShorts;
 
 enum Muscle { pectoraux, dos, epaules, biceps, triceps, quadriceps, ischios, fessiers, mollets, abdos, cardio, corpsEntier }
 
@@ -137,8 +140,14 @@ class ProgramExercise {
   String videoUrl;
   Exercise get exercise => exerciseById[exerciseId]!;
 
-  /// Vidéo YouTube à lire dans l'app : celle du coach, sinon la vidéo par défaut de l'exercice.
-  String? get youtubeId => youtubeVideoId(videoUrl) ?? exerciseVideos[exerciseId];
+  /// Vidéo YouTube à lire dans l'app : celle du coach, sinon le Short anatomique, sinon la vidéo par défaut.
+  String? get youtubeId => youtubeVideoId(videoUrl) ?? exerciseShorts[exerciseId] ?? exerciseVideos[exerciseId];
+
+  /// Vidéo verticale (Short) : lien /shorts/ du coach, ou Short anatomique par défaut.
+  bool get isShortVideo {
+    if (youtubeVideoId(videoUrl) != null) return isYoutubeShortUrl(videoUrl);
+    return exerciseShorts.containsKey(exerciseId);
+  }
 
   /// Lien à ouvrir hors de l'app (lien non YouTube du coach, ou à défaut une recherche YouTube).
   Uri get videoUri => parseVideoUrl(videoUrl) ?? youtubeSearchUri(exercise);
@@ -172,6 +181,12 @@ String? youtubeVideoId(String raw) {
     }
   }
   return id != null && RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(id) ? id : null;
+}
+
+/// Lien YouTube au format Short (youtube.com/shorts/ID).
+bool isYoutubeShortUrl(String raw) {
+  final u = parseVideoUrl(raw);
+  return u != null && u.pathSegments.length >= 2 && u.pathSegments.first == 'shorts' && youtubeVideoId(raw) != null;
 }
 
 /// Lien vidéo valide (http/https avec un domaine), ou null. Ajoute https:// s'il manque.

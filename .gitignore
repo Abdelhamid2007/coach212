@@ -1,3 +1,8 @@
 .DS_Store
 .idea/
 .vscode/
+
+# Clés locales (voir .env.example)
+.env
+# Cache des réponses YouTube de tool/shorts
+tool/shorts/.cache/
