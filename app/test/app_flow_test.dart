@@ -136,6 +136,51 @@ void main() {
     expect(find.text('Créneaux'), findsOneWidget);
   });
 
+  testWidgets('coach : modèles de programmes et de plans repas', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = (Profile()..place = TrainingPlace.maison..equipment = [Equipment.aucun]).toJson();
+    fake.plans['client1/targets'] = {'overrides': {'steps': 9000}, 'rules': {'fastingLight': false}};
+    await startAs(tester, fake, 'coach1', size: const Size(1280, 900));
+    await tapText(tester, 'Modèles');
+    expect(find.text('Mes modèles'), findsOneWidget);
+    // Appliquer un programme de départ depuis la bibliothèque.
+    await tapText(tester, 'Salle · poussée / tirage / jambes 3 j');
+    await tapText(tester, 'Appliquer à un client');
+    await tapText(tester, 'Client Test');
+    expect(find.text('Adapté à son matériel'), findsOneWidget);
+    await tapText(tester, 'Appliquer');
+    final program = fake.plans['client1/training']!;
+    expect((program['workouts'] as List).length, 3);
+    expect(program.toString(), isNot(contains('dc_barre')));
+    // Plan repas : objectifs calculés, réglages du coach conservés.
+    await tapText(tester, 'Plans repas');
+    await tapText(tester, 'Perte de gras · 3 repas + 1 snack');
+    await tapText(tester, 'Appliquer à un client');
+    await tapText(tester, 'Client Test');
+    await tapText(tester, 'Appliquer');
+    final targets = fake.plans['client1/targets']!;
+    expect((targets['overrides'] as Map)['kcal'], isNotNull);
+    expect((targets['overrides'] as Map)['steps'], 9000);
+    expect((targets['rules'] as Map)['fastingLight'], false);
+    expect(((fake.plans['client1/nutrition']!['pinned'] as Map)['dejeuner'] as List), contains('tajine_poulet_citron'));
+    // Enregistrer le programme d'un client comme modèle.
+    await tapText(tester, 'Clients');
+    await tapText(tester, 'Client Test');
+    await tapText(tester, 'Entraînement');
+    await tapText(tester, 'Enregistrer comme modèle');
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du modèle'), 'Mon modèle maison');
+    await tapText(tester, 'Enregistrer');
+    expect(fake.templates.values.single['name'], 'Mon modèle maison');
+    expect(fake.templates.values.single['kind'], 'training');
+    // Puis l'appliquer depuis la fiche client.
+    await tapText(tester, 'Nutrition');
+    await tapText(tester, 'Appliquer un modèle');
+    await tapText(tester, 'Ramadan · ftour, snack, shour');
+    await tapText(tester, 'Appliquer');
+    expect((fake.plans['client1/nutrition']!['pinned'] as Map).containsKey('ftour'), isTrue);
+  });
+
   testWidgets('multi-coachs : le client voit la marque et la couleur de son coach', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     fake.addUser('client1', 'client', coachId: 'coach1');

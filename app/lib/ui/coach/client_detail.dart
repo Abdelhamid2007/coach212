@@ -5,6 +5,7 @@ import '../../core/daily.dart';
 import '../../core/models.dart';
 import '../../core/nutrition.dart';
 import '../../core/planner.dart';
+import '../../core/templates.dart';
 import '../../core/training.dart';
 import '../../services/session.dart';
 import '../client/progress_tab.dart';
@@ -17,6 +18,7 @@ import '../strength_widgets.dart';
 import '../onboarding.dart';
 import '../settings_screen.dart' show pickFacePhoto;
 import '../watch_widgets.dart';
+import 'templates_screen.dart';
 
 class ClientDetail extends StatefulWidget {
   const ClientDetail({super.key, required this.clientId, required this.name, this.avatarUrl, this.initialTab = 0});
@@ -84,8 +86,8 @@ class _ClientDetailState extends State<ClientDetail> {
               _ProfileTab(client: client),
               _JournalTab(client: client),
               ProgressTab(client: client, coachView: true, clientName: widget.name),
-              _NutritionTab(client: client),
-              _TrainingEditor(client: client),
+              _NutritionTab(client: client, name: widget.name),
+              _TrainingEditor(client: client, name: widget.name),
               MessagesScreen(otherId: widget.clientId, otherName: widget.name, embedded: true),
             ]);
           },
@@ -312,8 +314,9 @@ class _JournalTab extends StatelessWidget {
 
 // ---------------- Nutrition ----------------
 class _NutritionTab extends StatefulWidget {
-  const _NutritionTab({required this.client});
+  const _NutritionTab({required this.client, required this.name});
   final ClientData client;
+  final String name;
   @override
   State<_NutritionTab> createState() => _NutritionTabState();
 }
@@ -324,6 +327,28 @@ class _NutritionTabState extends State<_NutritionTab> {
   late final notes = TextEditingController(text: widget.client.nutritionNotes);
   late bool fastingLight = (widget.client.coachRules['fastingLight'] ?? true) == true;
   bool saving = false;
+  /// Change après l'application d'un modèle pour recréer les champs.
+  int rev = 0;
+
+  Future<void> applyTemplate() async {
+    final t = await pickTemplate<NutritionTemplate>(context, training: false);
+    if (t == null || !mounted) return;
+    final c = widget.client;
+    if (!await applyNutritionToClient(context, uid: c.uid, clientName: widget.name, template: t)) return;
+    await c.load();
+    if (!mounted) return;
+    setState(() {
+      o = TargetOverrides.fromJson(c.overrides.toJson());
+      pinned = {for (final e in c.pinned.entries) e.key: [...e.value]};
+      notes.text = c.nutritionNotes;
+      rev++;
+    });
+  }
+
+  Future<void> saveAsTemplate() => saveNutritionAsTemplate(
+        context,
+        (id, name) => NutritionTemplate.fromClient(id: id, name: name, profile: widget.client.profile!, overrides: o, pinned: pinned, notes: notes.text),
+      );
 
   Future<void> save() async {
     final c = widget.client;
@@ -339,6 +364,7 @@ class _NutritionTabState extends State<_NutritionTab> {
   Widget _override(String label, num? value, num computed, void Function(num?) set, {String suffix = ''}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: TextFormField(
+          key: ValueKey('$label$rev'),
           initialValue: value?.toString() ?? '',
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(labelText: label, hintText: 'Auto : $computed', suffixText: suffix, helperText: value == null ? 'Calcul automatique ($computed)' : null),
@@ -357,6 +383,11 @@ class _NutritionTabState extends State<_NutritionTab> {
     final compatibleCount = c.allDishes.where((d) => isCompatible(d, p)).length;
 
     return ListView(padding: const EdgeInsets.all(16), children: [
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        FilledButton.tonalIcon(onPressed: applyTemplate, icon: const Icon(Icons.library_books), label: const Text('Appliquer un modèle')),
+        OutlinedButton.icon(onPressed: saveAsTemplate, icon: const Icon(Icons.bookmark_add_outlined), label: const Text('Enregistrer comme modèle')),
+      ]),
+      const SizedBox(height: 8),
       if (adj != null)
         Card(
           color: Colors.amber.withValues(alpha: 0.15),
@@ -380,6 +411,7 @@ class _NutritionTabState extends State<_NutritionTab> {
             _override('Sel max.', o.saltG, auto.saltG, (v) => o.saltG = v?.toDouble(), suffix: 'g'),
             _override('Pas', o.steps, auto.steps, (v) => o.steps = v?.round()),
             DropdownButtonFormField<MealStructure?>(
+              key: ValueKey('structure$rev'),
               isExpanded: true,
               initialValue: o.mealStructure,
               decoration: const InputDecoration(labelText: 'Structure des repas'),
@@ -473,8 +505,9 @@ class _NutritionTabState extends State<_NutritionTab> {
 
 // ---------------- Entraînement ----------------
 class _TrainingEditor extends StatefulWidget {
-  const _TrainingEditor({required this.client});
+  const _TrainingEditor({required this.client, required this.name});
   final ClientData client;
+  final String name;
   @override
   State<_TrainingEditor> createState() => _TrainingEditorState();
 }
@@ -484,6 +517,19 @@ class _TrainingEditorState extends State<_TrainingEditor> {
       ? Program.fromJson(widget.client.program!.toJson())
       : generateProgram(widget.client.profile!);
   late bool assigned = widget.client.program != null;
+
+  Future<void> applyTemplate() async {
+    final t = await pickTemplate<ProgramTemplate>(context, training: true);
+    if (t == null || !mounted) return;
+    final c = widget.client;
+    if (!await applyProgramToClient(context, uid: c.uid, clientName: widget.name, template: t)) return;
+    await c.load();
+    if (!mounted || c.program == null) return;
+    setState(() {
+      program = Program.fromJson(c.program!.toJson());
+      assigned = true;
+    });
+  }
 
   Future<void> save() async {
     final c = widget.client;
@@ -516,6 +562,8 @@ class _TrainingEditorState extends State<_TrainingEditor> {
           onPressed: () => setState(() => program = generateProgram(widget.client.profile!)),
         ),
         FilledButton.icon(onPressed: save, icon: const Icon(Icons.send), label: const Text('Envoyer au client')),
+        FilledButton.tonalIcon(onPressed: applyTemplate, icon: const Icon(Icons.library_books), label: const Text('Appliquer un modèle')),
+        OutlinedButton.icon(onPressed: () => saveProgramAsTemplate(context, program), icon: const Icon(Icons.bookmark_add_outlined), label: const Text('Enregistrer comme modèle')),
       ]),
       const SizedBox(height: 8),
       TextFormField(
