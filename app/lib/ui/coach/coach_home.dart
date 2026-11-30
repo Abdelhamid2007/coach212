@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models.dart';
+import '../admin/admin_screen.dart';
 import '../common.dart';
+import 'brand_cards.dart';
 import '../settings_screen.dart';
 import 'billing_screen.dart';
 import 'client_detail.dart';
@@ -29,6 +31,12 @@ class _CoachHomeState extends State<CoachHome> {
       appBar: AppBar(
         title: Text(const ['Mes clients', 'Mes plats', 'Abonnements'][tab]),
         actions: [
+          if (s.user!.isAdmin)
+            IconButton(
+              tooltip: 'Tableau de bord Coach212',
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminScreen())),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: InkWell(
@@ -51,7 +59,12 @@ class _CoachHomeState extends State<CoachHome> {
               NavigationRailDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: Text('Paiements')),
             ],
           ),
-        Expanded(child: pages[tab]),
+        Expanded(
+          child: Column(children: [
+            if (s.user!.subscription != null) SubscriptionBanner(sub: s.user!.subscription!),
+            Expanded(child: pages[tab]),
+          ]),
+        ),
       ]),
       bottomNavigationBar: wide
           ? null

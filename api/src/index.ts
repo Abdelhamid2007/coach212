@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { hashPassword, verifyPassword, signJwt, verifyJwt, randomCode, hmac, type Claims } from './crypto';
 import { searchImages } from './images';
 import { allowedWhileSuspended, billingRoutes, isClientSuspended, sendReminders } from './billing';
+import { addDays, cleanBrandName, monthlyRevenue, normalizeColor, PLANS, STATUSES, subscriptionJson, TRIAL_DAYS, type CoachRow } from './coaches';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
   generateAuthenticationOptions,
@@ -26,6 +27,8 @@ export interface Env {
   ALLOWED_ORIGIN?: string;
   /** Domaine du site pour les passkeys (ex. coach212.pages.dev). */
   RP_ID?: string;
+  /** Emails des super-admins Coach212, séparés par des virgules (en plus de users.is_admin). */
+  ADMIN_EMAILS?: string;
 }
 
 type Vars = { user: Claims };
@@ -71,13 +74,19 @@ async function issue(c: { env: Env; req: { url: string } }, u: UserRow) {
 // ---------- Authentification ----------
 app.post('/auth/register-coach', async (c) => {
   const b = await c.req.json<any>().catch(() => ({}));
-  if (!c.env.COACH_SIGNUP_CODE || b.signupCode !== c.env.COACH_SIGNUP_CODE) return c.json({ error: 'Code coach invalide' }, 403);
+  // Inscription ouverte à tous les coachs : essai gratuit de 14 jours.
+  // Avec le code COACH_SIGNUP_CODE (ancien parcours), le compte est actif tout de suite.
   if (!validEmail(b.email) || !validPassword(b.password) || !b.name) return bad('Email, nom ou mot de passe (8 caractères min.) invalide');
+  const withCode = !!c.env.COACH_SIGNUP_CODE && b.signupCode === c.env.COACH_SIGNUP_CODE;
   const id = crypto.randomUUID();
   const email = b.email.toLowerCase().trim();
   try {
-    await c.env.DB.prepare('INSERT INTO users (id,email,name,pass_hash,role) VALUES (?,?,?,?,?)')
-      .bind(id, email, String(b.name).slice(0, 100), await hashPassword(b.password), 'coach').run();
+    await c.env.DB.batch([
+      c.env.DB.prepare('INSERT INTO users (id,email,name,pass_hash,role) VALUES (?,?,?,?,?)')
+        .bind(id, email, String(b.name).slice(0, 100), await hashPassword(b.password), 'coach'),
+      c.env.DB.prepare('INSERT INTO coaches (user_id,brand_name,plan,status,trial_ends_at) VALUES (?,?,?,?,?)')
+        .bind(id, cleanBrandName(b.brandName), withCode ? 'fondateur' : 'essai', withCode ? 'actif' : 'essai', withCode ? null : addDays(today(), TRIAL_DAYS)),
+    ]);
   } catch {
     return c.json({ error: 'Cet email est déjà utilisé' }, 409);
   }
@@ -240,6 +249,32 @@ async function canAccess(c: any, uid: string): Promise<boolean> {
   return !!row;
 }
 
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Fiche coach (marque + abonnement). Créée au besoin pour un coach qui n'en a pas encore. */
+async function coachRow(c: any, coachId: string): Promise<CoachRow> {
+  let row = await c.env.DB.prepare('SELECT * FROM coaches WHERE user_id=?').bind(coachId).first();
+  if (!row) {
+    await c.env.DB.prepare('INSERT OR IGNORE INTO coaches (user_id,plan,status,trial_ends_at) VALUES (?,?,?,?)')
+      .bind(coachId, 'essai', 'essai', addDays(today(), TRIAL_DAYS)).run();
+    row = await c.env.DB.prepare('SELECT * FROM coaches WHERE user_id=?').bind(coachId).first();
+  }
+  return row as CoachRow;
+}
+
+/** Marque affichée aux clients : nom de l'activité, logo et couleur d'accent. */
+async function brandJson(c: any, row: CoachRow, coachName: string) {
+  return { name: row.brand_name || coachName, color: row.accent_color, logoUrl: await avatarUrl(c, row.logo_key) };
+}
+
+async function isAdmin(c: any, uid: string): Promise<boolean> {
+  const u = await c.env.DB.prepare('SELECT email,is_admin FROM users WHERE id=?').bind(uid).first();
+  if (!u) return false;
+  if (u.is_admin) return true;
+  const list = String(c.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s: string) => s.trim()).filter(Boolean);
+  return list.includes(String(u.email).toLowerCase());
+}
+
 app.get('/me', async (c) => {
   const me = c.get('user');
   const u = await c.env.DB.prepare('SELECT id,email,name,role,coach_id,avatar_key FROM users WHERE id=?').bind(me.sub).first<any>();
@@ -247,12 +282,14 @@ app.get('/me', async (c) => {
   let coach = null;
   if (u.coach_id) {
     const co = await c.env.DB.prepare('SELECT id,name,avatar_key FROM users WHERE id=?').bind(u.coach_id).first<any>();
-    if (co) coach = { id: co.id, name: co.name, avatarUrl: await avatarUrl(c, co.avatar_key) };
+    if (co) coach = { id: co.id, name: co.name, avatarUrl: await avatarUrl(c, co.avatar_key), brand: await brandJson(c, await coachRow(c, co.id), co.name) };
   }
   const { results: keys } = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM passkeys WHERE user_id=?').bind(u.id).all<any>();
+  const own = u.role === 'coach' ? await coachRow(c, u.id) : null;
   return c.json({
     id: u.id, email: u.email, name: u.name, role: u.role, coachId: u.coach_id, coach,
     avatarUrl: await avatarUrl(c, u.avatar_key), passkeys: keys[0]?.n ?? 0,
+    ...(own ? { brand: await brandJson(c, own, u.name), subscription: subscriptionJson(own, today()), isAdmin: await isAdmin(c, u.id) } : {}),
   });
 });
 
@@ -354,6 +391,11 @@ app.delete('/passkeys/:id', async (c) => {
 app.post('/coach/invites', async (c) => {
   const me = c.get('user');
   if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const sub = subscriptionJson(await coachRow(c, me.sub), today());
+  if (!sub.canInvite && !(await isAdmin(c, me.sub))) {
+    const why = sub.access === 'suspendu' ? 'Ton compte coach est suspendu' : sub.access === 'essai_termine' ? 'Ton essai gratuit est terminé' : 'Ton abonnement Coach212 a expiré';
+    return c.json({ error: `${why} : tes clients actuels gardent l'accès, mais tu ne peux plus inviter de nouveaux clients.`, code: 'subscription' }, 402);
+  }
   const b = await c.req.json<any>().catch(() => ({}));
   const code = randomCode();
   const name = b.name ? String(b.name).slice(0, 100) : null;
@@ -399,6 +441,102 @@ app.get('/coach/clients', async (c) => {
     unread: r.unread,
     alert: r.alert ? (({ id, date, data }) => ({ id, date, ...data }))(JSON.parse(r.alert)) : null,
   }))));
+});
+
+// ---------- Marque du coach (affichée à ses clients) ----------
+app.put('/coach/brand', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const b = await c.req.json<any>().catch(() => ({}));
+  if (b.color != null && b.color !== '' && !normalizeColor(b.color)) return bad('Couleur invalide (format #RRGGBB)');
+  await coachRow(c, me.sub);
+  await c.env.DB.prepare("UPDATE coaches SET brand_name=?, accent_color=?, updated_at=datetime('now') WHERE user_id=?")
+    .bind(cleanBrandName(b.name), normalizeColor(b.color), me.sub).run();
+  const u = await c.env.DB.prepare('SELECT name FROM users WHERE id=?').bind(me.sub).first<any>();
+  return c.json(await brandJson(c, await coachRow(c, me.sub), u?.name ?? ''));
+});
+
+app.post('/coach/brand/logo', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const form = await c.req.formData();
+  const file = form.get('file') as unknown as File | null;
+  if (!file || typeof file === 'string') return bad('Logo manquant');
+  if (file.size > 600 * 1024) return bad('Logo trop lourd (600 Ko max.)');
+  const type = file.type && file.type.startsWith('image/') ? file.type : 'image/png';
+  const key = `${me.sub}/logo-${crypto.randomUUID()}`;
+  const old = await coachRow(c, me.sub);
+  await c.env.DB.prepare('INSERT INTO photo_blobs (key, content_type, data) VALUES (?,?,?)').bind(key, type, await file.arrayBuffer()).run();
+  await c.env.DB.prepare("UPDATE coaches SET logo_key=?, updated_at=datetime('now') WHERE user_id=?").bind(key, me.sub).run();
+  if (old.logo_key) await c.env.DB.prepare('DELETE FROM photo_blobs WHERE key=?').bind(old.logo_key).run();
+  return c.json({ logoUrl: await avatarUrl(c, key) });
+});
+
+app.delete('/coach/brand/logo', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'coach') return c.json({ error: 'Réservé au coach' }, 403);
+  const old = await coachRow(c, me.sub);
+  await c.env.DB.prepare("UPDATE coaches SET logo_key=NULL, updated_at=datetime('now') WHERE user_id=?").bind(me.sub).run();
+  if (old.logo_key) await c.env.DB.prepare('DELETE FROM photo_blobs WHERE key=?').bind(old.logo_key).run();
+  return c.json({ ok: true });
+});
+
+// ---------- Propriétaire Coach212 (super-admin) : tous les coachs et leurs abonnements ----------
+// Le super-admin voit des chiffres par coach, jamais les données de santé des clients.
+app.get('/admin/overview', async (c) => {
+  if (!(await isAdmin(c, c.get('user').sub))) return c.json({ error: 'Réservé au propriétaire de Coach212' }, 403);
+  // Coachs inscrits avant la fiche « coaches » : on la crée.
+  await c.env.DB.prepare(`INSERT OR IGNORE INTO coaches (user_id,plan,status,trial_ends_at)
+    SELECT id,'essai','essai',? FROM users WHERE role='coach'`).bind(addDays(today(), TRIAL_DAYS)).run();
+  const { results } = await c.env.DB.prepare(`
+    SELECT u.id, u.name, u.email, u.created_at, u.avatar_key, u.is_admin, co.*,
+      (SELECT COUNT(*) FROM users cl WHERE cl.coach_id=u.id) AS clients,
+      (SELECT COUNT(DISTINCT r.user_id) FROM records r JOIN users cl ON cl.id=r.user_id
+        WHERE cl.coach_id=u.id AND r.kind='daylog' AND r.date>=date('now','-7 days')) AS active_clients,
+      (SELECT COUNT(*) FROM invites i WHERE i.coach_id=u.id AND i.used_by IS NULL) AS pending_invites,
+      (SELECT COUNT(*) FROM messages m WHERE m.from_id=u.id AND m.created_at>=date('now','-7 days')) AS messages_week,
+      (SELECT MAX(m.created_at) FROM messages m WHERE m.from_id=u.id) AS last_message
+    FROM users u JOIN coaches co ON co.user_id=u.id
+    WHERE u.role='coach' ORDER BY u.created_at`).all<any>();
+  const d = today();
+  const coaches = await Promise.all(results.map(async (r) => ({
+    id: r.id, name: r.name, email: r.email, createdAt: r.created_at, isAdmin: !!r.is_admin,
+    avatarUrl: await avatarUrl(c, r.avatar_key),
+    brand: await brandJson(c, r, r.name),
+    subscription: subscriptionJson(r, d),
+    clients: r.clients, activeClients: r.active_clients, pendingInvites: r.pending_invites,
+    messagesWeek: r.messages_week, lastMessage: r.last_message,
+  })));
+  const count = (a: string) => coaches.filter((x) => x.subscription.access === a).length;
+  return c.json({
+    totals: {
+      coaches: coaches.length,
+      actifs: count('actif'), essais: count('essai'), essaisTermines: count('essai_termine'), expires: count('expire'), suspendus: count('suspendu'),
+      clients: coaches.reduce((s, x) => s + x.clients, 0),
+      activeClients: coaches.reduce((s, x) => s + x.activeClients, 0),
+      monthlyRevenue: monthlyRevenue(results, d),
+      currency: 'MAD',
+    },
+    coaches,
+  });
+});
+
+app.put('/admin/coaches/:id/subscription', async (c) => {
+  if (!(await isAdmin(c, c.get('user').sub))) return c.json({ error: 'Réservé au propriétaire de Coach212' }, 403);
+  const id = c.req.param('id');
+  const u = await c.env.DB.prepare("SELECT id FROM users WHERE id=? AND role='coach'").bind(id).first();
+  if (!u) return c.json({ error: 'Coach introuvable' }, 404);
+  const row = await coachRow(c, id);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const date = (v: unknown, cur: string | null) => (v === undefined ? cur : v === null || v === '' ? null : DATE_RE.test(String(v)) ? String(v) : undefined);
+  const plan = b.plan === undefined ? row.plan : String(b.plan);
+  const status = b.status === undefined ? row.status : String(b.status);
+  const trial = date(b.trialEndsAt, row.trial_ends_at);
+  const paid = date(b.paidUntil, row.paid_until);
+  if (!PLANS.has(plan) || !STATUSES.has(status) || trial === undefined || paid === undefined) return bad('Formule, statut ou date invalide');
+  await c.env.DB.prepare("UPDATE coaches SET plan=?, status=?, trial_ends_at=?, paid_until=?, updated_at=datetime('now') WHERE user_id=?")
+    .bind(plan, status, trial, paid, id).run();
+  return c.json(subscriptionJson(await coachRow(c, id), today()));
 });
 
 // Signaux de décrochage par client (le score est calculé dans l'app, lib/core/risk.dart).

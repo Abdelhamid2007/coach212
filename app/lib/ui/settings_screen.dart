@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/session.dart';
+import 'admin/admin_screen.dart';
+import 'coach/brand_cards.dart';
 import 'common.dart';
 import 'onboarding.dart';
 import 'guides.dart';
@@ -65,7 +67,7 @@ class SettingsScreen extends StatelessWidget {
               Text(u.name, style: Theme.of(context).textTheme.titleLarge),
               Text(u.email, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               const SizedBox(height: 8),
-              Pill(u.isCoach ? 'Coach' : 'Client${u.coachName == null ? '' : ' de ${u.coachName}'}', icon: u.isCoach ? Icons.verified : Icons.person),
+              Pill(u.isCoach ? 'Coach' : 'Client${(u.brand?.name ?? u.coachName) == null ? '' : ' de ${u.brand?.name ?? u.coachName}'}', icon: u.isCoach ? Icons.verified : Icons.person),
               if (u.avatarUrl == null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -78,6 +80,26 @@ class SettingsScreen extends StatelessWidget {
             ]),
           ),
         ),
+
+        // ---------- Marque et abonnement (coach) ----------
+        if (u.isCoach) ...[
+          const SectionTitle('Ma marque'),
+          const BrandCard(),
+          if (u.subscription != null) ...[
+            const SectionTitle('Mon abonnement Coach212'),
+            SubscriptionCard(sub: u.subscription!),
+          ],
+          if (u.isAdmin)
+            Card(
+              child: ListTile(
+                leading: const IconBadge(Icons.admin_panel_settings),
+                title: const Text('Tableau de bord Coach212'),
+                subtitle: const Text('Tous les coachs, leurs chiffres et leurs abonnements'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminScreen())),
+              ),
+            ),
+        ],
 
         // ---------- Sécurité ----------
         const SectionTitle('Connexion rapide'),
