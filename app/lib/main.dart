@@ -26,10 +26,11 @@ class Coach212App extends StatelessWidget {
       child: ListenableBuilder(
         listenable: session,
         builder: (_, _) => MaterialApp(
-          title: 'Coach212',
+          title: session.user?.brand?.name.isNotEmpty == true ? session.user!.brand!.name : 'Coach212',
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light),
-          darkTheme: buildTheme(Brightness.dark),
+          // Couleur d'accent du coach (ou du coach du client) : chaque coach a son app à ses couleurs.
+          theme: buildTheme(Brightness.light, accentColor: session.accentColor),
+          darkTheme: buildTheme(Brightness.dark, accentColor: session.accentColor),
           themeMode: session.themeMode,
           // Android affiche l'app sous la barre de navigation système (bord à bord) :
           // on réserve cet espace partout pour que le bas des écrans ne soit jamais coupé.

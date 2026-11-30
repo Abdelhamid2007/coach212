@@ -17,6 +17,7 @@ class AppScope extends InheritedNotifier<AppSession> {
 
 // Couleurs : vert électrique (énergie) et bleu marine (sérieux), look sportif.
 const electric = Color(0xFF1FE27A);
+const _electric = electric;
 const navy = Color(0xFF0B1E3F);
 const navyDeep = Color(0xFF050E22);
 const brand = electric;
@@ -32,17 +33,21 @@ const brandGradient = LinearGradient(
   colors: [Color(0xFF16386E), navy, navyDeep],
 );
 
-ThemeData buildTheme(Brightness b) {
+/// Thème de l'app. [accentColor] : couleur d'accent choisie par le coach (sinon le vert Coach212).
+ThemeData buildTheme(Brightness b, {int? accentColor}) {
   final dark = b == Brightness.dark;
+  final custom = accentColor != null;
+  final electric = custom ? Color(accentColor) : _electric;
+  final onAccent = ThemeData.estimateBrightnessForColor(electric) == Brightness.dark ? Colors.white : navyDeep;
   final scheme = dark
       ? ColorScheme.fromSeed(
           seedColor: navy,
           brightness: b,
           primary: electric,
-          onPrimary: navyDeep,
+          onPrimary: onAccent,
           secondary: electric,
-          onSecondary: navyDeep,
-          secondaryContainer: const Color(0xFF123A2A),
+          onSecondary: onAccent,
+          secondaryContainer: custom ? Color.alphaBlend(electric.withValues(alpha: 0.2), const Color(0xFF070F1E)) : const Color(0xFF123A2A),
           onSecondaryContainer: electric,
           tertiary: accent,
           surface: const Color(0xFF070F1E),
@@ -52,9 +57,9 @@ ThemeData buildTheme(Brightness b) {
           brightness: b,
           primary: navy,
           onPrimary: Colors.white,
-          secondary: const Color(0xFF0FA65A),
-          onSecondary: Colors.white,
-          secondaryContainer: const Color(0xFFC9F7DC),
+          secondary: custom ? electric : const Color(0xFF0FA65A),
+          onSecondary: custom ? onAccent : Colors.white,
+          secondaryContainer: custom ? Color.alphaBlend(electric.withValues(alpha: 0.25), Colors.white) : const Color(0xFFC9F7DC),
           onSecondaryContainer: navy,
           tertiary: accent,
           surface: const Color(0xFFF2F5FA),
@@ -104,7 +109,7 @@ ThemeData buildTheme(Brightness b) {
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 48),
         backgroundColor: electric,
-        foregroundColor: navyDeep,
+        foregroundColor: onAccent,
         shape: RoundedRectangleBorder(borderRadius: radius14),
         textStyle: const TextStyle(fontWeight: FontWeight.w800),
       ),
@@ -226,6 +231,37 @@ class UserAvatar extends StatelessWidget {
         decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).colorScheme.surface),
         child: img,
       ),
+    );
+  }
+}
+
+/// Logo du coach (ou ses initiales sur sa couleur), affiché à ses clients.
+class BrandBadge extends StatelessWidget {
+  const BrandBadge({super.key, required this.brand, this.size = 36});
+  final CoachBrand brand;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = brand.color == null ? navy : Color(brand.color!);
+    final parts = brand.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final initials = parts.isEmpty ? '?' : (parts.first[0] + (parts.length > 1 ? parts[1][0] : '')).toUpperCase();
+    final fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(size * 0.28)),
+      child: Text(initials,
+          style: TextStyle(
+            color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : navyDeep,
+            fontWeight: FontWeight.w800,
+            fontSize: size * 0.38,
+          )),
+    );
+    if (brand.logoUrl == null) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.28),
+      child: Image.network(brand.logoUrl!, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
     );
   }
 }

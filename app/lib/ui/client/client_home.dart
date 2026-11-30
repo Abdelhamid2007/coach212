@@ -41,8 +41,11 @@ class _ClientHomeState extends State<ClientHome> {
     ];
     final today = DateTime.now();
     final isToday = isoDate(date) == isoDate(today);
+    final brand = s.user!.brand;
     return Scaffold(
       appBar: AppBar(
+        // Logo et nom du coach : l'app est aux couleurs de son coach.
+        leading: brand == null ? null : Padding(padding: const EdgeInsets.all(10), child: Tooltip(message: brand.name, child: BrandBadge(brand: brand, size: 36))),
         titleSpacing: tab <= 2 ? 4 : null,
         title: tab <= 2
             ? Row(mainAxisSize: MainAxisSize.min, children: [
@@ -58,7 +61,13 @@ class _ClientHomeState extends State<ClientHome> {
                 ? Row(children: [
                     UserAvatar(name: s.user!.coachName ?? 'Coach', url: s.user!.coachAvatarUrl, size: 36),
                     const SizedBox(width: 10),
-                    Flexible(child: Text(s.user!.coachName ?? 'Mon coach', overflow: TextOverflow.ellipsis)),
+                    Flexible(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(s.user!.coachName ?? 'Mon coach', overflow: TextOverflow.ellipsis),
+                        if (brand != null && brand.name != s.user!.coachName)
+                          Text(brand.name, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                      ]),
+                    ),
                   ])
                 : const Text('Ma progression'),
         actions: [

@@ -181,6 +181,55 @@ void main() {
     expect((fake.plans['client1/nutrition']!['pinned'] as Map).containsKey('ftour'), isTrue);
   });
 
+  testWidgets('multi-coachs : le client voit la marque et la couleur de son coach', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.brands['coach1'] = {'name': 'Fit by Sara', 'color': '#E91E63', 'logoUrl': null};
+    fake.profiles['client1'] = Profile().toJson();
+    final session = await startAs(tester, fake, 'client1');
+    expect(session.user!.brand!.name, 'Fit by Sara');
+    expect(find.byTooltip('Fit by Sara'), findsOneWidget);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.title, 'Fit by Sara');
+    expect(app.theme!.colorScheme.secondary, const Color(0xFFE91E63));
+  });
+
+  testWidgets('multi-coachs : le coach règle sa marque et voit son essai', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.subscriptions['coach1'] = {'plan': 'essai', 'status': 'essai', 'access': 'essai', 'canInvite': true, 'trialEndsAt': '2026-12-03', 'daysLeft': 3};
+    await startAs(tester, fake, 'coach1');
+    expect(find.textContaining('Ton essai gratuit se termine dans 3 jours'), findsOneWidget);
+    expect(find.byTooltip('Tableau de bord Coach212'), findsNothing);
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ma marque'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Nom de ton activité'), 'Team Coach');
+    await tapText(tester, 'Enregistrer ma marque');
+    expect(fake.brands['coach1']!['name'], 'Team Coach');
+    expect(find.text('Formule Essai gratuit'), findsOneWidget);
+  });
+
+  testWidgets('propriétaire : tableau de bord des coachs et abonnements', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.admins.add('coach1');
+    fake.addUser('coach2', 'coach');
+    fake.users['coach2']!['name'] = 'Sara';
+    fake.brands['coach2'] = {'name': 'Fit by Sara', 'color': null, 'logoUrl': null};
+    fake.subscriptions['coach2'] = {'plan': 'essai', 'status': 'essai', 'access': 'essai', 'canInvite': true, 'trialEndsAt': '2026-12-14', 'daysLeft': 14};
+    await startAs(tester, fake, 'coach1', size: const Size(1280, 900));
+    await tester.tap(find.byTooltip('Tableau de bord Coach212'));
+    await tester.pumpAndSettle();
+    expect(find.text('Coach212 : tous les coachs'), findsOneWidget);
+    expect(find.text('Revenu mensuel estimé'), findsOneWidget);
+    expect(find.text('Fit by Sara'), findsOneWidget);
+    await tapText(tester, 'Fit by Sara');
+    expect(find.text('Abonnement de Fit by Sara'), findsOneWidget);
+    await tapText(tester, 'Activer 1 mois');
+    expect(fake.subscriptions['coach2']!['status'], 'actif');
+    expect(fake.subscriptions['coach2']!['plan'], 'solo');
+    expect(fake.subscriptions['coach2']!['paidUntil'], isNotNull);
+  });
+
   testWidgets('mon compte : photo, mode sombre, empreinte', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     final session = await startAs(tester, fake, 'coach1');
