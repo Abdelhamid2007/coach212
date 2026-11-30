@@ -59,7 +59,8 @@ class ClientData extends ChangeNotifier {
         api.records(uid, 'daylog', from: from),
         api.records(uid, 'food', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))),
         api.records(uid, 'checkin'),
-        api.records(uid, 'session', from: from),
+        // Un an de séances pour les courbes de charge et les records.
+        api.records(uid, 'session', from: isoDate(DateTime.now().subtract(const Duration(days: 365)))),
         api.records(uid, 'photo'),
         // Toléré si l'API n'a pas encore les paniers.
         api.records(uid, 'basket', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))).catchError((_) => <Map<String, dynamic>>[]),

@@ -11,7 +11,8 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - Objectifs du jour : calories (Mifflin-St Jeor), protéines, glucides, lipides, **sel**, **eau**, **pas**, heure de coucher.
 - **Plan de repas marocain et halal** : produits vendus au Maroc, grammages ajustés à l'objectif, structure de repas adaptée (jeûne = ftour/snack/shour, reflux = petits repas…), filtres santé (allergies, low-FODMAP, reflux, diabète, hypertension, aliments refusés), remplacement d'un plat, liste de courses (quantités sur 7 jours), photos des plats cherchées sur internet (banques d'images libres).
 - Journal alimentaire (base de ~90 aliments marocains).
-- Séance du jour (programme du coach ou généré automatiquement), allégée les jours de jeûne, suivi en direct avec minuteur de repos, records (1RM estimé).
+- Séance du jour (programme du coach ou généré automatiquement), allégée les jours de jeûne, suivi en direct avec minuteur de repos.
+- **Suivi de charge** : poids et répétitions de chaque série, dernière performance affichée, charge proposée (double progression), records détectés en direct (charge max, 1RM estimé, répétitions), courbe par exercice.
 - Progrès : courbe du poids + moyenne 7 jours, mensurations, **% de masse grasse US Navy**, photos face/profil/dos avec comparaison avant/après, bilans hebdomadaires.
 - Ajustement automatique des calories en cas de plateau, date d'atteinte de l'objectif estimée, série de jours, badges.
 - **Rappels** eau (concentrés entre ftour et shour pendant le jeûne), entraînement, pesée, coucher : notifications sur Android.
@@ -22,7 +23,7 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 - Tableau de bord des clients avec alertes (journal ou bilan en retard, messages non lus), codes d'invitation.
 - Fiche client : profil et santé, journal des 14 derniers jours avec score de régularité, progrès, bilans à commenter.
 - Nutrition : objectifs personnalisés (ou calcul automatique), ajustement suggéré à appliquer, structure de repas, plats imposés par créneau (avec alerte si incompatible avec la santé du client), note pour le client, aperçu du plan.
-- Entraînement : programme généré depuis le profil, modifiable (séries, reps, repos, exercices), historique des séances.
+- Entraînement : programme généré depuis le profil, modifiable (séries, reps, repos, exercices), historique des séances, charges et records du client avec une courbe par exercice.
 - Bibliothèque de plats : création de recettes avec ingrédients en grammes, macros/allergènes/FODMAP calculés, recherche de photo.
 
 > Les adaptations santé ne remplacent pas l'avis d'un médecin. Les horaires du jeûne sont estimés (fajr 19°, maghrib + 5 min) : à vérifier avec le calendrier officiel.
