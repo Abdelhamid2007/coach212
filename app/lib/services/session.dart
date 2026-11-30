@@ -31,6 +31,8 @@ class ClientData extends ChangeNotifier {
   Profile? profile;
   TargetOverrides overrides = TargetOverrides();
   Map<String, dynamic> coachRules = {};
+  /// Ajouts du coach IA au plan de repas (protéines, micronutriments).
+  List<AiAddition> aiAdditions = [];
   Map<Slot, List<String>> pinned = {};
   String nutritionNotes = '';
   Program? program;
@@ -94,6 +96,7 @@ class ClientData extends ChangeNotifier {
       final t = results[1] as Map<String, dynamic>?;
       overrides = TargetOverrides.fromJson(t?['overrides'] as Map<String, dynamic>?);
       coachRules = (t?['rules'] as Map<String, dynamic>?) ?? {};
+      aiAdditions = AiAddition.listFromJson(t?['aiAdditions']);
       final n = results[2] as Map<String, dynamic>?;
       pinned = {
         for (final e in ((n?['pinned'] as Map<String, dynamic>?) ?? {}).entries)
@@ -196,6 +199,7 @@ class ClientData extends ChangeNotifier {
       dayIndex: date.difference(DateTime(2024)).inDays,
       forcedStructure: ctx.fasting ? null : overrides.mealStructure,
       pinned: pinned,
+      additions: aiAdditions,
     );
   }
 

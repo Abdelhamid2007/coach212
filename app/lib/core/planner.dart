@@ -29,11 +29,18 @@ List<String> incompatibilities(Dish d, Profile p) {
 bool isCompatible(Dish d, Profile p) => incompatibilities(d, p).isEmpty;
 
 class PlannedMeal {
-  PlannedMeal(this.slot, this.dish, this.ingredients, this.targetKcal);
+  PlannedMeal(this.slot, this.dish, this.ingredients, this.targetKcal, {this.targetProteinG = 0, this.additions = const []});
   final Slot slot;
   final Dish dish;
   final List<Ingredient> ingredients;
   final int targetKcal;
+  /// Protéines visées pour ce repas (0 = seulement les calories).
+  final int targetProteinG;
+  /// Ajouts du coach IA placés dans ce repas (gardés si le client change de plat).
+  final List<AiAddition> additions;
+
+  /// Le même repas avec un autre plat, ajusté aux mêmes cibles (ajouts du coach IA compris).
+  PlannedMeal withDish(Dish d, Profile p) => fitMeal(slot, d, targetKcal.toDouble(), targetProteinG.toDouble(), additions, p);
   Macros get macros => ingredients.fold(Macros.zero, (m, i) => m + macrosOf(i.food, i.grams));
 
   /// Aliments remplacés par le client dans ce repas.
@@ -45,13 +52,15 @@ class PlannedMeal {
       : '${dish.name} (${replaced.map((i) => '${i.food.name} au lieu de ${i.replacedFood?.name ?? i.replaces}').join(', ')})';
 
   PlannedMeal withFoodSwaps(Map<String, String> swaps, Profile p) =>
-      swaps.isEmpty ? this : PlannedMeal(slot, dish, applyFoodSwaps(ingredients, swaps, p), targetKcal);
+      swaps.isEmpty ? this : PlannedMeal(slot, dish, applyFoodSwaps(ingredients, swaps, p), targetKcal, targetProteinG: targetProteinG, additions: additions);
 
   Map<String, dynamic> toJson() => {
         'slot': slot.name, 'dishId': dish.id, 'targetKcal': targetKcal,
         'ingredients': ingredients.map((i) => i.toJson()).toList(),
       };
 }
+
+String fmtGrams(double g) => '${g.round()} g';
 
 double _round(double g) => g < 15 ? g.roundToDouble() : (g / 5).round() * 5.0;
 
@@ -65,6 +74,116 @@ List<Ingredient> scaleDish(Dish d, double targetKcal) {
       // On n'augmente jamais le sel ajouté.
       Ingredient(i.foodId, i.foodId == 'sel' || i.foodId == 'bouillon_cube' ? (k < 1 ? _round(i.grams * k) : i.grams) : _round(i.grams * k)),
   ];
+}
+
+/// Aliment ajouté par le coach IA au plan de repas (plan « targets », champ aiAdditions).
+class AiAddition {
+  const AiAddition({required this.foodId, required this.grams, required this.slot, this.nutrient = 'proteines', this.reason = ''});
+  final String foodId;
+  final double grams;
+  /// Repas visé : petitDej, dejeuner, diner ou snack.
+  final String slot;
+  final String nutrient;
+  final String reason;
+
+  Food? get food => foodById[foodId];
+
+  static List<AiAddition> listFromJson(Object? raw) => [
+        if (raw is List)
+          for (final x in raw)
+            if (x is Map && x['foodId'] is String && foodById[x['foodId']] != null && x['grams'] is num && (x['grams'] as num) > 0)
+              AiAddition(
+                foodId: x['foodId'] as String, grams: (x['grams'] as num).toDouble(), slot: '${x['slot'] ?? 'snack'}',
+                nutrient: '${x['nutrient'] ?? 'proteines'}', reason: '${x['reason'] ?? ''}',
+              ),
+      ];
+
+  static const nutrientLabels = {
+    'proteines': 'protéines', 'fer': 'fer', 'calcium': 'calcium', 'fibres': 'fibres', 'magnesium': 'magnésium', 'potassium': 'potassium',
+    'zinc': 'zinc', 'vitamineD': 'vitamine D', 'vitamineC': 'vitamine C', 'vitamineB12': 'vitamine B12', 'folates': 'folates', 'omega3': 'oméga-3', 'iode': 'iode',
+  };
+  String get nutrientLabel => nutrientLabels[nutrient] ?? nutrient;
+
+  Ingredient get ingredient => Ingredient(foodId, grams, aiReason: reason.isEmpty ? 'Pour tes $nutrientLabel' : reason);
+}
+
+/// Aliment « riche en protéines » : au moins 30 % de ses calories viennent des protéines.
+bool _proteinRich(Food f) => f.kcal > 0 && f.protein * 4 >= 0.3 * f.kcal;
+
+/// Ajuste les grammages d'un plat aux calories ET aux protéines visées : les aliments riches en
+/// protéines montent (ou baissent) et les autres compensent, pour garder les calories.
+List<Ingredient> fitDish(Dish d, double targetKcal, double targetProteinG) {
+  final base = scaleDish(d, targetKcal);
+  if (targetProteinG <= 0) return base;
+  double kcalP = 0, protP = 0, kcalO = 0, protO = 0;
+  for (final i in base) {
+    final m = macrosOf(i.food, i.grams);
+    if (_proteinRich(i.food)) {
+      kcalP += m.kcal;
+      protP += m.protein;
+    } else if (!_fixed(i.foodId)) {
+      kcalO += m.kcal;
+      protO += m.protein;
+    }
+  }
+  final protein = protP + protO;
+  // Assez de protéines (la cible est un minimum), ou rien à ajuster : on garde la simple mise à l'échelle.
+  if (protein >= targetProteinG * 0.95 || protP <= 0 || kcalO <= 0) return base;
+  // Deux inconnues : a (aliments protéinés) et b (le reste), pour viser protéines et calories.
+  //   protP·a + protO·b = cible protéines ; kcalP·a + kcalO·b = kcal (hors sel et bouillon)
+  final kcal = kcalP + kcalO;
+  final det = protP * kcalO - protO * kcalP;
+  var a = det.abs() < 1e-6 ? 1.0 : (targetProteinG * kcalO - protO * kcal) / det;
+  a = a.clamp(0.6, 1.8);
+  final b = ((kcal - kcalP * a) / kcalO).clamp(0.5, 1.5);
+  return [
+    for (final i in base)
+      _fixed(i.foodId) ? i : Ingredient(i.foodId, _round(i.grams * (_proteinRich(i.food) ? a : b))),
+  ];
+}
+
+bool _fixed(String foodId) => foodId == 'sel' || foodId == 'bouillon_cube';
+
+/// Repas complet : ajouts du coach IA (compatibles avec la santé du client) puis plat ajusté au reste des cibles.
+PlannedMeal fitMeal(Slot slot, Dish d, double targetKcal, double targetProteinG, List<AiAddition> additions, Profile p) {
+  final adds = [
+    for (final a in additions)
+      if (a.food != null && foodIncompatibilities(a.food!, p).isEmpty) a,
+  ];
+  var kcal = targetKcal, protein = targetProteinG;
+  for (final a in adds) {
+    final m = macrosOf(a.food!, a.grams);
+    kcal -= m.kcal;
+    protein -= m.protein;
+  }
+  // Le plat garde au moins 40 % des calories du repas.
+  kcal = kcal < targetKcal * 0.4 ? targetKcal * 0.4 : kcal;
+  protein = protein < 0 ? 0 : protein;
+  final ingredients = [
+    ...applyFoodSwaps(fitDish(d, kcal, targetProteinG > 0 ? protein : 0), p.foodSwaps, p),
+    ...applyFoodSwaps([for (final a in adds) a.ingredient], p.foodSwaps, p),
+  ];
+  return PlannedMeal(slot, d, ingredients, targetKcal.round(), targetProteinG: targetProteinG.round(), additions: adds);
+}
+
+/// Créneau du plan où placer un ajout du coach IA (pendant le jeûne : shour et ftour).
+Slot? _slotFor(AiAddition a, List<Slot> slots, bool fasting) {
+  final wanted = Slot.values.where((s) => s.name == a.slot).firstOrNull ?? Slot.snack;
+  final options = fasting
+      ? switch (wanted) {
+          Slot.petitDej => [Slot.shour, Slot.ftour],
+          Slot.snack => [Slot.snack, Slot.ftour, Slot.shour],
+          _ => [Slot.ftour, Slot.shour],
+        }
+      : switch (wanted) {
+          Slot.snack => [Slot.snack, Slot.petitDej, Slot.dejeuner, Slot.diner],
+          Slot.petitDej => [Slot.petitDej, Slot.snack, Slot.dejeuner],
+          _ => [wanted, Slot.dejeuner, Slot.diner],
+        };
+  for (final s in options) {
+    if (slots.contains(s)) return s;
+  }
+  return slots.isEmpty ? null : slots.first;
 }
 
 class DayPlan {
@@ -95,6 +214,8 @@ DayPlan buildDayPlan({
   MealStructure? forcedStructure,
   /// Plats imposés par le coach pour certains créneaux.
   Map<Slot, List<String>> pinned = const {},
+  /// Ajouts du coach IA (protéines, micronutriments).
+  List<AiAddition> additions = const [],
 }) {
   final notes = <String>[];
   final advice = suggestMealStructure(profile, day);
@@ -139,11 +260,47 @@ DayPlan buildDayPlan({
     surplus += kcal > max ? kcal - max : 0;
   }
   final mainTotal = [for (var i = 0; i < chosen.length; i++) if (chosen[i].$1 != Slot.snack) capped[i]].fold(0.0, (a, b) => a + b);
+  final kcals = <double>[];
   for (var i = 0; i < chosen.length; i++) {
-    final (slot, dish, _) = chosen[i];
     var kcal = capped[i];
-    if (slot != Slot.snack && mainTotal > 0) kcal += surplus * kcal / mainTotal;
-    meals.add(PlannedMeal(slot, dish, applyFoodSwaps(scaleDish(dish, kcal), profile.foodSwaps, profile), kcal.round()));
+    if (chosen[i].$1 != Slot.snack && mainTotal > 0) kcal += surplus * kcal / mainTotal;
+    kcals.add(kcal);
+  }
+  // Ajouts du coach IA : chacun dans son repas (le premier des repas possibles s'il en manque un).
+  final chosenSlots = [for (final c in chosen) c.$1];
+  final addsBySlot = <Slot, List<AiAddition>>{};
+  for (final a in additions) {
+    final s = _slotFor(a, chosenSlots, day.fasting);
+    if (s != null) (addsBySlot[s] ??= []).add(a);
+  }
+  // Les protéines du jour sont réparties comme les calories.
+  final totalKcal = kcals.fold(0.0, (a, b) => a + b);
+  final proteins = [for (final k in kcals) totalKcal > 0 ? targets.proteinG * k / totalKcal : 0.0];
+  List<AiAddition> addsAt(int i) => chosenSlots.indexOf(chosen[i].$1) == i ? addsBySlot[chosen[i].$1] ?? const <AiAddition>[] : const <AiAddition>[];
+  var fitted = [for (var i = 0; i < chosen.length; i++) fitMeal(chosen[i].$1, chosen[i].$2, kcals[i], proteins[i], addsAt(i), profile)];
+  // Un repas sans aliment protéiné (ex. fruit et noix) n'atteint pas sa part : les repas qui le peuvent la reprennent.
+  for (var round = 0; round < 2; round++) {
+    var missing = 0.0;
+    final receivers = <int>[];
+    for (var i = 0; i < fitted.length; i++) {
+      final got = fitted[i].macros.protein;
+      if (got < proteins[i] * 0.9) {
+        missing += proteins[i] - got;
+        proteins[i] = got;
+      } else if (chosen[i].$1 != Slot.snack) {
+        receivers.add(i);
+      }
+    }
+    if (missing < 5 || receivers.isEmpty) break;
+    final room = receivers.fold(0.0, (a, i) => a + kcals[i]);
+    for (final i in receivers) {
+      proteins[i] += missing * kcals[i] / room;
+      fitted[i] = fitMeal(chosen[i].$1, chosen[i].$2, kcals[i], proteins[i], addsAt(i), profile);
+    }
+  }
+  meals.addAll(fitted);
+  if (additions.isNotEmpty) {
+    notes.add('Ajouts du coach IA : ${additions.map((a) => '${fmtGrams(a.grams)} ${a.food?.name ?? a.foodId} (${a.nutrientLabel})').join(', ')}.');
   }
   final active = [
     for (final e in profile.foodSwaps.entries)

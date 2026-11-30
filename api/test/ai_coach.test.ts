@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { app } from '../src/index';
 import { signJwt } from '../src/crypto';
 import {
+  applyAdditionGuardrails,
   applyGuardrails,
   applyLoadGuardrails,
   baselineTargets,
@@ -21,6 +22,7 @@ import {
 } from '../src/ai_coach';
 import { revertAdjustment, runAiCoach, runWeeklyAiCoach } from '../src/ai_coach_db';
 import { EXERCISES } from '../src/exercises';
+import { FOODS } from '../src/foods';
 
 function fakeD1(): D1Database {
   const db = new DatabaseSync(':memory:');
@@ -45,7 +47,7 @@ const day = (n: number) => {
 const before: MacroTargets = { kcal: 2300, proteinG: 170, fatG: 70, carbsG: 245, mealStructure: null };
 const prop = (o: Partial<Proposal> = {}): Proposal => ({
   decision: 'adjust', kcal: 2150, proteinG: 175, fatG: 65, carbsG: 210, mealStructure: 'unchanged', reason: 'Stagnation', message: 'Salut',
-  bodyFatPct: 0, bodyFatLow: 0, bodyFatHigh: 0, photoComparison: '', trainingSummary: '', loads: [], ...o,
+  bodyFatPct: 0, bodyFatLow: 0, bodyFatHigh: 0, photoComparison: '', trainingSummary: '', loads: [], additions: [], ...o,
 });
 
 describe('cibles de base', () => {
@@ -395,5 +397,52 @@ describe('bilan du vendredi : photos et charges', () => {
     expect(h[0].status).toBe('error');
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe('ajouts au plan de repas (protéines, micronutriments)', () => {
+  const add = (foodId: string, grams: number, nutrient: any = 'proteines', slot: any = 'snack') => ({ foodId, grams, slot, nutrient, reason: 'Pour la cible' });
+
+  it('écarte les allergènes, les aliments refusés et limite quantités et calories', () => {
+    const profil = { ...homme, allergies: ['lactose'], refusedFoods: ['thon'] };
+    const { additions, guards } = applyAdditionGuardrails(
+      [add('yaourt_grec', 150), add('thon_naturel', 100), add('blanc_oeuf', 152), add('huile_olive', 40, 'omega3'), add('lentilles_crues', 40, 'fer', 'dejeuner'), add('amandes', 60, 'magnesium')],
+      profil,
+    );
+    expect(additions.map((a) => [a.foodId, a.grams])).toEqual([['blanc_oeuf', 150], ['huile_olive', 15], ['lentilles_crues', 40]]);
+    expect(guards.some((g) => g.includes('allergie'))).toBe(true);
+    expect(guards.some((g) => g.includes('refusé'))).toBe(true);
+    expect(guards.some((g) => g.includes('450 kcal'))).toBe(true); // amandes : 348 kcal de trop
+  });
+
+  it('pas d\'ajout de protéines en cas de maladie rénale', () => {
+    const r = applyAdditionGuardrails([add('poulet_blanc', 100), add('orange', 150, 'vitamineC')], { ...homme, conditions: ['renal'] });
+    expect(r.additions.map((a) => a.foodId)).toEqual(['orange']);
+  });
+
+  it('les aliments de l\'API sont ceux de l\'app (mêmes valeurs)', () => {
+    const dart = readFileSync(new URL('../../app/lib/core/foods.dart', import.meta.url), 'utf8');
+    const app = new Map([...dart.matchAll(/^\s*Food\('([a-z0-9_]+)', '(?:[^'\\]|\\.)*', ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+)/gm)]
+      .map((m) => [m[1], [m[2], m[3], m[4], m[5]].map(Number)]));
+    expect(app.size).toBeGreaterThan(80);
+    // L'app peut avoir des aliments en plus (pas encore proposés par l'IA), pas l'inverse.
+    for (const [id, f] of Object.entries(FOODS)) expect([f.kcal, f.protein, f.carbs, f.fat], id).toEqual(app.get(id));
+  });
+
+  it('écrit les ajouts dans le plan et l\'annulation les retire', async () => {
+    const { env, raw } = await setup();
+    raw.prepare("INSERT INTO records (user_id,kind,id,date,data) VALUES ('solo','food','n1',?,?)").run(day(1), JSON.stringify({ name: 'Msemen', kcal: 330 }));
+    const claude = fakeClaude({ decision: 'keep', kcal: 2300, proteinG: 170, fatG: 70, carbsG: 245, additions: [add('yaourt_grec', 200), add('orange', 150, 'vitamineC', 'petitDej')] });
+    const row = await runAiCoach(env, 'solo', 'manual', { claude, today: TODAY });
+    expect(claude.calls[0]).toContain('"alimentsNotes7j":[{"nom":"Msemen","fois":1}]');
+    expect(row.status).toBe('applied');
+    const plan = () => JSON.parse((raw.prepare("SELECT data FROM plans WHERE user_id='solo' AND kind='targets'").get() as any).data);
+    expect(plan().aiAdditions.map((a: any) => a.foodId)).toEqual(['yaourt_grec', 'orange']);
+    // Même proposition la semaine suivante : rien ne change.
+    const again = await runAiCoach(env, 'solo', 'manual', { claude, today: TODAY });
+    expect(again.status).toBe('kept');
+    expect(claude.calls[1]).toContain('"ajoutsActuels":[{"foodId":"yaourt_grec"');
+    await revertAdjustment(env.DB, 'solo', row.id);
+    expect(plan().aiAdditions).toEqual([]);
   });
 });

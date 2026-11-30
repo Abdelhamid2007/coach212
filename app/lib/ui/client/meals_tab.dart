@@ -31,7 +31,7 @@ class MealsTab extends StatelessWidget {
           final swap = swapId == null ? null : client.allDishes.where((d) => d.id == swapId).firstOrNull;
           final meal = swap == null
               ? m
-              : PlannedMeal(m.slot, swap, scaleDish(swap, m.targetKcal.toDouble()), m.targetKcal).withFoodSwaps(p.foodSwaps, p);
+              : m.withDish(swap, p);
           // Les choix « ce repas seulement » passent après les choix permanents.
           return meal.withFoodSwaps(readSwaps(foodSwaps['$i']), p);
         }(),
@@ -261,7 +261,9 @@ class _MealCard extends StatelessWidget {
                     i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : '${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})',
                     style: const TextStyle(fontSize: 12),
                   ),
-                  avatar: Icon(i.replaces == null ? Icons.swap_horiz : Icons.published_with_changes, size: 14, color: i.replaces == null ? null : brand),
+                  avatar: i.aiReason != null
+                      ? const Icon(Icons.auto_awesome, size: 14, color: Color(0xFF7B61FF))
+                      : Icon(i.replaces == null ? Icons.swap_horiz : Icons.published_with_changes, size: 14, color: i.replaces == null ? null : brand),
                   side: i.replaces == null ? null : BorderSide(color: brand),
                   onPressed: () => onFood(i),
                 )
@@ -272,9 +274,19 @@ class _MealCard extends StatelessWidget {
                     i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : '${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})',
                     style: const TextStyle(fontSize: 12),
                   ),
-                  avatar: i.food.salty ? const Icon(Icons.grain, size: 14, color: Colors.orange) : null,
+                  avatar: i.aiReason != null
+                      ? const Icon(Icons.auto_awesome, size: 14, color: Color(0xFF7B61FF))
+                      : i.food.salty
+                          ? const Icon(Icons.grain, size: 14, color: Colors.orange)
+                          : null,
                 ),
           ]),
+          // Ajouts du coach IA : pourquoi cet aliment est là.
+          for (final i in meal.ingredients.where((i) => i.aiReason != null))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Ajouté par ton coach IA : ${fmtG(i.grams)} ${i.food.name}. ${i.aiReason}', style: t.bodySmall?.copyWith(color: const Color(0xFF7B61FF))),
+            ),
           if (!eaten && meal.ingredients.any((i) => hasAlternatives(i.replaces ?? i.foodId)))
             Padding(
               padding: const EdgeInsets.only(top: 4),
