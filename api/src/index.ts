@@ -11,7 +11,7 @@ import { access, addDays, canGrow, cleanBrandName, monthlyRevenue, normalizeColo
 import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LANGUAGES, listingMissing, matches, NEW_COACH_REVIEWS, parseListing, priceFrom, REVIEW_PROMPT_DAYS, reviewEligibility, reviewerName, roundRating, sortDirectory, SPECIALTIES, type DirectoryEntry, type Link } from './marketplace';
 import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
 import { adjustmentJson, aiActive, aiHistory, revertAdjustment, runAiCoach, runWeeklyAiCoach } from './ai_coach_db';
-import { acceptsCards, stripePublicRoutes, stripeRoutes } from './stripe';
+import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
 import { deleteAccount } from './account';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
@@ -1042,8 +1042,26 @@ app.get('/admin/overview', async (c) => {
       monthlyRevenue: monthlyRevenue(results, d),
       currency: 'MAD',
     },
+    // Paiement par carte : plateforme Stripe configurée, commission Coach212, coachs qui encaissent par carte.
+    stripe: {
+      configured: stripeConfigured(c.env),
+      webhookConfigured: !!c.env.STRIPE_WEBHOOK_SECRET?.trim(),
+      feePercent: await platformFeePercent(c.env),
+      maxFeePercent: MAX_FEE_PERCENT,
+      coachesReady: results.filter((r) => acceptsCards(c.env, r)).length,
+    },
     coaches,
   });
+});
+
+// Commission de Coach212 sur les paiements par carte (prélevée par Stripe et versée sur le compte plateforme).
+app.put('/admin/settings', async (c) => {
+  if (!(await isAdmin(c, c.get('user').sub))) return c.json({ error: 'Réservé au propriétaire de Coach212' }, 403);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const fee = parseFeePercent(b.feePercent);
+  if (fee == null || Number(String(b.feePercent).replace(',', '.')) > MAX_FEE_PERCENT) return bad(`Commission entre 0 et ${MAX_FEE_PERCENT} %`);
+  await setPlatformFeePercent(c.env.DB, fee);
+  return c.json({ feePercent: fee });
 });
 
 app.put('/admin/coaches/:id/subscription', async (c) => {

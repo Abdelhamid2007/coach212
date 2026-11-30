@@ -275,6 +275,7 @@ class FakeBackend {
         if (path == '/coach/stripe' || path == '/coach/stripe/refresh') {
           return json({
             'available': stripeStatus != null,
+            'connectAvailable': stripeStatus != null,
             'status': stripeStatus ?? 'none',
             'acceptsCards': stripeStatus == 'ready',
             'feePercent': 0,

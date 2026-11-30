@@ -104,6 +104,7 @@ class _AdminScreenState extends State<AdminScreen> {
                   _Stat('Revenu mensuel estimé', '${t['monthlyRevenue']} ${t['currency']}', Icons.payments, navy),
                 ],
               ),
+              if (snap.data!['stripe'] is Map) _StripeAdminCard(stripe: (snap.data!['stripe'] as Map).cast<String, dynamic>(), onChanged: refresh),
               const SizedBox(height: 12),
               TextField(
                 decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Chercher un coach'),
@@ -386,6 +387,83 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
           ]);
         },
       ),
+    );
+  }
+}
+
+/// Paiement par carte (Stripe Connect) : état de la plateforme et commission de Coach212.
+class _StripeAdminCard extends StatelessWidget {
+  const _StripeAdminCard({required this.stripe, required this.onChanged});
+  final Map<String, dynamic> stripe;
+  final VoidCallback onChanged;
+
+  Future<void> editFee(BuildContext context) async {
+    final fee = stripe['feePercent'] as num? ?? 0;
+    final max = stripe['maxFeePercent'] as num? ?? 30;
+    final ctrl = TextEditingController(text: '$fee'.replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ','));
+    final value = await showDialog<num>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Commission Coach212'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Pourcentage gardé par Coach212 sur chaque paiement par carte. Le reste est reversé au coach. 0 = aucune commission (max. $max %).'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: ctrl,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Commission', suffixText: '%'),
+          ),
+          const SizedBox(height: 8),
+          Text('S\'applique aux prochains paiements. Les frais de Stripe s\'ajoutent et sont pris sur la part de Coach212.', style: Theme.of(ctx).textTheme.bodySmall),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          FilledButton(
+            onPressed: () {
+              final v = num.tryParse(ctrl.text.trim().replaceAll(',', '.'));
+              if (v == null || v < 0 || v > max) {
+                toast(ctx, 'Entre 0 et $max %');
+                return;
+              }
+              Navigator.pop(ctx, v);
+            },
+            child: const Text('Enregistrer'),
+          ),
+        ],
+      ),
+    );
+    if (value == null || !context.mounted) return;
+    await guard(context, () async {
+      await AppScope.of(context).api.adminSetFee(value);
+      onChanged();
+    }, success: 'Commission enregistrée');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final configured = stripe['configured'] == true;
+    final webhook = stripe['webhookConfigured'] == true;
+    final fee = '${stripe['feePercent'] ?? 0}'.replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ',');
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Column(children: [
+        ListTile(
+          leading: IconBadge(Icons.credit_card, color: configured && webhook ? stepsColor : accent),
+          title: const Text('Paiement par carte (Stripe)'),
+          subtitle: Text(!configured
+              ? 'Pas encore activé : ajoute STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET au Worker (voir le README).'
+              : !webhook
+                  ? 'Clé Stripe présente, mais le webhook manque (STRIPE_WEBHOOK_SECRET) : les paiements ne seraient pas confirmés.'
+                  : '${stripe['coachesReady'] ?? 0} coach(s) encaissent par carte.'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.percent),
+          title: Text('Commission Coach212 : $fee %'),
+          subtitle: const Text('Gardée sur chaque paiement par carte, le reste est reversé au coach.'),
+          trailing: TextButton(onPressed: () => editFee(context), child: const Text('Modifier')),
+        ),
+      ]),
     );
   }
 }

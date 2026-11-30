@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acceptsCards, checkoutParams, eventAction, feeCents, feePercent, formEncode, onlineStatus, signPayload, STRIPE_COUNTRIES, verifyStripeSignature,
+  acceptsCards, checkoutParams, eventAction, feeCents, feePercent, parseFeePercent, formEncode, onlineStatus, signPayload, STRIPE_COUNTRIES, verifyStripeSignature,
 } from '../src/stripe';
 
 describe('Stripe : paiement par carte', () => {
@@ -19,10 +19,11 @@ describe('Stripe : paiement par carte', () => {
     expect(feeCents(40000, 10)).toBe(4000);
   });
 
-  it('pas de commission envoyée à Stripe quand elle vaut 0', () => {
-    const base = { clientId: 'c1', coachId: 'k1', planName: 'Suivi complet', months: 3, amountCents: 120000, currency: 'MAD', coachName: 'Sara Fit', returnBase: 'https://api.test' };
+  it('paiement sur Coach212, reversé au coach ; pas de commission envoyée quand elle vaut 0', () => {
+    const base = { clientId: 'c1', coachId: 'k1', planName: 'Suivi complet', months: 3, amountCents: 120000, currency: 'MAD', coachName: 'Sara Fit', returnBase: 'https://api.test', destination: 'acct_coach' };
     const p = checkoutParams({ ...base, feeCents: 0 });
     expect(p.payment_intent_data).not.toHaveProperty('application_fee_amount');
+    expect(p.payment_intent_data.transfer_data).toEqual({ destination: 'acct_coach' }); // le reste va au coach
     expect(p.line_items[0].price_data).toMatchObject({ currency: 'mad', unit_amount: 120000 });
     expect(p.line_items[0].price_data.product_data.name).toBe('Suivi complet (3 mois)');
     expect(p.metadata).toEqual({ coach212_client: 'c1', coach212_coach: 'k1', coach212_months: '3' });
@@ -67,5 +68,15 @@ describe('Stripe : paiement par carte', () => {
   it('le Maroc ne fait pas partie des pays proposés pour un compte Stripe', () => {
     expect(STRIPE_COUNTRIES.MA).toBeUndefined();
     expect(STRIPE_COUNTRIES.FR).toBe('France');
+  });
+
+  it('commission réglée par le propriétaire : lue et bornée', () => {
+    expect(parseFeePercent('')).toBeNull();
+    expect(parseFeePercent(null)).toBeNull();
+    expect(parseFeePercent('-1')).toBeNull();
+    expect(parseFeePercent('abc')).toBeNull();
+    expect(parseFeePercent('0')).toBe(0);
+    expect(parseFeePercent('10,5')).toBe(10.5);
+    expect(parseFeePercent(45)).toBe(30);
   });
 });

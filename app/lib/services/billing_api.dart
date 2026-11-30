@@ -33,6 +33,8 @@ extension BillingApi on Api {
   Future<String> connectStripe({String? country}) async => (await post('/coach/stripe/connect', {'country': ?country}))['url'] as String;
   Future<Map<String, dynamic>> refreshStripe() async => await post('/coach/stripe/refresh') as Map<String, dynamic>;
   Future<void> disconnectStripe() => delete('/coach/stripe');
+  /// Lien de connexion au tableau de bord Stripe Express du coach (virements reçus).
+  Future<String> stripeDashboard() async => (await post('/coach/stripe/dashboard'))['url'] as String;
 
   // ----- Client -----
   /// Lien Stripe Checkout pour payer sa formule par carte.

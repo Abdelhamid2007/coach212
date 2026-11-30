@@ -248,6 +248,8 @@ class Api {
 
   // ----- Propriétaire Coach212 : tous les coachs et leurs abonnements -----
   Future<Map<String, dynamic>> adminOverview() async => await get('/admin/overview') as Map<String, dynamic>;
+  /// Commission de Coach212 sur les paiements par carte (Stripe), en %.
+  Future<num> adminSetFee(num percent) async => (await put('/admin/settings', {'feePercent': percent}))['feePercent'] as num;
   Future<CoachSubscription> adminUpdateSubscription(String coachId, Map<String, dynamic> changes) async =>
       CoachSubscription.fromJson(await put('/admin/coaches/$coachId/subscription', changes))!;
 

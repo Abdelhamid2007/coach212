@@ -44,7 +44,8 @@ void main() {
     await tapText(tester, 'Enregistrer');
     await settle(tester);
     expect(fake.subscription?['planName'], 'Suivi complet');
-    expect(find.text('En retard'), findsNWidgets(2)); // tuile + pastille du client
+    // Pastille du client (la tuile « En retard » du haut peut être sortie de l'écran, sous la carte Stripe).
+    expect(find.text('En retard'), findsWidgets);
 
     await tapText(tester, 'Client Test');
     await tapText(tester, 'Marquer un paiement reçu');
@@ -116,12 +117,16 @@ void main() {
     expect(find.text('Jour'), findsOneWidget);
   });
 
-  testWidgets('coach : carte Stripe cachée tant que Stripe n\'est pas activé', (tester) async {
+  testWidgets('coach : bouton Stripe visible mais grisé tant que Stripe n\'est pas activé', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     await startAs(tester, fake, 'coach1');
     await tapText(tester, 'Paiements');
     await settle(tester);
-    expect(find.text('Paiement par carte (Stripe)'), findsNothing);
+    // Le bouton est visible mais grisé, avec une explication.
+    expect(find.text('Paiement par carte (Stripe)'), findsOneWidget);
+    expect(find.textContaining('Bientôt disponible'), findsOneWidget);
+    final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Relier mon compte Stripe'));
+    expect(button.onPressed, isNull);
   });
 
   testWidgets('coach : compte Stripe à relier', (tester) async {
