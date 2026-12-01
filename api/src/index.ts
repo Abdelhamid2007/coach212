@@ -13,6 +13,7 @@ import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_
 import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, runAiCoach, runWeeklyAiCoach, startPending, toBase64 } from './ai_coach_db';
 import { langInstruction, parseLang } from './lang';
 import { CHAT_DAILY_LIMIT, CHAT_MAX_CHARS, chatClient, chatJson, sendChat, sentToday } from './ai_chat';
+import { applyReferral, referralInfo } from './referral';
 import { DAILY_LIMIT, foodPhotoClient, friendlyError, giveBackSlot, MAX_BYTES, sniffImageType, takeDailySlot } from './food_photo';
 import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
 import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
@@ -130,6 +131,8 @@ app.post('/auth/register-client', async (c) => {
   } catch {
     return c.json({ error: 'Cet email est déjà utilisé' }, 409);
   }
+  // Parrainage : code facultatif d'un ami (jours de Coach IA offerts aux deux).
+  if (b.ref) await applyReferral(c.env.DB, id, b.ref).catch(() => false);
   return c.json(await issue(c, { id, role: 'client', coach_id: null, name: b.name, email }));
 });
 
@@ -1558,6 +1561,12 @@ app.get('/users/:uid/scan/:code', async (c) => {
 });
 
 // Discussion avec le Coach IA : réservée au client lui-même.
+app.get('/me/referral', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
+  return c.json(await referralInfo(c.env.DB, me.sub));
+});
+
 app.get('/me/ai-chat', async (c) => {
   const me = c.get('user');
   const { results } = await c.env.DB.prepare('SELECT * FROM ai_chat WHERE user_id=? ORDER BY id DESC LIMIT 100').bind(me.sub).all<any>();

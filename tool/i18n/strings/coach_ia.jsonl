@@ -479,3 +479,21 @@
 {"fr": "Étapes", "ar": "المراحل", "en": "Steps"}
 {"fr": "≈ {}", "ar": "≈ {0}", "en": "≈ {0}"}
 {"fr": "{} min", "ar": "{0} د", "en": "{0} min"}
+{"fr": "+{} kg", "ar": "+{0} كلغ", "en": "+{0} kg"}
+{"fr": "-{} cm de tour de taille", "ar": "-{0} سم فدورة الكرش", "en": "-{0} cm off my waist"}
+{"fr": "-{} kg", "ar": "-{0} كلغ", "en": "-{0} kg"}
+{"fr": "Avec Coach212 : {} en {} semaines 💪", "ar": "مع Coach212: {0} ف {1} أسابيع 💪", "en": "With Coach212: {0} in {1} weeks 💪"}
+{"fr": "Avec Coach212 : {} 💪", "ar": "مع Coach212: {0} 💪", "en": "With Coach212: {0} 💪"}
+{"fr": "Essaie : {}", "ar": "جرّب: {0}", "en": "Try it: {0}"}
+{"fr": "Essaie avec mon code {} (7 jours offerts) : {}", "ar": "جرّب بالكود ديالي {0} (7 أيام هدية): {1}", "en": "Try it with my code {0} (7 free days): {1}"}
+{"fr": "Je me suis lancé(e) avec Coach212 💪", "ar": "بديت مع Coach212 💪", "en": "I've started with Coach212 💪"}
+{"fr": "Mon plan repas marocain et mes séances sont faits par le Coach IA.", "ar": "برنامج الماكلة المغربية والحصص ديالي كيديرهم الكوتش الذكي.", "en": "My Moroccan meal plan and workouts are made by the AI Coach."}
+{"fr": "Code de parrainage d'un ami (facultatif)", "ar": "كود صاحبك (اختياري)", "en": "Friend's referral code (optional)"}
+{"fr": "Chaque ami qui s'inscrit avec ton code : {} jours de Coach IA offerts pour toi et pour lui.", "ar": "كل صاحب تسجّل بالكود ديالك: {0} أيام ديال الكوتش الذكي هدية ليك وليه.", "en": "Each friend who signs up with your code: {0} free days of AI Coach for you and for them."}
+{"fr": "Copier le code", "ar": "نسخ الكود", "en": "Copy the code"}
+{"fr": "Invite tes amis", "ar": "استدعي صحابك", "en": "Invite your friends"}
+{"fr": "Message copié : colle-le dans Instagram, Facebook ou un SMS.", "ar": "تنسخات الرسالة: لصقها فإنستغرام، فيسبوك ولا SMS.", "en": "Message copied: paste it into Instagram, Facebook or a text."}
+{"fr": "Partager sur WhatsApp", "ar": "شارك فواتساب", "en": "Share on WhatsApp"}
+{"fr": "{} ami(s) inscrit(s) · {} jours offerts gagnés", "ar": "{0} صحاب تسجلو · {1} أيام هدية ربحتيها", "en": "{0} friend(s) signed up · {1} free days earned"}
+{"fr": "Lien copié", "ar": "تنسخ الرابط", "en": "Link copied"}
+{"fr": "Copier le message", "ar": "نسخ الرسالة", "en": "Copy the message"}

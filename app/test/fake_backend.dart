@@ -174,6 +174,7 @@ class FakeBackend {
           users[currentUser]!['lang'] = body?['lang'];
           return json({'ok': true});
         }
+        if (path == '/me/referral') return json({'code': 'AMI777', 'invited': 2, 'bonusDays': 14, 'daysPerFriend': 7});
         if (path == '/me/ai-chat') {
           if (req.method == 'POST') {
             aiChat.add({'id': aiChat.length + 1, 'role': 'user', 'text': (body as Map)['text'], 'createdAt': DateTime.now().toIso8601String()});

@@ -17,6 +17,15 @@ const _glassBorder = Color(0x1FFFFFFF);
 const _mint = brandRed; // accent de la marque
 const _onMint = Colors.white; // texte et icônes posés sur le rouge
 
+/// Code de parrainage dans le lien du site (https://coach212.pages.dev/?ref=CODE).
+String referralFromLink() {
+  try {
+    return (Uri.base.queryParameters['ref'] ?? '').toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  } catch (_) {
+    return '';
+  }
+}
+
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
   @override
@@ -24,11 +33,13 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  _Mode mode = _Mode.login;
+  late _Mode mode = referralFromLink().isEmpty ? _Mode.login : _Mode.client;
   final name = TextEditingController();
   final email = TextEditingController();
   final password = TextEditingController();
   final brandName = TextEditingController();
+  /// Code de parrainage d'un ami (pré-rempli par le lien ?ref=CODE du site).
+  final ref = TextEditingController(text: referralFromLink());
   bool consent = false;
   bool busy = false;
   bool hidePassword = true;
@@ -53,7 +64,7 @@ class _AuthScreenState extends State<AuthScreen> {
     await _run(() async {
       final u = switch (mode) {
         _Mode.login => await s.api.login(email.text, password.text),
-        _Mode.client => await s.api.registerClient(name: name.text, email: email.text, password: password.text),
+        _Mode.client => await s.api.registerClient(name: name.text, email: email.text, password: password.text, ref: ref.text),
         _Mode.coach => await s.api.registerCoach(name: name.text, email: email.text, password: password.text, brandName: brandName.text),
       };
       // Le gestionnaire de mots de passe (Google, Samsung, navigateur) propose d'enregistrer l'email et le mot de passe.
@@ -308,6 +319,8 @@ class _AuthScreenState extends State<AuthScreen> {
         _GlassField(controller: brandName, label: tr('Nom de ton activité (facultatif)'), icon: Icons.storefront_outlined),
       ],
       if (mode == _Mode.client) ...[
+        const SizedBox(height: 12),
+        _GlassField(controller: ref, label: tr('Code de parrainage d\'un ami (facultatif)'), icon: Icons.card_giftcard),
         const SizedBox(height: 8),
         CheckboxListTile(
           value: consent,
