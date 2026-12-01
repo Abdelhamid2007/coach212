@@ -140,12 +140,9 @@ const exerciseVideos = <String, String>{
   'tapis': 'GyCVtVqTAbA',
 };
 
-/// Exercices sans vidéo vérifiée pour l'instant (quota de recherche YouTube atteint) : le bouton vidéo ouvre
+/// Exercices sans vidéo vérifiée pour l'instant (aucun Short convenable trouvé) : le bouton vidéo ouvre
 /// une recherche YouTube de l'exercice. À vider en relançant le workflow « Shorts anatomiques » pour ces ids.
-const exercisesAwaitingVideo = {
-  'pike_sureleve', 'elevations_lat_poulie', 'oiseau', 'curl_barre', 'curl_serviette',
-  'leg_curl_glisse', 'sdt_une_jambe', 'pont_fessier_unilateral', 'mollets_unilateral',
-};
+const exercisesAwaitingVideo = {'pike_sureleve', 'oiseau', 'leg_curl_glisse'};
 
 final exerciseById = {for (final e in exercises) e.id: e};
 

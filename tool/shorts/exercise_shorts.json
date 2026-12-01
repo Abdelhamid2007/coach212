@@ -132,17 +132,6 @@
     "score": null
   },
   {
-    "exercise_id": "bird_dog",
-    "exercise_name": "Bird dog",
-    "youtube_video_id": "8icQiQOMS8g",
-    "embed_url": "https://www.youtube.com/embed/8icQiQOMS8g",
-    "duration": 9,
-    "title": "Enhance Your Core with the Bird Dog Exercise!",
-    "channel": "Muscle & Motion",
-    "query": null,
-    "score": null
-  },
-  {
     "exercise_id": "rowing_serviette",
     "exercise_name": "Rowing inversé sous une table",
     "youtube_video_id": null,
@@ -529,6 +518,119 @@
     "duration": 21,
     "title": "Treadmill Running Explained in 3D Anatomy | Muscles & Biomechanics#shorts",
     "channel": "Health Nation",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "bird_dog",
+    "exercise_name": "Bird dog",
+    "youtube_video_id": "8icQiQOMS8g",
+    "embed_url": "https://www.youtube.com/embed/8icQiQOMS8g",
+    "duration": 9,
+    "title": "Enhance Your Core with the Bird Dog Exercise!",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "pike_sureleve",
+    "exercise_name": "Pompes piquées pieds surélevés",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "elevations_lat_poulie",
+    "exercise_name": "Élévations latérales à la poulie",
+    "youtube_video_id": "UXB34Dte28s",
+    "embed_url": "https://www.youtube.com/embed/UXB34Dte28s",
+    "duration": 31,
+    "title": "Cable Lateral Raise 💪 | 3D Shoulder Muscle Anatomy #Shorts",
+    "channel": "Muscle Science 3D",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "oiseau",
+    "exercise_name": "Oiseau (buste penché)",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null,
+    "rejected_ids": [
+      "pPqlXX4vfGI"
+    ]
+  },
+  {
+    "exercise_id": "curl_barre",
+    "exercise_name": "Curl barre",
+    "youtube_video_id": "ds8d-fnYvV8",
+    "embed_url": "https://www.youtube.com/embed/ds8d-fnYvV8",
+    "duration": 17,
+    "title": "Barbell Curl Muscle Anatomy in 3D | Biceps Activation Animation | Medical Exercise Visualization",
+    "channel": "Fittoon",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "curl_serviette",
+    "exercise_name": "Curl à la serviette",
+    "youtube_video_id": "acwXKr5K1hg",
+    "embed_url": "https://www.youtube.com/embed/acwXKr5K1hg",
+    "duration": 25,
+    "title": "Build Bigger Biceps at Home with Just a Towel!  | FitMyPhysique",
+    "channel": "Fit My Physique",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "leg_curl_glisse",
+    "exercise_name": "Leg curl glissé au sol",
+    "youtube_video_id": null,
+    "embed_url": null,
+    "duration": null,
+    "title": null,
+    "channel": null,
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "sdt_une_jambe",
+    "exercise_name": "Soulevé de terre sur une jambe",
+    "youtube_video_id": "651W-dzieS4",
+    "embed_url": "https://www.youtube.com/embed/651W-dzieS4",
+    "duration": 9,
+    "title": "Single Leg vs. Split Stance Romanian Deadlift (RDL) #muscleandmotion #RDL",
+    "channel": "Muscle & Motion",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "pont_fessier_unilateral",
+    "exercise_name": "Pont fessier sur une jambe",
+    "youtube_video_id": "Tsy7sgGB_G0",
+    "embed_url": "https://www.youtube.com/embed/Tsy7sgGB_G0",
+    "duration": 25,
+    "title": "Single-Leg Glute Bridge: Build Stronger, Rounder Glutes 🍑#viral #viralvideo #viralshorts #viralreels",
+    "channel": "MuscleVision 3D",
+    "query": null,
+    "score": null
+  },
+  {
+    "exercise_id": "mollets_unilateral",
+    "exercise_name": "Mollets sur une jambe (marche)",
+    "youtube_video_id": "OSqwSGMk1hc",
+    "embed_url": "https://www.youtube.com/embed/OSqwSGMk1hc",
+    "duration": 11,
+    "title": "Single-Leg Calf Raise 🔥 Build Stronger Calves & Improve Ankle Strength! 🦵 #Shorts",
+    "channel": "Gymora",
     "query": null,
     "score": null
   }
