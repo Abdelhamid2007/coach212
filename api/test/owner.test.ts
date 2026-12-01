@@ -129,3 +129,23 @@ describe('tableau de bord du propriétaire', () => {
     expect(s.budget).toMatchObject({ capDh: 30, usdMad: 10.1 });
   });
 });
+
+describe('modèle IA par fonction', () => {
+  it('défaut : intermédiaire pour chat et photos, puissant pour le bilan ; réglable par le propriétaire', async () => {
+    const { owner, client } = await setup();
+    const s = (await (await owner('GET', '/admin/owner/summary')).json()) as any;
+    expect(s.models).toMatchObject({ chat: 'claude-sonnet-5-5', photo: 'claude-sonnet-5-5', coach: 'claude-opus-5-5' });
+    expect((await owner('PUT', '/admin/owner/ai-models', { chat: 'gpt-x' })).status).toBe(400);
+    expect((await client('PUT', '/admin/owner/ai-models', { chat: 'claude-opus-5-5' })).status).toBe(403);
+    const r = (await (await owner('PUT', '/admin/owner/ai-models', { chat: 'claude-opus-5-5' })).json()) as any;
+    expect(r).toMatchObject({ chat: 'claude-opus-5-5', photo: 'claude-sonnet-5-5' });
+    // Le chat utilise bien le modèle choisi.
+    let sent = '';
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_u: any, init: any) => {
+      sent = JSON.parse(String(init.body)).model;
+      return new Response(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: sent, stop_reason: 'end_turn', stop_sequence: null, content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 1 } }), { headers: { 'content-type': 'application/json' } });
+    });
+    expect((await client('POST', '/me/ai-chat', { text: 'Salut' })).status).toBe(200);
+    expect(sent).toBe('claude-opus-5-5');
+  });
+});

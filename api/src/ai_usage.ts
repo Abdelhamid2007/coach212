@@ -72,3 +72,16 @@ export async function overAiBudget(db: D1Database, uid: string, b: AiBudget): Pr
 
 export const BUDGET_MESSAGE =
   "Tu as beaucoup utilisé le Coach IA ce mois-ci : le chat et l'analyse de photo reprennent le 1er du mois. Ton plan, tes séances et ton bilan de la semaine continuent normalement.";
+
+/** Modèles proposés au propriétaire, du plus puissant au plus léger. */
+export const AI_MODEL_CHOICES = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'] as const;
+/** Modèle par défaut de chaque fonction : intermédiaire pour le chat et les photos (rapide, deux fois moins cher), le plus puissant pour le bilan hebdo. */
+export const DEFAULT_KIND_MODELS: Record<AiKind, string> = { chat: 'claude-sonnet-5-5', photo: 'claude-sonnet-5-5', coach: 'claude-opus-5-5' };
+
+/** Modèle à utiliser pour une fonction : réglage du propriétaire, sinon AI_MODEL de l'environnement pour le bilan, sinon le défaut. */
+export function modelFor(settings: Record<string, string>, kind: AiKind, envModel?: string): string {
+  const v = settings[`ai_model_${kind}`];
+  if (v && (AI_MODEL_CHOICES as readonly string[]).includes(v)) return v;
+  if (kind === 'coach' && envModel) return envModel;
+  return DEFAULT_KIND_MODELS[kind];
+}

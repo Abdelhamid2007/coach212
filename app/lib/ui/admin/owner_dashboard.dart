@@ -607,6 +607,7 @@ class _AiTabState extends State<_AiTab> {
           ]),
         ),
       ),
+      _ModelsCard(models: (s['models'] as Map).cast<String, dynamic>(), onSaved: widget.onSaved),
       Card(
         margin: const EdgeInsets.only(top: 12),
         child: Padding(
@@ -979,6 +980,60 @@ class _PaymentsTabState extends State<_PaymentsTab> with AutomaticKeepAliveClien
           ]),
         );
       },
+    );
+  }
+}
+
+const _modelLabels = {
+  'claude-opus-5-5': 'Le plus puissant (Opus)',
+  'claude-sonnet-5-5': 'Intermédiaire (Sonnet) · ~2× moins cher',
+  'claude-haiku-5-5': 'Léger (Haiku) · ~40× moins cher',
+};
+
+/// Modèle IA de chaque fonction, changeable sans nouvelle version de l'app.
+class _ModelsCard extends StatefulWidget {
+  const _ModelsCard({required this.models, required this.onSaved});
+  final Map<String, dynamic> models;
+  final VoidCallback onSaved;
+  @override
+  State<_ModelsCard> createState() => _ModelsCardState();
+}
+
+class _ModelsCardState extends State<_ModelsCard> {
+  late final values = {for (final k in const ['chat', 'photo', 'coach']) k: '${widget.models[k]}'};
+
+  Future<void> save() => guard(context, () async {
+        await AppScope.of(context).api.ownerSetAiModels(values);
+        widget.onSaved();
+      }, success: 'Modèles enregistrés');
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final choices = (widget.models['choices'] as List).cast<String>();
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Modèle IA par fonction', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text('Change sans nouvelle version de l\'app. Compare ensuite la qualité et le coût dans cet onglet.', style: t.bodySmall),
+          for (final k in const ['photo', 'chat', 'coach']) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              key: Key('owner-model-$k'),
+              initialValue: choices.contains(values[k]) ? values[k] : null,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: _kindLabels[k], border: const OutlineInputBorder()),
+              items: [for (final m in choices) DropdownMenuItem(value: m, child: Text(_modelLabels[m] ?? m, overflow: TextOverflow.ellipsis))],
+              onChanged: (v) => setState(() => values[k] = v ?? values[k]!),
+            ),
+          ],
+          const SizedBox(height: 10),
+          FilledButton(key: const Key('owner-models-save'), onPressed: save, child: const Text('Enregistrer les modèles')),
+        ]),
+      ),
     );
   }
 }

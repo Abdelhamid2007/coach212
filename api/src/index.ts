@@ -12,7 +12,7 @@ import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LA
 import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
 import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, runAiCoach, runWeeklyAiCoach, startPending, toBase64 } from './ai_coach_db';
 import { langInstruction, parseLang } from './lang';
-import { BUDGET_MESSAGE, budgetFrom, overAiBudget, recordAiUsage } from './ai_usage';
+import { BUDGET_MESSAGE, budgetFrom, modelFor, overAiBudget, recordAiUsage } from './ai_usage';
 import { ownerRoutes, BLOCKED_MESSAGE } from './owner';
 import { CHAT_DAILY_LIMIT, CHAT_MAX_CHARS, chatClient, chatJson, sendChat, sentToday } from './ai_chat';
 import { applyReferral, referralInfo } from './referral';
@@ -1655,9 +1655,10 @@ app.post('/me/ai-chat', async (c) => {
   if ((await sentToday(c.env.DB, me.sub)) >= CHAT_DAILY_LIMIT) {
     return c.json({ error: `Tu as envoyé ${CHAT_DAILY_LIMIT} messages au Coach IA aujourd'hui : on reprend demain !` }, 429);
   }
-  if (await overAiBudget(c.env.DB, me.sub, budgetFrom(await readSettings(c.env.DB)))) return c.json({ error: BUDGET_MESSAGE, code: 'ai_budget' }, 429);
+  const settings = await readSettings(c.env.DB);
+  if (await overAiBudget(c.env.DB, me.sub, budgetFrom(settings))) return c.json({ error: BUDGET_MESSAGE, code: 'ai_budget' }, 429);
   try {
-    const { reply } = await sendChat(c.env.DB, me.sub, text, chatClient(c.env.ANTHROPIC_API_KEY, c.env.AI_MODEL || DEFAULT_MODEL), typeof b?.lang === 'string' ? b.lang : undefined);
+    const { reply } = await sendChat(c.env.DB, me.sub, text, chatClient(c.env.ANTHROPIC_API_KEY, modelFor(settings, 'chat')), typeof b?.lang === 'string' ? b.lang : undefined);
     return c.json({ reply });
   } catch (e) {
     console.error('ai-chat', e);
@@ -1681,12 +1682,13 @@ app.post('/users/:uid/food-photo', async (c) => {
   if (!type) return bad('Format de photo non pris en charge : prends la photo en JPEG ou PNG.');
   const hint = String(form?.get('hint') ?? '').trim().slice(0, 300);
   const day = today();
-  if (await overAiBudget(c.env.DB, uid, budgetFrom(await readSettings(c.env.DB)))) return c.json({ error: BUDGET_MESSAGE, code: 'ai_budget' }, 429);
+  const settings = await readSettings(c.env.DB);
+  if (await overAiBudget(c.env.DB, uid, budgetFrom(settings))) return c.json({ error: BUDGET_MESSAGE, code: 'ai_budget' }, 429);
   if (!(await takeDailySlot(c.env.DB, uid, day))) {
     return c.json({ error: `Tu as fait ${DAILY_LIMIT} analyses de photo aujourd'hui : réessaie demain ou ajoute l'aliment à la main.` }, 429);
   }
   try {
-    const analyse = foodPhotoClient(c.env.ANTHROPIC_API_KEY, c.env.AI_MODEL || DEFAULT_MODEL);
+    const analyse = foodPhotoClient(c.env.ANTHROPIC_API_KEY, modelFor(settings, 'photo'));
     // Langue envoyée par l'app (sinon celle du compte) : noms des aliments et note dans cette langue.
     const row = await c.env.DB.prepare('SELECT lang FROM users WHERE id=?').bind(uid).first<any>();
     const lang = parseLang(form?.get('lang') ?? row?.lang);
