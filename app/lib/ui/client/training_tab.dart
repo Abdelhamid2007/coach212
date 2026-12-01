@@ -1,8 +1,10 @@
 // Onglet « Séance » : séance du jour, suivi en direct (charges, dernière perf, records, progression) avec minuteur de repos.
 import 'package:coach212/l10n/l10n.dart';
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/alternatives.dart';
 import '../../core/daily.dart';
@@ -212,8 +214,11 @@ class _SetEntry {
   SetLog get log => SetLog(double.tryParse(weight.text.replaceAll(',', '.').trim()) ?? 0, int.tryParse(reps.text.trim()) ?? 0);
 }
 
+/// Séance en cours gardée sur le téléphone : reprise telle quelle si l'app se ferme (appel, batterie…).
+const kSessionDraft = 'coach212_session_draft';
+
 class _LiveSessionState extends State<LiveSession> {
-  final started = DateTime.now();
+  DateTime started = DateTime.now();
   /// Exercices de la séance (le client peut en remplacer un si l'appareil manque).
   late final List<ProgramExercise> items = [...widget.workout.exercises];
   late final List<List<_SetEntry>> sets = [for (final e in items) _entries(e)];
@@ -233,6 +238,57 @@ class _LiveSessionState extends State<LiveSession> {
     for (var i = 0; i < sets.length; i++) {
       _prefill(i);
     }
+    _restoreDraft();
+  }
+
+  String get _draftKey => '${widget.client.uid}|${isoDate(widget.date)}|${widget.workout.name}';
+
+  /// Écrit la séance en cours sur le téléphone (à chaque série cochée, charge tapée ou exercice remplacé).
+  Future<void> _saveDraft() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(kSessionDraft, jsonEncode({
+      'key': _draftKey,
+      'started': started.toIso8601String(),
+      'items': [for (final e in items) {'exerciseId': e.exerciseId, 'replaces': e.replaces}],
+      'sets': [
+        for (final l in sets) [for (final x in l) {'w': x.weight.text, 'r': x.reps.text, 'done': x.done, 'pr': x.record}],
+      ],
+    }));
+  }
+
+  Future<void> _clearDraft() async => (await SharedPreferences.getInstance()).remove(kSessionDraft);
+
+  /// Reprend la séance laissée en cours (même jour, même séance).
+  Future<void> _restoreDraft() async {
+    final raw = (await SharedPreferences.getInstance()).getString(kSessionDraft);
+    if (raw == null || !mounted) return;
+    final d = jsonDecode(raw) as Map<String, dynamic>;
+    if (d['key'] != _draftKey) return;
+    final savedItems = (d['items'] as List).cast<Map>();
+    final savedSets = (d['sets'] as List).cast<List>();
+    if (savedItems.length != items.length) return;
+    var any = false;
+    setState(() {
+      started = DateTime.tryParse(d['started'] as String? ?? '') ?? started;
+      for (var i = 0; i < items.length; i++) {
+        final id = savedItems[i]['exerciseId'] as String?;
+        if (id != null && id != items[i].exerciseId) {
+          items[i] = swapExercise(items[i], id);
+          sets[i] = _entries(items[i]);
+          history[i] = exerciseHistory(widget.client.sessions, id);
+          suggestions[i] = _suggest(i);
+        }
+        final l = savedSets[i].cast<Map>();
+        for (var j = 0; j < sets[i].length && j < l.length; j++) {
+          sets[i][j].weight.text = l[j]['w'] as String? ?? '';
+          sets[i][j].reps.text = l[j]['r'] as String? ?? '';
+          sets[i][j].done = l[j]['done'] == true;
+          sets[i][j].record = l[j]['pr'] as String?;
+          any = any || sets[i][j].done;
+        }
+      }
+    });
+    if (any && mounted) toast(context, tr('Séance reprise là où tu l\'avais laissée'));
   }
 
   /// Pré-remplit chaque série avec la proposition (ou la dernière performance) : il suffit de cocher.
@@ -273,6 +329,7 @@ class _LiveSessionState extends State<LiveSession> {
         suggestions[i] = _suggest(i);
         _prefill(i);
       });
+      _saveDraft();
     }
     final keep = choice.keep && choice.exerciseId != original ? choice.exerciseId : null;
     if (client.swaps[original] != keep) {
@@ -304,6 +361,7 @@ class _LiveSessionState extends State<LiveSession> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('🏆 Nouveau record sur ${items[i].exercise.name} : ${entry.record}'))));
     }
     if (v) startRest(items[i].restSec);
+    _saveDraft();
   }
 
   void startRest(int seconds) {
@@ -345,9 +403,23 @@ class _LiveSessionState extends State<LiveSession> {
     };
     final records = sets.expand((l) => l).where((s) => s.done && s.record != null).map((s) => s.exerciseId).toSet().length;
     if (records > 0) data['records'] = records;
-    await guard(context, () => widget.client.saveSession(widget.date, data),
-        success: records > 0 ? tr('Séance enregistrée 💪 $records record${records > 1 ? 's' : ''} battu${records > 1 ? 's' : ''} !') : tr('Séance enregistrée 💪'));
-    if (mounted) Navigator.pop(context);
+    var online = true;
+    var ok = false;
+    await guard(context, () async {
+      online = await widget.client.saveSession(widget.date, data);
+      ok = true;
+    });
+    if (!ok) return; // Erreur du serveur : la séance reste ouverte et gardée sur le téléphone.
+    await _clearDraft();
+    if (!mounted) return;
+    toast(
+        context,
+        !online
+            ? tr('Pas de réseau : séance gardée sur le téléphone, envoyée dès le retour du réseau.')
+            : records > 0
+                ? tr('Séance enregistrée 💪 $records record${records > 1 ? 's' : ''} battu${records > 1 ? 's' : ''} !')
+                : tr('Séance enregistrée 💪'));
+    Navigator.pop(context);
   }
 
   @override
@@ -407,6 +479,7 @@ class _LiveSessionState extends State<LiveSession> {
                       child: TextField(
                         key: ValueKey('kg_${i}_$j'),
                         controller: sets[i][j].weight,
+                        onChanged: (_) => _saveDraft(),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         decoration: const InputDecoration(labelText: 'kg'),
                       ),
@@ -416,6 +489,7 @@ class _LiveSessionState extends State<LiveSession> {
                       child: TextField(
                         key: ValueKey('reps_${i}_$j'),
                         controller: sets[i][j].reps,
+                        onChanged: (_) => _saveDraft(),
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(labelText: 'reps'),
                       ),

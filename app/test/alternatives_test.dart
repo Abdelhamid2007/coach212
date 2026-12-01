@@ -5,11 +5,13 @@ import 'package:coach212/services/api.dart';
 import 'package:coach212/services/session.dart';
 import 'package:coach212/ui/client/training_tab.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_backend.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   const gym = {Equipment.salleComplete};
   const home = {Equipment.aucun};
 
