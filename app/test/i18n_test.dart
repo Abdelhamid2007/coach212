@@ -3,6 +3,7 @@ import 'package:coach212/core/models.dart';
 import 'package:coach212/core/training.dart';
 import 'package:coach212/l10n/l10n.dart';
 import 'package:coach212/ui/client/scan.dart';
+import 'package:coach212/ui/exercise_animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,7 @@ import 'fake_backend.dart';
 
 void main() {
   ScannerPage.cameraEnabled = false;
+  ExerciseAnimation.play = false;
   tearDown(() => appLang = AppLang.fr);
 
   test('tr : texte exact, modèle avec valeurs, repli en français', () {

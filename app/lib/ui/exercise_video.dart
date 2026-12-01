@@ -6,9 +6,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../core/exercise_anim.dart';
 import '../core/training.dart';
+import 'exercise_animation.dart';
 
+/// Animation de l'exercice dans l'app ; vidéo YouTube si le coach en a choisi une ou s'il n'y a pas d'animation.
 Future<void> openExerciseVideo(BuildContext context, ProgramExercise e) async {
+  if (e.videoUrl.isEmpty && hasAnimation(e.exerciseId)) {
+    return openExerciseAnimation(context, e, onYoutube: () => _openYoutube(context, e));
+  }
+  return _openYoutube(context, e);
+}
+
+Future<void> _openYoutube(BuildContext context, ProgramExercise e) async {
+  if (!context.mounted) return;
   final id = e.youtubeId;
   if (id != null) {
     await Navigator.of(context).push(
@@ -29,11 +40,14 @@ class ExerciseVideoButton extends StatelessWidget {
   final ProgramExercise exercise;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    icon: const Icon(Icons.smart_display_outlined, color: Colors.red),
-    tooltip: exercise.youtubeId != null ? tr('Voir la vidéo') : tr('Chercher des vidéos sur YouTube'),
+  Widget build(BuildContext context) {
+    final anim = exercise.videoUrl.isEmpty && hasAnimation(exercise.exerciseId);
+    return IconButton(
+    icon: anim ? Icon(Icons.play_circle_outline, color: Theme.of(context).colorScheme.primary) : const Icon(Icons.smart_display_outlined, color: Colors.red),
+    tooltip: anim ? tr('Voir l\'animation') : exercise.youtubeId != null ? tr('Voir la vidéo') : tr('Chercher des vidéos sur YouTube'),
     onPressed: () => openExerciseVideo(context, exercise),
   );
+  }
 }
 
 /// Fenêtre du coach pour choisir la vidéo d'un exercice. Renvoie le lien (vide = recherche auto), ou null si annulé.

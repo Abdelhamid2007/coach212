@@ -18,6 +18,7 @@ import '../exercise_video.dart';
 import '../onboarding.dart';
 import '../strength_widgets.dart';
 import 'week_plan.dart';
+import '../exercise_animation.dart';
 
 class TrainingTab extends StatelessWidget {
   const TrainingTab({super.key, required this.client, required this.date});
@@ -69,6 +70,7 @@ class TrainingTab extends StatelessWidget {
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
+                  leading: ExerciseThumb(exerciseId: e.exerciseId),
                   title: Text(e.exercise.name),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     if (!done)
@@ -143,6 +145,7 @@ class TrainingTab extends StatelessWidget {
               for (final e in w.exercises)
                 ListTile(
                   dense: true,
+                  leading: ExerciseThumb(exerciseId: e.exerciseId),
                   title: Text(e.exercise.name),
                   subtitle: Text(tr('${e.sets} × ${e.reps}${e.replaced != null ? ' · remplace ${e.replaced!.name}' : ''}')),
                   trailing: ExerciseVideoButton(exercise: e),
@@ -435,6 +438,7 @@ class _LiveSessionState extends State<LiveSession> {
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
+                  Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: ExerciseThumb(exerciseId: items[i].exerciseId, width: 56)),
                   Expanded(child: Text(items[i].exercise.name, style: Theme.of(context).textTheme.titleMedium)),
                   TextButton.icon(
                     key: ValueKey('swap_$i'),

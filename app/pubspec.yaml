@@ -81,6 +81,7 @@ flutter:
   assets:
     - assets/brand/logo.png
     - assets/sounds/
+    - assets/exercises/
   fonts:
     - family: Anton # logotype « COACH212 » et grands chiffres
       fonts:

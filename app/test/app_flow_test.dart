@@ -3,6 +3,7 @@ import 'package:coach212/main.dart';
 import 'package:coach212/services/api.dart';
 import 'package:coach212/services/session.dart';
 import 'package:coach212/ui/client/scan.dart';
+import 'package:coach212/ui/exercise_animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -60,6 +61,7 @@ Future<void> openBarcodeScan(WidgetTester tester) async {
 
 void main() {
   ScannerPage.cameraEnabled = false;
+  ExerciseAnimation.play = false;
 
   testWidgets('client : formulaire d\'accueil puis tous les onglets', (tester) async {
     final fake = FakeBackend()..addUser('client1', 'client');

@@ -1,5 +1,6 @@
 import 'package:coach212/core/models.dart';
 import 'package:coach212/ui/client/scan.dart';
+import 'package:coach212/ui/exercise_animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +24,7 @@ Future<void> seeText(WidgetTester tester, String text) async {
 
 void main() {
   ScannerPage.cameraEnabled = false;
+  ExerciseAnimation.play = false;
 
   testWidgets('coach : formule, abonnement puis paiement marqué', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');

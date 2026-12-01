@@ -2455,6 +2455,8 @@ const enStrings = <String, String>{
   'Vocal trop court : appuie sur le micro, parle, puis envoie.': 'Voice message too short: tap the mic, speak, then send.',
   'Vocal trop long (3 minutes max.)': 'Voice message too long (3 minutes max.)',
   'Voir': 'View',
+  'Voir aussi une vidéo': 'Also watch a video',
+  'Voir l\'animation': 'See the animation',
   'Voir la vidéo': 'Watch the video',
   'Voir les coachs': 'See the coaches',
   'Voir mes avis ({})': 'See my reviews ({0})',
