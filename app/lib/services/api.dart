@@ -159,6 +159,8 @@ class Api {
   final http.Client _http;
   final String base;
   String? token;
+  /// « Se souvenir de moi » : sinon la session ne dure que jusqu'à la fermeture de l'app (téléphone partagé).
+  bool staySignedIn = true;
 
   static const _tokenKey = 'coach212_token';
 
@@ -169,7 +171,7 @@ class Api {
   Future<void> _saveToken(String? t) async {
     token = t;
     final prefs = await SharedPreferences.getInstance();
-    if (t == null) {
+    if (t == null || !staySignedIn) {
       await prefs.remove(_tokenKey);
     } else {
       await prefs.setString(_tokenKey, t);
