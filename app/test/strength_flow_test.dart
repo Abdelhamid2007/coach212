@@ -6,6 +6,7 @@ import 'package:coach212/ui/exercise_video.dart';
 import 'package:coach212/ui/strength_widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_backend.dart';
 
@@ -20,6 +21,8 @@ Map<String, dynamic> session(String date, List<(String, double, int)> sets) => {
     };
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('séance : dernière perf, proposition, record puis courbe', (tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
@@ -72,5 +75,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(StrengthChart), findsOneWidget);
     expect(find.text('Charge max 62,5 kg'), findsOneWidget);
+  });
+
+  testWidgets('séance : reprise après fermeture de l\'app, puis enregistrée hors ligne et envoyée au retour du réseau', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.currentUser = 'client1';
+    final client = ClientData(Api(client: fake.client, baseUrl: 'http://api'), 'client1');
+    final workout = Workout('Jambes', [ProgramExercise('squat_barre', 2, '8-10', 0)]);
+    final date = DateTime(2026, 11, 17);
+    Future<void> open() async {
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), navigatorKey: nav, home: const Scaffold(body: Text('Accueil'))));
+      nav.currentState!.push(MaterialPageRoute(builder: (_) => LiveSession(client: client, date: date, workout: workout)));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 20)));
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    await tester.enterText(find.byKey(const ValueKey('kg_0_0')), '40');
+    await tester.enterText(find.byKey(const ValueKey('reps_0_0')), '10');
+    await tester.tap(find.byKey(const ValueKey('done_0_0')));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 20)));
+    await tester.pumpAndSettle();
+
+    // L'app se ferme (appel, batterie) puis rouvre la même séance : la série cochée est là.
+    await tester.pumpWidget(const MaterialApp(home: Text('Fermé')));
+    await open();
+    expect(find.widgetWithText(TextField, '40'), findsOneWidget);
+    expect(tester.widget<Checkbox>(find.byKey(const ValueKey('done_0_0'))).value, true);
+    expect(find.textContaining('Séance reprise'), findsOneWidget);
+
+    // Fin de séance sans réseau : rien n'est perdu.
+    fake.offline = true;
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terminer'));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pas de réseau : séance gardée'), findsOneWidget);
+    expect(fake.records['client1/session'], isNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(kSessionDraft), isNull);
+    expect(prefs.getStringList(ClientData.kPendingSessions), hasLength(1));
+
+    // Le réseau revient : la séance part.
+    fake.offline = false;
+    await tester.runAsync(() => client.flushPendingSessions());
+    expect((fake.records['client1/session']!.values.single['data'] as Map)['sets'], [{'exerciseId': 'squat_barre', 'weight': 40.0, 'reps': 10}]);
+    expect(prefs.getStringList(ClientData.kPendingSessions), isEmpty);
   });
 }

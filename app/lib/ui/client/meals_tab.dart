@@ -11,6 +11,7 @@ import '../../core/planner.dart';
 import '../../services/session.dart';
 import '../common.dart';
 import 'food_photo.dart';
+import 'shared_meal_sheet.dart';
 import 'scan.dart';
 
 String fmtG(double g) => g >= 10 ? '${g.round()} g' : '${g.toStringAsFixed(g == g.roundToDouble() ? 0 : 1)} g';
@@ -77,6 +78,7 @@ class MealsTab extends StatelessWidget {
       SectionTitle(tr('Journal du jour')),
       Wrap(spacing: 8, runSpacing: 4, children: [
         FilledButton.tonalIcon(icon: const Icon(Icons.photo_camera), label: Text(tr('Photo du repas')), onPressed: () => photoAndAnalyze(context, client, date)),
+        FilledButton.tonalIcon(icon: const Icon(Icons.groups), label: Text(tr('Plat partagé ou dehors')), onPressed: () => openSharedMealSheet(context, client, date)),
         TextButton.icon(icon: const Icon(Icons.qr_code_scanner), label: Text(tr('Scanner')), onPressed: () => scanAndShow(context, client, date)),
         TextButton.icon(icon: const Icon(Icons.add), label: Text(tr('Aliment')), onPressed: () => _addFood(context)),
       ]),
@@ -87,6 +89,8 @@ class MealsTab extends StatelessWidget {
             dense: true,
             leading: f['data']['scan'] is Map
                 ? ScanBadge(scan: f['data']['scan'] as Map)
+                : f['data']['photo'] is Map && f['data']['photo']['shared'] != null
+                    ? Tooltip(message: tr('Plat partagé ou repas dehors (estimé)'), child: Icon(Icons.groups_outlined))
                 : f['data']['photo'] is Map
                     ? Tooltip(message: tr('Estimé d\'après une photo'), child: Icon(Icons.photo_camera_outlined))
                     : null,

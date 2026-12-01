@@ -128,6 +128,8 @@ class ClientData extends ChangeNotifier {
     }
     loading = false;
     notifyListeners();
+    // Séances finies hors ligne : envoyées dès que le réseau revient.
+    if (error == null) unawaited(flushPendingSessions().catchError((_) => 0));
   }
 
   // ----- Journée -----
@@ -338,11 +340,56 @@ class ClientData extends ChangeNotifier {
     if (swaps[original] != kept) await setSwap(original, kept);
   }
 
-  Future<void> saveSession(DateTime date, Map<String, dynamic> data) async {
+  /// Séances finies sans réseau : gardées sur le téléphone puis envoyées au retour du réseau.
+  static const kPendingSessions = 'coach212_pending_sessions';
+
+  /// Enregistre la séance. Renvoie false si le réseau manque : la séance est gardée sur le
+  /// téléphone et repartira toute seule au prochain chargement (rien n'est perdu).
+  Future<bool> saveSession(DateTime date, Map<String, dynamic> data) async {
     final id = '${isoDate(date)}_${DateTime.now().millisecondsSinceEpoch}';
     sessions.add({'id': id, 'date': isoDate(date), 'data': data});
-    await updateDayLog(date, {'workoutDone': true});
-    await api.saveRecord(uid, 'session', id, isoDate(date), data);
+    try {
+      await api.saveRecord(uid, 'session', id, isoDate(date), data);
+      await updateDayLog(date, {'workoutDone': true});
+      return true;
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      dayLogs[isoDate(date)] = {...dayLog(isoDate(date)), 'workoutDone': true};
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList(kPendingSessions) ?? [];
+      list.add(jsonEncode({'uid': uid, 'id': id, 'date': isoDate(date), 'data': data}));
+      await prefs.setStringList(kPendingSessions, list);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Envoie les séances gardées sur le téléphone (finies sans réseau).
+  Future<int> flushPendingSessions() async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = prefs.getStringList(kPendingSessions) ?? [];
+    if (list.isEmpty) return 0;
+    final keep = <String>[];
+    var sent = 0;
+    for (final raw in list) {
+      final r = jsonDecode(raw) as Map<String, dynamic>;
+      if (r['uid'] != uid) {
+        keep.add(raw);
+        continue;
+      }
+      try {
+        await api.saveRecord(uid, 'session', r['id'] as String, r['date'] as String, (r['data'] as Map).cast<String, dynamic>());
+        final date = DateTime.parse(r['date'] as String);
+        await updateDayLog(date, {'workoutDone': true});
+        if (!sessions.any((x) => x['id'] == r['id'])) sessions.add({'id': r['id'], 'date': r['date'], 'data': r['data']});
+        sent++;
+      } catch (_) {
+        keep.add(raw);
+      }
+    }
+    await prefs.setStringList(kPendingSessions, keep);
+    if (sent > 0) notifyListeners();
+    return sent;
   }
 
   Future<void> saveProfile(Profile p) async {

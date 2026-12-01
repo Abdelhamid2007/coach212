@@ -232,3 +232,65 @@
 {"fr":"Note au moins 2 repas pour voir le bilan de ta journée (mangé, dépensé, déficit).","ar":"سجّل وجبتين على الأقل لترى حصيلة يومك (المأكول، المصروف، العجز).","en":"Log at least 2 meals to see your day's balance (eaten, burned, deficit)."}
 {"fr":"Ma journée en détail","ar":"يومي بالتفصيل","en":"My day in detail"}
 {"fr":"Pas, sommeil, séance, série, tendance et rappels","ar":"الخطوات، النوم، الحصة، السلسلة، الاتجاه والتذكيرات","en":"Steps, sleep, workout, streak, trend and reminders"}
+{"fr":"Séance reprise là où tu l'avais laissée","ar":"استُؤنفت الحصة من حيث توقفت","en":"Workout resumed where you left off"}
+{"fr":"Pas de réseau : séance gardée sur le téléphone, envoyée dès le retour du réseau.","ar":"لا توجد شبكة: الحصة محفوظة في الهاتف وستُرسل عند عودة الشبكة.","en":"No network: workout saved on your phone, sent as soon as you're back online."}
+{"fr": "Tajine de poulet (citron, olives)", "ar": "طاجين الدجاج (الحامض والزيتون)", "en": "Chicken tagine (lemon, olives)"}
+{"fr": "Tajine de viande (pruneaux ou légumes)", "ar": "طاجين اللحم (البرقوق أو الخضر)", "en": "Meat tagine (prunes or vegetables)"}
+{"fr": "Tajine de kefta aux œufs", "ar": "طاجين الكفتة بالبيض", "en": "Kefta tagine with eggs"}
+{"fr": "Tajine de poisson", "ar": "طاجين السمك", "en": "Fish tagine"}
+{"fr": "Couscous aux sept légumes", "ar": "كسكس بسبع خضار", "en": "Seven-vegetable couscous"}
+{"fr": "Rfissa", "ar": "الرفيسة", "en": "Rfissa"}
+{"fr": "Loubia (haricots blancs)", "ar": "اللوبيا", "en": "Loubia (white beans)"}
+{"fr": "Adass (lentilles)", "ar": "العدس", "en": "Adass (lentils)"}
+{"fr": "Harira", "ar": "الحريرة", "en": "Harira"}
+{"fr": "Pastilla au poulet", "ar": "بسطيلة الدجاج", "en": "Chicken pastilla"}
+{"fr": "Seffa (vermicelles sucrés)", "ar": "السفة", "en": "Seffa (sweet vermicelli)"}
+{"fr": "Panini au poulet", "ar": "بانيني بالدجاج", "en": "Chicken panini"}
+{"fr": "Tacos poulet-frites", "ar": "طاكوس دجاج وفريت", "en": "Chicken and fries tacos"}
+{"fr": "Sandwich shawarma", "ar": "ساندويتش شاورما", "en": "Shawarma sandwich"}
+{"fr": "Sandwich au thon", "ar": "ساندويتش التون", "en": "Tuna sandwich"}
+{"fr": "Pizza (2 parts)", "ar": "بيتزا (قطعتان)", "en": "Pizza (2 slices)"}
+{"fr": "Burger et frites", "ar": "برغر وفريت", "en": "Burger and fries"}
+{"fr": "Brochettes grillées", "ar": "قطبان مشوية", "en": "Grilled skewers"}
+{"fr": "Poulet rôti et frites", "ar": "دجاج محمر وفريت", "en": "Roast chicken and fries"}
+{"fr": "Salade composée", "ar": "سلطة مشكلة", "en": "Mixed salad"}
+{"fr": "Msemen farci (khlii ou kefta)", "ar": "مسمن محشو (خليع أو كفتة)", "en": "Stuffed msemen (khlii or kefta)"}
+{"fr": "Jus d'avocat (panaché)", "ar": "عصير الأفوكادو (بناشي)", "en": "Avocado juice (mixed)"}
+{"fr": "1 cuisse ou 2 morceaux + sauce et légumes", "ar": "فخذ أو قطعتان + المرق والخضر", "en": "1 leg or 2 pieces + sauce and vegetables"}
+{"fr": "150 g de viande + sauce et légumes", "ar": "150 غ من اللحم + المرق والخضر", "en": "150 g of meat + sauce and vegetables"}
+{"fr": "6 boulettes + 1 œuf + sauce tomate", "ar": "6 كويرات + بيضة + صلصة الطماطم", "en": "6 meatballs + 1 egg + tomato sauce"}
+{"fr": "200 g de poisson + légumes", "ar": "200 غ من السمك + الخضر", "en": "200 g of fish + vegetables"}
+{"fr": "1 assiette (semoule, légumes, viande)", "ar": "صحن (كسكس، خضر، لحم)", "en": "1 plate (semolina, vegetables, meat)"}
+{"fr": "1 assiette (msemen, poulet, lentilles)", "ar": "صحن (مسمن، دجاج، عدس)", "en": "1 plate (msemen, chicken, lentils)"}
+{"fr": "1 bol", "ar": "زلافة", "en": "1 bowl"}
+{"fr": "1 part (1/8)", "ar": "قطعة (1/8)", "en": "1 slice (1/8)"}
+{"fr": "1 assiette", "ar": "صحن", "en": "1 plate"}
+{"fr": "1 panini", "ar": "بانيني واحد", "en": "1 panini"}
+{"fr": "1 tacos (taille M)", "ar": "طاكوس (حجم M)", "en": "1 tacos (size M)"}
+{"fr": "1 sandwich", "ar": "ساندويتش واحد", "en": "1 sandwich"}
+{"fr": "1/2 baguette", "ar": "نصف خبزة كوميرا", "en": "1/2 baguette"}
+{"fr": "2 parts d'une pizza moyenne", "ar": "قطعتان من بيتزا متوسطة", "en": "2 slices of a medium pizza"}
+{"fr": "1 burger + petite frite", "ar": "برغر + فريت صغير", "en": "1 burger + small fries"}
+{"fr": "3 brochettes + salade, sans pain", "ar": "3 قطبان + سلطة، بدون خبز", "en": "3 skewers + salad, no bread"}
+{"fr": "1/4 de poulet + frites", "ar": "ربع دجاجة + فريت", "en": "1/4 chicken + fries"}
+{"fr": "1 grande assiette", "ar": "صحن كبير", "en": "1 large plate"}
+{"fr": "1 msemen", "ar": "مسمن واحد", "en": "1 msemen"}
+{"fr": "1 grand verre", "ar": "كأس كبير", "en": "1 large glass"}
+{"fr": "Petite", "ar": "صغيرة", "en": "Small"}
+{"fr": "Moyenne", "ar": "متوسطة", "en": "Medium"}
+{"fr": "Grande", "ar": "كبيرة", "en": "Large"}
+{"fr": "{} + {} pain", "ar": "{0} + {1} خبز", "en": "{0} + {1} bread"}
+{"fr": "Plat partagé ou repas dehors", "ar": "طبق مشترك أو وجبة خارج البيت", "en": "Shared dish or eating out"}
+{"fr": "Pas besoin de peser : choisis le plat et ta portion, l'app estime le reste.", "ar": "لا حاجة للوزن: اختر الطبق وحصتك، والتطبيق يقدّر الباقي.", "en": "No need to weigh: pick the dish and your portion, the app estimates the rest."}
+{"fr": "En famille", "ar": "مع العائلة", "en": "With family"}
+{"fr": "Dehors", "ar": "خارج البيت", "en": "Eating out"}
+{"fr": "Ma portion", "ar": "حصتي", "en": "My portion"}
+{"fr": "Moyenne : {}", "ar": "متوسطة: {0}", "en": "Medium: {0}"}
+{"fr": "Morceaux de pain (1/4 de khobz)", "ar": "قطع الخبز (ربع خبزة)", "en": "Pieces of bread (1/4 round loaf)"}
+{"fr": "Moins de pain", "ar": "خبز أقل", "en": "Less bread"}
+{"fr": "Plus de pain", "ar": "خبز أكثر", "en": "More bread"}
+{"fr": "Environ {} kcal · P {} g · G {} g · L {} g", "ar": "حوالي {0} سعرة · ب {1} غ · ك {2} غ · د {3} غ", "en": "About {0} kcal · P {1} g · C {2} g · F {3} g"}
+{"fr": "Estimation : ton Coach IA en tient compte pour le reste de la journée.", "ar": "تقدير: مدربك الذكي يأخذه بعين الاعتبار لباقي اليوم.", "en": "Estimate: your AI Coach takes it into account for the rest of the day."}
+{"fr": "Ajouter au journal", "ar": "أضف إلى السجل", "en": "Add to log"}
+{"fr": "Plat partagé ou dehors", "ar": "طبق مشترك أو خارجاً", "en": "Shared or eating out"}
+{"fr": "Plat partagé ou repas dehors (estimé)", "ar": "طبق مشترك أو وجبة خارجية (تقديري)", "en": "Shared dish or eating out (estimated)"}

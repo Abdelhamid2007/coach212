@@ -100,7 +100,11 @@ class FakeBackend {
   Map<String, dynamic> addUser(String id, String role, {String? coachId}) =>
       users[id] = {'id': id, 'role': role, 'name': role == 'coach' ? 'Coach Test' : 'Client Test', 'email': '$id@test.ma', 'coachId': coachId};
 
+  /// Pas de réseau : chaque requête échoue comme sans connexion.
+  bool offline = false;
+
   http.Client get client => MockClient((req) async {
+        if (offline) throw http.ClientException('Pas de réseau');
         final path = req.url.path;
         final seg = path.split('/').where((s) => s.isNotEmpty).toList();
         http.Response json(Object? o, [int code = 200]) =>
