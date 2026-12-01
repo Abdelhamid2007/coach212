@@ -211,3 +211,24 @@
 {"fr":"Ton coach écrit…","ar":"مدربك يكتب…","en":"Your coach is typing…"}
 {"fr":"Encore {} messages aujourd'hui","ar":"{0} رسائل متبقية اليوم","en":"{0} messages left today"}
 {"fr":"Écris à ton coach…","ar":"اكتب لمدربك…","en":"Write to your coach…"}
+{"fr":"Bienvenue ! Ton plan est prêt.","ar":"مرحباً! خطتك جاهزة.","en":"Welcome! Your plan is ready."}
+{"fr":"Voir mon plan","ar":"عرض خطتي","en":"See my plan"}
+{"fr":"Santé et sport","ar":"الصحة والرياضة","en":"Health and training"}
+{"fr":"Où t'entraînes-tu ?","ar":"أين تتمرن؟","en":"Where do you train?"}
+{"fr":"Ton niveau","ar":"مستواك","en":"Your level"}
+{"fr":"Un problème de santé ou une allergie ? (facultatif)","ar":"مشكلة صحية أو حساسية؟ (اختياري)","en":"A health issue or an allergy? (optional)"}
+{"fr":"Horaires, matériel, repas, blessures : tu compléteras ton profil plus tard, en 2 minutes.","ar":"المواعيد، المعدات، الوجبات، الإصابات: ستكمل ملفك لاحقاً في دقيقتين.","en":"Schedule, equipment, meals, injuries: you'll complete your profile later, in 2 minutes."}
+{"fr":"Complète ton profil (2 min)","ar":"أكمل ملفك (دقيقتان)","en":"Complete your profile (2 min)"}
+{"fr":"Blessures, horaires, matériel et repas : ton plan devient encore plus précis.","ar":"الإصابات، المواعيد، المعدات والوجبات: تصبح خطتك أدق.","en":"Injuries, schedule, equipment and meals: your plan gets even more precise."}
+{"fr":"Maintenant","ar":"الآن","en":"Now"}
+{"fr":"Séance à {}","ar":"الحصة على الساعة {0}","en":"Workout at {0}"}
+{"fr":"{} : prépare ta bouteille d'eau et ta serviette.","ar":"{0}: جهّز قنينة الماء والمنشفة.","en":"{0}: get your water bottle and towel ready."}
+{"fr":"{} : {}","ar":"{0}: {1}","en":"{0}: {1}"}
+{"fr":"{} kcal · touche « J'ai mangé ça » dans Repas une fois fini.","ar":"{0} سعرة · اضغط «أكلت هذا» في الوجبات بعد الانتهاء.","en":"{0} kcal · tap \"I ate this\" in Meals when you're done."}
+{"fr":"Bois encore {} verres d'eau","ar":"اشرب {0} كؤوس ماء أخرى","en":"Drink {0} more glasses of water"}
+{"fr":"Un verre maintenant, puis un toutes les heures.","ar":"كأس الآن، ثم كأس كل ساعة.","en":"One glass now, then one every hour."}
+{"fr":"Journée bouclée, bravo !","ar":"يوم مكتمل، أحسنت!","en":"Day done, well done!"}
+{"fr":"Couche-toi à l'heure : le sommeil fait partie du plan.","ar":"نم في الوقت: النوم جزء من الخطة.","en":"Go to bed on time: sleep is part of the plan."}
+{"fr":"Note au moins 2 repas pour voir le bilan de ta journée (mangé, dépensé, déficit).","ar":"سجّل وجبتين على الأقل لترى حصيلة يومك (المأكول، المصروف، العجز).","en":"Log at least 2 meals to see your day's balance (eaten, burned, deficit)."}
+{"fr":"Ma journée en détail","ar":"يومي بالتفصيل","en":"My day in detail"}
+{"fr":"Pas, sommeil, séance, série, tendance et rappels","ar":"الخطوات، النوم، الحصة، السلسلة، الاتجاه والتذكيرات","en":"Steps, sleep, workout, streak, trend and reminders"}
