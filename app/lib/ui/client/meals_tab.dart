@@ -8,9 +8,12 @@ import '../../core/dishes.dart';
 import '../../core/foods.dart';
 import '../../core/models.dart';
 import '../../core/planner.dart';
+import '../../core/prices.dart';
+import '../../core/recipes.dart';
 import '../../services/session.dart';
 import '../common.dart';
 import 'food_photo.dart';
+import 'recipe_sheet.dart';
 import 'shared_meal_sheet.dart';
 import 'scan.dart';
 
@@ -58,6 +61,19 @@ class MealsTab extends StatelessWidget {
           title: Text(plan.structure.label),
           subtitle: Text(tr('Plan : ${total.kcal.round()} kcal · ${total.protein.round()} g prot. · ${total.carbs.round()} g gluc. · ${total.fat.round()} g lip. · sel ${total.saltG.toStringAsFixed(1)} g')),
           trailing: IconButton(icon: const Icon(Icons.shopping_cart), tooltip: tr('Liste de courses (7 jours)'), onPressed: () => _shopping(context)),
+        ),
+      ),
+      Card(
+        child: SwitchListTile(
+          key: const Key('budget-switch'),
+          secondary: const Icon(Icons.savings_outlined),
+          title: Text(tr('Petit budget')),
+          subtitle: Text(tr('Environ ${fmtDh(meals.fold(0.0, (s, m) => s + mealCostDh(m.ingredients)))} pour les repas du jour (prix moyens au Maroc).')),
+          value: client.profile!.budget,
+          onChanged: (v) {
+            final p = Profile.fromJson(client.profile!.toJson())..budget = v;
+            guard(context, () => client.saveProfile(p), success: v ? tr('Plan petit budget : plats les moins chers en priorité') : tr('Plan normal'));
+          },
         ),
       ),
       if (client.nutritionNotes.isNotEmpty)
@@ -189,11 +205,13 @@ class MealsTab extends StatelessWidget {
 
   void _shopping(BuildContext context) {
     final totals = <String, double>{};
+    var cost = 0.0;
     for (var d = 0; d < 7; d++) {
       final day = date.add(Duration(days: d));
       final meals = _mealsWithSwaps(client.dayPlan(day), client.dayLog(isoDate(day)));
       for (final m in meals) {
         for (final i in m.ingredients) {
+          cost += ingredientCostDh(i.foodId, i.grams);
           if (i.foodId == 'sel' || i.foodId == 'epices') continue;
           totals[i.food.name] = (totals[i.food.name] ?? 0) + i.grams;
         }
@@ -207,6 +225,13 @@ class MealsTab extends StatelessWidget {
         content: SizedBox(
           width: 400,
           child: ListView(shrinkWrap: true, children: [
+            ListTile(
+              key: const Key('shopping-cost'),
+              dense: true,
+              leading: const Icon(Icons.payments_outlined),
+              title: Text(tr('Budget estimé : ${fmtDh(cost)}')),
+              subtitle: Text(tr('Soit ${fmtDh(cost / 7)} par jour. Prix moyens, ils varient selon la ville et la saison.')),
+            ),
             for (final e in sorted)
               ListTile(dense: true, title: Text(e.key), trailing: Text(e.value >= 1000 ? '${(e.value / 1000).toStringAsFixed(2)} kg' : fmtG(e.value))),
           ]),
@@ -252,6 +277,7 @@ class _MealCard extends StatelessWidget {
                 Text(meal.slot.label.toUpperCase(), style: t.labelSmall?.copyWith(color: stepsColor, fontWeight: FontWeight.bold)),
                 Text(meal.dish.name, style: t.titleSmall),
                 Text(tr('${m.kcal.round()} kcal · P ${m.protein.round()} g · G ${m.carbs.round()} g · L ${m.fat.round()} g'), style: t.bodySmall),
+                Text(tr('≈ ${fmtDh(mealCostDh(meal.ingredients))} · ${recipeFor(meal.dish).minutes} min'), style: t.bodySmall?.copyWith(color: Theme.of(context).hintColor)),
               ]),
             ),
           ]),
@@ -298,6 +324,12 @@ class _MealCard extends StatelessWidget {
               child: Text(tr('Un aliment introuvable ? Touche-le pour choisir une alternative.'), style: t.bodySmall?.copyWith(color: Theme.of(context).hintColor)),
             ),
           Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+            TextButton.icon(
+              key: ValueKey('recipe_${meal.dish.id}'),
+              onPressed: () => openRecipeSheet(context, meal),
+              icon: const Icon(Icons.menu_book_outlined),
+              label: Text(tr('Recette')),
+            ),
             TextButton.icon(onPressed: onSwap, icon: const Icon(Icons.swap_horiz), label: Text(tr('Remplacer'))),
             eaten
                 ? Chip(avatar: Icon(Icons.check, color: Colors.green), label: Text(tr('Mangé')))
