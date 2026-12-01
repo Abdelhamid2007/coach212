@@ -9,7 +9,6 @@ import '../core/daily.dart';
 import '../services/session.dart';
 import '../services/sounds.dart';
 import 'account_deletion.dart';
-import 'admin/admin_screen.dart';
 import 'admin/owner_dashboard.dart';
 import 'coach/brand_cards.dart';
 import 'common.dart';
@@ -89,6 +88,19 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
 
+        // ---------- Propriétaire de Coach212 ----------
+        if (u.isAdmin)
+          Card(
+            child: ListTile(
+              key: const ValueKey('settings_owner_dashboard'),
+              leading: const IconBadge(Icons.insights, color: stepsColor),
+              title: const Text('Tableau de bord propriétaire'),
+              subtitle: const Text('Utilisateurs, usage, coût de l\'IA, paiements, blocage'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OwnerDashboard())),
+            ),
+          ),
+
         // ---------- Marque et abonnement (coach) ----------
         if (u.isCoach) ...[
           SectionTitle(tr('Ma marque')),
@@ -97,27 +109,6 @@ class SettingsScreen extends StatelessWidget {
             SectionTitle(tr('Mon abonnement Coach212')),
             SubscriptionCard(sub: u.subscription!),
           ],
-          if (u.isAdmin)
-            Card(
-              child: ListTile(
-                key: const ValueKey('settings_owner_dashboard'),
-                leading: const IconBadge(Icons.insights, color: stepsColor),
-                title: const Text('Tableau de bord propriétaire'),
-                subtitle: const Text('Utilisateurs, usage, coût de l\'IA, paiements, blocage'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OwnerDashboard())),
-              ),
-            ),
-          if (u.isAdmin)
-            Card(
-              child: ListTile(
-                leading: const IconBadge(Icons.admin_panel_settings),
-                title: Text(tr('Tableau de bord Coach212')),
-                subtitle: Text(tr('Tous les coachs, leurs chiffres et leurs abonnements')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminScreen())),
-              ),
-            ),
         ],
 
 

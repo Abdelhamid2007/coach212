@@ -422,7 +422,9 @@ app.get('/me', async (c) => {
     ...(u.role === 'client' ? { coachMode: u.coach_id ? 'humain' : u.coach_mode === 'ia' ? 'ia' : null, coachRequest: await pendingRequest(c, u.id), reviewPrompt: await reviewPrompt(c, u) } : {}),
     avatarUrl: await avatarUrl(c, u.avatar_key), passkeys: keys[0]?.n ?? 0, hasRecoveryCode: !!u.has_recovery,
     notices: notices.map((n) => ({ id: n.id, kind: n.kind, body: n.body, createdAt: n.created_at })),
-    ...(own ? { brand: await brandJson(c, own, u.name), subscription: subscriptionJson(own, today()), isAdmin: await isAdmin(c, u.id) } : {}),
+    // Propriétaire de Coach212 (is_admin ou ADMIN_EMAILS) : quel que soit le type de compte, il voit son tableau de bord.
+    isAdmin: await isAdmin(c, u.id),
+    ...(own ? { brand: await brandJson(c, own, u.name), subscription: subscriptionJson(own, today()) } : {}),
   });
 });
 
