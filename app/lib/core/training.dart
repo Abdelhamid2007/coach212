@@ -267,6 +267,23 @@ enum TrainingSplit {
   static TrainingSplit parse(Object? s) => values.where((v) => v.name == s).firstOrNull ?? auto;
 }
 
+/// Cardio choisi par le client dans son profil, placé dans chaque séance générée.
+enum CardioChoice {
+  auto('Selon mon objectif', 'Cardio modéré en fin de séance seulement si ton objectif est la perte de gras, la sèche ou l\'endurance.'),
+  intense('Cardio intense', 'Échauffement de 5 min, puis fractionné (HIIT) en fin de séance : efforts courts à fond et récupération. 10 à 15 min.'),
+  modere('Cardio modéré', 'Échauffement de 5 min, puis 20 à 30 min à allure régulière en fin de séance : tu peux parler sans être essoufflé.'),
+  sans('Sans cardio', 'Seulement de la musculation, sans cardio dans la séance.');
+
+  const CardioChoice(this.labelFr, this.descriptionFr);
+  final String labelFr;
+  String get label => tr(labelFr);
+  final String descriptionFr;
+  String get description => tr(descriptionFr);
+
+  /// Valeur enregistrée dans le profil. Inconnue ou absente = selon l'objectif.
+  static CardioChoice parse(Object? s) => values.where((v) => v.name == s).firstOrNull ?? auto;
+}
+
 /// Système suivi par le client : celui fixé par le coach, sinon celui choisi par le client.
 TrainingSplit effectiveSplit(TrainingSplit coach, Profile p) => coach != TrainingSplit.auto ? coach : TrainingSplit.parse(p.trainingSplit);
 
@@ -406,6 +423,53 @@ bool _addsCardio(Profile p) => p.goal == Goal.perteGras || p.goal == Goal.seche 
 ProgramExercise _finisher(Set<Equipment> eq) =>
     ProgramExercise(eq.contains(Equipment.salleComplete) ? 'tapis' : 'marche_rapide', 1, '20 min', 0, note: 'Cardio modéré en fin de séance');
 
+/// Cardio réellement programmé : le choix du client, sauf le fractionné pendant une grossesse ou une reprise (remplacé par du modéré).
+CardioChoice plannedCardio(Profile p) {
+  final c = CardioChoice.parse(p.cardio);
+  if (c == CardioChoice.intense && (p.has(Condition.grossesse) || p.goal == Goal.reprise)) return CardioChoice.modere;
+  return c;
+}
+
+/// Place le cardio choisi dans une séance : échauffement au début, cardio modéré ou fractionné à la fin.
+/// « Selon mon objectif » garde le comportement d'origine (cardio modéré de 20 min pour perte de gras, sèche, endurance).
+List<ProgramExercise> _withCardio(List<ProgramExercise> list, Profile p, Set<Equipment> eq) {
+  final choice = plannedCardio(p);
+  if (choice == CardioChoice.auto) return [...list, if (_addsCardio(p)) _finisher(eq)];
+  // Le cardio de la séance vient du choix du client : on retire celui que le programme avait mis.
+  final strength = list.where((e) => e.exercise.muscle != Muscle.cardio).toList();
+  if (choice == CardioChoice.sans) return strength;
+  final gym = eq.contains(Equipment.salleComplete);
+  final used = {for (final e in strength) e.exerciseId};
+  final warmup = ProgramExercise(gym ? 'velo' : 'jumping_jacks', 1, gym ? '5 min' : '3 min', 0, note: 'Échauffement : rythme facile, monte doucement en intensité');
+  final ProgramExercise finish;
+  if (choice == CardioChoice.modere) {
+    final minutes = p.level == Level.debutant ? 20 : (p.goal == Goal.endurance ? 30 : (_addsCardio(p) ? 25 : 20));
+    finish = ProgramExercise(gym ? 'tapis' : 'marche_rapide', 1, '$minutes min', 0,
+        note: gym ? 'Cardio modéré en fin de séance : marche rapide inclinée, tu peux parler sans être essoufflé' : 'Cardio modéré en fin de séance : allure régulière, tu peux parler sans être essoufflé');
+  } else {
+    final rounds = switch (p.level) { Level.debutant => 6, Level.intermediaire => 8, Level.avance => 10 };
+    final home = ['burpees', 'mountain_climbers'].firstWhere((id) => !used.contains(id), orElse: () => 'mountain_climbers');
+    finish = gym
+        ? ProgramExercise('tapis', rounds, '30 s', 60, note: 'Fractionné : 30 s de course rapide, puis 60 s de marche lente (temps de repos)')
+        : ProgramExercise(home, rounds, '20 s', 40, note: 'Fractionné : 20 s à fond, puis 40 s de récupération (temps de repos)');
+  }
+  return [warmup, ...strength, finish];
+}
+
+/// Notes du programme sur le cardio choisi.
+List<String> _cardioNotes(Profile p) {
+  final asked = CardioChoice.parse(p.cardio);
+  final planned = plannedCardio(p);
+  return [
+    if (planned == CardioChoice.intense) 'Cardio intense : échauffement de 5 min au début, fractionné en fin de séance.',
+    if (planned == CardioChoice.modere) 'Cardio modéré : échauffement de 5 min au début, cardio à allure régulière en fin de séance.',
+    if (planned == CardioChoice.sans) 'Sans cardio : séances de musculation seulement.',
+    if (asked == CardioChoice.intense && planned != asked) 'Grossesse ou reprise : le fractionné est remplacé par du cardio modéré.',
+    if (planned == CardioChoice.intense && (p.has(Condition.hypertension) || p.level == Level.debutant))
+      'Fractionné : garde un effort que tu contrôles et arrête en cas de malaise, vertige ou douleur à la poitrine.',
+  ];
+}
+
 List<String> _profileNotes(Profile p) => [
       if (p.level == Level.debutant) 'Débutant : garder 2 répétitions en réserve, apprendre la technique.',
       if (p.goal == Goal.reprise) 'Reprise : intensité basse, augmenter progressivement. Avis médical si blessure.',
@@ -440,14 +504,14 @@ Program _generateSplit(Profile p, TrainingSplit split) {
       }
     }
     earlier.addAll(used);
-    if (_addsCardio(p)) list.add(_finisher(eq));
-    workouts.add(Workout(name, list));
+    workouts.add(Workout(name, _withCardio(list, p, eq)));
   }
   final notes = [
     if (plan.length > days)
       'Cycle de ${plan.length} séances pour $days séance${days > 1 ? 's' : ''} par semaine : les séances s\'enchaînent dans l\'ordre, d\'une semaine à l\'autre.',
     if (limited) 'Matériel limité : certaines séances sont complétées par du gainage et du poids du corps.',
     ..._profileNotes(p),
+    ..._cardioNotes(p),
   ].join('\n');
   return Program('Programme ${p.goal.labelFr.toLowerCase()} · ${split.shortFr} · $days j/sem.', workouts, notes: notes, split: split);
 }
@@ -494,12 +558,10 @@ Program _generateAuto(Profile p) {
       final reps = ex.id == 'gainage' ? '30-45 s' : (ex.muscle == Muscle.cardio ? '10 min' : s.reps);
       list.add(ProgramExercise(ex.id, ex.muscle == Muscle.cardio ? 1 : s.sets, reps, s.rest));
     }
-    if (p.goal == Goal.perteGras || p.goal == Goal.seche || p.goal == Goal.endurance) {
-      list.add(ProgramExercise(eq.contains(Equipment.salleComplete) ? 'tapis' : 'marche_rapide', 1, '20 min', 0, note: 'Cardio modéré en fin de séance'));
-    }
-    workouts.add(Workout(name, list));
+    workouts.add(Workout(name, _withCardio(list, p, eq)));
   }
-  return Program('Programme ${p.goal.labelFr.toLowerCase()} · $days j/sem.', workouts, notes: _profileNotes(p).join('\n'), split: TrainingSplit.auto);
+  return Program('Programme ${p.goal.labelFr.toLowerCase()} · $days j/sem.', workouts,
+      notes: [..._profileNotes(p), ..._cardioNotes(p)].join('\n'), split: TrainingSplit.auto);
 }
 
 /// Adapte une séance au jour : jeûne = volume réduit d'environ 30 %, pas de séries lourdes.

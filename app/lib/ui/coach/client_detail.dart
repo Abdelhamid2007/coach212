@@ -155,6 +155,7 @@ class _ProfileTab extends StatelessWidget {
         row(tr('Ramadan'), p.fastsRamadan ? (p.ramadanActive ? tr('Jeûne, en cours') : tr('Jeûne')) : tr('Ne jeûne pas')),
         row(tr('Niveau'), tr('${p.level.label}, ${p.trainingDaysPerWeek} séances/sem., ${p.place.label}')),
         row(tr('Matériel'), p.equipment.map((e) => e.label).join(', ')),
+        row(tr('Cardio'), CardioChoice.parse(p.cardio).label),
         row(tr('Repas'), p.mealStructure?.label ?? tr('Choix automatique')),
       ])),
       SectionTitle(tr('Objectifs actuels')),

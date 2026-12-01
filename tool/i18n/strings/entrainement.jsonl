@@ -192,3 +192,27 @@
 {"fr":"Écarté à la poulie","ar":"فتح الصدر بالبكرة","en":"Cable fly"}
 {"fr":"Élévations latérales","ar":"الرفع الجانبي","en":"Lateral raises"}
 {"fr":"Élévations latérales à la poulie","ar":"الرفع الجانبي بالبكرة","en":"Cable lateral raises"}
+{"fr":"20 s","ar":"20 ث","en":"20 s"}
+{"fr":"3 min","ar":"3 د","en":"3 min"}
+{"fr":"Cardio intense","ar":"كارديو مكثف","en":"Intense cardio"}
+{"fr":"Cardio intense : échauffement de 5 min au début, fractionné en fin de séance.","ar":"كارديو مكثف: تسخين لمدة 5 دقائق في البداية، ثم تمرين متقطع (HIIT) في نهاية الحصة.","en":"Intense cardio: 5-minute warm-up at the start, intervals at the end of the session."}
+{"fr":"Cardio modéré : échauffement de 5 min au début, cardio à allure régulière en fin de séance.","ar":"كارديو معتدل: تسخين لمدة 5 دقائق في البداية، ثم كارديو بوتيرة ثابتة في نهاية الحصة.","en":"Moderate cardio: 5-minute warm-up at the start, steady-pace cardio at the end of the session."}
+{"fr":"Cardio modéré en fin de séance : allure régulière, tu peux parler sans être essoufflé","ar":"كارديو معتدل في نهاية الحصة: وتيرة ثابتة، تستطيع الكلام دون أن تلهث","en":"Moderate cardio at the end of the session: steady pace, you can talk without being out of breath"}
+{"fr":"Cardio modéré en fin de séance : marche rapide inclinée, tu peux parler sans être essoufflé","ar":"كارديو معتدل في نهاية الحصة: مشي سريع على منحدر، تستطيع الكلام دون أن تلهث","en":"Moderate cardio at the end of the session: fast incline walk, you can talk without being out of breath"}
+{"fr":"Cardio modéré en fin de séance seulement si ton objectif est la perte de gras, la sèche ou l'endurance.","ar":"كارديو معتدل في نهاية الحصة فقط إذا كان هدفك فقدان الدهون أو التنشيف أو التحمل.","en":"Moderate cardio at the end of the session only if your goal is fat loss, cutting or endurance."}
+{"fr":"Fractionné : 20 s à fond, puis 40 s de récupération (temps de repos)","ar":"تمرين متقطع: 20 ثانية بأقصى جهد، ثم 40 ثانية استرجاع (وقت الراحة)","en":"Intervals: 20 s all out, then 40 s of recovery (rest time)"}
+{"fr":"Fractionné : 30 s de course rapide, puis 60 s de marche lente (temps de repos)","ar":"تمرين متقطع: 30 ثانية جري سريع، ثم 60 ثانية مشي بطيء (وقت الراحة)","en":"Intervals: 30 s of fast running, then 60 s of slow walking (rest time)"}
+{"fr":"Fractionné : garde un effort que tu contrôles et arrête en cas de malaise, vertige ou douleur à la poitrine.","ar":"التمرين المتقطع: حافظ على جهد تتحكم فيه وتوقف إذا شعرت بتوعك أو دوار أو ألم في الصدر.","en":"Intervals: keep an effort you can control and stop if you feel unwell, dizzy or have chest pain."}
+{"fr":"Grossesse ou reprise : le fractionné est remplacé par du cardio modéré.","ar":"حمل أو عودة للتمرين: تم تعويض التمرين المتقطع بكارديو معتدل.","en":"Pregnancy or return to training: intervals are replaced with moderate cardio."}
+{"fr":"Sans cardio","ar":"بدون كارديو","en":"No cardio"}
+{"fr":"Sans cardio : séances de musculation seulement.","ar":"بدون كارديو: حصص تقوية عضلية فقط.","en":"No cardio: strength sessions only."}
+{"fr":"Selon mon objectif","ar":"حسب هدفي","en":"Based on my goal"}
+{"fr":"Seulement de la musculation, sans cardio dans la séance.","ar":"تقوية عضلية فقط، بدون كارديو في الحصة.","en":"Strength training only, no cardio in the session."}
+{"fr":"Échauffement : rythme facile, monte doucement en intensité","ar":"تسخين: وتيرة سهلة، ثم زد الشدة تدريجيا","en":"Warm-up: easy pace, gradually build up the intensity"}
+{"fr":"Échauffement de 5 min, puis 20 à 30 min à allure régulière en fin de séance : tu peux parler sans être essoufflé.","ar":"تسخين لمدة 5 دقائق، ثم 20 إلى 30 دقيقة بوتيرة ثابتة في نهاية الحصة: تستطيع الكلام دون أن تلهث.","en":"5-minute warm-up, then 20 to 30 minutes at a steady pace at the end of the session: you can talk without being out of breath."}
+{"fr":"Échauffement de 5 min, puis fractionné (HIIT) en fin de séance : efforts courts à fond et récupération. 10 à 15 min.","ar":"تسخين لمدة 5 دقائق، ثم تمرين متقطع (HIIT) في نهاية الحصة: جهود قصيرة بأقصى قوة مع استرجاع. 10 إلى 15 دقيقة.","en":"5-minute warm-up, then intervals (HIIT) at the end of the session: short all-out efforts and recovery. 10 to 15 minutes."}
+{"fr":"Cardio : {}","ar":"الكارديو: {0}","en":"Cardio: {0}"}
+{"fr":"Programme envoyé par ton coach. Ton choix de cardio lui reste visible.","ar":"البرنامج أرسله مدربك. اختيارك للكارديو يبقى ظاهرا له.","en":"Program sent by your coach. Your cardio choice stays visible to them."}
+{"fr":"Cardio","ar":"الكارديو","en":"Cardio"}
+{"fr":"Cardio pendant la séance","ar":"الكارديو خلال الحصة","en":"Cardio during the session"}
+{"fr":"Le cardio s'ajoute à chaque séance : échauffement au début, cardio à la fin.","ar":"يضاف الكارديو إلى كل حصة: تسخين في البداية وكارديو في النهاية.","en":"Cardio is added to every session: warm-up at the start, cardio at the end."}

@@ -467,7 +467,7 @@ export function buildClientSummary(r: ClientRecords, before: MacroTargets, today
       sexe: p.sex, age: p.age, tailleCm: p.heightCm, poidsDepartKg: p.weightKg, poidsActuelKg: lastKg,
       poidsCibleKg: p.targetWeightKg ?? null, dateCible: p.targetDate ?? null,
       objectif: p.goal, objectifSecondaire: p.secondaryGoal ?? null, activite: p.activity, niveau: p.level,
-      seancesParSemaine: p.trainingDaysPerWeek, lieu: p.place,
+      seancesParSemaine: p.trainingDaysPerWeek, lieu: p.place, cardio: p.cardio ?? 'auto',
       maladies: p.conditions ?? [], allergies: p.allergies ?? [], alimentsRefuses: p.refusedFoods ?? [],
       autresProblemes: clip(p.otherConditions, 300), medicaments: clip(p.medications, 300),
       ramadanEnCours: p.ramadanActive === true,
