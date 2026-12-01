@@ -11,9 +11,9 @@ import '../core/training.dart';
 import 'exercise_animation.dart';
 
 /// Animation de l'exercice dans l'app ; vidéo YouTube si le coach en a choisi une ou s'il n'y a pas d'animation.
-Future<void> openExerciseVideo(BuildContext context, ProgramExercise e) async {
+Future<void> openExerciseVideo(BuildContext context, ProgramExercise e, {VoidCallback? onSwap}) async {
   if (e.videoUrl.isEmpty && hasAnimation(e.exerciseId)) {
-    return openExerciseAnimation(context, e, onYoutube: () => _openYoutube(context, e));
+    return openExerciseAnimation(context, e, onYoutube: () => _openYoutube(context, e), onSwap: onSwap);
   }
   return _openYoutube(context, e);
 }
@@ -36,8 +36,10 @@ Future<void> _openYoutube(BuildContext context, ProgramExercise e) async {
 }
 
 class ExerciseVideoButton extends StatelessWidget {
-  const ExerciseVideoButton({super.key, required this.exercise});
+  const ExerciseVideoButton({super.key, required this.exercise, this.onSwap});
   final ProgramExercise exercise;
+  /// Remplacer l'exercice (bouton dans la fiche d'animation).
+  final VoidCallback? onSwap;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +47,7 @@ class ExerciseVideoButton extends StatelessWidget {
     return IconButton(
     icon: anim ? Icon(Icons.play_circle_outline, color: Theme.of(context).colorScheme.primary) : const Icon(Icons.smart_display_outlined, color: Colors.red),
     tooltip: anim ? tr('Voir l\'animation') : exercise.youtubeId != null ? tr('Voir la vidéo') : tr('Chercher des vidéos sur YouTube'),
-    onPressed: () => openExerciseVideo(context, exercise),
+    onPressed: () => openExerciseVideo(context, exercise, onSwap: onSwap),
   );
   }
 }

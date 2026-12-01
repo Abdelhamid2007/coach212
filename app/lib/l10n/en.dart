@@ -277,6 +277,7 @@ const enStrings = <String, String>{
   'App Zepp > Profil > Ajouter des comptes > Health Connect : active le partage.': 'Zepp app > Profile > Add accounts > Health Connect: turn on sharing.',
   'Apparais dans l\'annuaire : les nouveaux clients de l\'app pourront te choisir.': 'Appear in the directory: new app clients will be able to choose you.',
   'Apparaître dans l\'annuaire': 'Appear in the directory',
+  'Appareil absent ? Choisir un autre exercice': 'Equipment missing? Pick another exercise',
   'Appareil absent ? Remplacer l\'exercice': 'Machine missing? Swap the exercise',
   'Appareil absent dans sa salle : remplacé à chaque séance.': 'Machine not available at their gym: replaced at every session.',
   'Appareil absent ou occupé ? Choisis un exercice qui travaille les mêmes muscles. Séries, répétitions et repos restent les mêmes.': 'Machine missing or busy? Choose an exercise that works the same muscles. Sets, reps and rest stay the same.',

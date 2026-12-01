@@ -80,9 +80,9 @@ class TrainingTab extends StatelessWidget {
                         tooltip: tr('Appareil absent ? Remplacer l\'exercice'),
                         onPressed: () => _swapForDay(context, e, workout.exercises),
                       ),
-                    ExerciseVideoButton(exercise: e),
+                    ExerciseVideoButton(exercise: e, onSwap: done ? null : () => _swapForDay(context, e, workout.exercises)),
                   ]),
-                  onTap: () => openExerciseVideo(context, e),
+                  onTap: () => openExerciseVideo(context, e, onSwap: done ? null : () => _swapForDay(context, e, workout.exercises)),
                   subtitle: Text([
                     if (e.replaced != null) 'remplace ${e.replaced!.name}',
                     tr('${e.sets} × ${e.reps}'),
@@ -446,7 +446,7 @@ class _LiveSessionState extends State<LiveSession> {
                     label: Text(tr('Remplacer')),
                     onPressed: () => _swap(i),
                   ),
-                  ExerciseVideoButton(exercise: items[i]),
+                  ExerciseVideoButton(exercise: items[i], onSwap: () => _swap(i)),
                 ]),
                 if (items[i].replaced != null)
                   Text(tr('Remplace ${items[i].replaced!.name}'), style: TextStyle(fontSize: 12, color: Colors.orange.shade800)),

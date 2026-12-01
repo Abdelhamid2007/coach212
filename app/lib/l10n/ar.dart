@@ -277,6 +277,7 @@ const arStrings = <String, String>{
   'App Zepp > Profil > Ajouter des comptes > Health Connect : active le partage.': 'تطبيق Zepp > الملف > إضافة حسابات > Health Connect: فعّل المشاركة.',
   'Apparais dans l\'annuaire : les nouveaux clients de l\'app pourront te choisir.': 'اظهر في الدليل: سيتمكن عملاء التطبيق الجدد من اختيارك.',
   'Apparaître dans l\'annuaire': 'الظهور في الدليل',
+  'Appareil absent ? Choisir un autre exercice': 'الآلة ماكايناش؟ ختار تمرين آخر',
   'Appareil absent ? Remplacer l\'exercice': 'الآلة غير متوفرة؟ استبدل التمرين',
   'Appareil absent dans sa salle : remplacé à chaque séance.': 'الجهاز غير متوفر في قاعته: يُستبدل في كل حصة.',
   'Appareil absent ou occupé ? Choisis un exercice qui travaille les mêmes muscles. Séries, répétitions et repos restent les mêmes.': 'الآلة غير موجودة أو مشغولة؟ اختر تمرينا يشغّل نفس العضلات. المجموعات والتكرارات والراحة تبقى كما هي.',
