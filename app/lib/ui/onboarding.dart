@@ -140,6 +140,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> save() async {
     p.refusedFoods = refused.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    // Questionnaire express : le reste du profil sera complété plus tard (carte sur l'écran Jour).
+    p.detailsDone = widget.editing;
     setState(() => saving = true);
     await guard(context, () async {
       await widget.client.saveProfile(p);
@@ -149,7 +151,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (!widget.editing) {
         await widget.client.saveMeasurement(DateTime.now(), {'weight': p.weightKg, 'waist': ?w, 'neck': ?n, 'hips': ?h});
       }
-    }, success: widget.editing ? tr('Profil enregistré') : tr('Bienvenue ! Ton coach a reçu ton profil.'));
+    }, success: widget.editing ? tr('Profil enregistré') : tr('Bienvenue ! Ton plan est prêt.'));
     if (mounted) {
       setState(() => saving = false);
       if (widget.editing) Navigator.of(context).pop();
@@ -389,9 +391,85 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ];
   }
 
+  /// Questionnaire express (3 écrans) : le plan s'affiche tout de suite, le reste se complète plus tard.
+  List<Step> get expressSteps {
+    final t = Theme.of(context).textTheme;
+    return [
+      Step(
+        title: Text(tr('Toi')),
+        isActive: step >= 0,
+        content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SegmentedButton<Sex>(
+            segments: [ButtonSegment(value: Sex.homme, label: Text(tr('Homme'))), ButtonSegment(value: Sex.femme, label: Text(tr('Femme')))],
+            selected: {p.sex},
+            onSelectionChanged: (v) => setState(() => p.sex = v.first),
+          ),
+          _num(tr('Âge'), p.age, (v) => p.age = v.round(), suffix: 'ans'),
+          _num(tr('Taille'), p.heightCm, (v) => p.heightCm = v, suffix: 'cm'),
+          _num(tr('Poids actuel'), p.weightKg, (v) => p.weightKg = v, suffix: 'kg'),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            initialValue: cities.containsKey(p.city) ? p.city : 'Casablanca',
+            decoration: InputDecoration(labelText: tr('Ville (heure locale, prières et jeûne)')),
+            items: [
+              for (final e in cities.entries)
+                DropdownMenuItem(value: e.key, child: Text(e.value.country == 'Maroc' ? e.key : '${e.key} (${tr(e.value.country)})')),
+            ],
+            onChanged: (v) => setState(() => p.city = v!),
+          ),
+        ]),
+      ),
+      Step(
+        title: Text(tr('Objectif')),
+        isActive: step >= 1,
+        content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          RadioGroup<Goal>(
+            groupValue: p.goal,
+            onChanged: (v) => setState(() => p.goal = v!),
+            child: Column(children: [
+              for (final g in Goal.values)
+                RadioListTile<Goal>(value: g, title: Text(g.label), subtitle: Text(goalDescriptions[g]!), contentPadding: EdgeInsets.zero, dense: true),
+            ]),
+          ),
+          _num(tr('Poids cible (facultatif)'), p.targetWeightKg ?? 0, (v) => p.targetWeightKg = v > 0 ? v : null, suffix: 'kg'),
+        ]),
+      ),
+      Step(
+        title: Text(tr('Santé et sport')),
+        isActive: step >= 2,
+        content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Où t\'entraînes-tu ?'), style: t.titleSmall),
+          const SizedBox(height: 6),
+          SegmentedButton<TrainingPlace>(
+            segments: [ButtonSegment(value: TrainingPlace.salle, label: Text(tr('Salle'))), ButtonSegment(value: TrainingPlace.maison, label: Text(tr('Maison')))],
+            selected: {p.place == TrainingPlace.aucun ? TrainingPlace.maison : p.place},
+            onSelectionChanged: (v) => setState(() => p.place = v.first),
+          ),
+          const SizedBox(height: 12),
+          Text(tr('Ton niveau'), style: t.titleSmall),
+          const SizedBox(height: 6),
+          SegmentedButton<Level>(
+            segments: [for (final l in Level.values) ButtonSegment(value: l, label: Text(l.label))],
+            selected: {p.level},
+            onSelectionChanged: (v) => setState(() => p.level = v.first),
+          ),
+          const SizedBox(height: 16),
+          Text(tr('Un problème de santé ou une allergie ? (facultatif)'), style: t.titleSmall),
+          const SizedBox(height: 6),
+          _chips(Condition.values, p.conditions, (c) => c.label),
+          const SizedBox(height: 8),
+          _chips(Allergen.values, p.allergies, (a) => a.label),
+          const SizedBox(height: 12),
+          Text(tr('Horaires, matériel, repas, blessures : tu compléteras ton profil plus tard, en 2 minutes.'), style: t.bodySmall),
+          Text(tr('Ces adaptations ne remplacent pas l\'avis d\'un médecin.'), style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
+        ]),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final all = steps;
+    final all = widget.editing ? steps : expressSteps;
     final last = step == all.length - 1;
     return Scaffold(
       appBar: AppBar(
@@ -412,9 +490,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             onStepCancel: step == 0 ? null : () => setState(() => step--),
             controlsBuilder: (context, d) => Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Row(children: [
-                FilledButton(onPressed: d.onStepContinue, child: Text(last ? tr('Enregistrer') : tr('Continuer'))),
-                const SizedBox(width: 8),
+              child: Wrap(spacing: 8, runSpacing: 4, children: [
+                FilledButton(onPressed: d.onStepContinue, child: Text(last ? (widget.editing ? tr('Enregistrer') : tr('Voir mon plan')) : tr('Continuer'))),
                 if (d.onStepCancel != null) TextButton(onPressed: d.onStepCancel, child: Text(tr('Retour'))),
               ]),
             ),

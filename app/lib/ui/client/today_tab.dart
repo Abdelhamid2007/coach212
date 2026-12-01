@@ -4,18 +4,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/daily.dart';
 import '../../core/models.dart';
+import '../../core/now.dart';
 import '../../services/session.dart';
 import '../challenges.dart';
 import '../common.dart';
+import '../onboarding.dart';
 import '../watch_widgets.dart';
 import 'progress_tab.dart' show bilanDue, startWeeklyCheckin;
 import 'wellbeing_card.dart';
 
 class TodayTab extends StatelessWidget {
-  const TodayTab({super.key, required this.client, required this.date, this.onMessageCoach});
+  const TodayTab({super.key, required this.client, required this.date, this.onMessageCoach, this.onOpenTab});
   final ClientData client;
   final DateTime date;
   final VoidCallback? onMessageCoach;
+
+  /// Ouvre un onglet (1 = Repas, 2 = Séance) depuis la carte « Maintenant ».
+  final void Function(int tab)? onOpenTab;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +52,7 @@ class TodayTab extends StatelessWidget {
 
     final cs = Theme.of(context).colorScheme;
     final remaining = t.kcal - eaten.kcal;
+    final loggedMeals = client.foodsOn(key).length;
     final first = s.user!.name.split(' ').first;
     final hour = DateTime.now().hour;
     final hello = hour < 5 ? tr('Bonne nuit') : (hour < 18 ? tr('Bonjour') : tr('Bonsoir'));
@@ -71,6 +77,22 @@ class TodayTab extends StatelessWidget {
             ),
           ),
 
+          // ---------- Questionnaire express : compléter le profil plus tard ----------
+          if (!p.detailsDone)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                child: ListTile(
+                  key: const Key('complete-profile'),
+                  leading: const IconBadge(Icons.tune, color: Color(0xFF7B61FF)),
+                  title: Text(tr('Complète ton profil (2 min)')),
+                  subtitle: Text(tr('Blessures, horaires, matériel et repas : ton plan devient encore plus précis.')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client, editing: true, initialStep: 2))),
+                ),
+              ),
+            ),
+
           // ---------- Bilan du vendredi (dès 10 h, jusqu'à ce qu'il soit envoyé) ----------
           if (isoDate(date) == isoDate(DateTime.now()) && bilanDue(client, DateTime.now()))
             Padding(
@@ -83,6 +105,49 @@ class TodayTab extends StatelessWidget {
                   trailing: FilledButton(onPressed: () => startWeeklyCheckin(context, client), child: Text(tr('Faire'))),
                 ),
               ),
+            ),
+
+          // ---------- Maintenant : la prochaine chose à faire ----------
+          if (isoDate(date) == isoDate(DateTime.now()))
+            Builder(
+              builder: (context) {
+                final plan = client.dayPlan(date);
+                final a = nextAction(
+                  now: DateTime.now(),
+                  meals: [for (final m in plan.meals) NowMeal(m.slot, m.dish.name, m.macros.kcal.round())],
+                  eaten: ((log['mealsEaten'] as List?) ?? const []).cast<int>(),
+                  workoutName: workout == null ? null : tr(workout.name),
+                  workoutTime: workout == null ? null : suggestedTrainingTime(p, ctx, date: date),
+                  workoutDone: log['workoutDone'] == true,
+                  waterMl: water,
+                  waterTargetMl: t.waterMl,
+                );
+                final (icon, color, tab) = switch (a.kind) {
+                  NowKind.workout => (Icons.fitness_center, accent, 2),
+                  NowKind.meal => (Icons.restaurant, stepsColor, 1),
+                  NowKind.water => (Icons.water_drop, waterColor, null),
+                  NowKind.done => (Icons.emoji_events, const Color(0xFFFFB400), null),
+                };
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Card(
+                    child: ListTile(
+                      key: const Key('now-card'),
+                      leading: IconBadge(icon, color: color),
+                      title: Text(tr('Maintenant'), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(a.title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                          Text(a.subtitle),
+                        ],
+                      ),
+                      trailing: tab != null && onOpenTab != null ? const Icon(Icons.chevron_right) : null,
+                      onTap: tab != null && onOpenTab != null ? () => onOpenTab!(tab) : null,
+                    ),
+                  ),
+                );
+              },
             ),
 
           // ---------- Carte héros : calories et macros ----------
@@ -134,23 +199,31 @@ class TodayTab extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)),
-                  child: Row(
-                    children: [
-                      _HeroStat(tr('Mangé'), '${eaten.kcal.round()}'),
-                      _HeroStat(tr('Dépensé'), burned == null ? '~${t.tdee}' : '${burned.round()}'),
-                      _HeroStat(realDeficit >= 0 ? tr('Déficit réel') : tr('Surplus réel'), '${realDeficit.abs().round()}'),
-                    ],
+                // Le bilan de la journée n'a de sens qu'une fois des repas notés : avant, un « déficit »
+                // de 1900 kcal laisserait croire que sauter des repas est une réussite.
+                if (loggedMeals >= 2) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)),
+                    child: Row(
+                      children: [
+                        _HeroStat(tr('Mangé'), '${eaten.kcal.round()}'),
+                        _HeroStat(tr('Dépensé'), burned == null ? '~${t.tdee}' : '${burned.round()}'),
+                        _HeroStat(realDeficit >= 0 ? tr('Déficit réel') : tr('Surplus réel'), '${realDeficit.abs().round()}'),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  tr('${realDeficit >= 0 ? 'Déficit réel : ${realDeficit.round()}' : 'Surplus réel : ${(-realDeficit).round()}'} kcal · '
-                  '${plannedDeficit >= 0 ? 'déficit prévu : $plannedDeficit' : 'surplus prévu : ${-plannedDeficit}'} kcal'),
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
+                  const SizedBox(height: 6),
+                  Text(
+                    tr(
+                      '${realDeficit >= 0 ? 'Déficit réel : ${realDeficit.round()}' : 'Surplus réel : ${(-realDeficit).round()}'} kcal · '
+                      '${plannedDeficit >= 0 ? 'déficit prévu : $plannedDeficit' : 'surplus prévu : ${-plannedDeficit}'} kcal',
+                    ),
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ] else
+                  Text(tr('Note au moins 2 repas pour voir le bilan de ta journée (mangé, dépensé, déficit).'), style: const TextStyle(color: Colors.white70, fontSize: 12)),
               ],
             ),
           ),
@@ -183,9 +256,7 @@ class TodayTab extends StatelessWidget {
                   value: steps >= 1000 ? '${(steps / 1000).toStringAsFixed(1)}k' : steps.round().toString(),
                   unit: '/ ${(t.steps / 1000).toStringAsFixed(1)}k',
                   ratio: t.steps == 0 ? 0 : steps / t.steps,
-                  actions: [
-                    _MiniButton(icon: Icons.flag, tooltip: tr('Ma cible de pas'), onTap: () => _editStepsGoal(context, t.steps)),
-                  ],
+                  actions: [_MiniButton(icon: Icons.flag, tooltip: tr('Ma cible de pas'), onTap: () => _editStepsGoal(context, t.steps))],
                 ),
               ),
               const SizedBox(width: 10),
@@ -209,41 +280,6 @@ class TodayTab extends StatelessWidget {
             ],
           ),
           WellbeingCard(client: client, date: date, onMessageCoach: onMessageCoach),
-          _StepsProgress(
-            steps: steps.round(),
-            goal: t.steps,
-            source: client.overrides.steps != null ? tr('fixée par ton coach') : (p.stepsGoal != null ? tr('ta cible') : tr('calculée selon ton objectif et ta journée')),
-            onEdit: () => _editStepsGoal(context, t.steps),
-            synced: s.health.supported,
-          ),
-          Card(
-            child: ListTile(
-              leading: const IconBadge(Icons.nights_stay, color: sleepColor),
-              title: Text(tr('Coucher conseillé : ${bedtime(p.wakeTime, p.sleepHours)}')),
-              subtitle: Text(sleep == null ? tr('Sommeil de la nuit : non renseigné') : tr('Sommeil de la nuit : ${sleep.toStringAsFixed(1)} h (objectif ${p.sleepHours} h)')),
-              trailing: s.health.supported
-                  ? IconButton(
-                      tooltip: tr('Synchroniser Samsung Health'),
-                      icon: Icon(s.autoHealthSync ? Icons.sync : Icons.sync_disabled, color: s.autoHealthSync ? stepsColor : null),
-                      onPressed: () => guard(context, () async {
-                        final ok = await s.health.connect();
-                        if (!ok) throw Exception(tr('Autorise Coach212 dans Health Connect (Samsung Health > Paramètres > Health Connect).'));
-                        final d = await s.health.readDay(date);
-                        if (d == null) throw Exception(tr('Aucune donnée trouvée pour ce jour.'));
-                        await client.updateDayLog(date, d.toJson());
-                        if (d.weightKg != null) await client.saveMeasurement(date, {'weight': d.weightKg});
-                        if (!s.autoHealthSync) {
-                          await s.setAutoHealthSync(true);
-                          s.startHealthAutoSync();
-                        }
-                      }, success: tr('Samsung Health synchronisé · synchro auto activée')),
-                    )
-                  : null,
-            ),
-          ),
-
-          if (WatchActivityCard.hasData(log)) WatchActivityCard(log: log),
-
           // ---------- Mode du jour ----------
           Card(
             child: Padding(
@@ -307,113 +343,161 @@ class TodayTab extends StatelessWidget {
               ),
             ),
 
-          // ---------- Série et badges ----------
-          if (streakDays > 0 || badges.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  Pill(tr('$streakDays j d\'affilée'), icon: Icons.local_fire_department, color: accent),
-                  for (final b in badges)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: Pill('${b.emoji} ${b.label}', color: cs.primary),
-                    ),
-                ],
-              ),
-            ),
-          ],
           // ---------- Défis lancés par le coach ----------
           ClientChallenges(client: client),
           if (log['workoutMinutes'] != null) Text(tr('Activité enregistrée : ${log['workoutMinutes']} min')),
 
-          // ---------- Séance ----------
-          if (workout != null)
-            Card(
-              child: ListTile(
-                leading: IconBadge(log['workoutDone'] == true ? Icons.check_circle : Icons.fitness_center, color: log['workoutDone'] == true ? stepsColor : accent),
-                title: Text(tr(workout.name)),
-                subtitle: Text(tr('${ctx.place.label} · conseillé à ${suggestedTrainingTime(p, ctx, date: date)} · ${workout.exercises.length} exercices')),
-              ),
-            ),
-
-          // ---------- Tendances ----------
-          if (adj != null || predicted != null) ...[
-            SectionTitle(tr('Tendance')),
-            if (adj != null)
-              Card(
-                child: ListTile(leading: const IconBadge(Icons.tune), title: Text(tr('Ajustement proposé à ton coach')), subtitle: Text(adj.reason)),
-              ),
-            if (predicted != null)
-              Card(
-                child: ListTile(
-                  leading: const IconBadge(Icons.flag, color: accent),
-                  title: Text(tr('Objectif ${p.targetWeightKg} kg estimé vers le ${frDate(predicted, weekday: false)} ${predicted.year}')),
-                  subtitle: Text(tr('Selon ta tendance des 4 dernières semaines')),
-                ),
-              ),
-          ],
-
-          // ---------- Rappels ----------
-          SectionTitle(
-            tr('Rappels du jour'),
-            trailing: s.remindersActive
-                ? TextButton.icon(
-                    icon: const Icon(Icons.notifications_active),
-                    label: Text(tr('Tester')),
-                    onPressed: () => guard(context, () async {
-                      final ok = await s.notifications.requestPermission(force: true);
-                      await s.notifications.showNow(tr('Bois un verre d\'eau 💧'), tr('Test : tes rappels Coach212 fonctionnent.'), kind: 'eau');
-                      final n = await s.scheduleReminders(force: true);
-                      if (context.mounted) {
-                        toast(context, ok ? tr('Notification de test envoyée · $n rappels programmés sur 7 jours') : tr('Notifications bloquées : autorise-les dans les réglages du téléphone'));
-                      }
-                    }),
-                  )
-                : null,
-          ),
+          // ---------- Le reste de la journée, replié pour garder l'écran lisible ----------
           Card(
-            child: Column(
+            clipBehavior: Clip.antiAlias,
+            child: ExpansionTile(
+              key: const Key('day-details'),
+              leading: const Icon(Icons.expand_circle_down_outlined),
+              title: Text(tr('Ma journée en détail')),
+              subtitle: Text(tr('Pas, sommeil, séance, série, tendance et rappels')),
+              childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
               children: [
-                for (final kind in const ['eau', 'seance', 'pesee', 'bilan', 'coucher'])
-                  if (reminders.any((r) => r.kind == kind))
-                    SwitchListTile(
-                      dense: true,
-                      secondary: Icon(switch (kind) {
-                        'eau' => Icons.water_drop,
-                        'seance' => Icons.fitness_center,
-                        'pesee' => Icons.monitor_weight,
-                        'bilan' => Icons.photo_camera,
-                        _ => Icons.bedtime,
-                      }),
-                      title: Text(switch (kind) {
-                        'eau' => tr('Eau'),
-                        'seance' => tr('Entraînement'),
-                        'pesee' => tr('Pesée'),
-                        'bilan' => tr('Bilan du vendredi'),
-                        _ => tr('Coucher'),
-                      }),
-                      subtitle: Text(reminders.where((r) => r.kind == kind).map((r) => r.time).join(' · ')),
-                      value: !client.remindersOff.contains(kind),
-                      onChanged: (on) {
-                        final off = client.remindersOff;
-                        on ? off.remove(kind) : off.add(kind);
-                        // Choix gardé pour les jours suivants ; les rappels se reprogramment tout seuls.
-                        guard(context, () => client.updateDayLog(DateTime.now(), {'remindersOff': off.toList()}));
-                      },
-                    ),
-                if (s.remindersActive) const _ReminderStatus(),
-                if (!s.notifications.supported)
-                  Padding(
-                    padding: EdgeInsets.all(12),
-                    child: Text(tr('Les notifications de rappel fonctionnent dans l\'app Android.'), style: TextStyle(fontSize: 12)),
+                _StepsProgress(
+                  steps: steps.round(),
+                  goal: t.steps,
+                  source: client.overrides.steps != null ? tr('fixée par ton coach') : (p.stepsGoal != null ? tr('ta cible') : tr('calculée selon ton objectif et ta journée')),
+                  onEdit: () => _editStepsGoal(context, t.steps),
+                  synced: s.health.supported,
+                ),
+                Card(
+                  child: ListTile(
+                    leading: const IconBadge(Icons.nights_stay, color: sleepColor),
+                    title: Text(tr('Coucher conseillé : ${bedtime(p.wakeTime, p.sleepHours)}')),
+                    subtitle: Text(sleep == null ? tr('Sommeil de la nuit : non renseigné') : tr('Sommeil de la nuit : ${sleep.toStringAsFixed(1)} h (objectif ${p.sleepHours} h)')),
+                    trailing: s.health.supported
+                        ? IconButton(
+                            tooltip: tr('Synchroniser Samsung Health'),
+                            icon: Icon(s.autoHealthSync ? Icons.sync : Icons.sync_disabled, color: s.autoHealthSync ? stepsColor : null),
+                            onPressed: () => guard(context, () async {
+                              final ok = await s.health.connect();
+                              if (!ok) throw Exception(tr('Autorise Coach212 dans Health Connect (Samsung Health > Paramètres > Health Connect).'));
+                              final d = await s.health.readDay(date);
+                              if (d == null) throw Exception(tr('Aucune donnée trouvée pour ce jour.'));
+                              await client.updateDayLog(date, d.toJson());
+                              if (d.weightKg != null) await client.saveMeasurement(date, {'weight': d.weightKg});
+                              if (!s.autoHealthSync) {
+                                await s.setAutoHealthSync(true);
+                                s.startHealthAutoSync();
+                              }
+                            }, success: tr('Samsung Health synchronisé · synchro auto activée')),
+                          )
+                        : null,
                   ),
+                ),
+
+                if (WatchActivityCard.hasData(log)) WatchActivityCard(log: log),
+
+                // ---------- Série et badges ----------
+                if (streakDays > 0 || badges.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: 40,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        Pill(tr('$streakDays j d\'affilée'), icon: Icons.local_fire_department, color: accent),
+                        for (final b in badges)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Pill('${b.emoji} ${b.label}', color: cs.primary),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                // ---------- Séance ----------
+                if (workout != null)
+                  Card(
+                    child: ListTile(
+                      leading: IconBadge(log['workoutDone'] == true ? Icons.check_circle : Icons.fitness_center, color: log['workoutDone'] == true ? stepsColor : accent),
+                      title: Text(tr(workout.name)),
+                      subtitle: Text(tr('${ctx.place.label} · conseillé à ${suggestedTrainingTime(p, ctx, date: date)} · ${workout.exercises.length} exercices')),
+                    ),
+                  ),
+
+                // ---------- Tendances ----------
+                if (adj != null || predicted != null) ...[
+                  SectionTitle(tr('Tendance')),
+                  if (adj != null)
+                    Card(
+                      child: ListTile(leading: const IconBadge(Icons.tune), title: Text(tr('Ajustement proposé à ton coach')), subtitle: Text(adj.reason)),
+                    ),
+                  if (predicted != null)
+                    Card(
+                      child: ListTile(
+                        leading: const IconBadge(Icons.flag, color: accent),
+                        title: Text(tr('Objectif ${p.targetWeightKg} kg estimé vers le ${frDate(predicted, weekday: false)} ${predicted.year}')),
+                        subtitle: Text(tr('Selon ta tendance des 4 dernières semaines')),
+                      ),
+                    ),
+                ],
+
+                // ---------- Rappels ----------
+                SectionTitle(
+                  tr('Rappels du jour'),
+                  trailing: s.remindersActive
+                      ? TextButton.icon(
+                          icon: const Icon(Icons.notifications_active),
+                          label: Text(tr('Tester')),
+                          onPressed: () => guard(context, () async {
+                            final ok = await s.notifications.requestPermission(force: true);
+                            await s.notifications.showNow(tr('Bois un verre d\'eau 💧'), tr('Test : tes rappels Coach212 fonctionnent.'), kind: 'eau');
+                            final n = await s.scheduleReminders(force: true);
+                            if (context.mounted) {
+                              toast(context, ok ? tr('Notification de test envoyée · $n rappels programmés sur 7 jours') : tr('Notifications bloquées : autorise-les dans les réglages du téléphone'));
+                            }
+                          }),
+                        )
+                      : null,
+                ),
+                Card(
+                  child: Column(
+                    children: [
+                      for (final kind in const ['eau', 'seance', 'pesee', 'bilan', 'coucher'])
+                        if (reminders.any((r) => r.kind == kind))
+                          SwitchListTile(
+                            dense: true,
+                            secondary: Icon(switch (kind) {
+                              'eau' => Icons.water_drop,
+                              'seance' => Icons.fitness_center,
+                              'pesee' => Icons.monitor_weight,
+                              'bilan' => Icons.photo_camera,
+                              _ => Icons.bedtime,
+                            }),
+                            title: Text(switch (kind) {
+                              'eau' => tr('Eau'),
+                              'seance' => tr('Entraînement'),
+                              'pesee' => tr('Pesée'),
+                              'bilan' => tr('Bilan du vendredi'),
+                              _ => tr('Coucher'),
+                            }),
+                            subtitle: Text(reminders.where((r) => r.kind == kind).map((r) => r.time).join(' · ')),
+                            value: !client.remindersOff.contains(kind),
+                            onChanged: (on) {
+                              final off = client.remindersOff;
+                              on ? off.remove(kind) : off.add(kind);
+                              // Choix gardé pour les jours suivants ; les rappels se reprogramment tout seuls.
+                              guard(context, () => client.updateDayLog(DateTime.now(), {'remindersOff': off.toList()}));
+                            },
+                          ),
+                      if (s.remindersActive) const _ReminderStatus(),
+                      if (!s.notifications.supported)
+                        Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text(tr('Les notifications de rappel fonctionnent dans l\'app Android.'), style: TextStyle(fontSize: 12)),
+                        ),
+                    ],
+                  ),
+                ),
+                if (t.notes.isNotEmpty) ...[const SizedBox(height: 8), for (final n in t.notes) Text('• $n', style: Theme.of(context).textTheme.bodySmall)],
               ],
             ),
           ),
-          if (t.notes.isNotEmpty) ...[const SizedBox(height: 8), for (final n in t.notes) Text('• $n', style: Theme.of(context).textTheme.bodySmall)],
           const SizedBox(height: 24),
         ],
       ),
@@ -430,24 +514,35 @@ class TodayTab extends StatelessWidget {
         builder: (ctx, set) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(tr('Ma cible de pas par jour'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              const SizedBox(height: 12),
-              Text('${goal.round()} pas', textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
-              Slider(value: goal.toDouble(), min: 2000, max: 25000, divisions: 46, label: '${goal.round()}', onChanged: (v) => set(() => goal = v)),
-              Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
-                for (final g in const [6000, 8000, 10000, 12000, 15000])
-                  ChoiceChip(label: Text('${g ~/ 1000} 000'), selected: goal.round() == g, onSelected: (_) => set(() => goal = g.toDouble())),
-              ]),
-              if (client.overrides.steps != null) ...[
-                const SizedBox(height: 8),
-                Text(tr('Ton coach a fixé ${client.overrides.steps} pas : sa cible reste prioritaire.'), style: Theme.of(ctx).textTheme.bodySmall, textAlign: TextAlign.center),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(tr('Ma cible de pas par jour'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+                const SizedBox(height: 12),
+                Text(
+                  '${goal.round()} pas',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800),
+                ),
+                Slider(value: goal.toDouble(), min: 2000, max: 25000, divisions: 46, label: '${goal.round()}', onChanged: (v) => set(() => goal = v)),
+                Wrap(
+                  spacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final g in const [6000, 8000, 10000, 12000, 15000])
+                      ChoiceChip(label: Text('${g ~/ 1000} 000'), selected: goal.round() == g, onSelected: (_) => set(() => goal = g.toDouble())),
+                  ],
+                ),
+                if (client.overrides.steps != null) ...[
+                  const SizedBox(height: 8),
+                  Text(tr('Ton coach a fixé ${client.overrides.steps} pas : sa cible reste prioritaire.'), style: Theme.of(ctx).textTheme.bodySmall, textAlign: TextAlign.center),
+                ],
+                const SizedBox(height: 16),
+                FilledButton(onPressed: () => Navigator.pop(ctx, goal.round()), child: Text(tr('Enregistrer ma cible'))),
+                if (p.stepsGoal != null) TextButton(onPressed: () => Navigator.pop(ctx, 0), child: Text(tr('Revenir à la cible automatique'))),
               ],
-              const SizedBox(height: 16),
-              FilledButton(onPressed: () => Navigator.pop(ctx, goal.round()), child: Text(tr('Enregistrer ma cible'))),
-              if (p.stepsGoal != null)
-                TextButton(onPressed: () => Navigator.pop(ctx, 0), child: Text(tr('Revenir à la cible automatique'))),
-            ]),
+            ),
           ),
         ),
       ),
@@ -486,7 +581,8 @@ class _MacroBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ratio = goal <= 0 ? 0.0 : value / goal;
     final over = isMax && ratio > 1;
-    String fmt(double v) => v >= 20 ? v.round().toString() : v.toStringAsFixed(1);
+    // Grammes ronds (pas de « 0.0 g ») ; le sel garde une décimale s'il en a une.
+    String fmt(double v) => !isMax || v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
     return Padding(
       padding: const EdgeInsets.only(bottom: 7),
       child: Column(
@@ -592,7 +688,6 @@ class _MiniButton extends StatelessWidget {
   }
 }
 
-
 /// Progression des pas vers la cible du jour.
 class _StepsProgress extends StatelessWidget {
   const _StepsProgress({required this.steps, required this.goal, required this.source, required this.onEdit, required this.synced});
@@ -612,38 +707,48 @@ class _StepsProgress extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const IconBadge(Icons.directions_walk, color: stepsColor, size: 34),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${_fmt(steps)} / ${_fmt(goal)} pas', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                Text(tr('Cible $source'), style: Theme.of(context).textTheme.bodySmall),
-              ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const IconBadge(Icons.directions_walk, color: stepsColor, size: 34),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${_fmt(steps)} / ${_fmt(goal)} pas', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      Text(tr('Cible $source'), style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                Pill('$pct %', color: ratio >= 1 ? stepsColor : (ratio >= 0.6 ? waterColor : accent)),
+              ],
             ),
-            Pill('$pct %', color: ratio >= 1 ? stepsColor : (ratio >= 0.6 ? waterColor : accent)),
-          ]),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(value: ratio.clamp(0.0, 1.0), minHeight: 12, color: stepsColor, backgroundColor: stepsColor.withValues(alpha: 0.15)),
-          ),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: Text(
-                left <= 0 ? tr('Cible atteinte, bravo ! 🎉') : tr('Encore ${_fmt(left)} pas (environ ${(left / 100).ceil()} min de marche)'),
-                style: TextStyle(color: left <= 0 ? stepsColor : null, fontWeight: FontWeight.w600),
-              ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(value: ratio.clamp(0.0, 1.0), minHeight: 12, color: stepsColor, backgroundColor: stepsColor.withValues(alpha: 0.15)),
             ),
-            TextButton.icon(onPressed: onEdit, icon: const Icon(Icons.flag, size: 18), label: Text(tr('Ma cible'))),
-          ]),
-          Text(
-            synced ? tr('Pas mis à jour automatiquement par Samsung Health.') : tr('Les pas sont mis à jour automatiquement depuis l\'app Android (Samsung Health).'),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ]),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    left <= 0 ? tr('Cible atteinte, bravo ! 🎉') : tr('Encore ${_fmt(left)} pas (environ ${(left / 100).ceil()} min de marche)'),
+                    style: TextStyle(color: left <= 0 ? stepsColor : null, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                TextButton.icon(onPressed: onEdit, icon: const Icon(Icons.flag, size: 18), label: Text(tr('Ma cible'))),
+              ],
+            ),
+            Text(
+              synced ? tr('Pas mis à jour automatiquement par Samsung Health.') : tr('Les pas sont mis à jour automatiquement depuis l\'app Android (Samsung Health).'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
       ),
     );
   }

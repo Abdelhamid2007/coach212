@@ -51,22 +51,31 @@ void main() {
   ScannerPage.cameraEnabled = false;
 
   testWidgets('client : formulaire d\'accueil puis tous les onglets', (tester) async {
-    final fake = FakeBackend()..addUser('coach1', 'coach');
-    fake.addUser('client1', 'client', coachId: 'coach1');
+    final fake = FakeBackend()..addUser('client1', 'client');
     await startAs(tester, fake, 'client1');
 
+    // Questionnaire express : 3 écrans, puis le plan s'affiche.
     expect(find.text('Bienvenue sur Coach212'), findsOneWidget);
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 2; i++) {
       await tapText(tester, 'Continuer');
     }
-    expect(find.textContaining('kcal/jour'), findsWidgets);
-    await tapText(tester, 'Enregistrer');
+    expect(find.text('Santé et sport'), findsOneWidget);
+    await tapText(tester, 'Voir mon plan');
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
 
     expect(fake.profiles['client1'], isNotNull);
+    expect(fake.profiles['client1']!['detailsDone'], false);
     expect(fake.records['client1/measurement'], isNotEmpty);
     expect(find.textContaining('kcal restantes'), findsOneWidget);
+    // Le reste du profil se complète plus tard depuis l'écran Jour.
+    await tapText(tester, 'Complète ton profil (2 min)');
+    expect(find.text('Modifier le profil'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('profile_save')));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(fake.profiles['client1']!['detailsDone'], true);
+    expect(find.text('Complète ton profil (2 min)'), findsNothing);
     await tester.scrollUntilVisible(find.text('Mode du jour'), 300, scrollable: _vertical());
     expect(find.text('Mode du jour'), findsOneWidget);
     await tester.scrollUntilVisible(find.byTooltip('+1 verre (250 ml)'), -300, scrollable: _vertical());
@@ -510,6 +519,7 @@ void main() {
 
   testWidgets('montre : cœur et séances visibles par le client', (tester) async {
     await startAs(tester, watchFake(), 'client1');
+    await _openDayDetails(tester);
     await tester.scrollUntilVisible(find.text('Cœur et séances'), 300, scrollable: _vertical());
     expect(find.text('Repos 58 bpm'), findsOneWidget);
     expect(find.textContaining('Musculation'), findsOneWidget);
@@ -600,6 +610,7 @@ void main() {
     fake.records['client1/daylog'] = {today: {'date': today, 'data': {'steps': 6000}}};
     await startAs(tester, fake, 'client1');
     expect(find.byTooltip('Saisir les pas'), findsNothing);
+    await _openDayDetails(tester);
     await tester.scrollUntilVisible(find.textContaining('pas (environ'), 300, scrollable: _vertical());
     await tapText(tester, 'Ma cible');
     await tapText(tester, '12 000');
@@ -668,6 +679,7 @@ void main() {
     fake.addUser('client1', 'client', coachId: 'coach1');
     fake.profiles['client1'] = Profile().toJson();
     await startAs(tester, fake, 'client1');
+    await tester.scrollUntilVisible(find.text('Comment te sens-tu aujourd\'hui ?'), 300, scrollable: _vertical());
     expect(find.text('Comment te sens-tu aujourd\'hui ?'), findsOneWidget);
     await tapText(tester, '🤒  Pas en forme');
     await tapText(tester, '🤒 Fièvre');
@@ -801,4 +813,11 @@ void main() {
     await tapText(tester, 'Adapter le programme');
     expect(find.text('Envoyer au client'), findsOneWidget);
   });
+}
+
+/// Ouvre « Ma journée en détail » sur l'écran Jour (pas, sommeil, montre, rappels…).
+Future<void> _openDayDetails(WidgetTester tester) async {
+  await tester.scrollUntilVisible(find.text('Ma journée en détail'), 300, scrollable: _vertical());
+  await tester.tap(find.text('Ma journée en détail'));
+  await tester.pumpAndSettle();
 }
