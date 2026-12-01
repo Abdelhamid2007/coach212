@@ -1,4 +1,5 @@
-// Rappels (eau, séance, pesée, coucher) programmés sur le téléphone Android.
+// Rappels (eau, séance, pesée, coucher) : programmés sur le téléphone Android, ou envoyés par le serveur
+// en notification web push sur le site (ordinateur, Android, iPhone avec l'app sur l'écran d'accueil).
 import 'package:coach212/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -6,6 +7,8 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../core/daily.dart';
+import 'api.dart';
+import 'web_push.dart';
 
 class Notifications {
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -15,14 +18,36 @@ class Notifications {
   /// Petite icône blanche de la barre d'état (une image en couleur s'affiche en carré blanc).
   static const _icon = 'ic_stat_coach212';
 
-  /// Les rappels programmés ne fonctionnent que dans l'app Android.
-  bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  /// API du serveur, pour les rappels web push (site).
+  Api? api;
+  final web = WebPush();
+  String? _vapidKey;
+
+  /// Rappels locales : app Android.
+  bool get supportedLocal => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  /// Rappels web push : navigateur qui les gère (sur iPhone : app ajoutée à l'écran d'accueil).
+  bool get supportedWeb => kIsWeb && api != null && web.supported;
+  bool get supported => supportedLocal || supportedWeb;
+  /// iPhone dans Safari, sans l'app sur l'écran d'accueil : les rappels demandent d'abord l'ajout.
+  bool get iosNeedsHomeScreen => kIsWeb && web.isIos && !web.standalone;
+
+  /// Clé du serveur chargée d'avance : sur iPhone, l'autorisation doit être demandée tout de suite au toucher.
+  Future<void> _prefetchKey() async {
+    if (!supportedWeb || _vapidKey != null) return;
+    try {
+      _vapidKey = await api!.pushKey();
+    } catch (_) {}
+  }
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
   Future<void> init() async {
-    if (!supported || _ready) return;
+    if (supportedWeb) {
+      await _prefetchKey();
+      return;
+    }
+    if (!supportedLocal || _ready) return;
     tzdata.initializeTimeZones();
     await _plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings(_icon)));
     _ready = true;
@@ -30,7 +55,15 @@ class Notifications {
 
   /// Demande l'autorisation d'afficher des notifications (Android 13+), une fois par lancement.
   Future<bool> requestPermission({bool force = false}) async {
-    if (!supported) return false;
+    if (supportedWeb) {
+      // Le navigateur ne demande qu'au toucher de l'utilisateur : jamais d'office.
+      if (!force) return await enabled();
+      final sub = await web.subscribe(_vapidKey ?? await api!.pushKey());
+      if (sub == null) return false;
+      await api!.pushSubscribe(sub);
+      return true;
+    }
+    if (!supportedLocal) return false;
     await init();
     if (_asked && !force) return await enabled();
     _asked = true;
@@ -39,7 +72,8 @@ class Notifications {
 
   /// Vrai si Android laisse l'app afficher des notifications.
   Future<bool> enabled() async {
-    if (!supported) return false;
+    if (supportedWeb) return web.permission == 'granted' && await web.current() != null;
+    if (!supportedLocal) return false;
     await init();
     return await _android?.areNotificationsEnabled() ?? false;
   }
@@ -47,7 +81,15 @@ class Notifications {
   /// Remplace tous les rappels programmés par ceux de la liste (plusieurs jours d'avance).
   /// Heure exacte quand Android l'autorise, sinon approximative (quelques minutes de décalage).
   Future<int> scheduleAll(List<TimedReminder> reminders) async {
-    if (!supported) return 0;
+    if (supportedWeb) {
+      await init();
+      if (!await enabled()) return 0;
+      return api!.pushReminders([
+        for (final t in reminders.take(200))
+          {'at': t.at.toUtc().toIso8601String(), 'title': t.reminder.title, 'body': t.reminder.body, 'kind': t.reminder.kind},
+      ]);
+    }
+    if (!supportedLocal) return 0;
     await requestPermission();
     await _plugin.cancelAllPendingNotifications(); // garde les alertes déjà affichées
     final exact = await _android?.canScheduleExactNotifications() ?? false;
@@ -67,8 +109,16 @@ class Notifications {
   }
 
   /// Retire tous les rappels programmés (déconnexion).
-  Future<void> cancelReminders() async {
-    if (!supported) return;
+  Future<void> cancelReminders({bool signOut = false}) async {
+    if (supportedWeb) {
+      if (!signOut) return;
+      // Déconnexion : ce navigateur ne reçoit plus les rappels de ce compte.
+      final endpoint = await web.unsubscribe();
+      if (endpoint != null) await api!.pushUnsubscribe(endpoint);
+      await api!.pushReminders(const []);
+      return;
+    }
+    if (!supportedLocal) return;
     await init();
     await _plugin.cancelAllPendingNotifications();
   }
@@ -77,7 +127,8 @@ class Notifications {
 
   /// Notification immédiate (alerte santé d'un client, nouveau message, test).
   Future<void> showNow(String title, String body, {String kind = 'alertes'}) async {
-    if (!supported) return;
+    if (supportedWeb) return api!.pushTest(title, body);
+    if (!supportedLocal) return;
     await init();
     await _plugin.show(id: _nextId++, title: title, body: body, notificationDetails: _details(kind, Importance.max, big: body));
   }

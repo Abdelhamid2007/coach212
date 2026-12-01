@@ -1,5 +1,6 @@
 // Onglet « Jour » : mode du jour, objectifs, eau, pas, sommeil, bilan quotidien, rappels.
 import 'package:coach212/l10n/l10n.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -562,7 +563,15 @@ class TodayTab extends StatelessWidget {
                       if (!s.notifications.supported)
                         Padding(
                           padding: EdgeInsets.all(12),
-                          child: Text(tr('Les notifications de rappel fonctionnent dans l\'app Android.'), style: TextStyle(fontSize: 12)),
+                          child: Text(
+                            key: const Key('reminders-unsupported'),
+                            s.notifications.iosNeedsHomeScreen
+                                ? tr('Sur iPhone : touche Partager puis « Sur l\'écran d\'accueil », ouvre Coach212 depuis l\'icône et active les rappels ici.')
+                                : kIsWeb
+                                    ? tr('Ce navigateur ne gère pas les notifications : utilise Chrome, Edge, Firefox ou Safari, ou l\'app Android.')
+                                    : tr('Les notifications de rappel fonctionnent dans l\'app Android.'),
+                            style: TextStyle(fontSize: 12),
+                          ),
                         ),
                     ],
                   ),
@@ -881,7 +890,9 @@ class _ReminderStatusState extends State<_ReminderStatus> with WidgetsBindingObs
     return ListTile(
       leading: Icon(Icons.notifications_off, color: cs.error),
       title: Text(tr('Notifications bloquées')),
-      subtitle: Text(tr('Sans elles, aucun rappel ne s\'affiche. Si rien ne se passe : Réglages du téléphone > Applications > Coach212 > Notifications.')),
+      subtitle: Text(kIsWeb
+          ? tr('Touche « Autoriser » puis accepte les notifications. Si rien ne se passe : cadenas à côté de l\'adresse du site > Notifications > Autoriser.')
+          : tr('Sans elles, aucun rappel ne s\'affiche. Si rien ne se passe : Réglages du téléphone > Applications > Coach212 > Notifications.')),
       trailing: FilledButton(
         onPressed: () async {
           final s = AppScope.of(context);

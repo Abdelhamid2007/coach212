@@ -14,6 +14,7 @@ import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, run
 import { langInstruction, parseLang } from './lang';
 import { CHAT_DAILY_LIMIT, CHAT_MAX_CHARS, chatClient, chatJson, sendChat, sentToday } from './ai_chat';
 import { applyReferral, referralInfo } from './referral';
+import { allowedEndpoint, sendDuePushes, sendPush, vapidKeys } from './webpush';
 import { DAILY_LIMIT, foodPhotoClient, friendlyError, giveBackSlot, MAX_BYTES, sniffImageType, takeDailySlot } from './food_photo';
 import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
 import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
@@ -1561,6 +1562,63 @@ app.get('/users/:uid/scan/:code', async (c) => {
 });
 
 // Discussion avec le Coach IA : réservée au client lui-même.
+// ---------- Rappels sur le site et l'iPhone (web push) ----------
+const pushSubject = (env: Env) => env.APP_URL || 'https://coach212.pages.dev';
+
+app.get('/me/push/key', async (c) => c.json({ publicKey: (await vapidKeys(c.env.DB)).publicKey }));
+
+app.post('/me/push/subscribe', async (c) => {
+  const me = c.get('user');
+  const b = await c.req.json<any>().catch(() => ({}));
+  const endpoint = String(b?.endpoint ?? '');
+  const p256dh = String(b?.keys?.p256dh ?? '');
+  const auth = String(b?.keys?.auth ?? '');
+  if (!allowedEndpoint(endpoint) || !/^[A-Za-z0-9_-]{80,100}$/.test(p256dh) || !/^[A-Za-z0-9_-]{16,32}$/.test(auth)) return bad('Abonnement invalide');
+  await c.env.DB.prepare('INSERT INTO push_subs (endpoint, user_id, p256dh, auth) VALUES (?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, p256dh=excluded.p256dh, auth=excluded.auth')
+    .bind(endpoint, me.sub, p256dh, auth).run();
+  return c.json({ ok: true });
+});
+
+app.post('/me/push/unsubscribe', async (c) => {
+  const me = c.get('user');
+  const b = await c.req.json<any>().catch(() => ({}));
+  await c.env.DB.prepare('DELETE FROM push_subs WHERE endpoint=? AND user_id=?').bind(String(b?.endpoint ?? ''), me.sub).run();
+  return c.json({ ok: true });
+});
+
+/** Remplace les rappels à venir (l'app les calcule, 7 jours d'avance). */
+app.put('/me/push/reminders', async (c) => {
+  const me = c.get('user');
+  const b = await c.req.json<any>().catch(() => ({}));
+  const list = Array.isArray(b?.reminders) ? b.reminders.slice(0, 200) : [];
+  const now = Date.now();
+  const rows = list
+    .map((r: any) => ({ at: new Date(String(r?.at ?? '')), title: String(r?.title ?? '').slice(0, 120), body: String(r?.body ?? '').slice(0, 300), kind: String(r?.kind ?? '').slice(0, 20) }))
+    .filter((r: any) => !isNaN(r.at.getTime()) && r.at.getTime() > now && r.at.getTime() < now + 8 * 86400000 && r.title);
+  const db = c.env.DB;
+  await db.batch([
+    db.prepare('DELETE FROM push_queue WHERE user_id=? AND sent=0').bind(me.sub),
+    ...rows.map((r: any) => db.prepare('INSERT INTO push_queue (user_id, at, title, body, kind) VALUES (?,?,?,?,?)').bind(me.sub, r.at.toISOString(), r.title, r.body, r.kind)),
+  ]);
+  return c.json({ ok: true, count: rows.length });
+});
+
+/** Notification d'essai, tout de suite, sur tous les appareils abonnés du client. */
+app.post('/me/push/test', async (c) => {
+  const me = c.get('user');
+  const b = await c.req.json<any>().catch(() => ({}));
+  const { results } = await c.env.DB.prepare('SELECT endpoint, p256dh, auth FROM push_subs WHERE user_id=?').bind(me.sub).all<any>();
+  if (!results.length) return bad('Aucun appareil abonné');
+  const keys = await vapidKeys(c.env.DB);
+  let ok = 0;
+  for (const s of results) {
+    const status = await sendPush(s, { title: String(b?.title || 'Coach212'), body: String(b?.body || 'Les rappels sont activés.'), tag: 'test' }, keys, pushSubject(c.env)).catch(() => 0);
+    if (status === 404 || status === 410) await c.env.DB.prepare('DELETE FROM push_subs WHERE endpoint=?').bind(s.endpoint).run();
+    if (status >= 200 && status < 300) ok++;
+  }
+  return c.json({ ok: ok > 0, sent: ok });
+});
+
 app.get('/me/referral', async (c) => {
   const me = c.get('user');
   if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
@@ -1653,8 +1711,13 @@ app.get('/images/search', async (c) => {
 
 export default {
   fetch: app.fetch,
-  // Tâche quotidienne (wrangler.toml, [triggers]) : relances de paiement et coach IA.
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+  // Tâches planifiées (wrangler.toml, [triggers]) : rappels push toutes les 15 min ; chaque jour, relances de paiement et coach IA.
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    // Toutes les 15 min : rappels web push (site et iPhone).
+    if (event.cron === '*/15 * * * *') {
+      ctx.waitUntil(sendDuePushes(env.DB, pushSubject(env)).then((n) => n && console.log(`Rappels push : ${n}`)));
+      return;
+    }
     ctx.waitUntil(sendReminders(env.DB).then((n) => console.log(`Relances envoyées : ${n}`)));
     // Coach IA : le bilan du vendredi lance l'analyse ; le dimanche, rattrapage pour ceux qui ne l'ont pas envoyé.
     if (new Date().getUTCDay() === 0) ctx.waitUntil(runWeeklyAiCoach(env).then((r) => console.log(`Coach IA : ${r.done} analyses, ${r.errors} erreurs`)));
