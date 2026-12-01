@@ -206,6 +206,13 @@ class Api {
   Future<AppUser> login(String email, String password) => _auth('/auth/login', {'email': email, 'password': password});
   Future<AppUser> registerClient({required String name, required String email, required String password, String ref = ''}) =>
       _auth('/auth/register-client', {'name': name, 'email': email, 'password': password, if (ref.trim().isNotEmpty) 'ref': ref.trim(), 'healthConsent': true});
+  /// Rappels web push (site et iPhone).
+  Future<String> pushKey() async => ((await get('/me/push/key')) as Map<String, dynamic>)['publicKey'] as String;
+  Future<void> pushSubscribe(Map<String, dynamic> sub) => post('/me/push/subscribe', sub);
+  Future<void> pushUnsubscribe(String endpoint) => post('/me/push/unsubscribe', {'endpoint': endpoint});
+  Future<int> pushReminders(List<Map<String, dynamic>> reminders) async =>
+      (((await put('/me/push/reminders', {'reminders': reminders})) as Map<String, dynamic>)['count'] as num?)?.toInt() ?? 0;
+  Future<void> pushTest(String title, String body) => post('/me/push/test', {'title': title, 'body': body});
   /// Parrainage : code personnel, amis inscrits et jours offerts.
   Future<Map<String, dynamic>> referral() async => (await get('/me/referral')) as Map<String, dynamic>;
 

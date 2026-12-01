@@ -40,5 +40,6 @@ RP_ID = "coach212.pages.dev"
 
 # Chaque jour à 8 h UTC (9 h au Maroc) : relances de paiement des abonnements
 # et, le dimanche, rattrapage du coach IA (clients sans analyse depuis 6 jours : bilan du vendredi pas envoyé).
+# Toutes les 15 min : rappels web push (site et iPhone).
 [triggers]
-crons = ["0 8 * * *"]
+crons = ["0 8 * * *", "*/15 * * * *"]

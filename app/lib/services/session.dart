@@ -468,7 +468,9 @@ class ClientData extends ChangeNotifier {
 
 /// Session globale : utilisateur connecté, réglages et services du téléphone.
 class AppSession extends ChangeNotifier {
-  AppSession(this.api);
+  AppSession(this.api) {
+    notifications.api = api;
+  }
   final Api api;
   final health = HealthSync();
   final notifications = Notifications();
@@ -586,13 +588,13 @@ class AppSession extends ChangeNotifier {
     }
   }
 
-  Future<void> _cancelReminders() async {
+  Future<void> _cancelReminders({bool signOut = false}) async {
     _remindersTimer?.cancel();
     _remindersKey = null;
     client?.removeListener(_remindersChanged);
     if (!remindersActive) return;
     try {
-      await notifications.cancelReminders();
+      await notifications.cancelReminders(signOut: signOut);
     } catch (_) {}
   }
 
@@ -607,7 +609,7 @@ class AppSession extends ChangeNotifier {
     _watchTimer?.cancel();
     _lastUnread = null;
     // Notifications locales : seulement dans l'app Android (le site affiche les badges).
-    if (!watchEnabled || !notifications.supported || user == null || (!user!.isCoach && user!.coachId == null)) return; // Coach IA : pas de messagerie
+    if (!watchEnabled || !notifications.supportedLocal || user == null || (!user!.isCoach && user!.coachId == null)) return; // Coach IA : pas de messagerie
     _watch();
     _watchTimer = Timer.periodic(const Duration(seconds: 30), (_) => _watch());
   }
@@ -761,7 +763,7 @@ class AppSession extends ChangeNotifier {
   Future<void> logout() async {
     stopHealthAutoSync();
     stopWatch();
-    await _cancelReminders();
+    await _cancelReminders(signOut: true);
     await api.logout();
     user = null;
     client = null;
