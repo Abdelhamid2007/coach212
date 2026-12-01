@@ -3,6 +3,9 @@
 
 /// Exercices qui ont une animation dans assets/exercises_brick.
 const exercisesWithAnimation = <String>{
+  // Mouvements proches : Pike Push-up (pieds au sol) et Band Biceps Curl (élastique).
+  'pike_sureleve',
+  'curl_serviette',
   'pompes',
   'pompes_inclinees',
   'dc_barre',
@@ -58,10 +61,7 @@ const exercisesWithAnimation = <String>{
 };
 
 /// Exercices sans animation (on garde la vidéo YouTube).
-const exercisesWithoutAnimation = <String>{
-  'pike_sureleve',
-  'curl_serviette',
-};
+const exercisesWithoutAnimation = <String>{};
 
 bool hasAnimation(String exerciseId) => exercisesWithAnimation.contains(exerciseId);
 

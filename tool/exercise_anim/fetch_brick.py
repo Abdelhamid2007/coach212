@@ -23,6 +23,8 @@ if __name__ == '__main__':
     for ours, v in report.items():
         if not v:
             continue
+        if os.path.exists(os.path.join(OUT, f'{ours}.mp4')) and v.get('video'):
+            continue  # déjà téléchargée
         page = get(f"{SITE}/en/exercises/{v['slug']}/").decode('utf-8', 'replace')
         mp4 = re.search(r'/media/ex/[A-Za-z0-9_.-]+\.mp4', page)
         if not mp4:

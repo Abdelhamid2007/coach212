@@ -125,7 +125,13 @@
   "meta": "",
   "video": "/media/ex/face_pull.mp4"
  },
- "pike_sureleve": null,
+ "pike_sureleve": {
+  "slug": "pike-push-up",
+  "match": "exact",
+  "name": "Pike Push-up",
+  "meta": "",
+  "video": "/media/ex/pike_push_up.mp4"
+ },
  "elevations_lat_poulie": {
   "slug": "cable-lateral-raise",
   "match": "exact",
@@ -161,7 +167,13 @@
   "meta": "Biceps · Barbell",
   "video": "/media/ex/barbell_biceps_curl.mp4"
  },
- "curl_serviette": null,
+ "curl_serviette": {
+  "slug": "band-biceps-curl",
+  "match": "exact",
+  "name": "Band Biceps Curl",
+  "meta": "",
+  "video": "/media/ex/band_biceps_curl.mp4"
+ },
  "dips_banc": {
   "slug": "bench-dip",
   "match": "exact",
