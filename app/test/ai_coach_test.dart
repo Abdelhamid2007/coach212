@@ -8,6 +8,7 @@ import 'package:coach212/services/session.dart';
 import 'package:coach212/ui/ai_coach_card.dart';
 import 'package:coach212/ui/client/progress_tab.dart' show bilanDue, photosNeeded;
 import 'package:coach212/ui/client/scan.dart';
+import 'package:coach212/ui/exercise_animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +22,7 @@ Future<void> settle(WidgetTester tester) async {
 
 void main() {
   ScannerPage.cameraEnabled = false;
+  ExerciseAnimation.play = false;
 
   group('modèle', () {
     test('lit l\'historique et décrit les changements', () {

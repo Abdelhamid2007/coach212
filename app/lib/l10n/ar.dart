@@ -2455,6 +2455,8 @@ const arStrings = <String, String>{
   'Vocal trop court : appuie sur le micro, parle, puis envoie.': 'الرسالة الصوتية قصيرة جدا: اضغط على الميكروفون، تكلم، ثم أرسل.',
   'Vocal trop long (3 minutes max.)': 'الرسالة الصوتية طويلة جدا (3 دقائق كحد أقصى)',
   'Voir': 'عرض',
+  'Voir aussi une vidéo': 'شوف حتى فيديو',
+  'Voir l\'animation': 'شوف الحركة',
   'Voir la vidéo': 'مشاهدة الفيديو',
   'Voir les coachs': 'رؤية المدربين',
   'Voir mes avis ({})': 'عرض تقييماتي ({0})',
