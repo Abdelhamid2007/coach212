@@ -3,6 +3,7 @@ import 'package:coach212/l10n/l10n.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/models.dart';
 import '../../core/ai_coach.dart';
 import '../../core/daily.dart';
 import '../../core/nutrition.dart';
@@ -95,6 +96,23 @@ class ProgressTab extends StatelessWidget {
       SectionTitle(tr('Photos'), trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.add_a_photo), label: Text(tr('Semaine ${weekPhotos.length}/4')), onPressed: () => _addPhoto(context))),
       _PhotoCompare(client: client),
       SectionTitle(tr('Bilans hebdomadaires'), trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.edit_note), label: Text(tr('Faire mon bilan')), onPressed: () => _checkin(context))),
+      if (!coachView && client.profile != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(children: [
+            Expanded(child: Text(tr('Jour de mon bilan'))),
+            DropdownButton<int>(
+              key: const Key('checkin-day'),
+              value: client.profile!.checkinDay,
+              items: [for (var d = 1; d <= 7; d++) DropdownMenuItem(value: d, child: Text(weekdayName(d)))],
+              onChanged: (d) {
+                if (d == null) return;
+                final p = Profile.fromJson(client.profile!.toJson())..checkinDay = d;
+                guard(context, () => client.saveProfile(p), success: tr('Bilan le ${weekdayName(d)}'));
+              },
+            ),
+          ]),
+        ),
       if (client.checkins.isEmpty) Text(tr('Aucun bilan pour le moment.')),
       for (final c in client.checkins.reversed)
         CheckinCard(client: client, checkin: c, coachView: coachView, clientName: clientName),
@@ -164,16 +182,31 @@ class ProgressTab extends StatelessWidget {
 
 /// Le bilan de la semaine a-t-il été envoyé depuis vendredi ? (sinon, rappel dans l'onglet Jour du vendredi au dimanche)
 bool bilanDue(ClientData client, DateTime now) {
-  if (now.weekday < DateTime.friday || (now.weekday == DateTime.friday && now.hour * 60 + now.minute < bilanMinutes)) return false;
-  final friday = isoDate(DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - DateTime.friday)));
-  return !client.checkins.any((c) => (c['date'] as String).compareTo(friday) >= 0);
+  final day = client.profile?.checkinDay ?? DateTime.friday;
+  final today = DateTime(now.year, now.month, now.day);
+  final last = today.subtract(Duration(days: (now.weekday - day) % 7));
+  // Rappel du jour du bilan (dès 10 h) jusqu'à 2 jours après, tant que le bilan n'est pas envoyé.
+  if (today.difference(last).inDays > 2) return false;
+  if (last == today && now.hour * 60 + now.minute < bilanMinutes) return false;
+  final from = isoDate(last);
+  return !client.checkins.any((c) => (c['date'] as String).compareTo(from) >= 0);
+}
+
+/// Photos demandées toutes les 2 semaines : pas besoin si 4 vues ont été prises ces 13 derniers jours.
+bool photosNeeded(ClientData client, [DateTime? now]) {
+  final from = isoDate((now ?? DateTime.now()).subtract(const Duration(days: 13)));
+  final views = {
+    for (final p in client.photos)
+      if ((p['date'] as String).compareTo(from) >= 0) (p['data'] as Map)['pose'],
+  }..remove(null);
+  return views.length < 4;
 }
 
 /// Bilan de la semaine : 4 photos, poids et mensurations du jour, ressenti ; puis le coach IA
 /// (s'il suit le client) compare avec la semaine d'avant et ajuste nutrition et charges.
 Future<void> startWeeklyCheckin(BuildContext context, ClientData client) async {
-  // Le bilan demande les 4 photos de la semaine : face, dos, côté gauche, côté droit.
-  if (photosThisWeek(client).length < 4) {
+  // Les 4 photos (face, dos, côté gauche, côté droit) sont demandées toutes les 2 semaines.
+  if (photosNeeded(client) && photosThisWeek(client).length < 4) {
     await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => WeeklyPhotosScreen(client: client)));
     await client.load();
     if (!context.mounted) return;
@@ -487,3 +520,7 @@ class _PhotoCompareState extends State<_PhotoCompare> {
     ]);
   }
 }
+
+
+/// Nom du jour (1 = lundi … 7 = dimanche).
+String weekdayName(int d) => [tr('lundi'), tr('mardi'), tr('mercredi'), tr('jeudi'), tr('vendredi'), tr('samedi'), tr('dimanche')][(d - 1).clamp(0, 6)];

@@ -1,0 +1,46 @@
+import 'package:coach212/core/models.dart';
+import 'package:coach212/core/nutrition.dart';
+import 'package:coach212/core/occasions.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app_flow_test.dart' show startAs, tapText;
+import 'fake_backend.dart';
+
+void main() {
+  final p = Profile()..sex = Sex.femme..weightKg = 70..heightCm = 165..age = 30;
+  final base = computeTargets(p, day: DayContext(mode: DayMode.bureau));
+
+  test('jour de fête : plus de calories sur la journée, repas du plan allégés, protéines gardées', () {
+    final day = occasionDayTargets(base, p, today: Occasion.mariage);
+    expect(day.kcal, base.kcal + 450);
+    expect(day.proteinG, base.proteinG);
+    final plan = occasionPlanTargets(day, Occasion.mariage, p);
+    expect(plan.kcal, day.kcal - 900);
+    expect(plan.proteinG, base.proteinG);
+  });
+
+  test('lendemain : 200 kcal de moins, jamais sous le plancher', () {
+    expect(occasionDayTargets(base, p, yesterday: Occasion.aid).kcal, base.kcal - occasionNextDayCut);
+    final low = Targets(kcal: 1250, proteinG: 100, fatG: 40, carbsG: 120, waterMl: 2000, saltG: 5, steps: 8000, tdee: 1800, notes: const []);
+    expect(occasionDayTargets(low, p, yesterday: Occasion.aid).kcal, 1200);
+    expect(occasionDayTargets(base, p).kcal, base.kcal);
+  });
+
+  testWidgets('le client prévient d\'un mariage : objectif et repas s\'adaptent', (tester) async {
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.profiles['client1'] = p.toJson();
+    await startAs(tester, fake, 'client1');
+    await tapText(tester, 'Une occasion aujourd\'hui ?');
+    await tester.tap(find.byKey(const ValueKey('occasion_mariage')));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+    await tester.pumpAndSettle();
+    final today = isoDate(DateTime.now());
+    expect(fake.records['client1/daylog']![today]!['data']['occasion'], 'mariage');
+    expect(find.text('Mariage : profite !'), findsOneWidget);
+    await tester.tap(find.byTooltip('Retirer l\'occasion'));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+    await tester.pumpAndSettle();
+    expect(fake.records['client1/daylog']![today]!['data']['occasion'], isNull);
+  });
+}

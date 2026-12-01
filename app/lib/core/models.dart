@@ -180,6 +180,7 @@ class Profile {
     this.city = 'Casablanca',
     this.fastsRamadan = true,
     this.detailsDone = true,
+    this.checkinDay = DateTime.friday,
     this.ramadanActive = false,
     this.stepsGoal,
     Map<String, String>? foodSwaps,
@@ -227,6 +228,8 @@ class Profile {
   bool fastsRamadan;
   /// Questionnaire express : false tant que le client n'a pas complété son profil (horaires, matériel, repas…).
   bool detailsDone;
+  /// Jour du bilan de la semaine (1 = lundi … 7 = dimanche), vendredi par défaut.
+  int checkinDay;
   /// Le client est actuellement en période de Ramadan (proposé en mode jeûne chaque jour).
   bool ramadanActive;
   /// Cible de pas par jour choisie par le client (sinon calculée selon l'objectif et le jour).
@@ -270,6 +273,7 @@ class Profile {
         'city': city,
         'fastsRamadan': fastsRamadan,
         'detailsDone': detailsDone,
+        'checkinDay': checkinDay,
         'ramadanActive': ramadanActive,
         if (stepsGoal != null) 'stepsGoal': stepsGoal,
         if (foodSwaps.isNotEmpty) 'foodSwaps': foodSwaps,
@@ -308,6 +312,7 @@ class Profile {
         city: j['city'] as String? ?? 'Casablanca',
         fastsRamadan: j['fastsRamadan'] as bool? ?? true,
         detailsDone: j['detailsDone'] as bool? ?? true,
+        checkinDay: ((j['checkinDay'] as num?)?.toInt() ?? DateTime.friday).clamp(1, 7),
         ramadanActive: j['ramadanActive'] as bool? ?? false,
         stepsGoal: (j['stepsGoal'] as num?)?.toInt(),
         foodSwaps: {

@@ -14,6 +14,7 @@ import '../core/daily.dart';
 import '../core/dishes.dart';
 import '../core/models.dart';
 import '../core/nutrition.dart';
+import '../core/occasions.dart';
 import '../core/planner.dart';
 import '../core/training.dart';
 import 'api.dart';
@@ -190,13 +191,21 @@ class ClientData extends ChangeNotifier {
     });
   }
 
-  Targets targets(DateTime date) => computeTargets(profile!, day: dayContext(date), overrides: overrides);
+  /// Occasion notée pour ce jour (mariage, Aïd, invités…), ou null.
+  Occasion? occasionOn(DateTime date) => Occasion.parse(dayLog(isoDate(date))['occasion']);
+
+  Targets targets(DateTime date) => occasionDayTargets(
+        computeTargets(profile!, day: dayContext(date), overrides: overrides),
+        profile!,
+        today: occasionOn(date),
+        yesterday: occasionOn(date.subtract(const Duration(days: 1))),
+      );
 
   DayPlan dayPlan(DateTime date) {
     final ctx = dayContext(date);
     return buildDayPlan(
       profile: profile!,
-      targets: targets(date),
+      targets: occasionPlanTargets(targets(date), occasionOn(date), profile!),
       day: ctx,
       dishes: allDishes,
       dayIndex: date.difference(DateTime(2024)).inDays,

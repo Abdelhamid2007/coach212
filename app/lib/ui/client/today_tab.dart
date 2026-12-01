@@ -3,14 +3,16 @@ import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/daily.dart';
+import '../../core/ai_coach.dart';
 import '../../core/models.dart';
 import '../../core/now.dart';
+import '../../core/occasions.dart';
 import '../../services/session.dart';
 import '../challenges.dart';
 import '../common.dart';
 import '../onboarding.dart';
 import '../watch_widgets.dart';
-import 'progress_tab.dart' show bilanDue, startWeeklyCheckin;
+import 'progress_tab.dart' show bilanDue, photosNeeded, startWeeklyCheckin;
 import 'wellbeing_card.dart';
 
 class TodayTab extends StatelessWidget {
@@ -101,11 +103,16 @@ class TodayTab extends StatelessWidget {
                 child: ListTile(
                   leading: const IconBadge(Icons.photo_camera, color: Color(0xFF7B61FF)),
                   title: Text(tr('C\'est l\'heure du bilan 📸')),
-                  subtitle: Text(tr('4 photos (face, dos, profils), poids et mensurations : ton coach compare avec la semaine dernière et ajuste ton plan.')),
+                  subtitle: Text(photosNeeded(client)
+                      ? tr('4 photos (toutes les 2 semaines), poids et tour de taille : ton Coach IA compare et ajuste ton plan.')
+                      : tr('Poids, tour de taille et ressenti en 1 minute : ton Coach IA ajuste ton plan.')),
                   trailing: FilledButton(onPressed: () => startWeeklyCheckin(context, client), child: Text(tr('Faire'))),
                 ),
               ),
             ),
+
+          // ---------- Résultat du dernier bilan du Coach IA (7 jours) ----------
+          if (isoDate(date) == isoDate(DateTime.now())) AiWeekResultCard(client: client),
 
           // ---------- Maintenant : la prochaine chose à faire ----------
           if (isoDate(date) == isoDate(DateTime.now()))
@@ -280,6 +287,54 @@ class TodayTab extends StatelessWidget {
             ],
           ),
           WellbeingCard(client: client, date: date, onMessageCoach: onMessageCoach),
+          // ---------- Occasion spéciale : mariage, Aïd, invités… ----------
+          Builder(builder: (context) {
+            final occ = client.occasionOn(date);
+            if (occ != null) {
+              return Card(
+                color: const Color(0xFFFFB400).withValues(alpha: 0.14),
+                child: ListTile(
+                  key: const Key('occasion-on'),
+                  leading: const IconBadge(Icons.celebration, color: Color(0xFFFFB400)),
+                  title: Text(tr('${occ.label} : profite !')),
+                  subtitle: Text(tr('Tes repas du jour sont allégés pour garder ${occ.reserveKcal} kcal au repas de fête. Demain, $occasionNextDayCut kcal de moins, sans sauter de repas.')),
+                  trailing: IconButton(
+                    tooltip: tr('Retirer l\'occasion'),
+                    icon: const Icon(Icons.close),
+                    onPressed: () => guard(context, () => client.updateDayLog(date, {'occasion': null})),
+                  ),
+                ),
+              );
+            }
+            return Card(
+              child: ListTile(
+                key: const Key('occasion-add'),
+                leading: const IconBadge(Icons.celebration, color: Color(0xFFFFB400)),
+                title: Text(tr('Une occasion aujourd\'hui ?')),
+                subtitle: Text(tr('Mariage, Aïd, invités, restaurant : ton plan s\'adapte pour que tu en profites.')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final o = await showModalBottomSheet<Occasion>(
+                    context: context,
+                    showDragHandle: true,
+                    builder: (ctx) => SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(tr('Quelle occasion ?'), style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 12),
+                          Wrap(spacing: 8, runSpacing: 6, children: [
+                            for (final x in Occasion.values) ActionChip(key: ValueKey('occasion_${x.name}'), label: Text(x.label), onPressed: () => Navigator.pop(ctx, x)),
+                          ]),
+                        ]),
+                      ),
+                    ),
+                  );
+                  if (o != null && context.mounted) await guard(context, () => client.updateDayLog(date, {'occasion': o.name}));
+                },
+              ),
+            );
+          }),
           // ---------- Mode du jour ----------
           Card(
             child: Padding(
@@ -817,6 +872,47 @@ class _ReminderStatusState extends State<_ReminderStatus> with WidgetsBindingObs
           await _check();
         },
         child: Text(tr('Autoriser')),
+      ),
+    );
+  }
+}
+
+
+/// Dernier ajustement du Coach IA (moins de 7 jours), affiché en grand sur l'écran Jour
+/// au lieu d'être rangé dans Progrès.
+class AiWeekResultCard extends StatefulWidget {
+  const AiWeekResultCard({super.key, required this.client});
+  final ClientData client;
+  @override
+  State<AiWeekResultCard> createState() => _AiWeekResultCardState();
+}
+
+class _AiWeekResultCardState extends State<AiWeekResultCard> {
+  AiAdjustment? last;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.client.api.aiCoach(widget.client.uid).then((s) {
+      if (mounted) setState(() => last = s.lastApplied);
+    }).catchError((_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = last;
+    if (a == null || DateTime.now().difference(a.createdAt).inDays >= 7) return const SizedBox.shrink();
+    final text = (a.message ?? '').trim().isNotEmpty ? a.message!.trim() : a.reason;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        color: const Color(0xFF7B61FF).withValues(alpha: 0.10),
+        child: ListTile(
+          key: const Key('ai-week-result'),
+          leading: const IconBadge(Icons.auto_awesome, color: Color(0xFF7B61FF)),
+          title: Text(tr('Ton Coach IA a ajusté ton plan')),
+          subtitle: Text(text, maxLines: 6, overflow: TextOverflow.ellipsis),
+        ),
       ),
     );
   }
