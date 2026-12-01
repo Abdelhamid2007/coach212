@@ -142,6 +142,7 @@
     "query": null,
     "score": null,
     "rejected_ids": [
+      "gVb2-co8K-I",
       "i-6ss2VQ044",
       "pPqlXX4vfGI"
     ]
@@ -171,11 +172,11 @@
   {
     "exercise_id": "pike_pushup",
     "exercise_name": "Pompes piquées (pike push-up)",
-    "youtube_video_id": null,
-    "embed_url": null,
-    "duration": null,
-    "title": null,
-    "channel": null,
+    "youtube_video_id": "7k5RS4fr02M",
+    "embed_url": "https://www.youtube.com/embed/7k5RS4fr02M",
+    "duration": 17,
+    "title": "Unlock the Pike Push-Up: Full Anatomy Breakdown 🧬.#shorts .",
+    "channel": "Mo Ashrf",
     "query": null,
     "score": null,
     "rejected_ids": [
@@ -185,11 +186,11 @@
   {
     "exercise_id": "face_pull",
     "exercise_name": "Face pull",
-    "youtube_video_id": null,
-    "embed_url": null,
-    "duration": null,
-    "title": null,
-    "channel": null,
+    "youtube_video_id": "8HWRACQbBh0",
+    "embed_url": "https://www.youtube.com/embed/8HWRACQbBh0",
+    "duration": 42,
+    "title": "Face Pull Exercise for Better Posture & Stronger Upper Back 💪 #health #workout #upperback #stretch",
+    "channel": "Johnson health explainer",
     "query": null,
     "score": null,
     "rejected_ids": [
@@ -254,11 +255,11 @@
   {
     "exercise_id": "squat",
     "exercise_name": "Squat poids du corps",
-    "youtube_video_id": null,
-    "embed_url": null,
-    "duration": null,
-    "title": null,
-    "channel": null,
+    "youtube_video_id": "y7ghbzMemqg",
+    "embed_url": "https://www.youtube.com/embed/y7ghbzMemqg",
+    "duration": 11,
+    "title": "3D Squat Biomechanics: Muscles Worked & Anatomical Breakdown #gym #shortshashtags #workout #pullups",
+    "channel": "Leone",
     "query": null,
     "score": null,
     "rejected_ids": [
@@ -269,11 +270,11 @@
   {
     "exercise_id": "squat_barre",
     "exercise_name": "Squat barre",
-    "youtube_video_id": null,
-    "embed_url": null,
-    "duration": null,
-    "title": null,
-    "channel": null,
+    "youtube_video_id": "REsL0faaOKI",
+    "embed_url": "https://www.youtube.com/embed/REsL0faaOKI",
+    "duration": 11,
+    "title": "Barbell Squat Explained 💪 | Correct Form & Muscles Worked #Shorts",
+    "channel": "Daily workout",
     "query": null,
     "score": null,
     "rejected_ids": [
@@ -305,11 +306,11 @@
   {
     "exercise_id": "fentes",
     "exercise_name": "Fentes alternées",
-    "youtube_video_id": null,
-    "embed_url": null,
-    "duration": null,
-    "title": null,
-    "channel": null,
+    "youtube_video_id": "IaQW48MFeWM",
+    "embed_url": "https://www.youtube.com/embed/IaQW48MFeWM",
+    "duration": 25,
+    "title": "🎥✨ Check out the front-loaded reverse lunge with our latest animation! 💪",
+    "channel": "Muscle & Motion",
     "query": null,
     "score": null,
     "rejected_ids": [
@@ -319,11 +320,11 @@
   {
     "exercise_id": "bulgare",
     "exercise_name": "Squat bulgare",
-    "youtube_video_id": null,
-    "embed_url": null,
-    "duration": null,
-    "title": null,
-    "channel": null,
+    "youtube_video_id": "1spH8kiDeWE",
+    "embed_url": "https://www.youtube.com/embed/1spH8kiDeWE",
+    "duration": 21,
+    "title": "Bulgarian Split Squat 🔥 | 3D Leg Muscle Anatomy 💪 #Shorts",
+    "channel": "Muscle Science 3D",
     "query": null,
     "score": null,
     "rejected_ids": [
@@ -374,17 +375,18 @@
     "query": null,
     "score": null,
     "rejected_ids": [
-      "BPtFR9TEGDU"
+      "BPtFR9TEGDU",
+      "NFOaPMzx8-4"
     ]
   },
   {
     "exercise_id": "kb_swing",
     "exercise_name": "Kettlebell swing",
-    "youtube_video_id": null,
-    "embed_url": null,
-    "duration": null,
-    "title": null,
-    "channel": null,
+    "youtube_video_id": "um1YD41ukLc",
+    "embed_url": "https://www.youtube.com/embed/um1YD41ukLc",
+    "duration": 26,
+    "title": "Why Your Arms Aren’t Doing the Work in a Kettlebell Swing (3D Animation)",
+    "channel": "INSIDE LIFE | ANATOMY",
     "query": null,
     "score": null,
     "rejected_ids": [
@@ -416,11 +418,11 @@
   {
     "exercise_id": "crunch",
     "exercise_name": "Crunch",
-    "youtube_video_id": null,
-    "embed_url": null,
-    "duration": null,
-    "title": null,
-    "channel": null,
+    "youtube_video_id": "cJkTzcbF_eI",
+    "embed_url": "https://www.youtube.com/embed/cJkTzcbF_eI",
+    "duration": 26,
+    "title": "What muscles does a crunch really work? Crunch",
+    "channel": "TrainHive",
     "query": null,
     "score": null,
     "rejected_ids": [
@@ -449,17 +451,18 @@
     "query": null,
     "score": null,
     "rejected_ids": [
+      "4y05AMQSWkI",
       "TICBIjrC8vU"
     ]
   },
   {
     "exercise_id": "marche_rapide",
     "exercise_name": "Marche rapide",
-    "youtube_video_id": null,
-    "embed_url": null,
-    "duration": null,
-    "title": null,
-    "channel": null,
+    "youtube_video_id": "qFTjsmhY5EA",
+    "embed_url": "https://www.youtube.com/embed/qFTjsmhY5EA",
+    "duration": 23,
+    "title": "How Muscles and Bones Work Together During Walking | Human Anatomy #aivideo",
+    "channel": "Bio-Stories",
     "query": null,
     "score": null,
     "rejected_ids": [
