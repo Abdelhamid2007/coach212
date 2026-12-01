@@ -345,6 +345,11 @@ export function cmiPublicRoutes() {
   r.on(['GET', 'POST'], '/cmi/retour', (c) => {
     const ok = c.req.query('etat') === 'ok';
     const back = c.env.APP_URL ? `\n\nRetourne dans Coach212 : ${c.env.APP_URL}` : '\n\nTu peux fermer cette page et revenir dans l\'app Coach212.';
+    if (c.req.query('pour') === 'ia') {
+      return ok
+        ? c.html(renderNotice('Merci, ton paiement est reçu !', `Ton Coach IA est activé dans quelques secondes. Reviens dans l'app et touche « J'ai payé, actualiser ».${back}`))
+        : c.html(renderNotice('Paiement non abouti', `Le paiement a été refusé ou annulé : aucun montant n'a été prélevé. Tu peux réessayer depuis l'app.${back}`));
+    }
     if (c.req.query('pour') === 'abonnement') {
       return ok
         ? c.html(renderNotice('Merci, ton paiement est reçu !', `Ton abonnement Coach212 est activé dans quelques secondes. Dans l'app, ouvre « Mon compte » pour le voir.${back}`))

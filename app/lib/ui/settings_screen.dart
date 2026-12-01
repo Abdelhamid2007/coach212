@@ -14,6 +14,7 @@ import 'common.dart';
 import 'onboarding.dart';
 import 'password_recovery.dart';
 import 'guides.dart';
+import 'client/ai_plan_screen.dart';
 import 'client/subscription_screen.dart';
 import 'client/week_plan.dart';
 import 'watch_widgets.dart';
@@ -166,7 +167,20 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuidesScreen(profile: client!.profile))),
             ),
           ),
-        if (client != null)
+        if (client != null && client!.aiPlan != null)
+          Card(
+            child: ListTile(
+              key: const ValueKey('settings_ai_plan'),
+              leading: const IconBadge(Icons.auto_awesome, color: waterColor),
+              title: Text(tr('Mon abonnement Coach IA')),
+              subtitle: Text(client!.aiPlan!['paid'] == true
+                  ? tr('Actif jusqu\'au ${frDate(DateTime.parse(client!.aiPlan!['accessUntil'] as String), weekday: false)}')
+                  : tr('Essai gratuit, prix, paiement par carte')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AiPlanScreen(client: client!))),
+            ),
+          )
+        else if (client != null)
           Card(
             child: ListTile(
               leading: const IconBadge(Icons.credit_card, color: waterColor),

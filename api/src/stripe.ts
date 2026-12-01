@@ -359,6 +359,11 @@ export function stripePublicRoutes() {
     const html = (title: string, text: string) => c.html(renderNotice(title, text + back));
     if (forClient && state === 'ok') return html('Merci, ton paiement est reçu !', 'Ton abonnement est prolongé dans quelques secondes. Ton coach est prévenu.');
     if (forClient) return html('Paiement annulé', "Aucun montant n'a été prélevé. Tu peux réessayer depuis « Mon abonnement ».");
+    if (c.req.query('pour') === 'ia') {
+      return state === 'ok'
+        ? html('Merci, ton paiement est reçu !', 'Ton Coach IA est activé dans quelques secondes. Reviens dans l\'app et touche « J\'ai payé, actualiser ».')
+        : html('Paiement annulé', "Aucun montant n'a été prélevé. Tu peux réessayer depuis l'app.");
+    }
     if (c.req.query('pour') === 'abonnement') {
       return state === 'ok'
         ? html('Merci, ton paiement est reçu !', 'Ton abonnement Coach212 est activé dans quelques secondes. Dans l\'app, ouvre « Mon compte » pour le voir.')

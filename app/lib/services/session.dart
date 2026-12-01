@@ -49,6 +49,10 @@ class ClientData extends ChangeNotifier {
   /// Charges prescrites par le coach IA pour la prochaine séance (par exercice).
   Map<String, AiLoad> aiLoads = {};
   List<Dish> coachDishes = [];
+  /// Abonnement Coach IA (essai, échéance) ; null si inconnu.
+  Map<String, dynamic>? aiPlan;
+  /// Essai fini sans abonnement : l'app affiche l'écran d'abonnement.
+  bool get aiExpired => aiPlan?['active'] == false;
   List<Map<String, dynamic>> measurements = [];
   Map<String, Map<String, dynamic>> dayLogs = {};
   List<Map<String, dynamic>> foodEntries = [];
@@ -92,7 +96,10 @@ class ClientData extends ChangeNotifier {
         api.records(uid, 'swap').catchError((_) => <Map<String, dynamic>>[]),
         // Toléré si l'API n'a pas encore les charges du coach IA.
         api.plan(uid, 'loads').catchError((_) => null),
+        // Abonnement Coach IA (hors ligne ou API ancienne : pas de blocage).
+        api.aiPlan().then<Map<String, dynamic>?>((v) => v).catchError((_) => aiPlan),
       ]);
+      aiPlan = results[16] as Map<String, dynamic>?;
       final p = results[0] as Map<String, dynamic>?;
       profile = p == null ? null : Profile.fromJson(p);
       final t = results[1] as Map<String, dynamic>?;

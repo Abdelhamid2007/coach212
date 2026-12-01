@@ -21,6 +21,9 @@ class FakeBackend {
   String? currentUser;
   /// Discussion avec le Coach IA : messages échangés et réponse renvoyée.
   final aiChat = <Map<String, dynamic>>[];
+  /// Abonnement Coach IA : actif par défaut (essai en cours, 5 jours restants).
+  Map<String, dynamic> aiPlan = {'active': true, 'paid': false, 'daysLeft': 5, 'trialUntil': '2099-01-01', 'accessUntil': '2099-01-01', 'prices': {'month': 79, 'year': 699}, 'cmi': true, 'stripe': false};
+  int? aiCheckoutMonths;
   String aiChatReply = 'Bonne question ! Vise 1 morceau de pain et des grillades.';
   /// Suppression de compte : comptes supprimés et avis en attente par utilisateur.
   final deleted = <String>{};
@@ -173,6 +176,11 @@ class FakeBackend {
         if (path == '/me/lang' && req.method == 'PUT') {
           users[currentUser]!['lang'] = body?['lang'];
           return json({'ok': true});
+        }
+        if (path == '/me/ai-plan') return json(aiPlan);
+        if (path == '/me/ai-plan/checkout') {
+          aiCheckoutMonths = (body as Map)['months'] as int;
+          return json({'provider': 'cmi', 'url': 'https://pay.test/cmi'});
         }
         if (path == '/me/referral') return json({'code': 'AMI777', 'invited': 2, 'bonusDays': 14, 'daysPerFriend': 7});
         if (path == '/me/ai-chat') {

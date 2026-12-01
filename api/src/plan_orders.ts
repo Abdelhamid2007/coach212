@@ -2,6 +2,7 @@
 // Utilisé par le webhook Stripe (compte plateforme) et par le callback CMI de la plateforme.
 import { extendPaidUntil, type CoachRow } from './coaches';
 import { formatMoney, frDay } from './billing';
+import { settleAiPlan } from './ai_plan';
 
 type Db = D1Database;
 
@@ -19,6 +20,8 @@ export async function settleCoachPlan(db: Db, orderId: string, ref: string | nul
     console.error('Abonnement coach : montant inattendu', orderId, check.amountCents, o.amount_cents);
     return 'amount_mismatch';
   }
+  // Abonnement Coach IA d'un client (même table de commandes).
+  if (o.plan === 'ia') return settleAiPlan(db, o, ref);
   const row = await db.prepare('SELECT * FROM coaches WHERE user_id=?').bind(o.coach_id).first<CoachRow>();
   if (!row) return 'unknown';
   const until = extendPaidUntil(row, o.months, today());
