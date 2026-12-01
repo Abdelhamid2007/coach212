@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models.dart';
 import '../../core/recap.dart';
 import '../voice_dictation.dart';
+import 'cycle_card.dart';
 import '../../core/ai_coach.dart';
 import '../../core/daily.dart';
 import '../../core/nutrition.dart';
@@ -120,6 +121,7 @@ class ProgressTab extends StatelessWidget {
             ],
           ),
         ),
+      if (!coachView) Padding(padding: const EdgeInsets.only(top: 12), child: CycleSettingsCard(client: client)),
       SectionTitle(tr('Photos'), trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.add_a_photo), label: Text(tr('Semaine ${weekPhotos.length}/4')), onPressed: () => _addPhoto(context))),
       _PhotoCompare(client: client),
       SectionTitle(tr('Bilans hebdomadaires'), trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.edit_note), label: Text(tr('Faire mon bilan')), onPressed: () => _checkin(context))),

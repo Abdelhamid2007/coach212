@@ -14,6 +14,7 @@ import '../challenges.dart';
 import '../common.dart';
 import '../onboarding.dart';
 import '../watch_widgets.dart';
+import 'cycle_card.dart';
 import 'progress_tab.dart' show bilanDue, photosNeeded, startWeeklyCheckin;
 import 'wellbeing_card.dart';
 
@@ -173,6 +174,7 @@ class TodayTab extends StatelessWidget {
               },
             ),
 
+          CycleTodayCard(client: client, date: date),
           // ---------- Carte héros : calories et macros ----------
           Container(
             decoration: BoxDecoration(
