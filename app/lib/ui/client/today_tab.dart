@@ -1,4 +1,5 @@
 // Onglet « Jour » : mode du jour, objectifs, eau, pas, sommeil, bilan quotidien, rappels.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/daily.dart';
@@ -48,7 +49,7 @@ class TodayTab extends StatelessWidget {
     final remaining = t.kcal - eaten.kcal;
     final first = s.user!.name.split(' ').first;
     final hour = DateTime.now().hour;
-    final hello = hour < 5 ? 'Bonne nuit' : (hour < 18 ? 'Bonjour' : 'Bonsoir');
+    final hello = hour < 5 ? tr('Bonne nuit') : (hour < 18 ? tr('Bonjour') : tr('Bonsoir'));
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -77,9 +78,9 @@ class TodayTab extends StatelessWidget {
               child: Card(
                 child: ListTile(
                   leading: const IconBadge(Icons.photo_camera, color: Color(0xFF7B61FF)),
-                  title: const Text('C\'est l\'heure du bilan 📸'),
-                  subtitle: const Text('4 photos (face, dos, profils), poids et mensurations : ton coach compare avec la semaine dernière et ajuste ton plan.'),
-                  trailing: FilledButton(onPressed: () => startWeeklyCheckin(context, client), child: const Text('Faire')),
+                  title: Text(tr('C\'est l\'heure du bilan 📸')),
+                  subtitle: Text(tr('4 photos (face, dos, profils), poids et mensurations : ton coach compare avec la semaine dernière et ajuste ton plan.')),
+                  trailing: FilledButton(onPressed: () => startWeeklyCheckin(context, client), child: Text(tr('Faire'))),
                 ),
               ),
             ),
@@ -109,7 +110,7 @@ class TodayTab extends StatelessWidget {
                             '${remaining.abs().round()}',
                             style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1),
                           ),
-                          Text(remaining >= 0 ? 'kcal restantes' : 'kcal en trop', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                          Text(remaining >= 0 ? tr('kcal restantes') : tr('kcal en trop'), style: const TextStyle(color: Colors.white70, fontSize: 11)),
                         ],
                       ),
                     ),
@@ -119,14 +120,14 @@ class TodayTab extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Objectif ${t.kcal} kcal',
+                            tr('Objectif ${t.kcal} kcal'),
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 10),
-                          _MacroBar('Protéines', eaten.protein, t.proteinG.toDouble()),
-                          _MacroBar('Glucides', eaten.carbs, t.carbsG.toDouble()),
-                          _MacroBar('Lipides', eaten.fat, t.fatG.toDouble()),
-                          _MacroBar('Sel (max.)', eaten.saltG, t.saltG, isMax: true),
+                          _MacroBar(tr('Protéines'), eaten.protein, t.proteinG.toDouble()),
+                          _MacroBar(tr('Glucides'), eaten.carbs, t.carbsG.toDouble()),
+                          _MacroBar(tr('Lipides'), eaten.fat, t.fatG.toDouble()),
+                          _MacroBar(tr('Sel (max.)'), eaten.saltG, t.saltG, isMax: true),
                         ],
                       ),
                     ),
@@ -138,16 +139,16 @@ class TodayTab extends StatelessWidget {
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(16)),
                   child: Row(
                     children: [
-                      _HeroStat('Mangé', '${eaten.kcal.round()}'),
-                      _HeroStat('Dépensé', burned == null ? '~${t.tdee}' : '${burned.round()}'),
-                      _HeroStat(realDeficit >= 0 ? 'Déficit réel' : 'Surplus réel', '${realDeficit.abs().round()}'),
+                      _HeroStat(tr('Mangé'), '${eaten.kcal.round()}'),
+                      _HeroStat(tr('Dépensé'), burned == null ? '~${t.tdee}' : '${burned.round()}'),
+                      _HeroStat(realDeficit >= 0 ? tr('Déficit réel') : tr('Surplus réel'), '${realDeficit.abs().round()}'),
                     ],
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${realDeficit >= 0 ? 'Déficit réel : ${realDeficit.round()}' : 'Surplus réel : ${(-realDeficit).round()}'} kcal · '
-                  '${plannedDeficit >= 0 ? 'déficit prévu : $plannedDeficit' : 'surplus prévu : ${-plannedDeficit}'} kcal',
+                  tr('${realDeficit >= 0 ? 'Déficit réel : ${realDeficit.round()}' : 'Surplus réel : ${(-realDeficit).round()}'} kcal · '
+                  '${plannedDeficit >= 0 ? 'déficit prévu : $plannedDeficit' : 'surplus prévu : ${-plannedDeficit}'} kcal'),
                   style: const TextStyle(color: Colors.white70, fontSize: 12),
                 ),
               ],
@@ -163,13 +164,13 @@ class TodayTab extends StatelessWidget {
                 child: _MetricCard(
                   color: waterColor,
                   icon: Icons.water_drop,
-                  label: 'Eau',
+                  label: tr('Eau'),
                   value: (water / 1000).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), ''),
                   unit: '/ ${(t.waterMl / 1000).toStringAsFixed(1)} L',
                   ratio: t.waterMl == 0 ? 0 : water / t.waterMl,
                   actions: [
-                    _MiniButton(icon: Icons.remove, tooltip: '-1 verre', onTap: water <= 0 ? null : () => client.updateDayLog(date, {'waterMl': (water - 250).clamp(0, 10000)})),
-                    _MiniButton(icon: Icons.add, tooltip: '+1 verre (250 ml)', filled: true, onTap: () => client.updateDayLog(date, {'waterMl': water + 250})),
+                    _MiniButton(icon: Icons.remove, tooltip: tr('-1 verre'), onTap: water <= 0 ? null : () => client.updateDayLog(date, {'waterMl': (water - 250).clamp(0, 10000)})),
+                    _MiniButton(icon: Icons.add, tooltip: tr('+1 verre (250 ml)'), filled: true, onTap: () => client.updateDayLog(date, {'waterMl': water + 250})),
                   ],
                 ),
               ),
@@ -178,12 +179,12 @@ class TodayTab extends StatelessWidget {
                 child: _MetricCard(
                   color: stepsColor,
                   icon: Icons.directions_walk,
-                  label: 'Pas',
+                  label: tr('Pas'),
                   value: steps >= 1000 ? '${(steps / 1000).toStringAsFixed(1)}k' : steps.round().toString(),
                   unit: '/ ${(t.steps / 1000).toStringAsFixed(1)}k',
                   ratio: t.steps == 0 ? 0 : steps / t.steps,
                   actions: [
-                    _MiniButton(icon: Icons.flag, tooltip: 'Ma cible de pas', onTap: () => _editStepsGoal(context, t.steps)),
+                    _MiniButton(icon: Icons.flag, tooltip: tr('Ma cible de pas'), onTap: () => _editStepsGoal(context, t.steps)),
                   ],
                 ),
               ),
@@ -192,15 +193,15 @@ class TodayTab extends StatelessWidget {
                 child: _MetricCard(
                   color: sleepColor,
                   icon: Icons.bedtime,
-                  label: 'Sommeil',
+                  label: tr('Sommeil'),
                   value: sleep == null ? '–' : sleep.toStringAsFixed(1),
                   unit: '/ ${p.sleepHours} h',
                   ratio: sleep == null ? 0 : sleep / p.sleepHours,
                   actions: [
                     _MiniButton(
                       icon: Icons.edit,
-                      tooltip: 'Heures de sommeil',
-                      onTap: () => _editNumber(context, 'Heures de sommeil', sleep ?? p.sleepHours, (v) => client.updateDayLog(date, {'sleepHours': v})),
+                      tooltip: tr('Heures de sommeil'),
+                      onTap: () => _editNumber(context, tr('Heures de sommeil'), sleep ?? p.sleepHours, (v) => client.updateDayLog(date, {'sleepHours': v})),
                     ),
                   ],
                 ),
@@ -211,31 +212,31 @@ class TodayTab extends StatelessWidget {
           _StepsProgress(
             steps: steps.round(),
             goal: t.steps,
-            source: client.overrides.steps != null ? 'fixée par ton coach' : (p.stepsGoal != null ? 'ta cible' : 'calculée selon ton objectif et ta journée'),
+            source: client.overrides.steps != null ? tr('fixée par ton coach') : (p.stepsGoal != null ? tr('ta cible') : tr('calculée selon ton objectif et ta journée')),
             onEdit: () => _editStepsGoal(context, t.steps),
             synced: s.health.supported,
           ),
           Card(
             child: ListTile(
               leading: const IconBadge(Icons.nights_stay, color: sleepColor),
-              title: Text('Coucher conseillé : ${bedtime(p.wakeTime, p.sleepHours)}'),
-              subtitle: Text(sleep == null ? 'Sommeil de la nuit : non renseigné' : 'Sommeil de la nuit : ${sleep.toStringAsFixed(1)} h (objectif ${p.sleepHours} h)'),
+              title: Text(tr('Coucher conseillé : ${bedtime(p.wakeTime, p.sleepHours)}')),
+              subtitle: Text(sleep == null ? tr('Sommeil de la nuit : non renseigné') : tr('Sommeil de la nuit : ${sleep.toStringAsFixed(1)} h (objectif ${p.sleepHours} h)')),
               trailing: s.health.supported
                   ? IconButton(
-                      tooltip: 'Synchroniser Samsung Health',
+                      tooltip: tr('Synchroniser Samsung Health'),
                       icon: Icon(s.autoHealthSync ? Icons.sync : Icons.sync_disabled, color: s.autoHealthSync ? stepsColor : null),
                       onPressed: () => guard(context, () async {
                         final ok = await s.health.connect();
-                        if (!ok) throw Exception('Autorise Coach212 dans Health Connect (Samsung Health > Paramètres > Health Connect).');
+                        if (!ok) throw Exception(tr('Autorise Coach212 dans Health Connect (Samsung Health > Paramètres > Health Connect).'));
                         final d = await s.health.readDay(date);
-                        if (d == null) throw Exception('Aucune donnée trouvée pour ce jour.');
+                        if (d == null) throw Exception(tr('Aucune donnée trouvée pour ce jour.'));
                         await client.updateDayLog(date, d.toJson());
                         if (d.weightKg != null) await client.saveMeasurement(date, {'weight': d.weightKg});
                         if (!s.autoHealthSync) {
                           await s.setAutoHealthSync(true);
                           s.startHealthAutoSync();
                         }
-                      }, success: 'Samsung Health synchronisé · synchro auto activée'),
+                      }, success: tr('Samsung Health synchronisé · synchro auto activée')),
                     )
                   : null,
             ),
@@ -254,7 +255,7 @@ class TodayTab extends StatelessWidget {
                     children: [
                       const IconBadge(Icons.tune, color: accent, size: 34),
                       const SizedBox(width: 10),
-                      Text('Mode du jour', style: Theme.of(context).textTheme.titleMedium),
+                      Text(tr('Mode du jour'), style: Theme.of(context).textTheme.titleMedium),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -276,7 +277,7 @@ class TodayTab extends StatelessWidget {
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Text('Séance :'),
+                      Text(tr('Séance :')),
                       for (final pl in TrainingPlace.values)
                         ChoiceChip(
                           label: Text(pl.label),
@@ -288,7 +289,7 @@ class TodayTab extends StatelessWidget {
                   if (ctx.mode != DayMode.jeune)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Je jeûne aujourd\'hui'),
+                      title: Text(tr('Je jeûne aujourd\'hui')),
                       value: ctx.fasting,
                       onChanged: (v) => setContext(DayContext(mode: ctx.mode, place: ctx.place, fasting: v)),
                     ),
@@ -301,8 +302,8 @@ class TodayTab extends StatelessWidget {
               color: Colors.amber.withValues(alpha: 0.15),
               child: ListTile(
                 leading: const IconBadge(Icons.nightlight_round, color: Colors.amber),
-                title: Text('Shour avant ${hhmm(fasting.fajr)} · Ftour à ${hhmm(fasting.maghrib)}'),
-                subtitle: Text('Horaires estimés pour ${p.city}. Vérifie avec le calendrier officiel.'),
+                title: Text(tr('Shour avant ${hhmm(fasting.fajr)} · Ftour à ${hhmm(fasting.maghrib)}')),
+                subtitle: Text(tr('Horaires estimés pour ${p.city}. Vérifie avec le calendrier officiel.')),
               ),
             ),
 
@@ -314,7 +315,7 @@ class TodayTab extends StatelessWidget {
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: [
-                  Pill('$streakDays j d\'affilée', icon: Icons.local_fire_department, color: accent),
+                  Pill(tr('$streakDays j d\'affilée'), icon: Icons.local_fire_department, color: accent),
                   for (final b in badges)
                     Padding(
                       padding: const EdgeInsets.only(left: 8),
@@ -326,48 +327,48 @@ class TodayTab extends StatelessWidget {
           ],
           // ---------- Défis lancés par le coach ----------
           ClientChallenges(client: client),
-          if (log['workoutMinutes'] != null) Text('Activité enregistrée : ${log['workoutMinutes']} min'),
+          if (log['workoutMinutes'] != null) Text(tr('Activité enregistrée : ${log['workoutMinutes']} min')),
 
           // ---------- Séance ----------
           if (workout != null)
             Card(
               child: ListTile(
                 leading: IconBadge(log['workoutDone'] == true ? Icons.check_circle : Icons.fitness_center, color: log['workoutDone'] == true ? stepsColor : accent),
-                title: Text(workout.name),
-                subtitle: Text('${ctx.place.label} · conseillé à ${suggestedTrainingTime(p, ctx, date: date)} · ${workout.exercises.length} exercices'),
+                title: Text(tr(workout.name)),
+                subtitle: Text(tr('${ctx.place.label} · conseillé à ${suggestedTrainingTime(p, ctx, date: date)} · ${workout.exercises.length} exercices')),
               ),
             ),
 
           // ---------- Tendances ----------
           if (adj != null || predicted != null) ...[
-            SectionTitle('Tendance'),
+            SectionTitle(tr('Tendance')),
             if (adj != null)
               Card(
-                child: ListTile(leading: const IconBadge(Icons.tune), title: const Text('Ajustement proposé à ton coach'), subtitle: Text(adj.reason)),
+                child: ListTile(leading: const IconBadge(Icons.tune), title: Text(tr('Ajustement proposé à ton coach')), subtitle: Text(adj.reason)),
               ),
             if (predicted != null)
               Card(
                 child: ListTile(
                   leading: const IconBadge(Icons.flag, color: accent),
-                  title: Text('Objectif ${p.targetWeightKg} kg estimé vers le ${frDate(predicted, weekday: false)} ${predicted.year}'),
-                  subtitle: const Text('Selon ta tendance des 4 dernières semaines'),
+                  title: Text(tr('Objectif ${p.targetWeightKg} kg estimé vers le ${frDate(predicted, weekday: false)} ${predicted.year}')),
+                  subtitle: Text(tr('Selon ta tendance des 4 dernières semaines')),
                 ),
               ),
           ],
 
           // ---------- Rappels ----------
           SectionTitle(
-            'Rappels du jour',
+            tr('Rappels du jour'),
             trailing: s.remindersActive
                 ? TextButton.icon(
                     icon: const Icon(Icons.notifications_active),
-                    label: const Text('Tester'),
+                    label: Text(tr('Tester')),
                     onPressed: () => guard(context, () async {
                       final ok = await s.notifications.requestPermission(force: true);
-                      await s.notifications.showNow('Bois un verre d\'eau 💧', 'Test : tes rappels Coach212 fonctionnent.', kind: 'eau');
+                      await s.notifications.showNow(tr('Bois un verre d\'eau 💧'), tr('Test : tes rappels Coach212 fonctionnent.'), kind: 'eau');
                       final n = await s.scheduleReminders(force: true);
                       if (context.mounted) {
-                        toast(context, ok ? 'Notification de test envoyée · $n rappels programmés sur 7 jours' : 'Notifications bloquées : autorise-les dans les réglages du téléphone');
+                        toast(context, ok ? tr('Notification de test envoyée · $n rappels programmés sur 7 jours') : tr('Notifications bloquées : autorise-les dans les réglages du téléphone'));
                       }
                     }),
                   )
@@ -388,11 +389,11 @@ class TodayTab extends StatelessWidget {
                         _ => Icons.bedtime,
                       }),
                       title: Text(switch (kind) {
-                        'eau' => 'Eau',
-                        'seance' => 'Entraînement',
-                        'pesee' => 'Pesée',
-                        'bilan' => 'Bilan du vendredi',
-                        _ => 'Coucher',
+                        'eau' => tr('Eau'),
+                        'seance' => tr('Entraînement'),
+                        'pesee' => tr('Pesée'),
+                        'bilan' => tr('Bilan du vendredi'),
+                        _ => tr('Coucher'),
                       }),
                       subtitle: Text(reminders.where((r) => r.kind == kind).map((r) => r.time).join(' · ')),
                       value: !client.remindersOff.contains(kind),
@@ -405,9 +406,9 @@ class TodayTab extends StatelessWidget {
                     ),
                 if (s.remindersActive) const _ReminderStatus(),
                 if (!s.notifications.supported)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(12),
-                    child: Text('Les notifications de rappel fonctionnent dans l\'app Android.', style: TextStyle(fontSize: 12)),
+                    child: Text(tr('Les notifications de rappel fonctionnent dans l\'app Android.'), style: TextStyle(fontSize: 12)),
                   ),
               ],
             ),
@@ -430,7 +431,7 @@ class TodayTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('Ma cible de pas par jour', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              Text(tr('Ma cible de pas par jour'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
               const SizedBox(height: 12),
               Text('${goal.round()} pas', textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
               Slider(value: goal.toDouble(), min: 2000, max: 25000, divisions: 46, label: '${goal.round()}', onChanged: (v) => set(() => goal = v)),
@@ -440,12 +441,12 @@ class TodayTab extends StatelessWidget {
               ]),
               if (client.overrides.steps != null) ...[
                 const SizedBox(height: 8),
-                Text('Ton coach a fixé ${client.overrides.steps} pas : sa cible reste prioritaire.', style: Theme.of(ctx).textTheme.bodySmall, textAlign: TextAlign.center),
+                Text(tr('Ton coach a fixé ${client.overrides.steps} pas : sa cible reste prioritaire.'), style: Theme.of(ctx).textTheme.bodySmall, textAlign: TextAlign.center),
               ],
               const SizedBox(height: 16),
-              FilledButton(onPressed: () => Navigator.pop(ctx, goal.round()), child: const Text('Enregistrer ma cible')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, goal.round()), child: Text(tr('Enregistrer ma cible'))),
               if (p.stepsGoal != null)
-                TextButton(onPressed: () => Navigator.pop(ctx, 0), child: const Text('Revenir à la cible automatique')),
+                TextButton(onPressed: () => Navigator.pop(ctx, 0), child: Text(tr('Revenir à la cible automatique'))),
             ]),
           ),
         ),
@@ -455,7 +456,7 @@ class TodayTab extends StatelessWidget {
     await guard(context, () {
       final updated = Profile.fromJson({...p.toJson(), 'stepsGoal': res == 0 ? null : res});
       return client.saveProfile(updated);
-    }, success: res == 0 ? 'Cible automatique' : 'Cible : $res pas par jour');
+    }, success: res == 0 ? tr('Cible automatique') : tr('Cible : $res pas par jour'));
   }
 
   Future<void> _editNumber(BuildContext context, String title, double initial, Future<void> Function(double) onSave) async {
@@ -466,7 +467,7 @@ class TodayTab extends StatelessWidget {
         title: Text(title),
         content: TextField(controller: ctrl, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler'))),
           FilledButton(onPressed: () => Navigator.pop(ctx, double.tryParse(ctrl.text.replaceAll(',', '.'))), child: const Text('OK')),
         ],
       ),
@@ -618,7 +619,7 @@ class _StepsProgress extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${_fmt(steps)} / ${_fmt(goal)} pas', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                Text('Cible $source', style: Theme.of(context).textTheme.bodySmall),
+                Text(tr('Cible $source'), style: Theme.of(context).textTheme.bodySmall),
               ]),
             ),
             Pill('$pct %', color: ratio >= 1 ? stepsColor : (ratio >= 0.6 ? waterColor : accent)),
@@ -632,14 +633,14 @@ class _StepsProgress extends StatelessWidget {
           Row(children: [
             Expanded(
               child: Text(
-                left <= 0 ? 'Cible atteinte, bravo ! 🎉' : 'Encore ${_fmt(left)} pas (environ ${(left / 100).ceil()} min de marche)',
+                left <= 0 ? tr('Cible atteinte, bravo ! 🎉') : tr('Encore ${_fmt(left)} pas (environ ${(left / 100).ceil()} min de marche)'),
                 style: TextStyle(color: left <= 0 ? stepsColor : null, fontWeight: FontWeight.w600),
               ),
             ),
-            TextButton.icon(onPressed: onEdit, icon: const Icon(Icons.flag, size: 18), label: const Text('Ma cible')),
+            TextButton.icon(onPressed: onEdit, icon: const Icon(Icons.flag, size: 18), label: Text(tr('Ma cible'))),
           ]),
           Text(
-            synced ? 'Pas mis à jour automatiquement par Samsung Health.' : 'Les pas sont mis à jour automatiquement depuis l\'app Android (Samsung Health).',
+            synced ? tr('Pas mis à jour automatiquement par Samsung Health.') : tr('Les pas sont mis à jour automatiquement depuis l\'app Android (Samsung Health).'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ]),
@@ -693,16 +694,16 @@ class _ReminderStatusState extends State<_ReminderStatus> with WidgetsBindingObs
   Widget build(BuildContext context) {
     if (_enabled == null) return const SizedBox.shrink();
     if (_enabled!) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-        child: Text('Rappels programmés automatiquement pour les 7 prochains jours.', style: TextStyle(fontSize: 12)),
+        child: Text(tr('Rappels programmés automatiquement pour les 7 prochains jours.'), style: TextStyle(fontSize: 12)),
       );
     }
     final cs = Theme.of(context).colorScheme;
     return ListTile(
       leading: Icon(Icons.notifications_off, color: cs.error),
-      title: const Text('Notifications bloquées'),
-      subtitle: const Text('Sans elles, aucun rappel ne s\'affiche. Si rien ne se passe : Réglages du téléphone > Applications > Coach212 > Notifications.'),
+      title: Text(tr('Notifications bloquées')),
+      subtitle: Text(tr('Sans elles, aucun rappel ne s\'affiche. Si rien ne se passe : Réglages du téléphone > Applications > Coach212 > Notifications.')),
       trailing: FilledButton(
         onPressed: () async {
           final s = AppScope.of(context);
@@ -710,7 +711,7 @@ class _ReminderStatusState extends State<_ReminderStatus> with WidgetsBindingObs
           await s.scheduleReminders(force: true);
           await _check();
         },
-        child: const Text('Autoriser'),
+        child: Text(tr('Autoriser')),
       ),
     );
   }

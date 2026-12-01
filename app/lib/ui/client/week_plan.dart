@@ -1,5 +1,6 @@
 // Réglages > Mon planning de la semaine : ville et fuseau horaire, prières, plages libres par jour,
 // jours d'entraînement et créneaux de séance placés automatiquement dans ces plages.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/daily.dart';
@@ -42,16 +43,16 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
 
   Future<void> addRange(int weekday) async {
     final start = await showTimePicker(
-        context: context, helpText: 'Libre à partir de', initialTime: const TimeOfDay(hour: 18, minute: 0));
+        context: context, helpText: tr('Libre à partir de'), initialTime: const TimeOfDay(hour: 18, minute: 0));
     if (start == null || !mounted) return;
     final end = await showTimePicker(
-        context: context, helpText: 'Libre jusqu\'à', initialTime: TimeOfDay(hour: (start.hour + 2) % 24, minute: start.minute));
+        context: context, helpText: tr('Libre jusqu\'à'), initialTime: TimeOfDay(hour: (start.hour + 2) % 24, minute: start.minute));
     if (end == null || !mounted) return;
     final s = start.hour * 60 + start.minute;
     var e = end.hour * 60 + end.minute;
     if (e == 0) e = 1440; // « jusqu'à minuit »
     if (e <= s) {
-      toast(context, 'La fin doit être après le début (une plage s\'arrête à minuit).');
+      toast(context, tr('La fin doit être après le début (une plage s\'arrête à minuit).'));
       return;
     }
     setState(() => plan.free[weekday] = mergeRanges([...plan.freeOn(weekday), TimeRange(s, e)]));
@@ -76,7 +77,7 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
     await guard(context, () async {
       await widget.client.saveProfile(p);
       if (mounted) Navigator.of(context).pop();
-    }, success: 'Planning enregistré : tes séances et tes rappels suivent ces créneaux');
+    }, success: tr('Planning enregistré : tes séances et tes rappels suivent ces créneaux'));
     if (mounted) setState(() => saving = false);
   }
 
@@ -91,12 +92,12 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
     final sp = split;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon planning de la semaine'), actions: [
+      appBar: AppBar(title: Text(tr('Mon planning de la semaine')), actions: [
         PopupMenuButton<String>(
           onSelected: (v) {
             if (v == 'reset') setState(() => plan = WeekPlan());
           },
-          itemBuilder: (_) => const [PopupMenuItem(value: 'reset', child: Text('Tout effacer (jours choisis par l\'app)'))],
+          itemBuilder: (_) => [PopupMenuItem(value: 'reset', child: Text(tr('Tout effacer (jours choisis par l\'app)')))],
         ),
       ]),
       bottomNavigationBar: SafeArea(
@@ -106,16 +107,16 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
             key: const ValueKey('week_save'),
             onPressed: saving ? null : save,
             icon: const Icon(Icons.check),
-            label: const Text('Enregistrer mon planning'),
+            label: Text(tr('Enregistrer mon planning')),
           ),
         ),
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-        Text('Indique quand tu es libre chaque jour. L\'app place tes séances dans ces plages, en dehors des prières, '
-            'et tes rappels suivent.', style: t.bodyMedium),
+        Text(tr('Indique quand tu es libre chaque jour. L\'app place tes séances dans ces plages, en dehors des prières, '
+            'et tes rappels suivent.'), style: t.bodyMedium),
 
         // ---------- Ville et heure ----------
-        const SectionTitle('Ville et heure locale'),
+        SectionTitle(tr('Ville et heure locale')),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -124,29 +125,29 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
                 key: const ValueKey('week_city'),
                 isExpanded: true,
                 initialValue: cities.containsKey(p.city) ? p.city : 'Casablanca',
-                decoration: const InputDecoration(labelText: 'Ville', prefixIcon: Icon(Icons.place_outlined)),
+                decoration: InputDecoration(labelText: tr('Ville'), prefixIcon: Icon(Icons.place_outlined)),
                 items: [
                   for (final e in cities.entries)
-                    DropdownMenuItem(value: e.key, child: Text(e.value.country == 'Maroc' ? e.key : '${e.key} (${e.value.country})')),
+                    DropdownMenuItem(value: e.key, child: Text(e.value.country == 'Maroc' ? e.key : '${e.key} (${tr(e.value.country)})')),
                 ],
                 onChanged: (v) => setState(() => p.city = v!),
               ),
               const SizedBox(height: 8),
-              Text('Heure de ${p.city} (${cityOffsetLabel(p.city, today)}) : il est ${hhmm(today)}. '
-                  'Tes séances et tes rappels sont à cette heure-là.', style: t.bodySmall),
+              Text(tr('Heure de ${p.city} (${cityOffsetLabel(p.city, today)}) : il est ${hhmm(today)}. '
+                  'Tes séances et tes rappels sont à cette heure-là.'), style: t.bodySmall),
             ]),
           ),
         ),
 
         // ---------- Prières ----------
-        const SectionTitle('Prières'),
+        SectionTitle(tr('Prières')),
         Card(
           child: Column(children: [
             SwitchListTile(
               key: const ValueKey('week_prayers'),
               secondary: const IconBadge(Icons.mosque_outlined, color: mint),
-              title: const Text('Pas de séance pendant les prières'),
-              subtitle: const Text('5 min avant à 25 min après l\'adhan. Le vendredi, la prière du vendredi et le sermon.'),
+              title: Text(tr('Pas de séance pendant les prières')),
+              subtitle: Text(tr('5 min avant à 25 min après l\'adhan. Le vendredi, la prière du vendredi et le sermon.')),
               value: plan.avoidPrayers,
               onChanged: (v) => setState(() => plan.avoidPrayers = v),
             ),
@@ -157,7 +158,7 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
                   for (final pr in Prayer.values) Pill('${pr.label} ${hhmm(prayers[pr])}', color: mint),
                 ]),
                 const SizedBox(height: 6),
-                Text('Aujourd\'hui à ${p.city}, méthode du ministère des Habous. Horaires estimés : vérifie avec ta mosquée.',
+                Text(tr('Aujourd\'hui à ${p.city}, méthode du ministère des Habous. Horaires estimés : vérifie avec ta mosquée.'),
                     style: t.bodySmall),
               ]),
             ),
@@ -165,20 +166,20 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
         ),
 
         // ---------- Séances ----------
-        const SectionTitle('Mes séances'),
+        SectionTitle(tr('Mes séances')),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Durée d\'une séance', style: t.titleSmall),
+              Text(tr('Durée d\'une séance'), style: t.titleSmall),
               const SizedBox(height: 6),
               SegmentedButton<int>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 45, label: Text('45 min')),
-                  ButtonSegment(value: 60, label: Text('1 h')),
-                  ButtonSegment(value: 75, label: Text('1 h 15')),
-                  ButtonSegment(value: 90, label: Text('1 h 30')),
+                segments: [
+                  ButtonSegment(value: 45, label: Text(tr('45 min'))),
+                  ButtonSegment(value: 60, label: Text(tr('1 h'))),
+                  ButtonSegment(value: 75, label: Text(tr('1 h 15'))),
+                  ButtonSegment(value: 90, label: Text(tr('1 h 30'))),
                 ],
                 selected: {plan.sessionMinutes},
                 onSelectionChanged: (v) => setState(() => plan.sessionMinutes = v.first),
@@ -186,31 +187,31 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
-                  child: Text(count == 0 ? 'Aucun jour choisi : l\'app répartit tes ${p.trainingDaysPerWeek} séances.' : '$count séance${count > 1 ? 's' : ''} par semaine',
+                  child: Text(count == 0 ? tr('Aucun jour choisi : l\'app répartit tes ${p.trainingDaysPerWeek} séances.') : tr('$count séance${count > 1 ? 's' : ''} par semaine'),
                       key: const ValueKey('week_count'), style: t.titleSmall),
                 ),
                 TextButton.icon(
                   key: const ValueKey('week_auto_days'),
                   onPressed: autoDays,
                   icon: const Icon(Icons.auto_awesome, size: 18),
-                  label: Text('Choisir ${p.trainingDaysPerWeek} jours'),
+                  label: Text(tr('Choisir ${p.trainingDaysPerWeek} jours')),
                 ),
               ]),
-              Text('Système ${sp.short} : ${sp.timeLabel}.', style: t.bodySmall),
+              Text(tr('Système ${sp.short} : ${sp.timeLabel}.'), style: t.bodySmall),
               if (count > 0 && sp.cycle > count)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text('Avec $count séance${count > 1 ? 's' : ''}, le cycle de ${sp.cycle} séances s\'étale sur plus d\'une semaine. Conseillé : ${sp.days}',
+                  child: Text(tr('Avec $count séance${count > 1 ? 's' : ''}, le cycle de ${sp.cycle} séances s\'étale sur plus d\'une semaine. Conseillé : ${sp.days}'),
                       style: TextStyle(fontSize: 13, color: Colors.orange.shade800)),
                 ),
               if (widget.client.program != null)
-                Text('Ton coach a préparé ton programme : ses séances s\'enchaînent dans l\'ordre sur ces jours.', style: t.bodySmall),
+                Text(tr('Ton coach a préparé ton programme : ses séances s\'enchaînent dans l\'ordre sur ces jours.'), style: t.bodySmall),
             ]),
           ),
         ),
 
         // ---------- Jours ----------
-        const SectionTitle('Ma semaine'),
+        SectionTitle(tr('Ma semaine')),
         for (var d = 1; d <= 7; d++) _dayCard(d, scheme, t),
       ]),
     );
@@ -233,18 +234,18 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
               avatar: Icon(Icons.fitness_center, size: 16, color: training ? scheme.onPrimary : null),
               showCheckmark: false,
               selectedColor: scheme.primary,
-              label: Text('Séance', style: TextStyle(color: training ? scheme.onPrimary : null)),
+              label: Text(tr('Séance'), style: TextStyle(color: training ? scheme.onPrimary : null)),
               selected: training,
               onSelected: (on) => setState(() => on ? plan.trainingDays.add(d) : plan.trainingDays.remove(d)),
             ),
             PopupMenuButton<List<int>>(
-              tooltip: 'Copier ces plages',
+              tooltip: tr('Copier ces plages'),
               icon: const Icon(Icons.copy_all_outlined),
               enabled: ranges.isNotEmpty,
               onSelected: (to) => copyRanges(d, to),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: [1, 2, 3, 4, 5], child: Text('Copier sur les jours de semaine')),
-                PopupMenuItem(value: [1, 2, 3, 4, 5, 6, 7], child: Text('Copier sur tous les jours')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: [1, 2, 3, 4, 5], child: Text(tr('Copier sur les jours de semaine'))),
+                PopupMenuItem(value: [1, 2, 3, 4, 5, 6, 7], child: Text(tr('Copier sur tous les jours'))),
               ],
             ),
           ]),
@@ -257,7 +258,7 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
             ActionChip(
               key: ValueKey('week_add_$d'),
               avatar: const Icon(Icons.add, size: 18),
-              label: Text(ranges.isEmpty ? 'Je suis libre de… à…' : 'Autre plage'),
+              label: Text(ranges.isEmpty ? tr('Je suis libre de… à…') : tr('Autre plage')),
               onPressed: () => addRange(d),
             ),
           ]),
@@ -268,7 +269,7 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
                     const Icon(Icons.event_available, size: 18, color: mint),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text('Séance ${res.slot!.label}', key: ValueKey('week_slot_$d'),
+                      child: Text(tr('Séance ${res.slot!.label}'), key: ValueKey('week_slot_$d'),
                           style: const TextStyle(fontWeight: FontWeight.w700, color: mint)),
                     ),
                   ])
@@ -276,14 +277,14 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
                     Icon(Icons.warning_amber, size: 18, color: Colors.orange.shade800),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text('${res.reason} : la séance reste conseillée à ${suggestedTrainingTime(p, defaultDayContext(p, date), date: date)}.',
+                      child: Text(tr('${res.reason} : la séance reste conseillée à ${suggestedTrainingTime(p, defaultDayContext(p, date), date: date)}.'),
                           key: ValueKey('week_slot_$d'), style: TextStyle(color: Colors.orange.shade800)),
                     ),
                   ])
           else
-            Text(res.slot == null ? 'Repos' : 'Repos · créneau possible ${res.slot!.label}', style: t.bodySmall),
+            Text(res.slot == null ? tr('Repos') : tr('Repos · créneau possible ${res.slot!.label}'), style: t.bodySmall),
           if (plan.avoidPrayers && res.blockedBy.isNotEmpty)
-            Text('Évité : ${res.blockedBy.map((b) => b.label).join(', ')}', style: t.bodySmall),
+            Text(tr('Évité : ${res.blockedBy.map((b) => b.label).join(', ')}'), style: t.bodySmall),
         ]),
       ),
     );

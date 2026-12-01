@@ -1,0 +1,147 @@
+{"fr":"Lundi","ar":"الاثنين","en":"Monday"}
+{"fr":"Mardi","ar":"الثلاثاء","en":"Tuesday"}
+{"fr":"Mercredi","ar":"الأربعاء","en":"Wednesday"}
+{"fr":"Jeudi","ar":"الخميس","en":"Thursday"}
+{"fr":"Vendredi","ar":"الجمعة","en":"Friday"}
+{"fr":"Samedi","ar":"السبت","en":"Saturday"}
+{"fr":"Dimanche","ar":"الأحد","en":"Sunday"}
+{"fr":"Lun","ar":"إثن","en":"Mon"}
+{"fr":"Mar","ar":"ثلا","en":"Tue"}
+{"fr":"Mer","ar":"أرب","en":"Wed"}
+{"fr":"Jeu","ar":"خمي","en":"Thu"}
+{"fr":"Ven","ar":"جمع","en":"Fri"}
+{"fr":"Sam","ar":"سبت","en":"Sat"}
+{"fr":"Dim","ar":"أحد","en":"Sun"}
+{"fr":"Maroc","ar":"المغرب","en":"Morocco"}
+{"fr":"France","ar":"فرنسا","en":"France"}
+{"fr":"Belgique","ar":"بلجيكا","en":"Belgium"}
+{"fr":"Pays-Bas","ar":"هولندا","en":"Netherlands"}
+{"fr":"Espagne","ar":"إسبانيا","en":"Spain"}
+{"fr":"Italie","ar":"إيطاليا","en":"Italy"}
+{"fr":"Royaume-Uni","ar":"المملكة المتحدة","en":"United Kingdom"}
+{"fr":"Canada","ar":"كندا","en":"Canada"}
+{"fr":"Émirats","ar":"الإمارات","en":"UAE"}
+{"fr":"Qatar","ar":"قطر","en":"Qatar"}
+{"fr":"Arabie saoudite","ar":"السعودية","en":"Saudi Arabia"}
+{"fr":"Fajr","ar":"الفجر","en":"Fajr"}
+{"fr":"Dhuhr","ar":"الظهر","en":"Dhuhr"}
+{"fr":"Asr","ar":"العصر","en":"Asr"}
+{"fr":"Maghrib","ar":"المغرب","en":"Maghrib"}
+{"fr":"Icha","ar":"العشاء","en":"Isha"}
+{"fr":"Prière du vendredi ({})","ar":"صلاة الجمعة ({0})","en":"Friday prayer ({0})"}
+{"fr":"Aucune plage libre ce jour-là","ar":"لا يوجد وقت فراغ في هذا اليوم","en":"No free time that day"}
+{"fr":"Pas de {} min d'affilée entre les prières","ar":"لا توجد {0} دقيقة متواصلة بين الصلوات","en":"No {0} min in a row between prayers"}
+{"fr":"Plages trop courtes pour une séance de {} min","ar":"الأوقات قصيرة جدًا لحصة مدتها {0} دقيقة","en":"Free times too short for a {0} min session"}
+{"fr":"protéines","ar":"البروتينات","en":"protein"}
+{"fr":"fer","ar":"الحديد","en":"iron"}
+{"fr":"calcium","ar":"الكالسيوم","en":"calcium"}
+{"fr":"fibres","ar":"الألياف","en":"fiber"}
+{"fr":"magnésium","ar":"المغنيسيوم","en":"magnesium"}
+{"fr":"potassium","ar":"البوتاسيوم","en":"potassium"}
+{"fr":"zinc","ar":"الزنك","en":"zinc"}
+{"fr":"vitamine D","ar":"فيتامين د","en":"vitamin D"}
+{"fr":"vitamine C","ar":"فيتامين ج","en":"vitamin C"}
+{"fr":"vitamine B12","ar":"فيتامين ب12","en":"vitamin B12"}
+{"fr":"folates","ar":"الفولات","en":"folate"}
+{"fr":"oméga-3","ar":"أوميغا 3","en":"omega-3"}
+{"fr":"iode","ar":"اليود","en":"iodine"}
+{"fr":"Ajout : {}","ar":"إضافة: {0}","en":"Added: {0}"}
+{"fr":"Retiré : {}","ar":"حُذف: {0}","en":"Removed: {0}"}
+{"fr":"{} g {} ({}, {})","ar":"{0} غ {1} ({2}، {3})","en":"{0} g {1} ({2}, {3})"}
+{"fr":"Séance {} de {} à {}","ar":"حصة {0} من {1} إلى {2}","en":"{0} session from {1} to {2}"}
+{"fr":"{} · {} min{}","ar":"{0} · {1} دقيقة{2}","en":"{0} · {1} min{2}"}
+{"fr":" · hors prières","ar":" · خارج أوقات الصلاة","en":" · outside prayer times"}
+{"fr":"légume","ar":"خضار","en":"vegetable"}
+{"fr":"mêmes fibres","ar":"نفس الألياف","en":"same fiber"}
+{"fr":"source de fibres","ar":"مصدر للألياف","en":"fiber source"}
+{"fr":"source de glucides","ar":"مصدر للنشويات","en":"carb source"}
+{"fr":"source de lipides","ar":"مصدر للدهون","en":"fat source"}
+{"fr":"source de protéines","ar":"مصدر للبروتين","en":"protein source"}
+{"fr":"1 biscotte ≈ 9 g","ar":"1 بسكوت ≈ 9 غ","en":"1 rusk ≈ 9 g"}
+{"fr":"1 boule ≈ 125 g","ar":"1 كرة ≈ 125 غ","en":"1 ball ≈ 125 g"}
+{"fr":"1 bouteille ≈ 180 g","ar":"1 قنينة ≈ 180 غ","en":"1 bottle ≈ 180 g"}
+{"fr":"1 boîte ≈ 110 g égouttée","ar":"1 علبة ≈ 110 غ مصفاة","en":"1 can ≈ 110 g drained"}
+{"fr":"1 boîte ≈ 90 g égouttée","ar":"1 علبة ≈ 90 غ مصفاة","en":"1 can ≈ 90 g drained"}
+{"fr":"1 c. à soupe ≈ 12 g","ar":"1 ملعقة كبيرة ≈ 12 غ","en":"1 tbsp ≈ 12 g"}
+{"fr":"1 galette ≈ 9 g","ar":"1 قرص ≈ 9 غ","en":"1 cake ≈ 9 g"}
+{"fr":"1 poignée ≈ 30 g","ar":"1 حفنة ≈ 30 غ","en":"1 handful ≈ 30 g"}
+{"fr":"1 portion ≈ 16 g","ar":"1 حصة ≈ 16 غ","en":"1 portion ≈ 16 g"}
+{"fr":"1 pot ≈ 100 g","ar":"1 علبة ≈ 100 غ","en":"1 pot ≈ 100 g"}
+{"fr":"1 pot ≈ 160 g","ar":"1 علبة ≈ 160 غ","en":"1 pot ≈ 160 g"}
+{"fr":"1 pot ≈ 200 g","ar":"1 علبة ≈ 200 غ","en":"1 pot ≈ 200 g"}
+{"fr":"1 pot ≈ 80 g","ar":"1 علبة ≈ 80 غ","en":"1 pot ≈ 80 g"}
+{"fr":"1 tranche ≈ 20 g","ar":"1 شريحة ≈ 20 غ","en":"1 slice ≈ 20 g"}
+{"fr":"1 tranche ≈ 25 g","ar":"1 شريحة ≈ 25 غ","en":"1 slice ≈ 25 g"}
+{"fr":"Belboula (orge concassée, crue)","ar":"بلبولة (شعير مجروش، نيء)","en":"Belboula (cracked barley, raw)"}
+{"fr":"Beurre de cacahuète sans sucre","ar":"زبدة الفول السوداني بدون سكر","en":"Unsweetened peanut butter"}
+{"fr":"Biscottes complètes","ar":"بسكوت محمص كامل","en":"Wholegrain rusks"}
+{"fr":"Blanc de poulet / dinde en tranches (halal)","ar":"صدر دجاج / ديك رومي شرائح (حلال)","en":"Sliced chicken / turkey breast (halal)"}
+{"fr":"Cottage cheese (fromage blanc granulé)","ar":"جبن كوتاج","en":"Cottage cheese"}
+{"fr":"Fromage fondu en portion (La Vache qui rit, Kiri…)","ar":"جبن مطبوخ مقسم (لافاش كيري، كيري…)","en":"Processed cheese portions (The Laughing Cow, Kiri…)"}
+{"fr":"Galettes de riz soufflé","ar":"رقائق الأرز المنفوخ","en":"Puffed rice cakes"}
+{"fr":"Graines de chia","ar":"بذور الشيا","en":"Chia seeds"}
+{"fr":"Graines de courge","ar":"بذور اليقطين","en":"Pumpkin seeds"}
+{"fr":"Graines de lin","ar":"بذور الكتان","en":"Flaxseeds"}
+{"fr":"Huile de tournesol","ar":"زيت عباد الشمس","en":"Sunflower oil"}
+{"fr":"La Vache qui rit Light","ar":"لافاش كيري لايت","en":"The Laughing Cow Light"}
+{"fr":"Mozzarella","ar":"موزاريلا","en":"Mozzarella"}
+{"fr":"Muesli sans sucre ajouté","ar":"موسلي بدون سكر مضاف","en":"No-added-sugar muesli"}
+{"fr":"Pain au son (khobz nkhala)","ar":"خبز النخالة","en":"Bran bread (khobz nkhala)"}
+{"fr":"Pain de mie complet","ar":"خبز التوست الكامل","en":"Wholemeal sandwich bread"}
+{"fr":"Perly nature (fromage frais)","ar":"بيرلي طبيعي (جبن طري)","en":"Plain Perly (fresh cheese)"}
+{"fr":"Raïbi Jamila","ar":"رايبي جميلة","en":"Raïbi Jamila"}
+{"fr":"Sardines en boîte à l'huile (égouttées)","ar":"سردين معلب بالزيت (مصفى)","en":"Canned sardines in oil (drained)"}
+{"fr":"Skyr nature 0 %","ar":"سكير طبيعي 0 %","en":"Plain skyr 0%"}
+{"fr":"Son d'avoine","ar":"نخالة الشوفان","en":"Oat bran"}
+{"fr":"Thon à l'huile (boîte, égoutté)","ar":"تونة بالزيت (معلبة، مصفاة)","en":"Tuna in oil (canned, drained)"}
+{"fr":"Yaourt protéiné nature (type HiPRO)","ar":"زبادي غني بالبروتين طبيعي (مثل HiPRO)","en":"Plain high-protein yogurt (HiPRO type)"}
+{"fr":"Yaourt à boire (Danup, Yawmy…)","ar":"زبادي للشرب (دانوب، يومي…)","en":"Drinking yogurt (Danup, Yawmy…)"}
+{"fr":"Ajouts du coach IA : {}.","ar":"إضافات المدرب الذكي: {0}.","en":"AI coach additions: {0}."}
+{"fr":"Pour tes {}","ar":"من أجل {0}","en":"For your {0}"}
+{"fr":"Ajouté par ton coach IA : {} {}. {}","ar":"أضافه مدربك الذكي: {0} {1}. {2}","en":"Added by your AI coach: {0} {1}. {2}"}
+{"fr":"Même apport en protéines, glucides, lipides ou fibres. Valeurs moyennes : vérifie l'étiquette.","ar":"نفس كمية البروتين أو النشويات أو الدهون أو الألياف. قيم متوسطة: تحقق من الملصق.","en":"Same protein, carbs, fat or fiber. Average values: check the label."}
+{"fr":"P {} · G {} · L {}{}","ar":"ب {0} · ن {1} · د {2}{3}","en":"P {0} · C {1} · F {2}{3}"}
+{"fr":" · fibres {}","ar":" · ألياف {0}","en":" · fiber {0}"}
+{"fr":"Produits du commerce marocain","ar":"منتجات من المتاجر المغربية","en":"Moroccan store products"}
+{"fr":"Planning","ar":"البرنامج الأسبوعي","en":"Schedule"}
+{"fr":"conseillé à {}","ar":"يُنصح بها على {0}","en":"suggested at {0}"}
+{"fr":"séance {}","ar":"حصة {0}","en":"session {0}"}
+{"fr":"1 h","ar":"1 س","en":"1 h"}
+{"fr":"1 h 15","ar":"1 س 15","en":"1 h 15"}
+{"fr":"1 h 30","ar":"1 س 30","en":"1 h 30"}
+{"fr":"45 min","ar":"45 د","en":"45 min"}
+{"fr":"5 min avant à 25 min après l'adhan. Le vendredi, la prière du vendredi et le sermon.","ar":"من 5 دقائق قبل الأذان إلى 25 دقيقة بعده. يوم الجمعة، صلاة الجمعة والخطبة.","en":"From 5 min before to 25 min after the adhan. On Fridays, the Friday prayer and sermon."}
+{"fr":"Aucun jour choisi : l'app répartit tes {} séances.","ar":"لم تختر أي يوم: التطبيق يوزع حصصك الـ{0}.","en":"No day chosen: the app spreads your {0} sessions."}
+{"fr":"Aujourd'hui à {}, méthode du ministère des Habous. Horaires estimés : vérifie avec ta mosquée.","ar":"اليوم في {0}، حسب طريقة وزارة الأوقاف. أوقات تقديرية: تحقق مع مسجدك.","en":"Today in {0}, Ministry of Habous method. Estimated times: check with your mosque."}
+{"fr":"Autre plage","ar":"وقت آخر","en":"Another time slot"}
+{"fr":"Avec {} séance{}, le cycle de {} séances s'étale sur plus d'une semaine. Conseillé : {}","ar":"مع {0} حصة، دورة الـ{2} حصص تمتد لأكثر من أسبوع. المقترح: {3}","en":"With {0} session{1}, the {2}-session cycle spreads over more than a week. Suggested: {3}"}
+{"fr":"Choisir {} jours","ar":"اختر {0} أيام","en":"Choose {0} days"}
+{"fr":"Copier ces plages","ar":"نسخ هذه الأوقات","en":"Copy these times"}
+{"fr":"Copier sur les jours de semaine","ar":"نسخ إلى أيام الأسبوع","en":"Copy to weekdays"}
+{"fr":"Copier sur tous les jours","ar":"نسخ إلى كل الأيام","en":"Copy to every day"}
+{"fr":"Durée d'une séance","ar":"مدة الحصة","en":"Session length"}
+{"fr":"Enregistrer mon planning","ar":"حفظ برنامجي","en":"Save my schedule"}
+{"fr":"Heure de {} ({}) : il est {}. Tes séances et tes rappels sont à cette heure-là.","ar":"توقيت {0} ({1}): الساعة الآن {2}. حصصك وتذكيراتك بهذا التوقيت.","en":"{0} time ({1}): it is {2}. Your sessions and reminders use this time."}
+{"fr":"Indique quand tu es libre chaque jour. L'app place tes séances dans ces plages, en dehors des prières, et tes rappels suivent.","ar":"حدد متى تكون متفرغًا كل يوم. التطبيق يضع حصصك في هذه الأوقات، خارج أوقات الصلاة، والتذكيرات تتبعها.","en":"Tell us when you are free each day. The app puts your sessions in those times, outside prayer times, and your reminders follow."}
+{"fr":"Je suis libre de… à…","ar":"أنا متفرغ من… إلى…","en":"I'm free from… to…"}
+{"fr":"La fin doit être après le début (une plage s'arrête à minuit).","ar":"يجب أن تكون النهاية بعد البداية (الوقت ينتهي عند منتصف الليل).","en":"The end must be after the start (a time slot stops at midnight)."}
+{"fr":"Libre jusqu'à","ar":"متفرغ حتى","en":"Free until"}
+{"fr":"Libre à partir de","ar":"متفرغ ابتداءً من","en":"Free from"}
+{"fr":"Ma semaine","ar":"أسبوعي","en":"My week"}
+{"fr":"Mes séances","ar":"حصصي","en":"My sessions"}
+{"fr":"Mon planning de la semaine","ar":"برنامجي الأسبوعي","en":"My weekly schedule"}
+{"fr":"Pas de séance pendant les prières","ar":"لا حصص أثناء الصلاة","en":"No session during prayers"}
+{"fr":"Planning enregistré : tes séances et tes rappels suivent ces créneaux","ar":"تم حفظ البرنامج: حصصك وتذكيراتك تتبع هذه الأوقات","en":"Schedule saved: your sessions and reminders follow these times"}
+{"fr":"Prières","ar":"الصلوات","en":"Prayers"}
+{"fr":"Repos · créneau possible {}","ar":"راحة · وقت ممكن {0}","en":"Rest · possible slot {0}"}
+{"fr":"Système {} : {}.","ar":"نظام {0}: {1}.","en":"{0} system: {1}."}
+{"fr":"Séance {}","ar":"حصة {0}","en":"Session {0}"}
+{"fr":"Ton coach a préparé ton programme : ses séances s'enchaînent dans l'ordre sur ces jours.","ar":"مدربك أعد برنامجك: حصصه تتوالى بالترتيب في هذه الأيام.","en":"Your coach has prepared your program: its sessions follow in order on these days."}
+{"fr":"Tout effacer (jours choisis par l'app)","ar":"مسح الكل (الأيام يختارها التطبيق)","en":"Clear all (days chosen by the app)"}
+{"fr":"Ville","ar":"المدينة","en":"City"}
+{"fr":"Ville et heure locale","ar":"المدينة والتوقيت المحلي","en":"City and local time"}
+{"fr":"{} : la séance reste conseillée à {}.","ar":"{0}: يبقى الموعد المقترح للحصة {1}.","en":"{0}: the session is still suggested at {1}."}
+{"fr":"{} séance{} par semaine","ar":"{0} حصة في الأسبوع","en":"{0} session{1} per week"}
+{"fr":"Évité : {}","ar":"تم تجنب: {0}","en":"Avoided: {0}"}
+{"fr":"Ville (heure locale, prières et jeûne)","ar":"المدينة (التوقيت المحلي، الصلاة والصيام)","en":"City (local time, prayers and fasting)"}
+{"fr":"Tes jours, tes heures libres, les prières : l'app place tes séances","ar":"أيامك، أوقات فراغك، الصلوات: التطبيق ينظم حصصك","en":"Your days, free hours, prayers: the app places your sessions"}

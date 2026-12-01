@@ -1,3 +1,4 @@
+import 'package:coach212/l10n/l10n.dart';
 // Modèles de données partagés par l'espace client et l'espace coach.
 
 import 'schedule.dart';
@@ -16,8 +17,9 @@ enum Goal {
   reprise('Reprise (grossesse, blessure, arrêt)'),
   prisePoids('Prise de poids saine');
 
-  const Goal(this.label);
-  final String label;
+  const Goal(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 enum ActivityLevel {
@@ -27,14 +29,16 @@ enum ActivityLevel {
   actif('Très actif (6-7 séances/sem.)', 1.725),
   extreme('Extrêmement actif (travail physique + sport)', 1.9);
 
-  const ActivityLevel(this.label, this.factor);
-  final String label;
+  const ActivityLevel(this.labelFr, this.factor);
+  final String labelFr;
+  String get label => tr(labelFr);
   final double factor;
 }
 
 enum Level { debutant('Débutant'), intermediaire('Intermédiaire'), avance('Avancé');
-  const Level(this.label);
-  final String label;
+  const Level(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 /// Situation du jour choisie par le client (« mode du jour »).
@@ -45,13 +49,15 @@ enum DayMode {
   repos('Repos'),
   voyage('Voyage');
 
-  const DayMode(this.label);
-  final String label;
+  const DayMode(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 enum TrainingPlace { salle('Salle'), maison('Maison'), aucun('Pas de séance');
-  const TrainingPlace(this.label);
-  final String label;
+  const TrainingPlace(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 enum MealStructure {
@@ -62,8 +68,9 @@ enum MealStructure {
   troisPlusDeuxSnacks('3 repas + 2 snacks'),
   cinqPetits('4 à 5 petits repas');
 
-  const MealStructure(this.label);
-  final String label;
+  const MealStructure(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 /// Créneaux de repas.
@@ -75,8 +82,9 @@ enum Slot {
   ftour('Ftour'),
   shour('Shour');
 
-  const Slot(this.label);
-  final String label;
+  const Slot(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 enum Allergen {
@@ -90,8 +98,9 @@ enum Allergen {
   sesame('Sésame'),
   soja('Soja');
 
-  const Allergen(this.label);
-  final String label;
+  const Allergen(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 enum Condition {
@@ -108,8 +117,9 @@ enum Condition {
   grossesse('Grossesse / allaitement'),
   renal('Maladie rénale');
 
-  const Condition(this.label);
-  final String label;
+  const Condition(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 enum Equipment {
@@ -121,8 +131,9 @@ enum Equipment {
   kettlebell('Kettlebell'),
   salleComplete('Salle complète (barres, machines)');
 
-  const Equipment(this.label);
-  final String label;
+  const Equipment(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 T? _enumByName<T extends Enum>(List<T> values, Object? name) {

@@ -1,4 +1,5 @@
 // Bibliothèque de modèles du coach : programmes et plans repas réutilisables, appliqués en un clic.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dishes.dart';
@@ -49,16 +50,16 @@ Future<String?> askTemplateName(BuildContext context, {String initial = '', Stri
   return showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(title),
+      title: Text(tr(title)),
       content: TextField(
         controller: ctrl,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Nom du modèle', hintText: 'ex. Perte de gras femme 3 j'),
+        decoration: InputDecoration(labelText: tr('Nom du modèle'), hintText: tr('ex. Perte de gras femme 3 j')),
         onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Enregistrer')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: Text(tr('Enregistrer'))),
       ],
     ),
   );
@@ -70,7 +71,7 @@ Future<void> saveProgramAsTemplate(BuildContext context, Program program) async 
   final name = await askTemplateName(context, initial: program.name);
   if (name == null || name.isEmpty || !context.mounted) return;
   final t = ProgramTemplate(id: newTemplateId(), program: Program.fromJson(program.toJson())..name = name);
-  await guard(context, () => api.saveTemplate(t.id, t.toJson()), success: 'Modèle « $name » enregistré');
+  await guard(context, () => api.saveTemplate(t.id, t.toJson()), success: tr('Modèle « $name » enregistré'));
 }
 
 /// Enregistre le plan repas affiché comme modèle (calories et macros converties en règles).
@@ -79,7 +80,7 @@ Future<void> saveNutritionAsTemplate(BuildContext context, NutritionTemplate Fun
   final name = await askTemplateName(context, initial: initial);
   if (name == null || name.isEmpty || !context.mounted) return;
   final t = build(newTemplateId(), name);
-  await guard(context, () => api.saveTemplate(t.id, t.toJson()), success: 'Modèle « $name » enregistré');
+  await guard(context, () => api.saveTemplate(t.id, t.toJson()), success: tr('Modèle « $name » enregistré'));
 }
 
 /// Choisir un modèle dans la bibliothèque (depuis la fiche client).
@@ -90,7 +91,7 @@ Future<T?> pickTemplate<T>(BuildContext context, {required bool training}) async
   return showDialog<T>(
     context: context,
     builder: (ctx) => SimpleDialog(
-      title: Text(training ? 'Appliquer un modèle de programme' : 'Appliquer un modèle de plan repas'),
+      title: Text(training ? tr('Appliquer un modèle de programme') : tr('Appliquer un modèle de plan repas')),
       children: [
         for (final t in items)
           SimpleDialogOption(
@@ -98,8 +99,8 @@ Future<T?> pickTemplate<T>(BuildContext context, {required bool training}) async
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(_builtIn(t) ? Icons.auto_awesome : Icons.bookmark, color: _builtIn(t) ? accent : null),
-              title: Text(t is ProgramTemplate ? t.name : (t as NutritionTemplate).name),
-              subtitle: Text(t is ProgramTemplate ? '${t.program.workouts.length} séances · ${t.description}' : (t as NutritionTemplate).ruleLabel,
+              title: Text(tr(t is ProgramTemplate ? t.name : (t as NutritionTemplate).name)),
+              subtitle: Text(t is ProgramTemplate ? tr('${t.program.workouts.length} séances · ${tr(t.description)}') : (t as NutritionTemplate).ruleLabel,
                   maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
           ),
@@ -117,8 +118,8 @@ Future<bool> _confirm(BuildContext context, String title, List<Widget> body) asy
         title: Text(title),
         content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: body))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Appliquer')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Appliquer'))),
         ],
       ),
     ) ??
@@ -139,21 +140,21 @@ Future<bool> applyProgramToClient(BuildContext context, {required String uid, re
     final raw = await api.profile(uid);
     if (!context.mounted) return false;
     if (raw == null) {
-      toast(context, '$clientName n\'a pas encore rempli son formulaire d\'accueil.');
+      toast(context, tr('$clientName n\'a pas encore rempli son formulaire d\'accueil.'));
       return false;
     }
     final app = applyProgramTemplate(template, Profile.fromJson(raw));
-    final ok = await _confirm(context, 'Appliquer à $clientName ?', [
-      Text('« ${app.program.name} » remplace le programme actuel du client (${app.program.workouts.length} séances).'),
-      if (app.changes.isNotEmpty) _bullets('Adapté à son matériel', app.changes),
-      if (app.warnings.isNotEmpty) _bullets('À vérifier', app.warnings, color: Colors.orange.shade800),
+    final ok = await _confirm(context, tr('Appliquer à $clientName ?'), [
+      Text(tr('« ${app.program.name} » remplace le programme actuel du client (${app.program.workouts.length} séances).')),
+      if (app.changes.isNotEmpty) _bullets(tr('Adapté à son matériel'), app.changes),
+      if (app.warnings.isNotEmpty) _bullets(tr('À vérifier'), app.warnings, color: Colors.orange.shade800),
     ]);
     if (!ok || !context.mounted) return false;
     await api.savePlan(uid, 'training', app.program.toJson());
-    if (context.mounted) toast(context, 'Programme envoyé à $clientName');
+    if (context.mounted) toast(context, tr('Programme envoyé à $clientName'));
     return true;
   } catch (e) {
-    if (context.mounted) toast(context, e is ApiException ? e.message : 'Erreur : $e');
+    if (context.mounted) toast(context, e is ApiException ? e.message : tr('Erreur : $e'));
     return false;
   }
 }
@@ -165,7 +166,7 @@ Future<bool> applyNutritionToClient(BuildContext context, {required String uid, 
     final raw = await api.profile(uid);
     if (!context.mounted) return false;
     if (raw == null) {
-      toast(context, '$clientName n\'a pas encore rempli son formulaire d\'accueil.');
+      toast(context, tr('$clientName n\'a pas encore rempli son formulaire d\'accueil.'));
       return false;
     }
     final targetsPlan = await api.plan(uid, 'targets') ?? {};
@@ -176,19 +177,19 @@ Future<bool> applyNutritionToClient(BuildContext context, {required String uid, 
     final app = applyNutritionTemplate(template, Profile.fromJson(raw), current: current, dishes: dishes);
     final t = app.targets;
     final names = {for (final d in dishes) d.id: d.name};
-    final ok = await _confirm(context, 'Appliquer à $clientName ?', [
-      Text('« ${template.name} » remplace ses objectifs, ses plats imposés et la note nutrition.'),
-      _bullets('Objectifs calculés pour $clientName', [
+    final ok = await _confirm(context, tr('Appliquer à $clientName ?'), [
+      Text(tr('« ${template.name} » remplace ses objectifs, ses plats imposés et la note nutrition.')),
+      _bullets(tr('Objectifs calculés pour $clientName'), [
         '${t.kcal} kcal par jour (dépense ~${t.tdee} kcal)',
-        'Protéines ${t.proteinG} g · glucides ${t.carbsG} g · lipides ${t.fatG} g',
-        'Repas : ${template.mealStructure?.label ?? 'structure automatique selon le jour'}',
+        tr('Protéines ${t.proteinG} g · glucides ${t.carbsG} g · lipides ${t.fatG} g'),
+        tr('Repas : ${template.mealStructure?.label ?? 'structure automatique selon le jour'}'),
       ]),
       if (app.pinned.isNotEmpty)
-        _bullets('Plats proposés (grammages ajustés à ses calories)', [
+        _bullets(tr('Plats proposés (grammages ajustés à ses calories)'), [
           for (final e in app.pinned.entries)
             if (e.value.isNotEmpty) '${e.key.label} : ${e.value.map((id) => names[id] ?? id).join(', ')}',
         ]),
-      if (app.warnings.isNotEmpty) _bullets('À vérifier', app.warnings, color: Colors.orange.shade800),
+      if (app.warnings.isNotEmpty) _bullets(tr('À vérifier'), app.warnings, color: Colors.orange.shade800),
     ]);
     if (!ok || !context.mounted) return false;
     await api.savePlan(uid, 'targets', {...targetsPlan, 'overrides': app.overrides.toJson()});
@@ -197,10 +198,10 @@ Future<bool> applyNutritionToClient(BuildContext context, {required String uid, 
       'pinned': {for (final e in app.pinned.entries) e.key.name: e.value},
       'notes': app.notes,
     });
-    if (context.mounted) toast(context, 'Plan repas envoyé à $clientName');
+    if (context.mounted) toast(context, tr('Plan repas envoyé à $clientName'));
     return true;
   } catch (e) {
-    if (context.mounted) toast(context, e is ApiException ? e.message : 'Erreur : $e');
+    if (context.mounted) toast(context, e is ApiException ? e.message : tr('Erreur : $e'));
     return false;
   }
 }
@@ -231,26 +232,26 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Supprimer « $name » ?'),
-        content: const Text('Les clients qui ont déjà reçu ce modèle le gardent.'),
+        title: Text(tr('Supprimer « $name » ?')),
+        content: Text(tr('Les clients qui ont déjà reçu ce modèle le gardent.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Supprimer')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Supprimer'))),
         ],
       ),
     );
     if (ok != true || !mounted) return;
-    await guard(context, () => AppScope.of(context).api.deleteTemplate(id), success: 'Modèle supprimé');
+    await guard(context, () => AppScope.of(context).api.deleteTemplate(id), success: tr('Modèle supprimé'));
     _load();
   }
 
   Future<void> _duplicate(Object t) async {
     final api = AppScope.of(context).api;
-    final name = await askTemplateName(context, initial: '${t is ProgramTemplate ? t.name : (t as NutritionTemplate).name} (copie)', title: 'Dupliquer le modèle');
+    final name = await askTemplateName(context, initial: tr('${t is ProgramTemplate ? t.name : (t as NutritionTemplate).name} (copie)'), title: tr('Dupliquer le modèle'));
     if (name == null || name.isEmpty || !mounted) return;
     final id = newTemplateId();
     final json = t is ProgramTemplate ? t.toJson() : (t as NutritionTemplate).toJson();
-    await guard(context, () => api.saveTemplate(id, {...json, 'name': name}), success: 'Copie enregistrée dans tes modèles');
+    await guard(context, () => api.saveTemplate(id, {...json, 'name': name}), success: tr('Copie enregistrée dans tes modèles'));
     _load();
   }
 
@@ -261,18 +262,18 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
     try {
       clients = (await api.clients()).where((c) => c['profile'] != null).toList();
     } catch (e) {
-      if (mounted) toast(context, 'Erreur : $e');
+      if (mounted) toast(context, tr('Erreur : $e'));
       return;
     }
     if (!mounted) return;
     if (clients.isEmpty) {
-      toast(context, 'Aucun client avec un formulaire d\'accueil rempli.');
+      toast(context, tr('Aucun client avec un formulaire d\'accueil rempli.'));
       return;
     }
     final c = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Appliquer à quel client ?'),
+        title: Text(tr('Appliquer à quel client ?')),
         children: [
           for (final c in clients)
             SimpleDialogOption(
@@ -296,29 +297,29 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
   }
 
   Widget _actions(Object t, String id, String name, bool builtIn) => Wrap(spacing: 8, runSpacing: 4, children: [
-        FilledButton.icon(onPressed: () => _applyTo(t), icon: const Icon(Icons.person_add_alt_1, size: 18), label: const Text('Appliquer à un client')),
-        OutlinedButton.icon(onPressed: () => _duplicate(t), icon: const Icon(Icons.copy, size: 18), label: const Text('Dupliquer')),
-        if (!builtIn) TextButton.icon(onPressed: () => _delete(id, name), icon: const Icon(Icons.delete_outline, size: 18), label: const Text('Supprimer')),
+        FilledButton.icon(onPressed: () => _applyTo(t), icon: const Icon(Icons.person_add_alt_1, size: 18), label: Text(tr('Appliquer à un client'))),
+        OutlinedButton.icon(onPressed: () => _duplicate(t), icon: const Icon(Icons.copy, size: 18), label: Text(tr('Dupliquer'))),
+        if (!builtIn) TextButton.icon(onPressed: () => _delete(id, name), icon: const Icon(Icons.delete_outline, size: 18), label: Text(tr('Supprimer'))),
       ]);
 
   Widget _programCard(ProgramTemplate t) => Card(
         child: ExpansionTile(
           leading: IconBadge(t.builtIn ? Icons.auto_awesome : Icons.fitness_center, color: accent, size: 38),
-          title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Text(tr(t.name), style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text([
             '${t.program.workouts.length} séances',
             if (t.program.split case final sp? when sp != TrainingSplit.auto) sp.label,
-            if (t.builtIn) 'Modèle Coach212',
-            if (t.description.isNotEmpty) t.description,
+            if (t.builtIn) tr('Modèle Coach212'),
+            if (t.description.isNotEmpty) tr(t.description),
           ].join(' · ')),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final w in t.program.workouts) ...[
-              Padding(padding: const EdgeInsets.only(top: 6), child: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w700))),
-              Text(w.exercises.map((e) => '${e.exercise.name} ${e.sets}×${e.reps}').join(' · '), style: const TextStyle(fontSize: 13)),
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr(w.name), style: const TextStyle(fontWeight: FontWeight.w700))),
+              Text(w.exercises.map((e) => tr('${e.exercise.name} ${e.sets}×${e.reps}')).join(' · '), style: const TextStyle(fontSize: 13)),
             ],
-            if (t.program.notes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(t.program.notes, style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic))),
+            if (t.program.notes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(trLines(t.program.notes), style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic))),
             const SizedBox(height: 10),
             _actions(t, t.id, t.name, t.builtIn),
           ],
@@ -328,22 +329,22 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
   Widget _mealCard(NutritionTemplate t) => Card(
         child: ExpansionTile(
           leading: IconBadge(t.builtIn ? Icons.auto_awesome : Icons.restaurant_menu, color: accent, size: 38),
-          title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Text(tr(t.name), style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text([
             t.ruleLabel,
-            if (t.builtIn) 'Modèle Coach212',
-            if (t.description.isNotEmpty) t.description,
+            if (t.builtIn) tr('Modèle Coach212'),
+            if (t.description.isNotEmpty) tr(t.description),
           ].join(' · ')),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Repas : ${t.mealStructure?.label ?? 'automatique selon le jour'}', style: const TextStyle(fontSize: 13)),
+            Text(tr('Repas : ${t.mealStructure?.label ?? 'automatique selon le jour'}'), style: const TextStyle(fontSize: 13)),
             for (final e in t.pinned.entries)
               if (e.value.isNotEmpty) Text('${e.key.label} : ${e.value.map(lib!.dishName).join(', ')}', style: const TextStyle(fontSize: 13)),
-            if (t.notes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(t.notes, style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic))),
-            const Padding(
+            if (t.notes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(trLines(t.notes), style: const TextStyle(fontSize: 13, fontStyle: FontStyle.italic))),
+            Padding(
               padding: EdgeInsets.only(top: 6),
-              child: Text('Les grammages sont ajustés aux calories de chaque client, et les plats incompatibles avec sa santé sont écartés.', style: TextStyle(fontSize: 12)),
+              child: Text(tr('Les grammages sont ajustés aux calories de chaque client, et les plats incompatibles avec sa santé sont écartés.'), style: TextStyle(fontSize: 12)),
             ),
             const SizedBox(height: 10),
             _actions(t, t.id, t.name, t.builtIn),
@@ -366,13 +367,13 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
     return DefaultTabController(
       length: 2,
       child: Column(children: [
-        const TabBar(tabs: [Tab(text: 'Programmes'), Tab(text: 'Plans repas')]),
+        TabBar(tabs: [Tab(text: tr('Programmes')), Tab(text: tr('Plans repas'))]),
         Expanded(
           child: TabBarView(children: [
             list([for (final t in l.programs) _programCard(t)], ownP,
-                'Pour créer ton modèle : ouvre un client > Entraînement > « Enregistrer comme modèle », ou duplique un modèle Coach212.'),
+                tr('Pour créer ton modèle : ouvre un client > Entraînement > « Enregistrer comme modèle », ou duplique un modèle Coach212.')),
             list([for (final t in l.meals) _mealCard(t)], ownM,
-                'Pour créer ton modèle : ouvre un client > Nutrition > « Enregistrer comme modèle », ou duplique un modèle Coach212.'),
+                tr('Pour créer ton modèle : ouvre un client > Nutrition > « Enregistrer comme modèle », ou duplique un modèle Coach212.')),
           ]),
         ),
       ]),

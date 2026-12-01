@@ -1,4 +1,5 @@
 // Fiche client côté coach : profil, suivi, nutrition, entraînement, messages.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/alternatives.dart';
@@ -60,8 +61,8 @@ class _ClientDetailState extends State<ClientDetail> {
                 if (bytes == null || !context.mounted) return;
                 final url = await AppScope.of(context).api.uploadAvatar(widget.clientId, bytes, 'visage.jpg');
                 setState(() => avatar = url);
-              }, success: 'Photo du client mise à jour'),
-              child: Tooltip(message: 'Photo du client', child: UserAvatar(name: widget.name, url: avatar, size: 38)),
+              }, success: tr('Photo du client mise à jour')),
+              child: Tooltip(message: tr('Photo du client'), child: UserAvatar(name: widget.name, url: avatar, size: 38)),
             ),
             const SizedBox(width: 12),
             Flexible(child: Text(widget.name, overflow: TextOverflow.ellipsis)),
@@ -69,19 +70,19 @@ class _ClientDetailState extends State<ClientDetail> {
           actions: [
             // Le client a oublié son mot de passe : code à usage unique envoyé par WhatsApp.
             IconButton(
-              tooltip: 'Mot de passe oublié : envoyer un code',
+              tooltip: tr('Mot de passe oublié : envoyer un code'),
               icon: const Icon(Icons.lock_reset),
               onPressed: () => sendResetCode(context, uid: widget.clientId, name: widget.name),
             ),
             IconButton(icon: const Icon(Icons.refresh), onPressed: client.load),
           ],
-          bottom: const TabBar(isScrollable: true, tabs: [
-            Tab(text: 'Profil'),
-            Tab(text: 'Journal'),
-            Tab(text: 'Progrès'),
-            Tab(text: 'Nutrition'),
-            Tab(text: 'Entraînement'),
-            Tab(text: 'Messages'),
+          bottom: TabBar(isScrollable: true, tabs: [
+            Tab(text: tr('Profil')),
+            Tab(text: tr('Journal')),
+            Tab(text: tr('Progrès')),
+            Tab(text: tr('Nutrition')),
+            Tab(text: tr('Entraînement')),
+            Tab(text: tr('Messages')),
           ]),
         ),
         body: ListenableBuilder(
@@ -90,7 +91,7 @@ class _ClientDetailState extends State<ClientDetail> {
             if (client.loading && client.profile == null) return const Center(child: CircularProgressIndicator());
             if (client.profile == null) {
               return TabBarView(children: [
-                for (var i = 0; i < 5; i++) const Center(child: Text('Le client n\'a pas encore rempli son formulaire d\'accueil.')),
+                for (var i = 0; i < 5; i++) Center(child: Text(tr('Le client n\'a pas encore rempli son formulaire d\'accueil.'))),
                 MessagesScreen(otherId: widget.clientId, otherName: widget.name, embedded: true),
               ]);
             }
@@ -124,43 +125,43 @@ class _ProfileTab extends StatelessWidget {
         alignment: Alignment.centerRight,
         child: FilledButton.tonalIcon(
           icon: const Icon(Icons.edit),
-          label: const Text('Modifier le profil'),
+          label: Text(tr('Modifier le profil')),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client, editing: true))),
         ),
       ),
-      const SectionTitle('Identité et objectif'),
+      SectionTitle(tr('Identité et objectif')),
       Card(child: Column(children: [
         row('Sexe, âge', '${p.sex.name}, ${p.age} ans'),
         row('Taille, poids de départ', '${p.heightCm} cm, ${p.weightKg} kg (IMC ${bmi(p).toStringAsFixed(1)})'),
         row('Objectif', p.goal.label + (p.secondaryGoal != null ? ' + ${p.secondaryGoal!.label}' : '')),
         if (p.targetWeightKg != null) row('Poids cible', '${p.targetWeightKg} kg${p.targetDate != null ? ' pour le ${p.targetDate}' : ''}'),
         row('Ville', p.city),
-        if (weekPlanSummary(p) case final w?) row('Planning', w),
+        if (weekPlanSummary(p) case final w?) row(tr('Planning'), w),
       ])),
-      const SectionTitle('Santé'),
+      SectionTitle(tr('Santé')),
       Card(child: Column(children: [
-        row('Maladies', p.conditions.isEmpty ? 'Aucune' : p.conditions.map((c) => c.label).join(', ')),
-        row('Allergies', p.allergies.isEmpty ? 'Aucune' : p.allergies.map((c) => c.label).join(', ')),
-        if (p.otherConditions.isNotEmpty) row('Autres', p.otherConditions),
-        if (p.injuries.isNotEmpty) row('Blessures', p.injuries),
-        if (p.medications.isNotEmpty) row('Médicaments', p.medications),
-        if (p.refusedFoods.isNotEmpty) row('Aliments refusés', p.refusedFoods.join(', ')),
+        row(tr('Maladies'), p.conditions.isEmpty ? tr('Aucune') : p.conditions.map((c) => c.label).join(', ')),
+        row(tr('Allergies'), p.allergies.isEmpty ? tr('Aucune') : p.allergies.map((c) => c.label).join(', ')),
+        if (p.otherConditions.isNotEmpty) row(tr('Autres'), p.otherConditions),
+        if (p.injuries.isNotEmpty) row(tr('Blessures'), p.injuries),
+        if (p.medications.isNotEmpty) row(tr('Médicaments'), p.medications),
+        if (p.refusedFoods.isNotEmpty) row(tr('Aliments refusés'), p.refusedFoods.join(', ')),
       ])),
-      const SectionTitle('Quotidien et sport'),
+      SectionTitle(tr('Quotidien et sport')),
       Card(child: Column(children: [
-        row('Activité', p.activity.label),
-        row('Travail', '${p.workStart}–${p.workEnd}, bureau : ${p.officeDays.map((d) => weekdaysFr[d - 1].substring(0, 3)).join(', ')}'),
-        row('Sommeil', 'réveil ${p.wakeTime}, ${p.sleepHours} h → coucher ${bedtime(p.wakeTime, p.sleepHours)}'),
-        row('Ramadan', p.fastsRamadan ? (p.ramadanActive ? 'Jeûne, en cours' : 'Jeûne') : 'Ne jeûne pas'),
-        row('Niveau', '${p.level.label}, ${p.trainingDaysPerWeek} séances/sem., ${p.place.label}'),
-        row('Matériel', p.equipment.map((e) => e.label).join(', ')),
-        row('Repas', p.mealStructure?.label ?? 'Choix automatique'),
+        row(tr('Activité'), p.activity.label),
+        row(tr('Travail'), tr('${p.workStart}–${p.workEnd}, bureau : ${p.officeDays.map((d) => weekdaysFr[d - 1].substring(0, 3)).join(', ')}')),
+        row(tr('Sommeil'), tr('réveil ${p.wakeTime}, ${p.sleepHours} h → coucher ${bedtime(p.wakeTime, p.sleepHours)}')),
+        row(tr('Ramadan'), p.fastsRamadan ? (p.ramadanActive ? tr('Jeûne, en cours') : tr('Jeûne')) : tr('Ne jeûne pas')),
+        row(tr('Niveau'), tr('${p.level.label}, ${p.trainingDaysPerWeek} séances/sem., ${p.place.label}')),
+        row(tr('Matériel'), p.equipment.map((e) => e.label).join(', ')),
+        row(tr('Repas'), p.mealStructure?.label ?? tr('Choix automatique')),
       ])),
-      const SectionTitle('Objectifs actuels'),
+      SectionTitle(tr('Objectifs actuels')),
       Card(child: Column(children: [
-        row('Calories', '${t.kcal} kcal (dépense ~${t.tdee})'),
-        row('Macros', 'P ${t.proteinG} g · G ${t.carbsG} g · L ${t.fatG} g'),
-        row('Eau, sel, pas', '${t.waterMl} ml · ${t.saltG} g · ${t.steps}'),
+        row(tr('Calories'), tr('${t.kcal} kcal (dépense ~${t.tdee})')),
+        row(tr('Macros'), tr('P ${t.proteinG} g · G ${t.carbsG} g · L ${t.fatG} g')),
+        row(tr('Eau, sel, pas'), tr('${t.waterMl} ml · ${t.saltG} g · ${t.steps}')),
       ])),
     ]);
   }
@@ -225,21 +226,21 @@ class _JournalTab extends StatelessWidget {
     return ListView(padding: const EdgeInsets.all(16), children: [
       Wrap(spacing: 8, children: [
         if (source != null) InfoChip(source == 'telephone' ? Icons.smartphone : Icons.watch, sourceById(source).label),
-        InfoChip(Icons.verified, 'Régularité 7 j : $score/100'),
-        InfoChip(Icons.local_fire_department, '${client.currentStreak} j d\'affilée'),
-        InfoChip(Icons.fitness_center, '${client.sessions.length} séances au total'),
+        InfoChip(Icons.verified, tr('Régularité 7 j : $score/100')),
+        InfoChip(Icons.local_fire_department, tr('${client.currentStreak} j d\'affilée')),
+        InfoChip(Icons.fitness_center, tr('${client.sessions.length} séances au total')),
       ]),
-      CoachChallenges(client: client, clientName: 'ce client'),
+      CoachChallenges(client: client, clientName: tr('ce client')),
       const SizedBox(height: 12),
       if (feelings.isNotEmpty) ...[
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Row(children: [
+              Row(children: [
                 IconBadge(Icons.healing, color: accent, size: 34),
                 SizedBox(width: 10),
-                Text('État de forme signalé', style: TextStyle(fontWeight: FontWeight.w800)),
+                Text(tr('État de forme signalé'), style: TextStyle(fontWeight: FontWeight.w800)),
               ]),
               const SizedBox(height: 10),
               for (final (d, w) in feelings)
@@ -249,7 +250,7 @@ class _JournalTab extends StatelessWidget {
                     SizedBox(width: 92, child: Text(frDate(d), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
                     Expanded(
                       child: Text(
-                        w.feelsFine ? '😀 En forme' : '${w.urgent ? '🚨 ' : ''}${w.summary}${w.note.isEmpty ? '' : ' · « ${w.note} »'}',
+                        w.feelsFine ? tr('😀 En forme') : '${w.urgent ? '🚨 ' : ''}${w.summary}${w.note.isEmpty ? '' : ' · « ${w.note} »'}',
                         style: TextStyle(fontSize: 13, color: w.feelsFine ? stepsColor : (w.urgent ? Colors.redAccent : null)),
                       ),
                     ),
@@ -265,10 +266,10 @@ class _JournalTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Row(children: [
+              Row(children: [
                 IconBadge(Icons.qr_code_scanner, color: accent, size: 34),
                 SizedBox(width: 10),
-                Expanded(child: Text('Produits scannés (14 j)', style: TextStyle(fontWeight: FontWeight.w800))),
+                Expanded(child: Text(tr('Produits scannés (14 j)'), style: TextStyle(fontWeight: FontWeight.w800))),
               ]),
               const SizedBox(height: 6),
               for (final f in scanned)
@@ -276,7 +277,7 @@ class _JournalTab extends StatelessWidget {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: ScanBadge(scan: f['data']['scan'] as Map),
-                  title: Text(f['data']['name'] as String),
+                  title: Text(tr(f['data']['name'] as String)),
                   subtitle: Text([
                     frDate(DateTime.parse(f['date'] as String)),
                     if (f['data']['grams'] != null) '${(f['data']['grams'] as num).round()} g',
@@ -288,9 +289,9 @@ class _JournalTab extends StatelessWidget {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.shopping_basket),
-                  title: Text('Panier du ${frDate(DateTime.parse(b['date'] as String))} : ${(b['data']['summary'] as Map?)?['averageScore'] ?? '–'}/100'),
-                  subtitle: Text('${(b['data']['summary'] as Map?)?['analysed'] ?? 0} produits · ${(((b['data']['summary'] as Map?)?['avoid'] as List?) ?? []).length} à éviter'
-                      '${(((b['data']['summary'] as Map?)?['notHalal'] as List?) ?? []).isNotEmpty ? ' · non halal présent' : ''}'),
+                  title: Text(tr('Panier du ${frDate(DateTime.parse(b['date'] as String))} : ${(b['data']['summary'] as Map?)?['averageScore'] ?? '–'}/100')),
+                  subtitle: Text(tr('${(b['data']['summary'] as Map?)?['analysed'] ?? 0} produits · ${(((b['data']['summary'] as Map?)?['avoid'] as List?) ?? []).length} à éviter'
+                      '${(((b['data']['summary'] as Map?)?['notHalal'] as List?) ?? []).isNotEmpty ? ' · non halal présent' : ''}')),
                 ),
             ]),
           ),
@@ -300,22 +301,22 @@ class _JournalTab extends StatelessWidget {
       Card(
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: DataTable(columnSpacing: 18, columns: const [
-            DataColumn(label: Text('Jour')),
-            DataColumn(label: Text('Mode')),
+          child: DataTable(columnSpacing: 18, columns: [
+            DataColumn(label: Text(tr('Jour'))),
+            DataColumn(label: Text(tr('Mode'))),
             DataColumn(label: Text('kcal')),
-            DataColumn(label: Text('Prot. g')),
-            DataColumn(label: Text('Sel g')),
-            DataColumn(label: Text('Eau')),
-            DataColumn(label: Text('Pas')),
-            DataColumn(label: Text('Sommeil')),
-            DataColumn(label: Text('Dépense')),
-            DataColumn(label: Text('Séance')),
+            DataColumn(label: Text(tr('Prot. g'))),
+            DataColumn(label: Text(tr('Sel g'))),
+            DataColumn(label: Text(tr('Eau'))),
+            DataColumn(label: Text(tr('Pas'))),
+            DataColumn(label: Text(tr('Sommeil'))),
+            DataColumn(label: Text(tr('Dépense'))),
+            DataColumn(label: Text(tr('Séance'))),
           ], rows: rows),
         ),
       ),
       if (watchDays.isNotEmpty) ...[
-        const SectionTitle('Montre : cœur et séances'),
+        SectionTitle(tr('Montre : cœur et séances')),
         for (final d in watchDays) ...[
           Padding(padding: const EdgeInsets.only(left: 4, top: 6), child: Text(frDate(d), style: const TextStyle(fontWeight: FontWeight.w700))),
           WatchActivityCard(log: client.dayLog(isoDate(d))),
@@ -370,7 +371,7 @@ class _NutritionTabState extends State<_NutritionTab> {
       await c.api.savePlan(c.uid, 'targets', {'overrides': o.toJson(), 'rules': {'fastingLight': fastingLight}});
       await c.api.savePlan(c.uid, 'nutrition', {'pinned': {for (final e in pinned.entries) e.key.name: e.value}, 'notes': notes.text});
       await c.load();
-    }, success: 'Plan nutrition enregistré');
+    }, success: tr('Plan nutrition enregistré'));
     if (mounted) setState(() => saving = false);
   }
 
@@ -380,7 +381,7 @@ class _NutritionTabState extends State<_NutritionTab> {
           key: ValueKey('$label$rev'),
           initialValue: value?.toString() ?? '',
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: label, hintText: 'Auto : $computed', suffixText: suffix, helperText: value == null ? 'Calcul automatique ($computed)' : null),
+          decoration: InputDecoration(labelText: label, hintText: tr('Auto : $computed'), suffixText: suffix, helperText: value == null ? tr('Calcul automatique ($computed)') : null),
           onChanged: (v) => setState(() => set(num.tryParse(v.replaceAll(',', '.')))),
         ),
       );
@@ -397,8 +398,8 @@ class _NutritionTabState extends State<_NutritionTab> {
 
     return ListView(padding: const EdgeInsets.all(16), children: [
       Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.tonalIcon(onPressed: applyTemplate, icon: const Icon(Icons.library_books), label: const Text('Appliquer un modèle')),
-        OutlinedButton.icon(onPressed: saveAsTemplate, icon: const Icon(Icons.bookmark_add_outlined), label: const Text('Enregistrer comme modèle')),
+        FilledButton.tonalIcon(onPressed: applyTemplate, icon: const Icon(Icons.library_books), label: Text(tr('Appliquer un modèle'))),
+        OutlinedButton.icon(onPressed: saveAsTemplate, icon: const Icon(Icons.bookmark_add_outlined), label: Text(tr('Enregistrer comme modèle'))),
       ]),
       const SizedBox(height: 8),
       AiCoachCard(
@@ -413,61 +414,61 @@ class _NutritionTabState extends State<_NutritionTab> {
           color: Colors.amber.withValues(alpha: 0.15),
           child: ListTile(
             leading: const Icon(Icons.auto_graph),
-            title: Text('Ajustement suggéré : ${adj.deltaKcal > 0 ? '+' : ''}${adj.deltaKcal} kcal'),
+            title: Text(tr('Ajustement suggéré : ${adj.deltaKcal > 0 ? '+' : ''}${adj.deltaKcal} kcal')),
             subtitle: Text(adj.reason),
-            trailing: FilledButton(onPressed: () => setState(() => o.kcal = now.kcal + adj.deltaKcal), child: const Text('Appliquer')),
+            trailing: FilledButton(onPressed: () => setState(() => o.kcal = now.kcal + adj.deltaKcal), child: Text(tr('Appliquer'))),
           ),
         ),
-      const SectionTitle('Objectifs (laisser vide = calcul automatique)'),
+      SectionTitle(tr('Objectifs (laisser vide = calcul automatique)')),
       Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(children: [
-            _override('Calories', o.kcal, auto.kcal, (v) => o.kcal = v?.round(), suffix: 'kcal'),
-            _override('Protéines', o.proteinG, auto.proteinG, (v) => o.proteinG = v?.round(), suffix: 'g'),
-            _override('Lipides', o.fatG, auto.fatG, (v) => o.fatG = v?.round(), suffix: 'g'),
-            _override('Glucides', o.carbsG, auto.carbsG, (v) => o.carbsG = v?.round(), suffix: 'g'),
-            _override('Eau', o.waterMl, auto.waterMl, (v) => o.waterMl = v?.round(), suffix: 'ml'),
-            _override('Sel max.', o.saltG, auto.saltG, (v) => o.saltG = v?.toDouble(), suffix: 'g'),
-            _override('Pas', o.steps, auto.steps, (v) => o.steps = v?.round()),
+            _override(tr('Calories'), o.kcal, auto.kcal, (v) => o.kcal = v?.round(), suffix: 'kcal'),
+            _override(tr('Protéines'), o.proteinG, auto.proteinG, (v) => o.proteinG = v?.round(), suffix: 'g'),
+            _override(tr('Lipides'), o.fatG, auto.fatG, (v) => o.fatG = v?.round(), suffix: 'g'),
+            _override(tr('Glucides'), o.carbsG, auto.carbsG, (v) => o.carbsG = v?.round(), suffix: 'g'),
+            _override(tr('Eau'), o.waterMl, auto.waterMl, (v) => o.waterMl = v?.round(), suffix: 'ml'),
+            _override(tr('Sel max.'), o.saltG, auto.saltG, (v) => o.saltG = v?.toDouble(), suffix: 'g'),
+            _override(tr('Pas'), o.steps, auto.steps, (v) => o.steps = v?.round()),
             DropdownButtonFormField<MealStructure?>(
               key: ValueKey('structure$rev'),
               isExpanded: true,
               initialValue: o.mealStructure,
-              decoration: const InputDecoration(labelText: 'Structure des repas'),
+              decoration: InputDecoration(labelText: tr('Structure des repas')),
               items: [
-                const DropdownMenuItem(value: null, child: Text('Automatique (selon le jour)')),
+                DropdownMenuItem(value: null, child: Text(tr('Automatique (selon le jour)'))),
                 for (final s in MealStructure.values) DropdownMenuItem(value: s, child: Text(s.label)),
               ],
               onChanged: (v) => setState(() => o.mealStructure = v),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Règle : jour de jeûne = séance allégée'),
-              subtitle: const Text('Une série de moins, pas de charges très lourdes'),
+              title: Text(tr('Règle : jour de jeûne = séance allégée')),
+              subtitle: Text(tr('Une série de moins, pas de charges très lourdes')),
               value: fastingLight,
               onChanged: (v) => setState(() => fastingLight = v),
             ),
           ]),
         ),
       ),
-      SectionTitle('Plats imposés par créneau ($compatibleCount plats compatibles)'),
+      SectionTitle(tr('Plats imposés par créneau ($compatibleCount plats compatibles)')),
       Card(
         child: Column(children: [
           for (final slot in Slot.values)
             ListTile(
               title: Text(slot.label),
               subtitle: Text((pinned[slot] ?? []).isEmpty
-                  ? 'Rotation automatique'
+                  ? tr('Rotation automatique')
                   : pinned[slot]!.map((id) => c.allDishes.where((d) => d.id == id).firstOrNull?.name ?? id).join(' · ')),
               trailing: const Icon(Icons.edit),
               onTap: () => _pickDishes(slot),
             ),
         ]),
       ),
-      const SectionTitle('Note pour le client'),
-      TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(hintText: 'ex. Évite la friture, privilégie le poisson 2 fois par semaine')),
-      SectionTitle('Aperçu du jour (${preview.structure.label})'),
+      SectionTitle(tr('Note pour le client')),
+      TextField(controller: notes, maxLines: 3, decoration: InputDecoration(hintText: tr('ex. Évite la friture, privilégie le poisson 2 fois par semaine'))),
+      SectionTitle(tr('Aperçu du jour (${preview.structure.label})')),
       for (final m in preview.meals)
         Card(
           child: ListTile(
@@ -479,7 +480,7 @@ class _NutritionTabState extends State<_NutritionTab> {
         ),
       for (final n in preview.notes) Text('• $n', style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 16),
-      FilledButton.icon(onPressed: saving ? null : save, icon: const Icon(Icons.save), label: const Text('Enregistrer pour le client')),
+      FilledButton.icon(onPressed: saving ? null : save, icon: const Icon(Icons.save), label: Text(tr('Enregistrer pour le client'))),
       const SizedBox(height: 24),
     ]);
   }
@@ -492,7 +493,7 @@ class _NutritionTabState extends State<_NutritionTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: Text('Plats pour : ${slot.label}'),
+          title: Text(tr('Plats pour : ${slot.label}')),
           content: SizedBox(
             width: 480,
             child: ListView(shrinkWrap: true, children: [
@@ -503,13 +504,13 @@ class _NutritionTabState extends State<_NutritionTab> {
                     value: selected.contains(d.id),
                     onChanged: (v) => set(() => v == true ? selected.add(d.id) : selected.remove(d.id)),
                     title: Text(d.name),
-                    subtitle: issues.isEmpty ? Text('${d.macros.kcal.round()} kcal (portion de base)') : Text('⚠️ ${issues.join(', ')}', style: const TextStyle(color: Colors.red)),
+                    subtitle: issues.isEmpty ? Text(tr('${d.macros.kcal.round()} kcal (portion de base)')) : Text('⚠️ ${issues.join(', ')}', style: const TextStyle(color: Colors.red)),
                   );
                 }(),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => set(selected.clear), child: const Text('Tout retirer')),
+            TextButton(onPressed: () => set(selected.clear), child: Text(tr('Tout retirer'))),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('OK')),
           ],
         ),
@@ -518,7 +519,7 @@ class _NutritionTabState extends State<_NutritionTab> {
     if (ok == true) {
       final blocked = selected.where((id) => dishes.any((d) => d.id == id && !isCompatible(d, p))).length;
       setState(() => pinned[slot] = selected.toList());
-      if (blocked > 0 && mounted) toast(context, '$blocked plat(s) incompatible(s) avec la santé du client ne seront pas proposés.');
+      if (blocked > 0 && mounted) toast(context, tr('$blocked plat(s) incompatible(s) avec la santé du client ne seront pas proposés.'));
     }
   }
 }
@@ -551,12 +552,12 @@ class _TrainingEditorState extends State<_TrainingEditor> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text('Passer en « ${s.label} » ?'),
-          content: Text('Un nouveau programme ${s.label} va remplacer celui affiché ici. '
-              '${widget.name} garde son programme actuel jusqu\'à ce que tu cliques sur « Envoyer au client ».'),
+          title: Text(tr('Passer en « ${s.label} » ?')),
+          content: Text(tr('Un nouveau programme ${s.label} va remplacer celui affiché ici. '
+              '${widget.name} garde son programme actuel jusqu\'à ce que tu cliques sur « Envoyer au client ».')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Regénérer')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Regénérer'))),
           ],
         ),
       );
@@ -572,7 +573,7 @@ class _TrainingEditorState extends State<_TrainingEditor> {
         program = generateProgram(c.profile!, split: effectiveSplit(s, c.profile!));
         pendingSend = assigned;
       });
-    }, success: assigned ? 'Système enregistré : vérifie le programme puis envoie-le au client' : 'Système enregistré : le client suit maintenant ce programme');
+    }, success: assigned ? tr('Système enregistré : vérifie le programme puis envoie-le au client') : tr('Système enregistré : le client suit maintenant ce programme'));
     if (mounted) setState(() => savingSplit = false);
   }
 
@@ -585,7 +586,7 @@ class _TrainingEditorState extends State<_TrainingEditor> {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('Système d\'entraînement', style: Theme.of(context).textTheme.titleMedium)),
+            Expanded(child: Text(tr('Système d\'entraînement'), style: Theme.of(context).textTheme.titleMedium)),
             if (savingSplit) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
           ]),
           const SizedBox(height: 8),
@@ -593,7 +594,7 @@ class _TrainingEditorState extends State<_TrainingEditor> {
             for (final s in TrainingSplit.values)
               ChoiceChip(
                 key: ValueKey('split_${s.name}'),
-                label: Text(s == TrainingSplit.auto && clientChoice != TrainingSplit.auto ? 'Choix du client' : s.label),
+                label: Text(s == TrainingSplit.auto && clientChoice != TrainingSplit.auto ? tr('Choix du client') : s.label),
                 selected: s == split,
                 onSelected: savingSplit ? null : (_) => chooseSplit(s),
               ),
@@ -602,15 +603,15 @@ class _TrainingEditorState extends State<_TrainingEditor> {
           if (split == TrainingSplit.auto && clientChoice != TrainingSplit.auto)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
-              child: Text('${widget.name} a choisi « ${clientChoice.label} » dans son profil. Choisis un autre système pour l\'imposer.',
+              child: Text(tr('${widget.name} a choisi « ${clientChoice.label} » dans son profil. Choisis un autre système pour l\'imposer.'),
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             ),
           Text(active.description, style: const TextStyle(fontSize: 13)),
-          Text('Conseillé : ${active.timeLabel}', style: const TextStyle(fontSize: 13)),
+          Text(tr('Conseillé : ${active.timeLabel}'), style: const TextStyle(fontSize: 13)),
           if (active.cycle > days)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('${widget.name} prévoit $days séance${days > 1 ? 's' : ''} par semaine : le cycle de ${active.cycle} séances s\'étale sur plus d\'une semaine.',
+              child: Text(tr('${widget.name} prévoit $days séance${days > 1 ? 's' : ''} par semaine : le cycle de ${active.cycle} séances s\'étale sur plus d\'une semaine.'),
                   style: TextStyle(fontSize: 13, color: Colors.orange.shade800)),
             ),
         ]),
@@ -641,13 +642,13 @@ class _TrainingEditorState extends State<_TrainingEditor> {
         assigned = true;
         pendingSend = false;
       });
-    }, success: 'Programme envoyé au client');
+    }, success: tr('Programme envoyé au client'));
   }
 
   Future<void> addExercise(Workout w) async {
     final ex = await showDialog<Exercise>(
       context: context,
-      builder: (ctx) => SimpleDialog(title: const Text('Ajouter un exercice'), children: [
+      builder: (ctx) => SimpleDialog(title: Text(tr('Ajouter un exercice')), children: [
         for (final e in exercises) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, e), child: Text('${e.name} (${e.muscle.name})')),
       ]),
     );
@@ -661,22 +662,22 @@ class _TrainingEditorState extends State<_TrainingEditor> {
       splitPicker(context),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        if (!assigned) const Chip(label: Text('Programme proposé automatiquement, pas encore envoyé')),
-        if (pendingSend) Chip(label: Text('Nouveau programme ${effectiveSplit(split, widget.client.profile!).short} pas encore envoyé'), backgroundColor: Colors.orange.shade100),
+        if (!assigned) Chip(label: Text(tr('Programme proposé automatiquement, pas encore envoyé'))),
+        if (pendingSend) Chip(label: Text(tr('Nouveau programme ${effectiveSplit(split, widget.client.profile!).short} pas encore envoyé')), backgroundColor: Colors.orange.shade100),
         OutlinedButton.icon(
           icon: const Icon(Icons.auto_fix_high),
-          label: const Text('Regénérer depuis le profil'),
+          label: Text(tr('Regénérer depuis le profil')),
           onPressed: () => setState(() => program = generateProgram(widget.client.profile!, split: effectiveSplit(split, widget.client.profile!))),
         ),
-        FilledButton.icon(onPressed: save, icon: const Icon(Icons.send), label: const Text('Envoyer au client')),
-        FilledButton.tonalIcon(onPressed: applyTemplate, icon: const Icon(Icons.library_books), label: const Text('Appliquer un modèle')),
-        OutlinedButton.icon(onPressed: () => saveProgramAsTemplate(context, program), icon: const Icon(Icons.bookmark_add_outlined), label: const Text('Enregistrer comme modèle')),
+        FilledButton.icon(onPressed: save, icon: const Icon(Icons.send), label: Text(tr('Envoyer au client'))),
+        FilledButton.tonalIcon(onPressed: applyTemplate, icon: const Icon(Icons.library_books), label: Text(tr('Appliquer un modèle'))),
+        OutlinedButton.icon(onPressed: () => saveProgramAsTemplate(context, program), icon: const Icon(Icons.bookmark_add_outlined), label: Text(tr('Enregistrer comme modèle'))),
       ]),
       const SizedBox(height: 8),
       TextFormField(
         key: ValueKey(program.name),
         initialValue: program.name,
-        decoration: const InputDecoration(labelText: 'Nom du programme'),
+        decoration: InputDecoration(labelText: tr('Nom du programme')),
         onChanged: (v) => program.name = v,
       ),
       const SizedBox(height: 8),
@@ -684,7 +685,7 @@ class _TrainingEditorState extends State<_TrainingEditor> {
         key: ValueKey('notes${program.notes.hashCode}${program.name}'),
         initialValue: program.notes,
         maxLines: 3,
-        decoration: const InputDecoration(labelText: 'Consignes'),
+        decoration: InputDecoration(labelText: tr('Consignes')),
         onChanged: (v) => program.notes = v,
       ),
       for (final w in program.workouts)
@@ -694,29 +695,29 @@ class _TrainingEditorState extends State<_TrainingEditor> {
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text(w.name, style: Theme.of(context).textTheme.titleMedium)),
-                IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Supprimer la séance', onPressed: () => setState(() => program.workouts.remove(w))),
+                Expanded(child: Text(tr(w.name), style: Theme.of(context).textTheme.titleMedium)),
+                IconButton(icon: const Icon(Icons.delete_outline), tooltip: tr('Supprimer la séance'), onPressed: () => setState(() => program.workouts.remove(w))),
               ]),
               for (final e in w.exercises)
                 Row(children: [
                   Expanded(flex: 3, child: Text(e.exercise.name)),
                   SizedBox(
                     width: 50,
-                    child: TextFormField(key: ValueKey('${w.name}${e.exerciseId}s${program.hashCode}'), initialValue: '${e.sets}', decoration: const InputDecoration(labelText: 'Séries'), onChanged: (v) => e.sets = int.tryParse(v) ?? e.sets),
+                    child: TextFormField(key: ValueKey('${w.name}${e.exerciseId}s${program.hashCode}'), initialValue: '${e.sets}', decoration: InputDecoration(labelText: tr('Séries')), onChanged: (v) => e.sets = int.tryParse(v) ?? e.sets),
                   ),
                   const SizedBox(width: 6),
                   SizedBox(
                     width: 80,
-                    child: TextFormField(key: ValueKey('${w.name}${e.exerciseId}r${program.hashCode}'), initialValue: e.reps, decoration: const InputDecoration(labelText: 'Reps'), onChanged: (v) => e.reps = v),
+                    child: TextFormField(key: ValueKey('${w.name}${e.exerciseId}r${program.hashCode}'), initialValue: e.reps, decoration: InputDecoration(labelText: tr('Reps')), onChanged: (v) => e.reps = v),
                   ),
                   const SizedBox(width: 6),
                   SizedBox(
                     width: 60,
-                    child: TextFormField(key: ValueKey('${w.name}${e.exerciseId}p${program.hashCode}'), initialValue: '${e.restSec}', decoration: const InputDecoration(labelText: 'Repos s'), onChanged: (v) => e.restSec = int.tryParse(v) ?? e.restSec),
+                    child: TextFormField(key: ValueKey('${w.name}${e.exerciseId}p${program.hashCode}'), initialValue: '${e.restSec}', decoration: InputDecoration(labelText: tr('Repos s')), onChanged: (v) => e.restSec = int.tryParse(v) ?? e.restSec),
                   ),
                   IconButton(
                     icon: Icon(e.videoUrl.isEmpty ? Icons.smart_display_outlined : Icons.smart_display, size: 20, color: e.videoUrl.isEmpty ? null : Colors.red),
-                    tooltip: e.videoUrl.isEmpty ? 'Choisir une vidéo (recherche YouTube par défaut)' : 'Vidéo choisie : modifier',
+                    tooltip: e.videoUrl.isEmpty ? tr('Choisir une vidéo (recherche YouTube par défaut)') : tr('Vidéo choisie : modifier'),
                     onPressed: () async {
                       final url = await pickExerciseVideo(context, e);
                       if (url != null) setState(() => e.videoUrl = url);
@@ -724,7 +725,7 @@ class _TrainingEditorState extends State<_TrainingEditor> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.swap_horiz, size: 20),
-                    tooltip: 'Remplacer par un exercice équivalent',
+                    tooltip: tr('Remplacer par un exercice équivalent'),
                     onPressed: () async {
                       final p = widget.client.profile;
                       final choice = await pickAlternative(context, e, p == null ? {Equipment.salleComplete} : clientEquipment(p));
@@ -736,17 +737,17 @@ class _TrainingEditorState extends State<_TrainingEditor> {
                   ),
                   IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => setState(() => w.exercises.remove(e))),
                 ]),
-              TextButton.icon(onPressed: () => addExercise(w), icon: const Icon(Icons.add), label: const Text('Exercice')),
+              TextButton.icon(onPressed: () => addExercise(w), icon: const Icon(Icons.add), label: Text(tr('Exercice'))),
             ]),
           ),
         ),
       TextButton.icon(
-        onPressed: () => setState(() => program.workouts.add(Workout('Séance ${program.workouts.length + 1}', []))),
+        onPressed: () => setState(() => program.workouts.add(Workout(tr('Séance ${program.workouts.length + 1}'), []))),
         icon: const Icon(Icons.add),
-        label: const Text('Ajouter une séance'),
+        label: Text(tr('Ajouter une séance')),
       ),
       if (widget.client.swaps.isNotEmpty) ...[
-        const SectionTitle('Exercices remplacés par le client'),
+        SectionTitle(tr('Exercices remplacés par le client')),
         Card(
           child: Column(children: [
             for (final e in widget.client.swaps.entries)
@@ -754,15 +755,15 @@ class _TrainingEditorState extends State<_TrainingEditor> {
                 dense: true,
                 leading: const Icon(Icons.swap_horiz),
                 title: Text(swapLabel(e.key, e.value)),
-                subtitle: const Text('Appareil absent dans sa salle : remplacé à chaque séance.'),
+                subtitle: Text(tr('Appareil absent dans sa salle : remplacé à chaque séance.')),
               ),
           ]),
         ),
       ],
-      const SectionTitle('Charges et records du client'),
-      StrengthOverview(sessions: widget.client.sessions, emptyText: 'Aucune charge notée pour l\'instant. Elles apparaîtront dès sa première séance.'),
+      SectionTitle(tr('Charges et records du client')),
+      StrengthOverview(sessions: widget.client.sessions, emptyText: tr('Aucune charge notée pour l\'instant. Elles apparaîtront dès sa première séance.')),
       if (sessions.isNotEmpty) ...[
-        const SectionTitle('Dernières séances du client'),
+        SectionTitle(tr('Dernières séances du client')),
         for (final s in sessions)
           Card(
             child: ListTile(
@@ -770,8 +771,8 @@ class _TrainingEditorState extends State<_TrainingEditor> {
               title: Text('${frDate(DateTime.parse(s['date'] as String))} · ${s['data']['workout']}'),
               subtitle: Text([
                 '${s['data']['durationMin']} min · ${(s['data']['sets'] as List).length} séries validées',
-                if (s['data']['records'] is num) '🏆 ${s['data']['records']} record${(s['data']['records'] as num) > 1 ? 's' : ''}',
-                for (final (from, to) in sessionSwaps(s['data'] as Map<String, dynamic>?)) 'remplacé : ${swapLabel(from, to)}',
+                if (s['data']['records'] is num) tr('🏆 ${s['data']['records']} record${(s['data']['records'] as num) > 1 ? 's' : ''}'),
+                for (final (from, to) in sessionSwaps(s['data'] as Map<String, dynamic>?)) tr('remplacé : ${swapLabel(from, to)}'),
               ].join(' · ')),
             ),
           ),

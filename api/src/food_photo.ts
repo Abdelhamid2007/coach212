@@ -109,12 +109,12 @@ export function parseFoodAnalysis(raw: any): FoodAnalysis {
   return { isFood, dish: isFood ? text(raw.dish, 80) : '', items: isFood ? items : [], note: text(raw.note, 400) };
 }
 
-export type FoodPhotoFn = (image: AiImage, hint: string) => Promise<{ analysis: FoodAnalysis; model: string }>;
+export type FoodPhotoFn = (image: AiImage, hint: string, langNote?: string) => Promise<{ analysis: FoodAnalysis; model: string }>;
 
 /** Appel au modèle (même intégration que le Coach IA : JSON imposé, modèle de secours). */
 export function foodPhotoClient(apiKey: string, model = DEFAULT_MODEL, fetchFn?: typeof fetch): FoodPhotoFn {
   const client = new Anthropic({ apiKey, ...(fetchFn ? { fetch: fetchFn } : {}), maxRetries: 2 });
-  return async (image, hint) => {
+  return async (image, hint, langNote = '') => {
     const res = await client.beta.messages.create({
       model,
       max_tokens: 8000,
@@ -122,7 +122,7 @@ export function foodPhotoClient(apiKey: string, model = DEFAULT_MODEL, fetchFn?:
       fallbacks: 'default',
       // Effort moyen : le client attend la réponse devant son assiette.
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: FOOD_SCHEMA as any } },
-      system: SYSTEM_PROMPT,
+      system: SYSTEM_PROMPT + langNote,
       messages: [{
         role: 'user',
         content: [

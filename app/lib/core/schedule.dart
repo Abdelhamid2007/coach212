@@ -1,3 +1,4 @@
+import 'package:coach212/l10n/l10n.dart';
 // Planning de la semaine du client : villes et fuseaux horaires, horaires des prières,
 // plages libres par jour et créneaux de séance placés automatiquement dans ces plages.
 import 'dart:math' as math;
@@ -118,8 +119,9 @@ enum Prayer {
   maghrib('Maghrib', 'المغرب'),
   isha('Icha', 'العشاء');
 
-  const Prayer(this.label, this.arabic);
-  final String label;
+  const Prayer(this.labelFr, this.arabic);
+  final String labelFr;
+  String get label => tr(labelFr);
   final String arabic;
 }
 
@@ -287,7 +289,7 @@ List<Busy> prayerBusy(DateTime date, String city) {
         final m = _mins(t[p]);
         final friday = p == Prayer.dhuhr && date.weekday == DateTime.friday;
         return Busy(TimeRange(math.max(0, m - (friday ? 30 : 5)), math.min(1440, m + (friday ? 50 : 25))),
-            friday ? 'Prière du vendredi (${_hm(m)})' : '${p.label} (${_hm(m)})');
+            friday ? tr('Prière du vendredi (${_hm(m)})') : '${p.label} (${_hm(m)})');
       }(),
   ];
 }
@@ -304,7 +306,7 @@ class SlotResult {
 /// Place une séance de [duration] minutes dans les plages libres du jour, en évitant les moments occupés,
 /// au plus près de l'heure [preferred] (début arrondi au quart d'heure quand c'est possible).
 SlotResult placeSession({required List<TimeRange> free, required int duration, List<Busy> busy = const [], required int preferred}) {
-  if (free.isEmpty) return SlotResult(reason: 'Aucune plage libre ce jour-là');
+  if (free.isEmpty) return SlotResult(reason: tr('Aucune plage libre ce jour-là'));
   final merged = mergeRanges(free);
   final blocking = [for (final b in busy) if (merged.any((f) => f.overlaps(b.range))) b];
   final open = subtractRanges(merged, [for (final b in busy) b.range]);
@@ -332,8 +334,8 @@ SlotResult placeSession({required List<TimeRange> free, required int duration, L
   return SlotResult(
     blockedBy: blocking,
     reason: longest < duration
-        ? 'Plages trop courtes pour une séance de $duration min'
-        : 'Pas de $duration min d\'affilée entre les prières',
+        ? tr('Plages trop courtes pour une séance de $duration min')
+        : tr('Pas de $duration min d\'affilée entre les prières'),
   );
 }
 
@@ -363,5 +365,5 @@ Set<int> suggestTrainingDays(Set<int> possible, int count, {Set<int> keep = cons
   return chosen;
 }
 
-const weekdayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-const weekdayShort = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+List<String> get weekdayNames => const ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map(tr).toList();
+List<String> get weekdayShort => const ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(tr).toList();

@@ -537,7 +537,7 @@ void main() {
     expect(find.text('Prendre ses mensurations'), findsOneWidget);
     await tapText(tester, 'Matériel');
     expect(find.text('Mètre ruban souple'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Retour').last);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Semaine 0/4'), 300, scrollable: _vertical());
     await tapText(tester, 'Semaine 0/4');
@@ -609,7 +609,7 @@ void main() {
     expect(fake.lastRequest!['answers'], ['Le temps']);
     // En attendant la réponse, le client est suivi par le Coach IA.
     expect(find.text('Demande envoyée'), findsOneWidget);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Retour').last);
     await tester.pumpAndSettle();
     expect(find.textContaining('kcal restantes'), findsOneWidget);
     expect(find.text('Demande envoyée à Coach Yassine'), findsOneWidget);

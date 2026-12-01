@@ -1,5 +1,6 @@
 // Exercices de remplacement : quand un appareil manque ou est occupé, le client choisit un exercice
 // qui travaille les mêmes muscles avec le matériel dont il dispose (ex. presse à cuisses → goblet squat).
+import 'package:coach212/l10n/l10n.dart';
 import 'models.dart';
 import 'training.dart';
 
@@ -86,10 +87,10 @@ const _close = <Movement, Set<Movement>>{
   Movement.fessiers: {Movement.charniere},
 };
 
-const muscleLabels = <Muscle, String>{
+Map<Muscle, String> get muscleLabels => <Muscle, String>{
   Muscle.pectoraux: 'pectoraux',
   Muscle.dos: 'dos',
-  Muscle.epaules: 'épaules',
+  Muscle.epaules: tr('épaules'),
   Muscle.biceps: 'biceps',
   Muscle.triceps: 'triceps',
   Muscle.quadriceps: 'quadriceps',
@@ -98,7 +99,7 @@ const muscleLabels = <Muscle, String>{
   Muscle.mollets: 'mollets',
   Muscle.abdos: 'abdos',
   Muscle.cardio: 'cardio',
-  Muscle.corpsEntier: 'corps entier',
+  Muscle.corpsEntier: tr('corps entier'),
 };
 
 /// Un exercice de remplacement proposé, avec la raison affichée au client.
@@ -130,9 +131,9 @@ List<Alternative> exerciseAlternatives(String exerciseId, Set<Equipment> eq, {in
     if (s == 0) continue;
     final muscles = muscleLabels[e.muscle] ?? e.muscle.name;
     out.add(Alternative(e, s, switch (s) {
-      3 => 'Même mouvement',
-      2 => 'Mouvement proche · $muscles',
-      _ => 'Mêmes muscles · $muscles',
+      3 => tr('Même mouvement'),
+      2 => tr('Mouvement proche · $muscles'),
+      _ => tr('Mêmes muscles · $muscles'),
     }));
   }
   int tie(Exercise e) => (e.compound == from.compound ? 2 : 0) + (e.equipment.isEmpty == from.equipment.isEmpty ? 1 : 0);

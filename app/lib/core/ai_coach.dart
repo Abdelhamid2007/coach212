@@ -1,5 +1,6 @@
 // Coach IA : état et historique des ajustements hebdomadaires du plan (calculés par l'API) :
 // cibles nutrition, charges d'entraînement et évaluation du bilan (photos, % de masse grasse estimé).
+import 'package:coach212/l10n/l10n.dart';
 import 'models.dart';
 import 'planner.dart';
 import 'training.dart';
@@ -30,7 +31,7 @@ class AiLoad {
             if (e.key is String && AiLoad.fromJson(e.value) != null) e.key as String: AiLoad.fromJson(e.value)!,
       };
 
-  String get label => '${weightKg > 0 ? '${_kg(weightKg)} kg × ' : ''}$reps reps × $sets séries';
+  String get label => tr('${weightKg > 0 ? '${_kg(weightKg)} kg × ' : ''}$reps reps × $sets séries');
 }
 
 String _kg(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1).replaceAll('.', ',');
@@ -86,8 +87,9 @@ enum AiStatus {
   reverted('Ajustement annulé'),
   error('Analyse impossible');
 
-  const AiStatus(this.label);
-  final String label;
+  const AiStatus(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 }
 
 class AiAdjustment {
@@ -147,9 +149,9 @@ List<String> aiChanges(AiTargets? b, AiTargets? a) {
     if (a.carbsG != b.carbsG) line('Glucides', b.carbsG, a.carbsG, 'g'),
     if (a.mealStructure != b.mealStructure) 'Repas : ${b.mealStructure?.label ?? 'automatique'} → ${a.mealStructure?.label ?? 'automatique'}',
     for (final x in a.additions)
-      if (!b.additions.any((y) => _same(x, y))) 'Ajout : ${_addition(x)}',
+      if (!b.additions.any((y) => _same(x, y))) tr('Ajout : ${_addition(x)}'),
     for (final y in b.additions)
-      if (!a.additions.any((x) => _same(x, y))) 'Retiré : ${_addition(y)}',
+      if (!a.additions.any((x) => _same(x, y))) tr('Retiré : ${_addition(y)}'),
   ];
 }
 
@@ -157,7 +159,7 @@ bool _same(AiAddition x, AiAddition y) => x.foodId == y.foodId && x.grams == y.g
 
 String _addition(AiAddition x) {
   final slot = Slot.values.where((s) => s.name == x.slot).firstOrNull?.label.toLowerCase() ?? x.slot;
-  return '${x.grams.round()} g ${x.food?.name ?? x.foodId} ($slot, ${x.nutrientLabel})';
+  return tr('${x.grams.round()} g ${x.food?.name ?? x.foodId} ($slot, ${x.nutrientLabel})');
 }
 
 class AiCoachState {

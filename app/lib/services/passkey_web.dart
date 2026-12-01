@@ -1,3 +1,4 @@
+import 'package:coach212/l10n/l10n.dart';
 import 'dart:convert';
 import 'dart:js_interop';
 
@@ -28,9 +29,9 @@ class Passkeys {
       return jsonDecode(r.toDart) as Map<String, dynamic>;
     } catch (e) {
       final msg = e.toString();
-      if (msg.contains('NotAllowedError')) throw Exception('Vérification annulée ou refusée.');
-      if (msg.contains('InvalidStateError')) throw Exception('Cet appareil est déjà enregistré.');
-      throw Exception('Empreinte / visage indisponible sur cet appareil.');
+      if (msg.contains('NotAllowedError')) throw Exception(tr('Vérification annulée ou refusée.'));
+      if (msg.contains('InvalidStateError')) throw Exception(tr('Cet appareil est déjà enregistré.'));
+      throw Exception(tr('Empreinte / visage indisponible sur cet appareil.'));
     }
   }
 }

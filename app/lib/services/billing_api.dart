@@ -1,4 +1,5 @@
 // Appels de l'API pour les abonnements et paiements des clients.
+import 'package:coach212/l10n/l10n.dart';
 import 'api.dart';
 
 extension BillingApi on Api {
@@ -54,9 +55,9 @@ extension BillingApi on Api {
 }
 
 /// Libellés en français.
-const subStateLabels = {'none': 'Accès libre', 'active': 'À jour', 'due_soon': 'Échéance proche', 'grace': 'En retard', 'overdue': 'Impayé', 'suspended': 'Suspendu'};
+Map<String, String> get subStateLabels => {'none': tr('Accès libre'), 'active': tr('À jour'), 'due_soon': tr('Échéance proche'), 'grace': tr('En retard'), 'overdue': tr('Impayé'), 'suspended': tr('Suspendu')};
 
-const paymentMethodLabels = {'virement': 'Virement', 'especes': 'Espèces', 'cheque': 'Chèque', 'cmi': 'Carte (CMI)', 'stripe': 'Carte (Stripe)', 'autre': 'Autre'};
+Map<String, String> get paymentMethodLabels => {'virement': tr('Virement'), 'especes': tr('Espèces'), 'cheque': tr('Chèque'), 'cmi': tr('Carte (CMI)'), 'stripe': tr('Carte (Stripe)'), 'autre': tr('Autre')};
 
 String money(num v) {
   final s = v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2).replaceAll('.', ',');
@@ -66,7 +67,7 @@ String money(num v) {
 String periodLabel(int months) => switch (months) {
   1 => 'mois',
   3 => 'trimestre',
-  6 => '6 mois',
+  6 => tr('6 mois'),
   12 => 'an',
   _ => '$months mois',
 };

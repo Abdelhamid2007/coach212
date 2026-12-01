@@ -6,3 +6,4 @@
 .env
 # Cache des réponses YouTube de tool/shorts
 tool/shorts/.cache/
+__pycache__/

@@ -1,4 +1,5 @@
 // Déverrouillage de l'app Android par empreinte ou reconnaissance faciale du téléphone.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -20,15 +21,15 @@ class Biometric {
 
   /// Libellé adapté : empreinte, visage ou les deux.
   Future<String> label() async {
-    if (!platformSupported) return 'Empreinte ou visage';
+    if (!platformSupported) return tr('Empreinte ou visage');
     try {
       final types = await _auth.getAvailableBiometrics();
       final face = types.contains(BiometricType.face);
       final finger = types.contains(BiometricType.fingerprint);
-      if (face && !finger) return 'Reconnaissance faciale';
-      if (finger && !face) return 'Empreinte digitale';
+      if (face && !finger) return tr('Reconnaissance faciale');
+      if (finger && !face) return tr('Empreinte digitale');
     } catch (_) {}
-    return 'Empreinte ou visage';
+    return tr('Empreinte ou visage');
   }
 
   Future<bool> authenticate(String reason) async {

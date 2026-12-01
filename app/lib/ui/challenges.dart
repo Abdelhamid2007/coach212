@@ -1,4 +1,5 @@
 // Défis : carte de progression (client et coach) et formulaire du coach pour lancer un défi.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/challenges.dart';
@@ -17,8 +18,8 @@ String _short(String iso) => '${iso.substring(8)}/${iso.substring(5, 7)}';
 
 /// Message envoyé dans la conversation quand le coach lance un défi.
 String challengeAnnouncement(Challenge c) =>
-    '🏁 Nouveau défi : ${c.title}\n${c.rule}, du ${_short(c.start)} au ${_short(c.end)}.'
-    '${c.note.isEmpty ? '' : '\n« ${c.note} »'}\nTu suis ta progression dans l\'onglet Jour. Courage 💪';
+    tr('🏁 Nouveau défi : ${c.title}\n${c.rule}, du ${_short(c.start)} au ${_short(c.end)}.'
+    '${c.note.isEmpty ? '' : '\n« ${c.note} »'}\nTu suis ta progression dans l\'onglet Jour. Courage 💪');
 
 class ChallengeCard extends StatelessWidget {
   const ChallengeCard({super.key, required this.progress, this.onCheckToday, this.onDelete});
@@ -54,7 +55,7 @@ class ChallengeCard extends StatelessWidget {
                 Text(c.rule, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
               ]),
             ),
-            if (onDelete != null) IconButton(tooltip: 'Arrêter le défi', icon: const Icon(Icons.close), onPressed: onDelete),
+            if (onDelete != null) IconButton(tooltip: tr('Arrêter le défi'), icon: const Icon(Icons.close), onPressed: onDelete),
           ]),
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -90,7 +91,7 @@ class ChallengeCard extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   value: p.todayDone,
                   onChanged: (v) => onCheckToday!(v ?? false),
-                  title: const Text('Fait aujourd\'hui'),
+                  title: Text(tr('Fait aujourd\'hui')),
                 ),
             ]),
           ),
@@ -111,7 +112,7 @@ class ClientChallenges extends StatelessWidget {
     final shown = visibleChallenges(client.challengeProgressList(now: now), now);
     if (shown.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionTitle('Défis de ton coach'),
+      SectionTitle(tr('Défis de ton coach')),
       for (final p in shown)
         ChallengeCard(
           progress: p,
@@ -135,11 +136,11 @@ class CoachChallenges extends StatelessWidget {
     final won = all.where((p) => p.status == ChallengeStatus.won).length;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionTitle(
-        won == 0 ? 'Défis' : 'Défis · $won réussi${won > 1 ? 's' : ''}',
-        trailing: TextButton.icon(icon: const Icon(Icons.flag), label: const Text('Lancer un défi'), onPressed: () => launchChallenge(context, client, clientName)),
+        won == 0 ? tr('Défis') : tr('Défis · $won réussi${won > 1 ? 's' : ''}'),
+        trailing: TextButton.icon(icon: const Icon(Icons.flag), label: Text(tr('Lancer un défi')), onPressed: () => launchChallenge(context, client, clientName)),
       ),
       if (shown.isEmpty)
-        const Card(child: ListTile(leading: Text('🏁', style: TextStyle(fontSize: 22)), title: Text('Aucun défi en cours'), subtitle: Text('Un défi de 7 jours (pas, eau, séances…) motive et garde le client actif.'))),
+        Card(child: ListTile(leading: Text('🏁', style: TextStyle(fontSize: 22)), title: Text(tr('Aucun défi en cours')), subtitle: Text(tr('Un défi de 7 jours (pas, eau, séances…) motive et garde le client actif.')))),
       for (final p in shown)
         ChallengeCard(
           progress: p,
@@ -147,11 +148,11 @@ class CoachChallenges extends StatelessWidget {
             final ok = await showDialog<bool>(
               context: context,
               builder: (ctx) => AlertDialog(
-                title: const Text('Arrêter ce défi ?'),
-                content: Text('« ${p.challenge.title} » disparaîtra de l\'espace du client.'),
+                title: Text(tr('Arrêter ce défi ?')),
+                content: Text(tr('« ${p.challenge.title} » disparaîtra de l\'espace du client.')),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-                  FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Arrêter')),
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+                  FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Arrêter'))),
                 ],
               ),
             );
@@ -183,7 +184,7 @@ Future<void> launchChallenge(BuildContext context, ClientData client, String cli
       }
     }
   });
-  if (context.mounted) toast(context, count > 1 ? 'Défi lancé pour $count clients' : 'Défi lancé pour $clientName');
+  if (context.mounted) toast(context, count > 1 ? tr('Défi lancé pour $count clients') : tr('Défi lancé pour $clientName'));
 }
 
 class ChallengeDialog extends StatefulWidget {
@@ -198,18 +199,18 @@ class _ChallengeDialogState extends State<ChallengeDialog> {
   var goal = 7;
   var everyone = false;
   var startTomorrow = false;
-  final title = TextEditingController(text: '7 jours à 10 000 pas');
+  final title = TextEditingController(text: tr('7 jours à 10 000 pas'));
   final target = TextEditingController(text: '10000');
   final note = TextEditingController();
   bool titleEdited = false;
 
   String get _autoTitle => switch (type) {
-        ChallengeType.steps => '$days jours à ${target.text} pas',
-        ChallengeType.water => '$days jours bien hydraté',
-        ChallengeType.sleep => '$days nuits de ${target.text} h',
-        ChallengeType.workouts => '$goal séances en $days jours',
-        ChallengeType.foodlog => '$days jours de journal',
-        ChallengeType.custom => 'Défi de $days jours',
+        ChallengeType.steps => tr('$days jours à ${target.text} pas'),
+        ChallengeType.water => tr('$days jours bien hydraté'),
+        ChallengeType.sleep => tr('$days nuits de ${target.text} h'),
+        ChallengeType.workouts => tr('$goal séances en $days jours'),
+        ChallengeType.foodlog => tr('$days jours de journal'),
+        ChallengeType.custom => tr('Défi de $days jours'),
       };
 
   void _refreshTitle() {
@@ -221,7 +222,7 @@ class _ChallengeDialogState extends State<ChallengeDialog> {
     final maxGoal = type == ChallengeType.workouts ? days : days;
     if (goal > maxGoal) goal = maxGoal;
     return AlertDialog(
-      title: const Text('Lancer un défi'),
+      title: Text(tr('Lancer un défi')),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -230,7 +231,7 @@ class _ChallengeDialogState extends State<ChallengeDialog> {
               key: const Key('challenge-type'),
               initialValue: type,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Type de défi'),
+              decoration: InputDecoration(labelText: tr('Type de défi')),
               items: [for (final t in ChallengeType.values) DropdownMenuItem(value: t, child: Text('${t.emoji} ${t.label}', overflow: TextOverflow.ellipsis))],
               onChanged: (t) => setState(() {
                 type = t!;
@@ -241,14 +242,14 @@ class _ChallengeDialogState extends State<ChallengeDialog> {
             ),
             const SizedBox(height: 12),
             if (type == ChallengeType.custom)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 8),
-                child: Text('Le client coche chaque jour où il a tenu le défi (ex. zéro soda, 10 min d\'étirements).', style: TextStyle(fontSize: 12)),
+                child: Text(tr('Le client coche chaque jour où il a tenu le défi (ex. zéro soda, 10 min d\'étirements).'), style: TextStyle(fontSize: 12)),
               ),
             TextField(
               key: const Key('challenge-title'),
               controller: title,
-              decoration: const InputDecoration(labelText: 'Nom du défi'),
+              decoration: InputDecoration(labelText: tr('Nom du défi')),
               onChanged: (_) => titleEdited = true,
             ),
             if (type.hasTarget) ...[
@@ -257,12 +258,12 @@ class _ChallengeDialogState extends State<ChallengeDialog> {
                 key: const Key('challenge-target'),
                 controller: target,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: 'Objectif par jour', suffixText: type.unit),
+                decoration: InputDecoration(labelText: tr('Objectif par jour'), suffixText: type.unit),
                 onChanged: (_) => setState(_refreshTitle),
               ),
             ],
             const SizedBox(height: 16),
-            const Text('Durée'),
+            Text(tr('Durée')),
             const SizedBox(height: 6),
             Wrap(spacing: 8, children: [
               for (final d in const [3, 7, 14, 21, 30])
@@ -279,7 +280,7 @@ class _ChallengeDialogState extends State<ChallengeDialog> {
             ]),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: Text(type == ChallengeType.workouts ? 'Séances demandées : $goal' : 'Jours réussis demandés : $goal / $days')),
+              Expanded(child: Text(type == ChallengeType.workouts ? tr('Séances demandées : $goal') : tr('Jours réussis demandés : $goal / $days'))),
               IconButton(onPressed: goal > 1 ? () => setState(() { goal--; _refreshTitle(); }) : null, icon: const Icon(Icons.remove_circle_outline)),
               IconButton(onPressed: goal < maxGoal ? () => setState(() { goal++; _refreshTitle(); }) : null, icon: const Icon(Icons.add_circle_outline)),
             ]),
@@ -287,22 +288,22 @@ class _ChallengeDialogState extends State<ChallengeDialog> {
               contentPadding: EdgeInsets.zero,
               value: startTomorrow,
               onChanged: (v) => setState(() => startTomorrow = v),
-              title: const Text('Commencer demain'),
-              subtitle: const Text('Sinon le défi commence aujourd\'hui'),
+              title: Text(tr('Commencer demain')),
+              subtitle: Text(tr('Sinon le défi commence aujourd\'hui')),
             ),
-            TextField(controller: note, maxLines: 2, decoration: const InputDecoration(labelText: 'Mot d\'encouragement (facultatif)')),
+            TextField(controller: note, maxLines: 2, decoration: InputDecoration(labelText: tr('Mot d\'encouragement (facultatif)'))),
             CheckboxListTile(
               key: const Key('challenge-everyone'),
               contentPadding: EdgeInsets.zero,
               value: everyone,
               onChanged: (v) => setState(() => everyone = v ?? false),
-              title: const Text('Lancer pour tous mes clients'),
+              title: Text(tr('Lancer pour tous mes clients')),
             ),
           ]),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Annuler'))),
         FilledButton(
           onPressed: () {
             final now = DateTime.now();
@@ -323,7 +324,7 @@ class _ChallengeDialogState extends State<ChallengeDialog> {
               everyone,
             ));
           },
-          child: const Text('Lancer le défi'),
+          child: Text(tr('Lancer le défi')),
         ),
       ],
     );

@@ -1,4 +1,5 @@
 // Bibliothèque d'exercices et génération de programmes selon l'objectif, le niveau et le matériel.
+import 'package:coach212/l10n/l10n.dart';
 import 'exercise_shorts.dart';
 import 'models.dart';
 
@@ -7,14 +8,16 @@ export 'exercise_shorts.dart' show exerciseShorts;
 enum Muscle { pectoraux, dos, epaules, biceps, triceps, quadriceps, ischios, fessiers, mollets, abdos, cardio, corpsEntier }
 
 class Exercise {
-  const Exercise(this.id, this.name, this.muscle, this.equipment, {this.compound = false, this.howTo = ''});
+  const Exercise(this.id, this.nameFr, this.muscle, this.equipment, {this.compound = false, String howTo = ''}) : howToFr = howTo;
   final String id;
-  final String name;
+  final String nameFr;
+  String get name => tr(nameFr);
   final Muscle muscle;
   /// Matériel nécessaire (un seul suffit). Vide = poids du corps.
   final Set<Equipment> equipment;
   final bool compound;
-  final String howTo;
+  final String howToFr;
+  String get howTo => tr(howToFr);
 
   bool availableWith(Set<Equipment> eq) =>
       equipment.isEmpty || equipment.any(eq.contains) || eq.contains(Equipment.salleComplete) && !equipment.contains(Equipment.elastiques);
@@ -181,7 +184,7 @@ class ProgramExercise {
 
 /// Recherche YouTube de l'exercice (en français, centrée sur la technique).
 Uri youtubeSearchUri(Exercise e) =>
-    Uri.https('www.youtube.com', '/results', {'search_query': '${e.name} exercice bonne exécution'});
+    Uri.https('www.youtube.com', '/results', {'search_query': tr('${e.name} exercice bonne exécution')});
 
 /// Identifiant d'une vidéo YouTube (11 caractères) tiré d'un lien, ou null si ce n'est pas une vidéo YouTube.
 /// Accepte youtu.be/ID, youtube.com/watch?v=ID, /shorts/ID, /embed/ID, /live/ID (www., m., music.).
@@ -244,19 +247,24 @@ enum TrainingSplit {
   broSplit('Un muscle par jour', 'Un muscle / jour', 'Pectoraux, dos, épaules, bras, jambes : un groupe musculaire par séance. Séances courtes mais plus de jours.',
       5, '5 j/sem.', '40 à 50 min');
 
-  const TrainingSplit(this.label, this.short, this.description, this.cycle, this.days, this.duration);
-  final String label;
-  final String short;
-  final String description;
+  const TrainingSplit(this.labelFr, this.shortFr, this.descriptionFr, this.cycle, this.daysFr, this.durationFr);
+  final String labelFr;
+  String get label => tr(labelFr);
+  final String shortFr;
+  String get short => tr(shortFr);
+  final String descriptionFr;
+  String get description => tr(descriptionFr);
   /// Nombre de séances différentes du cycle (0 = dépend du nombre de séances par semaine).
   final int cycle;
   /// Jours d'entraînement conseillés par semaine.
-  final String days;
+  final String daysFr;
+  String get days => tr(daysFr);
   /// Durée conseillée d'une séance.
-  final String duration;
+  final String durationFr;
+  String get duration => tr(durationFr);
 
   /// « 2 à 3 j/sem. · 60 à 75 min par séance ».
-  String get timeLabel => '$days · $duration par séance';
+  String get timeLabel => tr('$days · $duration par séance');
 
   /// Valeur enregistrée (API, programme, profil). Inconnue ou absente = automatique.
   static TrainingSplit parse(Object? s) => values.where((v) => v.name == s).firstOrNull ?? auto;
@@ -346,16 +354,16 @@ const _abdos = _Slot(Muscle.abdos, compound: false);
 
 /// Séances de chaque système (variante A, et B quand le client s'entraîne assez souvent).
 List<(String, List<_Slot>)> _splitWorkouts(TrainingSplit split, int days) {
-  const push = ('Poussée', [_pecs, _epaules, _pecsIso, _lateraux, _triceps, _triceps]);
-  const pushB = ('Poussée', [_pecs, _pecsIso, _epaules, _lateraux, _triceps]);
-  const pull = ('Tirage', [_dos, _dosRow, _dos, _arriere, _biceps, _biceps]);
-  const pullB = ('Tirage', [_dosRow, _dos, _dosIso, _arriere, _biceps]);
-  const legs = ('Jambes', [_quadri, _ischios, _fessiers, _quadriIso, _mollets, _abdos]);
-  const legsB = ('Jambes', [_fessiers, _quadri, _ischios, _quadriIso, _mollets, _abdos]);
-  const upper = ('Haut du corps', [_pecs, _dos, _epaules, _dosRow, _biceps, _triceps]);
-  const upperB = ('Haut du corps', [_dos, _pecs, _epaules, _pecsIso, _triceps, _biceps]);
-  const lower = ('Bas du corps', [_quadri, _ischios, _fessiers, _mollets, _abdos]);
-  const lowerB = ('Bas du corps', [_fessiers, _quadri, _ischios, _quadriIso, _abdos]);
+  final push = ('Poussée', [_pecs, _epaules, _pecsIso, _lateraux, _triceps, _triceps]);
+  final pushB = ('Poussée', [_pecs, _pecsIso, _epaules, _lateraux, _triceps]);
+  final pull = ('Tirage', [_dos, _dosRow, _dos, _arriere, _biceps, _biceps]);
+  final pullB = ('Tirage', [_dosRow, _dos, _dosIso, _arriere, _biceps]);
+  final legs = ('Jambes', [_quadri, _ischios, _fessiers, _quadriIso, _mollets, _abdos]);
+  final legsB = ('Jambes', [_fessiers, _quadri, _ischios, _quadriIso, _mollets, _abdos]);
+  final upper = ('Haut du corps', [_pecs, _dos, _epaules, _dosRow, _biceps, _triceps]);
+  final upperB = ('Haut du corps', [_dos, _pecs, _epaules, _pecsIso, _triceps, _biceps]);
+  final lower = ('Bas du corps', [_quadri, _ischios, _fessiers, _mollets, _abdos]);
+  final lowerB = ('Bas du corps', [_fessiers, _quadri, _ischios, _quadriIso, _abdos]);
   List<(String, List<_Slot>)> ab(List<(String, List<_Slot>)> a, List<(String, List<_Slot>)> b) =>
       [for (final w in a) ('${w.$1} A', w.$2), for (final w in b) ('${w.$1} B', w.$2)];
   return switch (split) {
@@ -444,7 +452,7 @@ Program _generateSplit(Profile p, TrainingSplit split) {
     if (limited) 'Matériel limité : certaines séances sont complétées par du gainage et du poids du corps.',
     ..._profileNotes(p),
   ].join('\n');
-  return Program('Programme ${p.goal.label.toLowerCase()} · ${split.short} · $days j/sem.', workouts, notes: notes, split: split);
+  return Program('Programme ${p.goal.labelFr.toLowerCase()} · ${split.shortFr} · $days j/sem.', workouts, notes: notes, split: split);
 }
 
 /// Système automatique (comportement d'origine) : dépend du nombre de séances par semaine.
@@ -494,7 +502,7 @@ Program _generateAuto(Profile p) {
     }
     workouts.add(Workout(name, list));
   }
-  return Program('Programme ${p.goal.label.toLowerCase()} · $days j/sem.', workouts, notes: _profileNotes(p).join('\n'), split: TrainingSplit.auto);
+  return Program('Programme ${p.goal.labelFr.toLowerCase()} · $days j/sem.', workouts, notes: _profileNotes(p).join('\n'), split: TrainingSplit.auto);
 }
 
 /// Adapte une séance au jour : jeûne = volume réduit d'environ 30 %, pas de séries lourdes.

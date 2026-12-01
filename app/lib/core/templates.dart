@@ -1,6 +1,7 @@
 // Bibliothèque de modèles du coach : programmes d'entraînement et plans repas réutilisables.
 // Un modèle s'applique à un client en un clic : les calories et les macros sont recalculées
 // pour son profil, et les exercices sans le matériel du client sont remplacés.
+import 'package:coach212/l10n/l10n.dart';
 import 'dishes.dart';
 import 'models.dart';
 import 'nutrition.dart';
@@ -56,12 +57,12 @@ class NutritionTemplate {
 
   /// Résumé lisible : « Dépense −20 % · protéines 2 g/kg · lipides 0,8 g/kg ».
   String get ruleLabel {
-    if (followsGoal) return 'Calories et macros selon l\'objectif du client';
+    if (followsGoal) return tr('Calories et macros selon l\'objectif du client');
     return [
       if (kcalAdjust != null)
-        kcalAdjust == 0 ? 'Calories = dépense' : 'Dépense ${kcalAdjust! > 0 ? '+' : '−'}${_num((kcalAdjust!.abs() * 100), digits: 0)} %',
-      if (proteinPerKg != null) 'protéines ${_num(proteinPerKg!)} g/kg',
-      if (fatPerKg != null) 'lipides ${_num(fatPerKg!)} g/kg',
+        kcalAdjust == 0 ? tr('Calories = dépense') : tr('Dépense ${kcalAdjust! > 0 ? '+' : '−'}${_num((kcalAdjust!.abs() * 100), digits: 0)} %'),
+      if (proteinPerKg != null) tr('protéines ${_num(proteinPerKg!)} g/kg'),
+      if (fatPerKg != null) tr('lipides ${_num(fatPerKg!)} g/kg'),
     ].join(' · ');
   }
 
@@ -81,7 +82,7 @@ class NutritionTemplate {
 
   factory NutritionTemplate.fromJson(Map<String, dynamic> j, {bool builtIn = false}) => NutritionTemplate(
         id: j['id'] as String,
-        name: j['name'] as String? ?? 'Plan repas',
+        name: j['name'] as String? ?? tr('Plan repas'),
         description: j['description'] as String? ?? '',
         kcalAdjust: (j['kcalAdjust'] as num?)?.toDouble(),
         proteinPerKg: (j['proteinPerKg'] as num?)?.toDouble(),
@@ -150,9 +151,9 @@ NutritionApplication applyNutritionTemplate(NutritionTemplate t, Profile p, {Tar
     for (final id in ids) {
       final d = byId[id];
       if (d == null) {
-        warnings.add('Un plat du modèle n\'existe plus ($id) : il est ignoré.');
+        warnings.add(tr('Un plat du modèle n\'existe plus ($id) : il est ignoré.'));
       } else if (incompatibilities(d, p) case final issues when issues.isNotEmpty) {
-        warnings.add('${d.name} : ${issues.join(', ')}. Ce plat ne sera pas proposé.');
+        warnings.add(tr('${d.name} : ${issues.join(', ')}. Ce plat ne sera pas proposé.'));
       }
     }
   }
@@ -209,7 +210,7 @@ ProgramApplication applyProgramTemplate(ProgramTemplate t, Profile p) {
       }
       final alt = pickExercise(e.exercise.muscle, eq, compound: e.exercise.compound, avoid: used);
       if (alt == null) {
-        changes.add('${w.name} : ${e.exercise.name} retiré (matériel absent).');
+        changes.add(tr('${w.name} : ${e.exercise.name} retiré (matériel absent).'));
         continue;
       }
       used.add(alt.id);
@@ -220,9 +221,9 @@ ProgramApplication applyProgramTemplate(ProgramTemplate t, Profile p) {
   }
   final warnings = <String>[
     if (t.program.workouts.length > p.trainingDaysPerWeek)
-      'Le modèle a ${t.program.workouts.length} séances, le client prévoit ${p.trainingDaysPerWeek} séance(s) par semaine.',
-    if (p.injuries.trim().isNotEmpty) 'Blessures signalées : ${p.injuries}. Vérifie les exercices.',
-    if (p.goal == Goal.reprise || p.has(Condition.grossesse)) 'Reprise ou grossesse : adapte l\'intensité avec un avis médical.',
+      tr('Le modèle a ${t.program.workouts.length} séances, le client prévoit ${p.trainingDaysPerWeek} séance(s) par semaine.'),
+    if (p.injuries.trim().isNotEmpty) tr('Blessures signalées : ${p.injuries}. Vérifie les exercices.'),
+    if (p.goal == Goal.reprise || p.has(Condition.grossesse)) tr('Reprise ou grossesse : adapte l\'intensité avec un avis médical.'),
   ];
   return ProgramApplication(Program(t.program.name, workouts, notes: t.program.notes, split: t.program.split), changes, warnings);
 }

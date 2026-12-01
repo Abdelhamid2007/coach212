@@ -1,4 +1,5 @@
 // Espace client en attente : tout est grisé tant que le code du coach n'est pas saisi.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
@@ -16,7 +17,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
 
   Future<void> _submit() async {
     if (code.text.trim().length < 4) {
-      toast(context, 'Entre le code reçu de ton coach.');
+      toast(context, tr('Entre le code reçu de ton coach.'));
       return;
     }
     setState(() => busy = true);
@@ -24,7 +25,7 @@ class _ActivationScreenState extends State<ActivationScreen> {
       await AppScope.of(context).activate(code.text);
       // Ouvert depuis « Choisis ton coach » : on revient à l'accueil, qui affiche l'espace client.
       if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-    }, success: 'Ton espace est activé. Bienvenue !');
+    }, success: tr('Ton espace est activé. Bienvenue !'));
     if (mounted) setState(() => busy = false);
   }
 
@@ -35,14 +36,14 @@ class _ActivationScreenState extends State<ActivationScreen> {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text('Bonjour ${u.name.split(' ').first}'),
+        title: Text(tr('Bonjour ${u.name.split(' ').first}')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-              child: Tooltip(message: 'Mon compte', child: UserAvatar(name: u.name, url: u.avatarUrl, size: 36)),
+              child: Tooltip(message: tr('Mon compte'), child: UserAvatar(name: u.name, url: u.avatarUrl, size: 36)),
             ),
           ),
         ],
@@ -82,11 +83,11 @@ class _ActivationScreenState extends State<ActivationScreen> {
                   Row(children: [
                     const IconBadge(Icons.lock_outline, color: stepsColor, size: 46),
                     const SizedBox(width: 12),
-                    Expanded(child: Text('Active ton espace', style: Theme.of(context).textTheme.titleLarge)),
+                    Expanded(child: Text(tr('Active ton espace'), style: Theme.of(context).textTheme.titleLarge)),
                   ]),
                   const SizedBox(height: 10),
                   Text(
-                    'Ton compte est créé. Entre le code d\'activation que ton coach t\'a envoyé (par WhatsApp) : tu ne le saisis qu\'une seule fois.',
+                    tr('Ton compte est créé. Entre le code d\'activation que ton coach t\'a envoyé (par WhatsApp) : tu ne le saisis qu\'une seule fois.'),
                     style: TextStyle(color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 16),
@@ -101,11 +102,11 @@ class _ActivationScreenState extends State<ActivationScreen> {
                   const SizedBox(height: 14),
                   FilledButton(
                     onPressed: busy ? null : _submit,
-                    child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Activer mon espace'),
+                    child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr('Activer mon espace')),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Pas encore de code ? Demande-le à ton coach : il le génère depuis son espace et te l\'envoie sur WhatsApp.',
+                    tr('Pas encore de code ? Demande-le à ton coach : il le génère depuis son espace et te l\'envoie sur WhatsApp.'),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -118,11 +119,11 @@ class _ActivationScreenState extends State<ActivationScreen> {
       bottomNavigationBar: IgnorePointer(
         child: Opacity(
           opacity: 0.35,
-          child: NavigationBar(selectedIndex: 0, destinations: const [
-            NavigationDestination(icon: Icon(Icons.today_outlined), label: 'Jour'),
-            NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), label: 'Repas'),
-            NavigationDestination(icon: Icon(Icons.fitness_center_outlined), label: 'Séance'),
-            NavigationDestination(icon: Icon(Icons.insights_outlined), label: 'Progrès'),
+          child: NavigationBar(selectedIndex: 0, destinations: [
+            NavigationDestination(icon: Icon(Icons.today_outlined), label: tr('Jour')),
+            NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), label: tr('Repas')),
+            NavigationDestination(icon: Icon(Icons.fitness_center_outlined), label: tr('Séance')),
+            NavigationDestination(icon: Icon(Icons.insights_outlined), label: tr('Progrès')),
           ]),
         ),
       ),

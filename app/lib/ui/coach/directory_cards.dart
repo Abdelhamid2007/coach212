@@ -1,10 +1,11 @@
 // Marketplace côté coach : profil dans l'annuaire et avis reçus.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common.dart';
 import '../marketplace/marketplace.dart';
 
-const _modes = {'en_ligne': 'En ligne', 'presentiel': 'En présentiel'};
+Map<String, String> get _modes => {'en_ligne': tr('En ligne'), 'presentiel': tr('En présentiel')};
 
 /// Carte « Annuaire Coach212 » dans « Ma page » : visible ou non, ce qui manque, note et avis.
 class DirectoryCard extends StatefulWidget {
@@ -51,14 +52,14 @@ class _DirectoryCardState extends State<DirectoryCard> {
               Row(children: [
                 const IconBadge(Icons.travel_explore, color: waterColor),
                 const SizedBox(width: 10),
-                const Expanded(child: Text('Annuaire Coach212', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-                Pill(visible ? 'Visible' : 'Masqué', color: visible ? stepsColor : Colors.grey, icon: visible ? Icons.visibility : Icons.visibility_off),
+                Expanded(child: Text(tr('Annuaire Coach212'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+                Pill(visible ? tr('Visible') : tr('Masqué'), color: visible ? stepsColor : Colors.grey, icon: visible ? Icons.visibility : Icons.visibility_off),
               ]),
               const SizedBox(height: 8),
               Text(
                 visible
-                    ? 'Les clients de Coach212 te trouvent dans l\'annuaire et t\'envoient leurs demandes directement dans l\'app.'
-                    : 'Apparais dans l\'annuaire : les nouveaux clients de l\'app pourront te choisir.',
+                    ? tr('Les clients de Coach212 te trouvent dans l\'annuaire et t\'envoient leurs demandes directement dans l\'app.')
+                    : tr('Apparais dans l\'annuaire : les nouveaux clients de l\'app pourront te choisir.'),
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
               if (missing.isNotEmpty) ...[
@@ -75,11 +76,11 @@ class _DirectoryCardState extends State<DirectoryCard> {
                 if (count > 0)
                   TextButton(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CoachReviewsScreen())),
-                    child: Text('Voir mes avis ($count)'),
+                    child: Text(tr('Voir mes avis ($count)')),
                   ),
               ]),
               const SizedBox(height: 4),
-              FilledButton.tonalIcon(onPressed: () => edit(l), icon: const Icon(Icons.tune), label: const Text('Mon profil annuaire')),
+              FilledButton.tonalIcon(onPressed: () => edit(l), icon: const Icon(Icons.tune), label: Text(tr('Mon profil annuaire'))),
             ]),
           ),
         );
@@ -114,8 +115,8 @@ class _ListingSheetState extends State<_ListingSheet> {
       });
       if (!mounted) return;
       Navigator.pop(context, true);
-      if (listed && r['visible'] != true) toast(context, 'Enregistré. Il te manque encore : ${(r['missing'] as List).join(', ')}');
-    }, success: listed ? null : 'Tu n\'apparais plus dans l\'annuaire');
+      if (listed && r['visible'] != true) toast(context, tr('Enregistré. Il te manque encore : ${(r['missing'] as List).join(', ')}'));
+    }, success: listed ? null : tr('Tu n\'apparais plus dans l\'annuaire'));
     if (mounted) setState(() => busy = false);
   }
 
@@ -130,7 +131,7 @@ class _ListingSheetState extends State<_ListingSheet> {
               } else if (max == null || picked.length < max) {
                 picked.add(v);
               } else {
-                toast(context, '$max au maximum');
+                toast(context, tr('$max au maximum'));
               }
             }),
           ),
@@ -143,28 +144,28 @@ class _ListingSheetState extends State<_ListingSheet> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Mon profil annuaire', style: Theme.of(context).textTheme.titleLarge),
+            Text(tr('Mon profil annuaire'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text('Ta photo, ta ville, ta présentation et tes prix viennent de ta page de vente.', style: Theme.of(context).textTheme.bodySmall),
+            Text(tr('Ta photo, ta ville, ta présentation et tes prix viennent de ta page de vente.'), style: Theme.of(context).textTheme.bodySmall),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: listed,
               onChanged: (v) => setState(() => listed = v),
-              title: const Text('Apparaître dans l\'annuaire'),
+              title: Text(tr('Apparaître dans l\'annuaire')),
             ),
-            const Text('Spécialités (5 max.)', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(tr('Spécialités (5 max.)'), style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             chips((options['specialties'] as List? ?? const []).cast<String>(), specialties, max: 5),
             const SizedBox(height: 12),
-            const Text('Suivi', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(tr('Suivi'), style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             chips(_modes.keys, modes, labels: _modes),
             const SizedBox(height: 12),
-            const Text('Langues', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(tr('Langues'), style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             chips((options['languages'] as List? ?? const []).cast<String>(), languages),
             const SizedBox(height: 16),
-            FilledButton(onPressed: busy ? null : save, child: const Text('Enregistrer')),
+            FilledButton(onPressed: busy ? null : save, child: Text(tr('Enregistrer'))),
           ]),
         ),
       ),
@@ -200,11 +201,11 @@ class _CoachReviewsScreenState extends State<CoachReviewsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Répondre à ${r['author']}'),
-        content: TextField(controller: text, maxLines: 4, maxLength: 500, decoration: const InputDecoration(hintText: 'Ta réponse est publique et définitive.')),
+        title: Text(tr('Répondre à ${r['author']}')),
+        content: TextField(controller: text, maxLines: 4, maxLength: 500, decoration: InputDecoration(hintText: tr('Ta réponse est publique et définitive.'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Publier')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Publier'))),
         ],
       ),
     );
@@ -212,13 +213,13 @@ class _CoachReviewsScreenState extends State<CoachReviewsScreen> {
     await guard(context, () async {
       await AppScope.of(context).api.replyReview(r['id'] as String, text.text);
       reload();
-    }, success: 'Réponse publiée');
+    }, success: tr('Réponse publiée'));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes avis')),
+      appBar: AppBar(title: Text(tr('Mes avis'))),
       body: FutureBuilder<Map<String, dynamic>>(
         future: future,
         builder: (context, snap) {
@@ -230,7 +231,7 @@ class _CoachReviewsScreenState extends State<CoachReviewsScreen> {
             Center(child: RatingLabel(rating: d['rating'] as num?, count: (d['count'] as num? ?? 0).toInt(), big: true)),
             const SizedBox(height: 6),
             Text(
-              'Seuls tes clients suivis au moins 14 jours peuvent te noter. Tu ne peux pas supprimer un avis, mais tu peux y répondre une fois ou le signaler à Coach212.',
+              tr('Seuls tes clients suivis au moins 14 jours peuvent te noter. Tu ne peux pas supprimer un avis, mais tu peux y répondre une fois ou le signaler à Coach212.'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -239,9 +240,9 @@ class _CoachReviewsScreenState extends State<CoachReviewsScreen> {
               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 ReviewTile(review: r, onReport: r['reported'] == true || r['hidden'] == true ? null : () => reportReview(context, r['id'] as String)),
                 Wrap(spacing: 6, children: [
-                  if (r['hidden'] == true) const Pill('Masqué par Coach212', color: Colors.grey),
-                  if (r['reported'] == true) const Pill('Signalé', color: accent),
-                  if (r['reply'] == null) TextButton.icon(onPressed: () => reply(r), icon: const Icon(Icons.reply, size: 18), label: const Text('Répondre')),
+                  if (r['hidden'] == true) Pill(tr('Masqué par Coach212'), color: Colors.grey),
+                  if (r['reported'] == true) Pill(tr('Signalé'), color: accent),
+                  if (r['reply'] == null) TextButton.icon(onPressed: () => reply(r), icon: const Icon(Icons.reply, size: 18), label: Text(tr('Répondre'))),
                 ]),
               ]),
           ]);

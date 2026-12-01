@@ -1,5 +1,6 @@
 // Plats et snacks marocains de départ (portion de base ~500-600 kcal pour un repas).
 // Le planificateur ajuste les grammages à l'objectif de chaque client.
+import 'package:coach212/l10n/l10n.dart';
 import 'foods.dart';
 import 'models.dart';
 
@@ -37,18 +38,20 @@ Macros macrosOf(Food f, double grams) {
 class Dish {
   const Dish({
     required this.id,
-    required this.name,
+    required String name,
     required this.slots,
     required this.ingredients,
-    this.description = '',
+    String description = '',
     this.photoUrl,
     this.custom = false,
-  });
+  }) : nameFr = name, descriptionFr = description;
   final String id;
-  final String name;
+  final String nameFr;
+  String get name => tr(nameFr);
   final Set<Slot> slots;
   final List<Ingredient> ingredients;
-  final String description;
+  final String descriptionFr;
+  String get description => tr(descriptionFr);
   final String? photoUrl;
   /// Plat créé par le coach.
   final bool custom;
@@ -61,14 +64,14 @@ class Dish {
   bool get salty => macros.sodiumMg > 900;
 
   Dish copyWith({String? photoUrl, List<Ingredient>? ingredients, String? name}) => Dish(
-        id: id, name: name ?? this.name, slots: slots, ingredients: ingredients ?? this.ingredients,
-        description: description, photoUrl: photoUrl ?? this.photoUrl, custom: custom,
+        id: id, name: name ?? nameFr, slots: slots, ingredients: ingredients ?? this.ingredients,
+        description: descriptionFr, photoUrl: photoUrl ?? this.photoUrl, custom: custom,
       );
 
   Map<String, dynamic> toJson() => {
-        'id': id, 'name': name, 'slots': slots.map((s) => s.name).toList(),
+        'id': id, 'name': nameFr, 'slots': slots.map((s) => s.name).toList(),
         'ingredients': ingredients.map((i) => i.toJson()).toList(),
-        'description': description, 'photoUrl': photoUrl,
+        'description': descriptionFr, 'photoUrl': photoUrl,
       };
   factory Dish.fromJson(Map<String, dynamic> j) => Dish(
         id: j['id'] as String,

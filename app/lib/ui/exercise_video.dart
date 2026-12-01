@@ -1,6 +1,7 @@
 // Vidéo d'un exercice : lecteur YouTube intégré (vidéo du coach, sinon Short anatomique, sinon vidéo par défaut).
 // Les Shorts sont affichés en vertical (9:16).
 // À défaut, recherche YouTube ouverte à l'extérieur (une recherche ne peut pas être intégrée).
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
@@ -19,7 +20,7 @@ Future<void> openExerciseVideo(BuildContext context, ProgramExercise e) async {
   }
   final ok = await launchUrl(e.videoUri, mode: LaunchMode.externalApplication).catchError((_) => false);
   if (!ok && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible d\'ouvrir la vidéo')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Impossible d\'ouvrir la vidéo'))));
   }
 }
 
@@ -30,7 +31,7 @@ class ExerciseVideoButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     icon: const Icon(Icons.smart_display_outlined, color: Colors.red),
-    tooltip: exercise.youtubeId != null ? 'Voir la vidéo' : 'Chercher des vidéos sur YouTube',
+    tooltip: exercise.youtubeId != null ? tr('Voir la vidéo') : tr('Chercher des vidéos sur YouTube'),
     onPressed: () => openExerciseVideo(context, exercise),
   );
 }
@@ -43,38 +44,38 @@ Future<String?> pickExerciseVideo(BuildContext context, ProgramExercise e) {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
-        title: Text('Vidéo : ${e.exercise.name}'),
+        title: Text(tr('Vidéo : ${e.exercise.name}')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Colle le lien d\'une vidéo YouTube. Laisse vide pour garder la vidéo de démonstration par défaut.'),
+            Text(tr('Colle le lien d\'une vidéo YouTube. Laisse vide pour garder la vidéo de démonstration par défaut.')),
             const SizedBox(height: 8),
             TextField(
               controller: ctrl,
               keyboardType: TextInputType.url,
-              decoration: InputDecoration(labelText: 'Lien YouTube', hintText: 'https://youtu.be/…', errorText: error),
+              decoration: InputDecoration(labelText: tr('Lien YouTube'), hintText: 'https://youtu.be/…', errorText: error),
             ),
             const SizedBox(height: 4),
             TextButton.icon(
               icon: const Icon(Icons.search),
-              label: const Text('Chercher sur YouTube'),
+              label: Text(tr('Chercher sur YouTube')),
               onPressed: () => launchUrl(youtubeSearchUri(e.exercise), mode: LaunchMode.externalApplication),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler'))),
           FilledButton(
             onPressed: () {
               final raw = ctrl.text.trim();
               if (raw.isNotEmpty && parseVideoUrl(raw) == null) {
-                setLocal(() => error = 'Lien invalide');
+                setLocal(() => error = tr('Lien invalide'));
                 return;
               }
               Navigator.pop(ctx, raw.isEmpty ? '' : parseVideoUrl(raw).toString());
             },
-            child: const Text('Valider'),
+            child: Text(tr('Valider')),
           ),
         ],
       ),
@@ -128,9 +129,9 @@ class _ExerciseVideoScreenState extends State<ExerciseVideoScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Objectif : ${e.sets} × ${e.reps}${e.restSec > 0 ? ' · repos ${e.restSec} s' : ''}', style: t.titleMedium),
+                Text(tr('Objectif : ${e.sets} × ${e.reps}${e.restSec > 0 ? ' · repos ${e.restSec} s' : ''}'), style: t.titleMedium),
                 if (e.exercise.howTo.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e.exercise.howTo)),
-                if (e.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(e.note)),
+                if (e.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(trLines(e.note))),
               ],
             ),
           ),

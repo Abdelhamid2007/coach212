@@ -1,4 +1,5 @@
 // Produits scannés (API Limpide via le Worker) : macros, alertes, textes.
+import 'package:coach212/l10n/l10n.dart';
 import 'dishes.dart';
 
 enum ScanAlert {
@@ -6,8 +7,9 @@ enum ScanAlert {
   orange('Avec modération'),
   ok('Rien à signaler');
 
-  const ScanAlert(this.label);
-  final String label;
+  const ScanAlert(this.labelFr);
+  final String labelFr;
+  String get label => tr(labelFr);
 
   static ScanAlert of(Object? level) => switch (level) { 'rouge' => rouge, 'orange' => orange, _ => ok };
 }

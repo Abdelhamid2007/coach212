@@ -1,6 +1,7 @@
 // Défis lancés par le coach (pas, eau, séances, journal, sommeil ou défi libre) et leur progression.
 // La progression est calculée à partir du journal du client : rien à saisir en plus,
 // sauf pour un défi libre que le client coche chaque jour.
+import 'package:coach212/l10n/l10n.dart';
 import 'models.dart';
 
 enum ChallengeType {
@@ -11,8 +12,12 @@ enum ChallengeType {
   sleep('Sommeil par nuit', 'h', '😴'),
   custom('Défi libre (le client coche)', 'jours', '⭐');
 
-  const ChallengeType(this.label, this.unit, this.emoji);
-  final String label, unit, emoji;
+  const ChallengeType(this.labelFr, this.unitFr, this.emoji);
+  final String labelFr;
+  String get label => tr(labelFr);
+  final String unitFr;
+  String get unit => tr(unitFr);
+  final String emoji;
 
   /// Un défi « par jour » compte les jours réussis ; les séances se comptent sur toute la période.
   bool get daily => this != ChallengeType.workouts;
@@ -58,12 +63,12 @@ class Challenge {
 
   /// Ce qu'il faut faire, en une phrase.
   String get rule => switch (type) {
-        ChallengeType.steps => '${_n(target)} pas par jour, $goal jours sur $days',
-        ChallengeType.water => '${(target / 1000).toStringAsFixed(target % 1000 == 0 ? 0 : 1)} L d\'eau par jour, $goal jours sur $days',
-        ChallengeType.sleep => '${_n(target)} h de sommeil par nuit, $goal nuits sur $days',
-        ChallengeType.workouts => '$goal séances en $days jours',
-        ChallengeType.foodlog => 'Remplir son journal alimentaire $goal jours sur $days',
-        ChallengeType.custom => 'À cocher chaque jour réussi, $goal jours sur $days',
+        ChallengeType.steps => tr('${_n(target)} pas par jour, $goal jours sur $days'),
+        ChallengeType.water => tr('${(target / 1000).toStringAsFixed(target % 1000 == 0 ? 0 : 1)} L d\'eau par jour, $goal jours sur $days'),
+        ChallengeType.sleep => tr('${_n(target)} h de sommeil par nuit, $goal nuits sur $days'),
+        ChallengeType.workouts => tr('$goal séances en $days jours'),
+        ChallengeType.foodlog => tr('Remplir son journal alimentaire $goal jours sur $days'),
+        ChallengeType.custom => tr('À cocher chaque jour réussi, $goal jours sur $days'),
       };
 
   Map<String, dynamic> toJson() => {
@@ -130,10 +135,10 @@ class ChallengeProgress {
   int get daysLeft => challenge.days - elapsed;
 
   String get statusLabel => switch (status) {
-        ChallengeStatus.upcoming => 'Commence le ${challenge.start.substring(8)}/${challenge.start.substring(5, 7)}',
-        ChallengeStatus.active => daysLeft <= 0 ? 'Dernier jour' : '${daysLeft + 1} jours restants',
-        ChallengeStatus.won => 'Défi réussi 🏆',
-        ChallengeStatus.lost => 'Terminé',
+        ChallengeStatus.upcoming => tr('Commence le ${challenge.start.substring(8)}/${challenge.start.substring(5, 7)}'),
+        ChallengeStatus.active => daysLeft <= 0 ? tr('Dernier jour') : tr('${daysLeft + 1} jours restants'),
+        ChallengeStatus.won => tr('Défi réussi 🏆'),
+        ChallengeStatus.lost => tr('Terminé'),
       };
 }
 

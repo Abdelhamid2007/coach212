@@ -1,5 +1,6 @@
 // Tableau de bord du propriétaire de Coach212 : tous les coachs, leurs chiffres et leurs abonnements.
 // Aucune donnée de santé des clients ici : seulement des compteurs par coach.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/api.dart';
@@ -38,7 +39,7 @@ class _AdminScreenState extends State<AdminScreen> {
     });
   }
 
-  static const filters = {'tous': 'Tous', 'actif': 'Actifs', 'essai': 'En essai', 'a_relancer': 'À relancer', 'suspendu': 'Suspendus'};
+  static Map<String, String> get filters => {'tous': tr('Tous'), 'actif': tr('Actifs'), 'essai': tr('En essai'), 'a_relancer': tr('À relancer'), 'suspendu': tr('Suspendus')};
 
   bool matches(Map<String, dynamic> c) {
     final a = (c['subscription'] as Map)['access'];
@@ -55,22 +56,22 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Coach212 : tous les coachs'),
+        title: Text(tr('Coach212 : tous les coachs')),
         actions: [
           IconButton(
-            tooltip: 'Avis signalés',
+            tooltip: tr('Avis signalés'),
             icon: const Icon(Icons.rate_review_outlined),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminReviewsScreen())),
           ),
           IconButton(
-            tooltip: 'Réglages de la plateforme',
+            tooltip: tr('Réglages de la plateforme'),
             icon: const Icon(Icons.tune),
             onPressed: () async {
               await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlatformScreen()));
               refresh();
             },
           ),
-          IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: refresh),
+          IconButton(tooltip: tr('Actualiser'), icon: const Icon(Icons.refresh), onPressed: refresh),
         ],
       ),
       body: FutureBuilder<Map<String, dynamic>>(
@@ -107,20 +108,20 @@ class _AdminScreenState extends State<AdminScreen> {
                   crossAxisSpacing: 8,
                   childAspectRatio: wide ? 2.4 : 1.7,
                   children: [
-                    _Stat('Coachs', '${t['coaches']}', Icons.groups, navy),
-                    _Stat('Abonnés actifs', '${t['actifs']}', Icons.verified, stepsColor),
-                    _Stat('En essai', '${t['essais']}', Icons.hourglass_bottom, waterColor),
-                    _Stat('À relancer', '${(t['essaisTermines'] as num) + (t['expires'] as num)}', Icons.campaign, accent),
-                    _Stat('Suspendus', '${t['suspendus']}', Icons.block, Colors.red),
-                    _Stat('Clients', '${t['clients']}', Icons.person, sleepColor),
-                    _Stat('Clients actifs (7 j)', '${t['activeClients']}', Icons.directions_run, stepsColor),
-                    _Stat('Revenu mensuel estimé', '${t['monthlyRevenue']} ${t['currency']}', Icons.payments, navy),
+                    _Stat(tr('Coachs'), '${t['coaches']}', Icons.groups, navy),
+                    _Stat(tr('Abonnés actifs'), '${t['actifs']}', Icons.verified, stepsColor),
+                    _Stat(tr('En essai'), '${t['essais']}', Icons.hourglass_bottom, waterColor),
+                    _Stat(tr('À relancer'), '${(t['essaisTermines'] as num) + (t['expires'] as num)}', Icons.campaign, accent),
+                    _Stat(tr('Suspendus'), '${t['suspendus']}', Icons.block, Colors.red),
+                    _Stat(tr('Clients'), '${t['clients']}', Icons.person, sleepColor),
+                    _Stat(tr('Clients actifs (7 j)'), '${t['activeClients']}', Icons.directions_run, stepsColor),
+                    _Stat(tr('Revenu mensuel estimé'), '${t['monthlyRevenue']} ${t['currency']}', Icons.payments, navy),
                   ],
                 ),
                 if (snap.data!['stripe'] is Map) _StripeAdminCard(stripe: (snap.data!['stripe'] as Map).cast<String, dynamic>(), onChanged: refresh),
                 const SizedBox(height: 12),
                 TextField(
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Chercher un coach'),
+                  decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Chercher un coach')),
                   onChanged: (v) => setState(() => query = v),
                 ),
                 const SizedBox(height: 8),
@@ -130,9 +131,9 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
                 const SizedBox(height: 8),
                 if (shown.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(24),
-                    child: Center(child: Text('Aucun coach dans cette liste.')),
+                    child: Center(child: Text(tr('Aucun coach dans cette liste.'))),
                   ),
                 for (final c in shown) _CoachTile(coach: c, onChanged: refresh),
               ],
@@ -211,7 +212,7 @@ class _CoachTile extends StatelessWidget {
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                         ),
-                        if (coach['isAdmin'] == true) ...[const SizedBox(width: 6), const Pill('Propriétaire', icon: Icons.shield)],
+                        if (coach['isAdmin'] == true) ...[const SizedBox(width: 6), Pill(tr('Propriétaire'), icon: Icons.shield)],
                       ],
                     ),
                     Text('${coach['name']} · ${coach['email']}', overflow: TextOverflow.ellipsis, style: muted),
@@ -223,18 +224,18 @@ class _CoachTile extends StatelessWidget {
                         Pill(planLabel(sub.plan), icon: Icons.workspace_premium),
                         Pill(label, color: color),
                         if (coach['hiddenFromDirectory'] == true)
-                          const Pill('Masqué de l\'annuaire', icon: Icons.visibility_off, color: Colors.grey)
+                          Pill(tr('Masqué de l\'annuaire'), icon: Icons.visibility_off, color: Colors.grey)
                         else if (coach['listed'] == true)
-                          const Pill('Dans l\'annuaire', icon: Icons.travel_explore, color: waterColor),
+                          Pill(tr('Dans l\'annuaire'), icon: Icons.travel_explore, color: waterColor),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${coach['clients']} client(s), ${coach['activeClients']} actif(s) cette semaine · '
-                      '${coach['pendingInvites']} invitation(s) en attente · ${coach['messagesWeek']} message(s) envoyé(s) en 7 j',
+                      tr('${coach['clients']} client(s), ${coach['activeClients']} actif(s) cette semaine · '
+                      '${coach['pendingInvites']} invitation(s) en attente · ${coach['messagesWeek']} message(s) envoyé(s) en 7 j'),
                       style: muted,
                     ),
-                    Text('Inscrit le ${frShortDate((coach['createdAt'] ?? '').toString().split(' ').first)}', style: muted),
+                    Text(tr('Inscrit le ${frShortDate((coach['createdAt'] ?? '').toString().split(' ').first)}'), style: muted),
                   ],
                 ),
               ),
@@ -285,7 +286,7 @@ class _ManageSheetState extends State<_ManageSheet> {
     await guard(context, () async {
       await AppScope.of(context).api.adminSetCoachHidden(widget.coach['id'] as String, v);
       if (mounted) Navigator.pop(context, true);
-    }, success: v ? 'Coach masqué de l\'annuaire' : 'Coach de nouveau visible dans l\'annuaire');
+    }, success: v ? tr('Coach masqué de l\'annuaire') : tr('Coach de nouveau visible dans l\'annuaire'));
     if (mounted) setState(() => busy = false);
   }
 
@@ -300,7 +301,7 @@ class _ManageSheetState extends State<_ManageSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Abonnement de $name', style: Theme.of(context).textTheme.titleLarge),
+            Text(tr('Abonnement de $name'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 6),
             Row(
               children: [
@@ -310,14 +311,14 @@ class _ManageSheetState extends State<_ManageSheet> {
               ],
             ),
             const SizedBox(height: 6),
-            Text('Aucun paiement n\'est encaissé ici : tu notes ce que le coach a payé (virement, espèces…).', style: Theme.of(context).textTheme.bodySmall),
+            Text(tr('Aucun paiement n\'est encaissé ici : tu notes ce que le coach a payé (virement, espèces…).'), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 16),
-            const Text('Formule payante', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(tr('Formule payante'), style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'solo', label: Text('Solo · 299 MAD')),
-                ButtonSegment(value: 'pro', label: Text('Pro · 599 MAD')),
+              segments: [
+                ButtonSegment(value: 'solo', label: Text(tr('Solo · 299 MAD'))),
+                ButtonSegment(value: 'pro', label: Text(tr('Pro · 599 MAD'))),
               ],
               selected: {plan},
               onSelectionChanged: (v) => setState(() => plan = v.first),
@@ -329,21 +330,21 @@ class _ManageSheetState extends State<_ManageSheet> {
               children: [
                 FilledButton.icon(
                   icon: const Icon(Icons.check_circle_outline),
-                  label: const Text('Activer 1 mois'),
-                  onPressed: busy ? null : () => apply({'plan': plan, 'status': 'actif', 'paidUntil': extend(sub.status == 'actif' ? sub.paidUntil : null, 30)}, 'Abonnement activé pour 1 mois'),
+                  label: Text(tr('Activer 1 mois')),
+                  onPressed: busy ? null : () => apply({'plan': plan, 'status': 'actif', 'paidUntil': extend(sub.status == 'actif' ? sub.paidUntil : null, 30)}, tr('Abonnement activé pour 1 mois')),
                 ),
                 FilledButton.tonalIcon(
                   icon: const Icon(Icons.event_repeat),
-                  label: const Text('Activer 1 an'),
-                  onPressed: busy ? null : () => apply({'plan': plan, 'status': 'actif', 'paidUntil': extend(sub.status == 'actif' ? sub.paidUntil : null, 365)}, 'Abonnement activé pour 1 an'),
+                  label: Text(tr('Activer 1 an')),
+                  onPressed: busy ? null : () => apply({'plan': plan, 'status': 'actif', 'paidUntil': extend(sub.status == 'actif' ? sub.paidUntil : null, 365)}, tr('Abonnement activé pour 1 an')),
                 ),
               ],
             ),
             const Divider(height: 28),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Masquer de l\'annuaire'),
-              subtitle: const Text('Les clients ne le trouvent plus ; ses clients actuels gardent leur suivi.'),
+              title: Text(tr('Masquer de l\'annuaire')),
+              subtitle: Text(tr('Les clients ne le trouvent plus ; ses clients actuels gardent leur suivi.')),
               value: hidden,
               onChanged: busy ? null : setHidden,
             ),
@@ -354,26 +355,26 @@ class _ManageSheetState extends State<_ManageSheet> {
               children: [
                 OutlinedButton.icon(
                   icon: const Icon(Icons.hourglass_bottom),
-                  label: const Text('Prolonger l\'essai de 14 j'),
-                  onPressed: busy ? null : () => apply({'plan': 'essai', 'status': 'essai', 'trialEndsAt': extend(sub.trialEndsAt, 14)}, 'Essai prolongé de 14 jours'),
+                  label: Text(tr('Prolonger l\'essai de 14 j')),
+                  onPressed: busy ? null : () => apply({'plan': 'essai', 'status': 'essai', 'trialEndsAt': extend(sub.trialEndsAt, 14)}, tr('Essai prolongé de 14 jours')),
                 ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.all_inclusive),
-                  label: const Text('Offert sans limite'),
-                  onPressed: busy ? null : () => apply({'plan': 'fondateur', 'status': 'actif', 'paidUntil': null}, 'Accès offert sans limite'),
+                  label: Text(tr('Offert sans limite')),
+                  onPressed: busy ? null : () => apply({'plan': 'fondateur', 'status': 'actif', 'paidUntil': null}, tr('Accès offert sans limite')),
                 ),
                 if (sub.status != 'suspendu')
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
                     icon: const Icon(Icons.block),
-                    label: const Text('Suspendre'),
-                    onPressed: busy ? null : () => apply({'status': 'suspendu'}, 'Coach suspendu : ses clients gardent l\'accès, plus de nouvelles invitations'),
+                    label: Text(tr('Suspendre')),
+                    onPressed: busy ? null : () => apply({'status': 'suspendu'}, tr('Coach suspendu : ses clients gardent l\'accès, plus de nouvelles invitations')),
                   )
                 else
                   OutlinedButton.icon(
                     icon: const Icon(Icons.play_arrow),
-                    label: const Text('Réactiver'),
-                    onPressed: busy ? null : () => apply({'status': sub.plan == 'essai' ? 'essai' : 'actif'}, 'Coach réactivé'),
+                    label: Text(tr('Réactiver')),
+                    onPressed: busy ? null : () => apply({'status': sub.plan == 'essai' ? 'essai' : 'actif'}, tr('Coach réactivé')),
                   ),
               ],
             ),
@@ -412,13 +413,13 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
     await guard(context, () async {
       await AppScope.of(context).api.adminSetReviewHidden(r['id'] as String, hidden);
       reload();
-    }, success: hidden ? 'Avis masqué' : 'Avis conservé');
+    }, success: hidden ? tr('Avis masqué') : tr('Avis conservé'));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Avis des clients')),
+      appBar: AppBar(title: Text(tr('Avis des clients'))),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: future,
         builder: (context, snap) {
@@ -432,7 +433,7 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
                 spacing: 8,
                 children: [
                   ChoiceChip(
-                    label: const Text('Signalés'),
+                    label: Text(tr('Signalés')),
                     selected: reportedOnly,
                     onSelected: (_) => setState(() {
                       reportedOnly = true;
@@ -440,7 +441,7 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
                     }),
                   ),
                   ChoiceChip(
-                    label: const Text('Tous'),
+                    label: Text(tr('Tous')),
                     selected: !reportedOnly,
                     onSelected: (_) => setState(() {
                       reportedOnly = false;
@@ -450,19 +451,19 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
                 ],
               ),
               if (list.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: Text('Aucun avis à vérifier.')),
+                  child: Center(child: Text(tr('Aucun avis à vérifier.'))),
                 ),
               for (final r in list) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 10, left: 4),
                   child: Text(
-                    'Sur ${r['coachName']}${r['reportReason'] != null && '${r['reportReason']}'.isNotEmpty
+                    tr('Sur ${r['coachName']}${r['reportReason'] != null && '${r['reportReason']}'.isNotEmpty
                         ? ' · signalé : « ${r['reportReason']} »'
                         : r['reportedAt'] != null
                         ? ' · signalé'
-                        : ''}',
+                        : ''}'),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -471,10 +472,10 @@ class _AdminReviewsScreenState extends State<AdminReviewsScreen> {
                   alignment: WrapAlignment.end,
                   spacing: 8,
                   children: [
-                    if (r['hidden'] == true) const Pill('Masqué', color: Colors.grey),
-                    if (r['hidden'] != true) TextButton.icon(onPressed: () => setHidden(r, true), icon: const Icon(Icons.visibility_off), label: const Text('Masquer')),
+                    if (r['hidden'] == true) Pill(tr('Masqué'), color: Colors.grey),
+                    if (r['hidden'] != true) TextButton.icon(onPressed: () => setHidden(r, true), icon: const Icon(Icons.visibility_off), label: Text(tr('Masquer'))),
                     if (r['hidden'] == true || r['reportedAt'] != null)
-                      TextButton.icon(onPressed: () => setHidden(r, false), icon: const Icon(Icons.check), label: Text(r['hidden'] == true ? 'Rétablir' : 'Garder')),
+                      TextButton.icon(onPressed: () => setHidden(r, false), icon: const Icon(Icons.check), label: Text(r['hidden'] == true ? tr('Rétablir') : tr('Garder'))),
                   ],
                 ),
               ],
@@ -492,35 +493,35 @@ Future<bool> editPlatformFee(BuildContext context, num fee, num max) async {
   final value = await showDialog<num>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Commission Coach212'),
+      title: Text(tr('Commission Coach212')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Pourcentage gardé par Coach212 sur chaque paiement par carte. Le reste est reversé au coach. 0 = aucune commission (max. $max %).'),
+          Text(tr('Pourcentage gardé par Coach212 sur chaque paiement par carte. Le reste est reversé au coach. 0 = aucune commission (max. $max %).')),
           const SizedBox(height: 12),
           TextField(
             controller: ctrl,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Commission', suffixText: '%'),
+            decoration: InputDecoration(labelText: tr('Commission'), suffixText: '%'),
           ),
           const SizedBox(height: 8),
-          Text('S\'applique aux prochains paiements. Les frais de Stripe s\'ajoutent et sont pris sur la part de Coach212.', style: Theme.of(ctx).textTheme.bodySmall),
+          Text(tr('S\'applique aux prochains paiements. Les frais de Stripe s\'ajoutent et sont pris sur la part de Coach212.'), style: Theme.of(ctx).textTheme.bodySmall),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler'))),
         FilledButton(
           onPressed: () {
             final v = num.tryParse(ctrl.text.trim().replaceAll(',', '.'));
             if (v == null || v < 0 || v > max) {
-              toast(ctx, 'Entre 0 et $max %');
+              toast(ctx, tr('Entre 0 et $max %'));
               return;
             }
             Navigator.pop(ctx, v);
           },
-          child: const Text('Enregistrer'),
+          child: Text(tr('Enregistrer')),
         ),
       ],
     ),
@@ -530,7 +531,7 @@ Future<bool> editPlatformFee(BuildContext context, num fee, num max) async {
   await guard(context, () async {
     await AppScope.of(context).api.adminSetFee(value);
     ok = true;
-  }, success: 'Commission enregistrée');
+  }, success: tr('Commission enregistrée'));
   return ok;
 }
 
@@ -555,25 +556,25 @@ class _StripeAdminCard extends StatelessWidget {
         children: [
           ListTile(
             leading: IconBadge(Icons.credit_card, color: configured && webhook ? stepsColor : accent),
-            title: const Text('Paiement par carte (Stripe)'),
+            title: Text(tr('Paiement par carte (Stripe)')),
             subtitle: Text(
               !configured
-                  ? 'Pas encore activé : ajoute STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET au Worker (voir le README).'
+                  ? tr('Pas encore activé : ajoute STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET au Worker (voir le README).')
                   : !webhook
-                  ? 'Clé Stripe présente, mais le webhook manque (STRIPE_WEBHOOK_SECRET) : les paiements ne seraient pas confirmés.'
-                  : '${stripe['coachesReady'] ?? 0} coach(s) encaissent par carte.',
+                  ? tr('Clé Stripe présente, mais le webhook manque (STRIPE_WEBHOOK_SECRET) : les paiements ne seraient pas confirmés.')
+                  : tr('${stripe['coachesReady'] ?? 0} coach(s) encaissent par carte.'),
             ),
           ),
           ListTile(
             leading: const Icon(Icons.percent),
-            title: Text('Commission Coach212 : $fee %'),
-            subtitle: const Text('Gardée sur chaque paiement par carte, le reste est reversé au coach.'),
-            trailing: TextButton(onPressed: () => editFee(context), child: const Text('Modifier')),
+            title: Text(tr('Commission Coach212 : $fee %')),
+            subtitle: Text(tr('Gardée sur chaque paiement par carte, le reste est reversé au coach.')),
+            trailing: TextButton(onPressed: () => editFee(context), child: Text(tr('Modifier'))),
           ),
           ListTile(
             leading: const Icon(Icons.tune),
-            title: const Text('Réglages de la plateforme'),
-            subtitle: const Text('Stripe, CMI, prix des formules, paiements des coachs'),
+            title: Text(tr('Réglages de la plateforme')),
+            subtitle: Text(tr('Stripe, CMI, prix des formules, paiements des coachs')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () async {
               await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlatformScreen()));

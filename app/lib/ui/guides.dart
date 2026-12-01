@@ -1,4 +1,5 @@
 // Guides illustrés : se peser, prendre ses mensurations, photos de la semaine, matériel.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,9 +18,10 @@ enum BodyView {
   gauche('gauche', 'Côté gauche'),
   droite('droite', 'Côté droit');
 
-  const BodyView(this.id, this.label);
+  const BodyView(this.id, this.labelFr);
   final String id;
-  final String label;
+  final String labelFr;
+  String get label => tr(labelFr);
 
   /// Les anciennes photos « profil » comptent comme côté droit.
   static BodyView? fromPose(String? pose) => switch (pose) {
@@ -40,8 +42,9 @@ enum MeasureSpot {
   arm('Bras', 0.36, 0.73, 0.84),
   thigh('Cuisse', 0.72, 0.36, 0.50);
 
-  const MeasureSpot(this.label, this.y, this.x1, this.x2);
-  final String label;
+  const MeasureSpot(this.labelFr, this.y, this.x1, this.x2);
+  final String labelFr;
+  String get label => tr(labelFr);
   final double y;
   final double x1;
   final double x2;
@@ -191,12 +194,12 @@ class GuidesScreen extends StatelessWidget {
       initialIndex: initialTab,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Guides'),
-          bottom: const TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
-            Tab(icon: Icon(Icons.monitor_weight_outlined), text: 'Se peser'),
-            Tab(icon: Icon(Icons.straighten), text: 'Mensurations'),
-            Tab(icon: Icon(Icons.photo_camera_outlined), text: 'Photos'),
-            Tab(icon: Icon(Icons.fitness_center), text: 'Matériel'),
+          title: Text(tr('Guides')),
+          bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
+            Tab(icon: Icon(Icons.monitor_weight_outlined), text: tr('Se peser')),
+            Tab(icon: Icon(Icons.straighten), text: tr('Mensurations')),
+            Tab(icon: Icon(Icons.photo_camera_outlined), text: tr('Photos')),
+            Tab(icon: Icon(Icons.fitness_center), text: tr('Matériel')),
           ]),
         ),
         body: TabBarView(children: [
@@ -262,42 +265,42 @@ class _Hero extends StatelessWidget {
 class _WeighGuide extends StatelessWidget {
   const _WeighGuide();
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: const [
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
         _Hero(
-          title: 'Bien se peser',
-          text: 'Toujours dans les mêmes conditions : c\'est la tendance qui compte, pas un chiffre isolé.',
+          title: tr('Bien se peser'),
+          text: tr('Toujours dans les mêmes conditions : c\'est la tendance qui compte, pas un chiffre isolé.'),
           art: Icon(Icons.monitor_weight, color: electric, size: 72),
         ),
-        _Tip(Icons.wb_twilight, 'Le matin, au réveil', 'Après être passé aux toilettes, avant de boire ou de manger. Pendant le Ramadan : au réveil, avant le shour.'),
-        _Tip(Icons.checkroom, 'Même tenue', 'Sans vêtements ou en sous-vêtements, toujours la même chose.'),
-        _Tip(Icons.grid_on, 'Sol dur et plat', 'Carrelage ou parquet, jamais sur un tapis. Toujours la même balance, au même endroit.'),
-        _Tip(Icons.accessibility_new, 'Pieds bien placés', 'Pieds au centre du plateau, poids réparti sur les deux jambes, regard droit devant, sans bouger.'),
-        _Tip(Icons.calendar_month, '3 à 4 fois par semaine', 'Coach212 calcule une moyenne : plus tu te pèses régulièrement, plus la tendance est fiable.'),
-        _Tip(Icons.waves, 'Pas de panique', 'Le poids varie de 0,5 à 2 kg d\'un jour à l\'autre (eau, sel, glucides, cycle, digestion). Regarde la courbe orange, pas le point du jour.', color: accent),
+        _Tip(Icons.wb_twilight, tr('Le matin, au réveil'), tr('Après être passé aux toilettes, avant de boire ou de manger. Pendant le Ramadan : au réveil, avant le shour.')),
+        _Tip(Icons.checkroom, tr('Même tenue'), tr('Sans vêtements ou en sous-vêtements, toujours la même chose.')),
+        _Tip(Icons.grid_on, tr('Sol dur et plat'), tr('Carrelage ou parquet, jamais sur un tapis. Toujours la même balance, au même endroit.')),
+        _Tip(Icons.accessibility_new, tr('Pieds bien placés'), tr('Pieds au centre du plateau, poids réparti sur les deux jambes, regard droit devant, sans bouger.')),
+        _Tip(Icons.calendar_month, tr('3 à 4 fois par semaine'), tr('Coach212 calcule une moyenne : plus tu te pèses régulièrement, plus la tendance est fiable.')),
+        _Tip(Icons.waves, tr('Pas de panique'), tr('Le poids varie de 0,5 à 2 kg d\'un jour à l\'autre (eau, sel, glucides, cycle, digestion). Regarde la courbe orange, pas le point du jour.'), color: accent),
       ]);
 }
 
 class _MeasureGuide extends StatelessWidget {
   const _MeasureGuide();
 
-  static const steps = {
-    MeasureSpot.neck: 'Juste sous la pomme d\'Adam, ruban légèrement incliné vers l\'avant. Regarde droit devant, épaules relâchées.',
-    MeasureSpot.chest: 'Au niveau des mamelons, bras le long du corps, après une expiration normale.',
-    MeasureSpot.waist: 'Au niveau du nombril, ventre relâché : ne le rentre pas. Mesure à la fin d\'une expiration normale.',
-    MeasureSpot.hips: 'À l\'endroit le plus large des fesses, pieds joints.',
-    MeasureSpot.arm: 'À mi-chemin entre l\'épaule et le coude, bras relâché le long du corps. Toujours le même bras.',
-    MeasureSpot.thigh: 'À mi-hauteur entre le pli de l\'aine et le genou, jambe relâchée. Toujours la même jambe.',
+  static Map<MeasureSpot, String> get steps => {
+    MeasureSpot.neck: tr('Juste sous la pomme d\'Adam, ruban légèrement incliné vers l\'avant. Regarde droit devant, épaules relâchées.'),
+    MeasureSpot.chest: tr('Au niveau des mamelons, bras le long du corps, après une expiration normale.'),
+    MeasureSpot.waist: tr('Au niveau du nombril, ventre relâché : ne le rentre pas. Mesure à la fin d\'une expiration normale.'),
+    MeasureSpot.hips: tr('À l\'endroit le plus large des fesses, pieds joints.'),
+    MeasureSpot.arm: tr('À mi-chemin entre l\'épaule et le coude, bras relâché le long du corps. Toujours le même bras.'),
+    MeasureSpot.thigh: tr('À mi-hauteur entre le pli de l\'aine et le genou, jambe relâchée. Toujours la même jambe.'),
   };
 
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
-        const _Hero(
-          title: 'Prendre ses mensurations',
-          text: 'Une fois par semaine, le même jour, le matin. Le ruban est bien à plat, ajusté sans serrer : la peau ne doit pas plisser.',
+        _Hero(
+          title: tr('Prendre ses mensurations'),
+          text: tr('Une fois par semaine, le même jour, le matin. Le ruban est bien à plat, ajusté sans serrer : la peau ne doit pas plisser.'),
           art: Icon(Icons.straighten, color: electric, size: 72),
         ),
-        const _Tip(Icons.repeat, 'Mesure deux fois', 'Si les deux mesures diffèrent de plus de 0,5 cm, mesure une troisième fois et garde la moyenne.'),
-        const _Tip(Icons.calculate, '% de masse grasse', 'Cou + taille (+ hanches pour les femmes) suffisent pour calculer ton pourcentage de gras (méthode US Navy).'),
+        _Tip(Icons.repeat, tr('Mesure deux fois'), tr('Si les deux mesures diffèrent de plus de 0,5 cm, mesure une troisième fois et garde la moyenne.')),
+        _Tip(Icons.calculate, tr('% de masse grasse'), tr('Cou + taille (+ hanches pour les femmes) suffisent pour calculer ton pourcentage de gras (méthode US Navy).')),
         const SizedBox(height: 8),
         for (final e in steps.entries)
           Card(
@@ -324,8 +327,8 @@ class _PhotoGuide extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
         _Hero(
-          title: 'Photos de la semaine',
-          text: '4 photos à chaque bilan : face, dos, côté gauche et côté droit. Elles montrent ce que la balance ne voit pas.',
+          title: tr('Photos de la semaine'),
+          text: tr('4 photos à chaque bilan : face, dos, côté gauche et côté droit. Elles montrent ce que la balance ne voit pas.'),
           art: Row(mainAxisSize: MainAxisSize.min, children: [
             for (final v in BodyView.values) BodyFigure(view: v, height: 70, color: Colors.white.withValues(alpha: 0.85)),
           ]),
@@ -343,12 +346,12 @@ class _PhotoGuide extends StatelessWidget {
             ]),
           ),
         ),
-        const _Tip(Icons.light_mode, 'Même lumière', 'Face à une fenêtre en journée, ou toujours le même éclairage. Pas de lumière forte au-dessus de la tête.'),
-        const _Tip(Icons.crop_portrait, 'Même cadrage', 'Téléphone à hauteur de la taille, à 2 ou 3 mètres, en vertical. Corps entier, de la tête aux pieds.'),
-        const _Tip(Icons.timer, 'Minuterie ou trépied', 'Pose le téléphone (trépied, étagère) et utilise la minuterie de 10 secondes, ou demande à quelqu\'un.'),
-        const _Tip(Icons.checkroom, 'Tenue près du corps', 'Short et brassière ou t-shirt ajusté, toujours la même tenue. Fond neutre (mur clair).'),
-        const _Tip(Icons.accessibility_new, 'Posture naturelle', 'Debout, détendu, ne contracte pas. De face et de dos : bras légèrement écartés. De côté : bras le long du corps.'),
-        const _Tip(Icons.lock, 'Privé', 'Tes photos ne sont visibles que par toi et ton coach.', color: waterColor),
+        _Tip(Icons.light_mode, tr('Même lumière'), tr('Face à une fenêtre en journée, ou toujours le même éclairage. Pas de lumière forte au-dessus de la tête.')),
+        _Tip(Icons.crop_portrait, tr('Même cadrage'), tr('Téléphone à hauteur de la taille, à 2 ou 3 mètres, en vertical. Corps entier, de la tête aux pieds.')),
+        _Tip(Icons.timer, tr('Minuterie ou trépied'), tr('Pose le téléphone (trépied, étagère) et utilise la minuterie de 10 secondes, ou demande à quelqu\'un.')),
+        _Tip(Icons.checkroom, tr('Tenue près du corps'), tr('Short et brassière ou t-shirt ajusté, toujours la même tenue. Fond neutre (mur clair).')),
+        _Tip(Icons.accessibility_new, tr('Posture naturelle'), tr('Debout, détendu, ne contracte pas. De face et de dos : bras légèrement écartés. De côté : bras le long du corps.')),
+        _Tip(Icons.lock, tr('Privé'), tr('Tes photos ne sont visibles que par toi et ton coach.'), color: waterColor),
       ]);
 }
 
@@ -369,8 +372,8 @@ class _EquipmentGuide extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    if (needed) const Pill('Indispensable', color: stepsColor),
-                    if (eq != null && mine.contains(eq)) const Pill('Dans ton profil', icon: Icons.check, color: waterColor),
+                    if (needed) Pill(tr('Indispensable'), color: stepsColor),
+                    if (eq != null && mine.contains(eq)) Pill(tr('Dans ton profil'), icon: Icons.check, color: waterColor),
                   ]),
                   const SizedBox(height: 4),
                   Text(text),
@@ -380,21 +383,21 @@ class _EquipmentGuide extends StatelessWidget {
           ),
         );
     return ListView(padding: const EdgeInsets.all(16), children: [
-      const SectionTitle('Pour le suivi'),
-      item(Icons.monitor_weight, 'Pèse-personne numérique', 'Précis à 0,1 kg. Garde toujours le même, posé sur un sol dur.', needed: true),
-      item(Icons.straighten, 'Mètre ruban souple', 'Ruban de couturière de 150 cm, non élastique, pour la taille, le cou, les hanches, les bras et les cuisses.', needed: true),
-      item(Icons.scale, 'Balance de cuisine', 'Tes repas sont donnés en grammes : pèse les aliments crus les premières semaines pour apprendre les portions.', needed: true),
-      item(Icons.phone_android, 'Support ou trépied pour téléphone', 'Pour des photos de la semaine toujours cadrées pareil. Une étagère et la minuterie suffisent aussi.'),
-      item(Icons.water_drop, 'Gourde graduée', 'Pour suivre facilement ton eau de la journée (1 verre = 250 ml).'),
-      const SectionTitle('Pour l\'entraînement'),
-      item(Icons.self_improvement, 'Tapis de sol', 'Pour les exercices au sol, les abdos et les étirements. Utile à la maison comme en salle.'),
-      item(Icons.fitness_center, 'Haltères', 'Idéalement réglables (de 2 à 20 kg) : un seul achat pour tout le corps.', eq: Equipment.halteres),
-      item(Icons.linear_scale, 'Élastiques', 'Légers, moyens et forts. Parfaits pour l\'échauffement, le dos et les fessiers, et pour voyager.', eq: Equipment.elastiques),
-      item(Icons.horizontal_rule, 'Barre de traction', 'À fixer dans un encadrement de porte. Pour le dos et les bras ; avec un élastique pour t\'aider au début.', eq: Equipment.barreTraction),
-      item(Icons.weekend, 'Banc', 'Plat ou inclinable : développé couché, rowing, step-ups, dips.', eq: Equipment.banc),
-      item(Icons.sports_handball, 'Kettlebell', '8 à 16 kg pour commencer : swings, squats gobelet, fentes.', eq: Equipment.kettlebell),
-      item(Icons.store, 'Salle complète', 'Barres, machines et poulies : ton programme en profite pleinement.', eq: Equipment.salleComplete),
-      item(Icons.directions_run, 'Chaussures de sport', 'Stables pour la musculation, amorties pour la marche et la course.'),
+      SectionTitle(tr('Pour le suivi')),
+      item(Icons.monitor_weight, tr('Pèse-personne numérique'), tr('Précis à 0,1 kg. Garde toujours le même, posé sur un sol dur.'), needed: true),
+      item(Icons.straighten, tr('Mètre ruban souple'), tr('Ruban de couturière de 150 cm, non élastique, pour la taille, le cou, les hanches, les bras et les cuisses.'), needed: true),
+      item(Icons.scale, tr('Balance de cuisine'), tr('Tes repas sont donnés en grammes : pèse les aliments crus les premières semaines pour apprendre les portions.'), needed: true),
+      item(Icons.phone_android, tr('Support ou trépied pour téléphone'), tr('Pour des photos de la semaine toujours cadrées pareil. Une étagère et la minuterie suffisent aussi.')),
+      item(Icons.water_drop, tr('Gourde graduée'), tr('Pour suivre facilement ton eau de la journée (1 verre = 250 ml).')),
+      SectionTitle(tr('Pour l\'entraînement')),
+      item(Icons.self_improvement, tr('Tapis de sol'), tr('Pour les exercices au sol, les abdos et les étirements. Utile à la maison comme en salle.')),
+      item(Icons.fitness_center, tr('Haltères'), tr('Idéalement réglables (de 2 à 20 kg) : un seul achat pour tout le corps.'), eq: Equipment.halteres),
+      item(Icons.linear_scale, tr('Élastiques'), tr('Légers, moyens et forts. Parfaits pour l\'échauffement, le dos et les fessiers, et pour voyager.'), eq: Equipment.elastiques),
+      item(Icons.horizontal_rule, tr('Barre de traction'), tr('À fixer dans un encadrement de porte. Pour le dos et les bras ; avec un élastique pour t\'aider au début.'), eq: Equipment.barreTraction),
+      item(Icons.weekend, tr('Banc'), tr('Plat ou inclinable : développé couché, rowing, step-ups, dips.'), eq: Equipment.banc),
+      item(Icons.sports_handball, tr('Kettlebell'), tr('8 à 16 kg pour commencer : swings, squats gobelet, fentes.'), eq: Equipment.kettlebell),
+      item(Icons.store, tr('Salle complète'), tr('Barres, machines et poulies : ton programme en profite pleinement.'), eq: Equipment.salleComplete),
+      item(Icons.directions_run, tr('Chaussures de sport'), tr('Stables pour la musculation, amorties pour la marche et la course.')),
     ]);
   }
 }
@@ -432,9 +435,9 @@ class _WeeklyPhotosScreenState extends State<WeeklyPhotosScreen> {
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 8), child: Text('Photo : ${v.label}', style: const TextStyle(fontWeight: FontWeight.w800))),
-          ListTile(leading: const IconBadge(Icons.photo_camera), title: const Text('Prendre la photo'), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
-          ListTile(leading: const IconBadge(Icons.photo_library), title: const Text('Choisir dans la galerie'), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+          Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 8), child: Text(tr('Photo : ${v.label}'), style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(leading: const IconBadge(Icons.photo_camera), title: Text(tr('Prendre la photo')), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+          ListTile(leading: const IconBadge(Icons.photo_library), title: Text(tr('Choisir dans la galerie')), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
           const SizedBox(height: 12),
         ]),
       ),
@@ -447,7 +450,7 @@ class _WeeklyPhotosScreenState extends State<WeeklyPhotosScreen> {
       final c = widget.client;
       final r = await c.api.uploadPhoto(c.uid, await file.readAsBytes(), file.name, isoDate(DateTime.now()), v.id);
       c.photos.add(r);
-    }, success: '${v.label} : photo envoyée');
+    }, success: tr('${v.label} : photo envoyée'));
     if (mounted) setState(() => busy = null);
   }
 
@@ -457,10 +460,10 @@ class _WeeklyPhotosScreenState extends State<WeeklyPhotosScreen> {
     final n = done.length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Photos de la semaine'),
+        title: Text(tr('Photos de la semaine')),
         actions: [
           IconButton(
-            tooltip: 'Guide photo',
+            tooltip: tr('Guide photo'),
             icon: const Icon(Icons.help_outline),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GuidesScreen(initialTab: 2))),
           ),
@@ -472,7 +475,7 @@ class _WeeklyPhotosScreenState extends State<WeeklyPhotosScreen> {
           const SizedBox(width: 14),
           Expanded(
             child: Text(
-              n == 4 ? 'C\'est complet : tu peux envoyer ton bilan.' : 'Prends les 4 vues : face, dos, côté gauche et côté droit. Même lumière, même tenue que la semaine dernière.',
+              n == 4 ? tr('C\'est complet : tu peux envoyer ton bilan.') : tr('Prends les 4 vues : face, dos, côté gauche et côté droit. Même lumière, même tenue que la semaine dernière.'),
             ),
           ),
         ]),
@@ -493,7 +496,7 @@ class _WeeklyPhotosScreenState extends State<WeeklyPhotosScreen> {
         FilledButton.icon(
           onPressed: () => Navigator.pop(context, n == 4),
           icon: Icon(n == 4 ? Icons.check : Icons.arrow_back),
-          label: Text(n == 4 ? 'Continuer mon bilan' : 'Plus tard'),
+          label: Text(n == 4 ? tr('Continuer mon bilan') : tr('Plus tard')),
         ),
       ]),
     );

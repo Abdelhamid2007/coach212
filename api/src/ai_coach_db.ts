@@ -1,5 +1,6 @@
 // Coach IA côté base de données : lecture des données du client, appel à l'IA, écriture du plan
 // et de l'historique. Les règles (garde-fous, résumé) sont dans ai_coach.ts.
+import { langInstruction, parseLang } from './lang';
 import {
   AiCoachError,
   applyGuardrails,
@@ -242,7 +243,7 @@ export async function runAiCoach(env: AiEnv, uid: string, trigger: Trigger, opts
     aiHistory(db, uid, 4),
     db.prepare("SELECT data FROM plans WHERE user_id=? AND kind='training'").bind(uid).first<any>(),
     readLoads(db, uid),
-    db.prepare('SELECT ai_photo_consent FROM users WHERE id=?').bind(uid).first<any>(),
+    db.prepare('SELECT ai_photo_consent, lang FROM users WHERE id=?').bind(uid).first<any>(),
   ]);
   // Les photos ne partent vers l'IA qu'avec l'accord explicite du client.
   const consent = user?.ai_photo_consent === 1;
@@ -256,7 +257,7 @@ export async function runAiCoach(env: AiEnv, uid: string, trigger: Trigger, opts
   };
   const summary = buildClientSummary(data, before, today);
   const note = consent ? '' : "\n(Le client n'a pas autorisé l'analyse de ses photos : pas d'estimation de masse grasse, bodyFatPct = 0.)";
-  const { proposal, model } = await claude(SYSTEM_PROMPT, `Données du client (JSON) :\n${JSON.stringify(summary)}${note}`, images);
+  const { proposal, model } = await claude(SYSTEM_PROMPT + langInstruction(parseLang(user?.lang)), `Données du client (JSON) :\n${JSON.stringify(summary)}${note}`, images);
 
   const lastKg = weights[weights.length - 1].kg;
   const g = applyGuardrails(proposal, { profile, before, weightKg: lastKg, weeklyChangePct: weeklyChangePct(weights, today) });

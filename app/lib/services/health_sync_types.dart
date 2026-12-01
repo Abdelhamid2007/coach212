@@ -1,3 +1,4 @@
+import 'package:coach212/l10n/l10n.dart';
 /// Une séance enregistrée par la montre ou l'app sport du téléphone (via Health Connect).
 class HealthWorkout {
   HealthWorkout({required this.type, required this.start, required this.minutes, this.kcal, this.avgHr, this.maxHr, this.source});
@@ -51,10 +52,12 @@ class HealthDay {
 
 /// Sources possibles des données d'activité, avec la marche à suivre pour les relier à Health Connect.
 class HealthSource {
-  const HealthSource(this.id, this.label, this.steps, {this.works = true});
+  const HealthSource(this.id, this.labelFr, this.stepsFr, {this.works = true});
   final String id;
-  final String label;
-  final List<String> steps;
+  final String labelFr;
+  String get label => tr(labelFr);
+  final List<String> stepsFr;
+  List<String> get steps => stepsFr.map(tr).toList();
   /// false si la marque n'envoie pas (ou pas encore) ses données à Health Connect.
   final bool works;
 }
@@ -103,22 +106,22 @@ const healthSources = [
 ];
 
 String workoutLabel(String type) => switch (type) {
-      'RUNNING' || 'RUNNING_TREADMILL' => 'Course',
-      'WALKING' => 'Marche',
-      'HIKING' => 'Randonnée',
-      'BIKING' || 'BIKING_STATIONARY' => 'Vélo',
-      'STRENGTH_TRAINING' || 'WEIGHTLIFTING' || 'TRADITIONAL_STRENGTH_TRAINING' || 'FUNCTIONAL_STRENGTH_TRAINING' => 'Musculation',
-      'SWIMMING' || 'SWIMMING_POOL' || 'SWIMMING_OPEN_WATER' => 'Natation',
+      'RUNNING' || 'RUNNING_TREADMILL' => tr('Course'),
+      'WALKING' => tr('Marche'),
+      'HIKING' => tr('Randonnée'),
+      'BIKING' || 'BIKING_STATIONARY' => tr('Vélo'),
+      'STRENGTH_TRAINING' || 'WEIGHTLIFTING' || 'TRADITIONAL_STRENGTH_TRAINING' || 'FUNCTIONAL_STRENGTH_TRAINING' => tr('Musculation'),
+      'SWIMMING' || 'SWIMMING_POOL' || 'SWIMMING_OPEN_WATER' => tr('Natation'),
       'HIGH_INTENSITY_INTERVAL_TRAINING' => 'HIIT',
-      'YOGA' => 'Yoga',
-      'PILATES' => 'Pilates',
-      'ELLIPTICAL' => 'Elliptique',
-      'ROWING' || 'ROWING_MACHINE' => 'Rameur',
-      'SOCCER' => 'Football',
-      'BASKETBALL' => 'Basket',
-      'TENNIS' => 'Tennis',
-      'BOXING' || 'MARTIAL_ARTS' => 'Sports de combat',
-      'STAIR_CLIMBING' || 'STAIR_CLIMBING_MACHINE' => 'Escaliers',
-      'DANCING' => 'Danse',
-      _ => 'Activité',
+      'YOGA' => tr('Yoga'),
+      'PILATES' => tr('Pilates'),
+      'ELLIPTICAL' => tr('Elliptique'),
+      'ROWING' || 'ROWING_MACHINE' => tr('Rameur'),
+      'SOCCER' => tr('Football'),
+      'BASKETBALL' => tr('Basket'),
+      'TENNIS' => tr('Tennis'),
+      'BOXING' || 'MARTIAL_ARTS' => tr('Sports de combat'),
+      'STAIR_CLIMBING' || 'STAIR_CLIMBING_MACHINE' => tr('Escaliers'),
+      'DANCING' => tr('Danse'),
+      _ => tr('Activité'),
     };

@@ -1,4 +1,5 @@
 // Formulaire d'accueil du client (aussi utilisé pour modifier le profil).
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/daily.dart';
@@ -20,17 +21,17 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-const goalDescriptions = {
-  Goal.perteGras: 'Déficit de 15 à 25 %, protéines hautes, musculation pour garder le muscle.',
-  Goal.priseMuscle: 'Surplus de 5 à 10 %, musculation en hypertrophie, charges progressives.',
-  Goal.recomposition: 'Perdre du gras et gagner du muscle : calories proches du maintien, protéines très hautes.',
-  Goal.maintien: 'Garder son poids et son niveau.',
-  Goal.force: 'Charges lourdes, peu de répétitions, léger surplus.',
-  Goal.endurance: 'Course, cardio : plus de glucides, volume progressif.',
-  Goal.sante: 'Équilibre alimentaire, activité modérée, sommeil et stress.',
-  Goal.seche: 'Déficit progressif suivi de près, plan sur plusieurs semaines.',
-  Goal.reprise: 'Après une grossesse, une blessure ou un arrêt : intensité basse et progressive.',
-  Goal.prisePoids: 'Pour les personnes trop maigres : surplus et repas plus denses.',
+Map<Goal, String> get goalDescriptions => {
+  Goal.perteGras: tr('Déficit de 15 à 25 %, protéines hautes, musculation pour garder le muscle.'),
+  Goal.priseMuscle: tr('Surplus de 5 à 10 %, musculation en hypertrophie, charges progressives.'),
+  Goal.recomposition: tr('Perdre du gras et gagner du muscle : calories proches du maintien, protéines très hautes.'),
+  Goal.maintien: tr('Garder son poids et son niveau.'),
+  Goal.force: tr('Charges lourdes, peu de répétitions, léger surplus.'),
+  Goal.endurance: tr('Course, cardio : plus de glucides, volume progressif.'),
+  Goal.sante: tr('Équilibre alimentaire, activité modérée, sommeil et stress.'),
+  Goal.seche: tr('Déficit progressif suivi de près, plan sur plusieurs semaines.'),
+  Goal.reprise: tr('Après une grossesse, une blessure ou un arrêt : intensité basse et progressive.'),
+  Goal.prisePoids: tr('Pour les personnes trop maigres : surplus et repas plus denses.'),
 };
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
@@ -128,7 +129,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (!widget.editing) {
         await widget.client.saveMeasurement(DateTime.now(), {'weight': p.weightKg, 'waist': ?w, 'neck': ?n, 'hips': ?h});
       }
-    }, success: widget.editing ? 'Profil enregistré' : 'Bienvenue ! Ton coach a reçu ton profil.');
+    }, success: widget.editing ? tr('Profil enregistré') : tr('Bienvenue ! Ton coach a reçu ton profil.'));
     if (mounted) {
       setState(() => saving = false);
       if (widget.editing) Navigator.of(context).pop();
@@ -141,50 +142,50 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final advice = suggestMealStructure(p, null);
     return [
       Step(
-        title: const Text('Toi'),
+        title: Text(tr('Toi')),
         isActive: step >= 0,
         content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const _FacePhotoCard(),
           const SizedBox(height: 16),
           SegmentedButton<Sex>(
-            segments: const [ButtonSegment(value: Sex.homme, label: Text('Homme')), ButtonSegment(value: Sex.femme, label: Text('Femme'))],
+            segments: [ButtonSegment(value: Sex.homme, label: Text(tr('Homme'))), ButtonSegment(value: Sex.femme, label: Text(tr('Femme')))],
             selected: {p.sex},
             onSelectionChanged: (v) => setState(() => p.sex = v.first),
           ),
-          _num('Âge', p.age, (v) => p.age = v.round(), suffix: 'ans'),
-          _num('Taille', p.heightCm, (v) => p.heightCm = v, suffix: 'cm'),
-          _num('Poids actuel', p.weightKg, (v) => p.weightKg = v, suffix: 'kg'),
+          _num(tr('Âge'), p.age, (v) => p.age = v.round(), suffix: 'ans'),
+          _num(tr('Taille'), p.heightCm, (v) => p.heightCm = v, suffix: 'cm'),
+          _num(tr('Poids actuel'), p.weightKg, (v) => p.weightKg = v, suffix: 'kg'),
           DropdownButtonFormField<String>(
             isExpanded: true,
             initialValue: cities.containsKey(p.city) ? p.city : 'Casablanca',
-            decoration: const InputDecoration(labelText: 'Ville (heure locale, prières et jeûne)'),
+            decoration: InputDecoration(labelText: tr('Ville (heure locale, prières et jeûne)')),
             items: [
               for (final e in cities.entries)
-                DropdownMenuItem(value: e.key, child: Text(e.value.country == 'Maroc' ? e.key : '${e.key} (${e.value.country})')),
+                DropdownMenuItem(value: e.key, child: Text(e.value.country == 'Maroc' ? e.key : '${e.key} (${tr(e.value.country)})')),
             ],
             onChanged: (v) => setState(() => p.city = v!),
           ),
           if (!widget.editing) ...[
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: Text('Mensurations de départ (facultatif, pour le % de masse grasse)', style: t.bodySmall)),
+              Expanded(child: Text(tr('Mensurations de départ (facultatif, pour le % de masse grasse)'), style: t.bodySmall)),
               TextButton(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GuidesScreen(initialTab: 1))),
-                child: const Text('Comment mesurer ?'),
+                child: Text(tr('Comment mesurer ?')),
               ),
             ]),
             Row(children: [
-              Expanded(child: TextField(controller: waist, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Tour de taille', suffixText: 'cm'))),
+              Expanded(child: TextField(controller: waist, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('Tour de taille'), suffixText: 'cm'))),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: neck, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Tour de cou', suffixText: 'cm'))),
+              Expanded(child: TextField(controller: neck, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('Tour de cou'), suffixText: 'cm'))),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: hips, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Hanches', suffixText: 'cm'))),
+              Expanded(child: TextField(controller: hips, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('Hanches'), suffixText: 'cm'))),
             ]),
           ],
         ]),
       ),
       Step(
-        title: const Text('Objectif'),
+        title: Text(tr('Objectif')),
         isActive: step >= 1,
         content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           RadioGroup<Goal>(
@@ -198,19 +199,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           DropdownButtonFormField<Goal?>(
             isExpanded: true,
             initialValue: p.secondaryGoal,
-            decoration: const InputDecoration(labelText: 'Objectif secondaire (facultatif)'),
+            decoration: InputDecoration(labelText: tr('Objectif secondaire (facultatif)')),
             items: [
-              const DropdownMenuItem(value: null, child: Text('Aucun')),
+              DropdownMenuItem(value: null, child: Text(tr('Aucun'))),
               for (final g in Goal.values.where((g) => g != p.goal)) DropdownMenuItem(value: g, child: Text(g.label)),
             ],
             onChanged: (v) => setState(() => p.secondaryGoal = v),
           ),
-          _num('Poids cible (facultatif)', p.targetWeightKg ?? 0, (v) => p.targetWeightKg = v > 0 ? v : null, suffix: 'kg'),
+          _num(tr('Poids cible (facultatif)'), p.targetWeightKg ?? 0, (v) => p.targetWeightKg = v > 0 ? v : null, suffix: 'kg'),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Date cible (facultatif)'),
+            title: Text(tr('Date cible (facultatif)')),
             trailing: OutlinedButton(
-              child: Text(p.targetDate ?? 'Choisir'),
+              child: Text(p.targetDate ?? tr('Choisir')),
               onPressed: () async {
                 final d = await showDatePicker(context: context, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 730)));
                 if (d != null) setState(() => p.targetDate = isoDate(d));
@@ -220,40 +221,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ]),
       ),
       Step(
-        title: const Text('Santé'),
+        title: Text(tr('Santé')),
         isActive: step >= 2,
         content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Maladies et syndromes', style: t.titleSmall),
+          Text(tr('Maladies et syndromes'), style: t.titleSmall),
           const SizedBox(height: 6),
           _chips(Condition.values, p.conditions, (c) => c.label),
           const SizedBox(height: 12),
-          Text('Allergies et intolérances', style: t.titleSmall),
+          Text(tr('Allergies et intolérances'), style: t.titleSmall),
           const SizedBox(height: 6),
           _chips(Allergen.values, p.allergies, (a) => a.label),
           const SizedBox(height: 12),
-          TextFormField(initialValue: p.otherConditions, decoration: const InputDecoration(labelText: 'Autres problèmes de santé'), onChanged: (v) => p.otherConditions = v),
+          TextFormField(initialValue: p.otherConditions, decoration: InputDecoration(labelText: tr('Autres problèmes de santé')), onChanged: (v) => p.otherConditions = v),
           const SizedBox(height: 8),
-          TextFormField(initialValue: p.injuries, decoration: const InputDecoration(labelText: 'Blessures ou douleurs'), onChanged: (v) => p.injuries = v),
+          TextFormField(initialValue: p.injuries, decoration: InputDecoration(labelText: tr('Blessures ou douleurs')), onChanged: (v) => p.injuries = v),
           const SizedBox(height: 8),
-          TextFormField(initialValue: p.medications, decoration: const InputDecoration(labelText: 'Médicaments'), onChanged: (v) => p.medications = v),
+          TextFormField(initialValue: p.medications, decoration: InputDecoration(labelText: tr('Médicaments')), onChanged: (v) => p.medications = v),
           const SizedBox(height: 8),
-          Text('Ces adaptations ne remplacent pas l\'avis d\'un médecin.', style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
+          Text(tr('Ces adaptations ne remplacent pas l\'avis d\'un médecin.'), style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
         ]),
       ),
       Step(
-        title: const Text('Quotidien'),
+        title: Text(tr('Quotidien')),
         isActive: step >= 3,
         content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           DropdownButtonFormField<ActivityLevel>(
             isExpanded: true,
             initialValue: p.activity,
-            decoration: const InputDecoration(labelText: 'Niveau d\'activité'),
+            decoration: InputDecoration(labelText: tr('Niveau d\'activité')),
             items: [for (final a in ActivityLevel.values) DropdownMenuItem(value: a, child: Text(a.label, overflow: TextOverflow.ellipsis))],
             onChanged: (v) => setState(() => p.activity = v!),
           ),
-          _time('Début du travail', p.workStart, (v) => p.workStart = v),
-          _time('Fin du travail', p.workEnd, (v) => p.workEnd = v),
-          Text('Jours au bureau (les autres jours ouvrés = télétravail)', style: t.bodySmall),
+          _time(tr('Début du travail'), p.workStart, (v) => p.workStart = v),
+          _time(tr('Fin du travail'), p.workEnd, (v) => p.workEnd = v),
+          Text(tr('Jours au bureau (les autres jours ouvrés = télétravail)'), style: t.bodySmall),
           Wrap(spacing: 6, children: [
             for (var d = 1; d <= 7; d++)
               FilterChip(
@@ -262,20 +263,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onSelected: (on) => setState(() => on ? p.officeDays.add(d) : p.officeDays.remove(d)),
               ),
           ]),
-          _time('Heure de réveil', p.wakeTime, (v) => p.wakeTime = v),
+          _time(tr('Heure de réveil'), p.wakeTime, (v) => p.wakeTime = v),
           Row(children: [
-            const Text('Sommeil visé'),
+            Text(tr('Sommeil visé')),
             Expanded(child: Slider(value: p.sleepHours, min: 6, max: 9.5, divisions: 7, label: '${p.sleepHours} h', onChanged: (v) => setState(() => p.sleepHours = v))),
             Text('${p.sleepHours} h'),
           ]),
-          Text('Coucher conseillé : ${bedtime(p.wakeTime, p.sleepHours)}', style: t.bodySmall),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Je jeûne pendant le Ramadan'), value: p.fastsRamadan, onChanged: (v) => setState(() => p.fastsRamadan = v)),
+          Text(tr('Coucher conseillé : ${bedtime(p.wakeTime, p.sleepHours)}'), style: t.bodySmall),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Je jeûne pendant le Ramadan')), value: p.fastsRamadan, onChanged: (v) => setState(() => p.fastsRamadan = v)),
           if (p.fastsRamadan)
-            SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Le Ramadan est en cours'), subtitle: const Text('Chaque jour passe en mode jeûne'), value: p.ramadanActive, onChanged: (v) => setState(() => p.ramadanActive = v)),
+            SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Le Ramadan est en cours')), subtitle: Text(tr('Chaque jour passe en mode jeûne')), value: p.ramadanActive, onChanged: (v) => setState(() => p.ramadanActive = v)),
         ]),
       ),
       Step(
-        title: const Text('Sport'),
+        title: Text(tr('Sport')),
         isActive: step >= 4,
         content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SegmentedButton<Level>(
@@ -285,12 +286,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: 12),
           SegmentedButton<TrainingPlace>(
-            segments: const [ButtonSegment(value: TrainingPlace.salle, label: Text('Salle')), ButtonSegment(value: TrainingPlace.maison, label: Text('Maison'))],
+            segments: [ButtonSegment(value: TrainingPlace.salle, label: Text(tr('Salle'))), ButtonSegment(value: TrainingPlace.maison, label: Text(tr('Maison')))],
             selected: {p.place == TrainingPlace.aucun ? TrainingPlace.maison : p.place},
             onSelectionChanged: (v) => setState(() => p.place = v.first),
           ),
           const SizedBox(height: 12),
-          Text('Matériel à la maison', style: t.titleSmall),
+          Text(tr('Matériel à la maison'), style: t.titleSmall),
           _chips(Equipment.values.where((e) => e != Equipment.salleComplete).toList(), p.equipment, (e) => e.label),
           Row(children: [
             const Text('Séances par semaine'),
@@ -298,59 +299,59 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Text('${p.trainingDaysPerWeek}'),
           ]),
           const SizedBox(height: 8),
-          Text('Système d\'entraînement', style: t.titleSmall),
-          const Text('Choisis selon le temps que tu as. Tu pourras le changer plus tard dans ton profil.', style: TextStyle(fontSize: 13)),
+          Text(tr('Système d\'entraînement'), style: t.titleSmall),
+          Text(tr('Choisis selon le temps que tu as. Tu pourras le changer plus tard dans ton profil.'), style: TextStyle(fontSize: 13)),
           const SizedBox(height: 6),
           for (final s in TrainingSplit.values) _splitTile(s),
           if (TrainingSplit.parse(p.trainingSplit) case final sp when sp.cycle > p.trainingDaysPerWeek)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('Avec ${p.trainingDaysPerWeek} séance${p.trainingDaysPerWeek > 1 ? 's' : ''} par semaine, le cycle de ${sp.cycle} séances s\'étale sur plus d\'une semaine. Conseillé : ${sp.days}',
+              child: Text(tr('Avec ${p.trainingDaysPerWeek} séance${p.trainingDaysPerWeek > 1 ? 's' : ''} par semaine, le cycle de ${sp.cycle} séances s\'étale sur plus d\'une semaine. Conseillé : ${sp.days}'),
                   style: TextStyle(fontSize: 13, color: Colors.orange.shade800)),
             ),
-          _time('Heure préférée pour s\'entraîner', p.preferredTrainingTime, (v) => p.preferredTrainingTime = v),
+          _time(tr('Heure préférée pour s\'entraîner'), p.preferredTrainingTime, (v) => p.preferredTrainingTime = v),
         ]),
       ),
       Step(
-        title: const Text('Alimentation'),
+        title: Text(tr('Alimentation')),
         isActive: step >= 5,
         content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Combien de repas par jour ?', style: t.titleSmall),
+          Text(tr('Combien de repas par jour ?'), style: t.titleSmall),
           RadioGroup<MealStructure?>(
             groupValue: p.mealStructure,
             onChanged: (v) => setState(() => p.mealStructure = v),
             child: Column(children: [
               RadioListTile<MealStructure?>(
                 value: null, dense: true, contentPadding: EdgeInsets.zero,
-                title: const Text('Laisser l\'app choisir selon ma journée'),
-                subtitle: Text('Conseil actuel : ${advice.structure.label}. ${advice.reason}'),
+                title: Text(tr('Laisser l\'app choisir selon ma journée')),
+                subtitle: Text(tr('Conseil actuel : ${advice.structure.label}. ${advice.reason}')),
               ),
               for (final s in MealStructure.values)
                 RadioListTile<MealStructure?>(value: s, title: Text(s.label), dense: true, contentPadding: EdgeInsets.zero),
             ]),
           ),
           const SizedBox(height: 8),
-          TextField(controller: refused, decoration: const InputDecoration(labelText: 'Aliments que tu ne manges pas (séparés par des virgules)', hintText: 'ex. sardine, foie, aubergine')),
+          TextField(controller: refused, decoration: InputDecoration(labelText: tr('Aliments que tu ne manges pas (séparés par des virgules)'), hintText: tr('ex. sardine, foie, aubergine'))),
           const SizedBox(height: 6),
-          Text('Toute la nutrition est halal et basée sur des produits vendus au Maroc.', style: t.bodySmall),
+          Text(tr('Toute la nutrition est halal et basée sur des produits vendus au Maroc.'), style: t.bodySmall),
         ]),
       ),
       Step(
-        title: const Text('Résumé'),
+        title: Text(tr('Résumé')),
         isActive: step >= 6,
         content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Première estimation (ton coach peut l\'ajuster) :', style: t.bodyMedium),
+          Text(tr('Première estimation (ton coach peut l\'ajuster) :'), style: t.bodyMedium),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             InfoChip(Icons.local_fire_department, '${targets.kcal} kcal/jour'),
-            InfoChip(Icons.egg_alt, '${targets.proteinG} g protéines'),
-            InfoChip(Icons.rice_bowl, '${targets.carbsG} g glucides'),
-            InfoChip(Icons.water_drop, '${(targets.waterMl / 1000).toStringAsFixed(1)} L d\'eau'),
+            InfoChip(Icons.egg_alt, tr('${targets.proteinG} g protéines')),
+            InfoChip(Icons.rice_bowl, tr('${targets.carbsG} g glucides')),
+            InfoChip(Icons.water_drop, tr('${(targets.waterMl / 1000).toStringAsFixed(1)} L d\'eau')),
             InfoChip(Icons.directions_walk, '${targets.steps} pas'),
-            InfoChip(Icons.grain, '${targets.saltG} g de sel max.'),
+            InfoChip(Icons.grain, tr('${targets.saltG} g de sel max.')),
           ]),
           const SizedBox(height: 8),
-          Text('Dépense estimée : ${targets.tdee} kcal/jour (métabolisme de base ${bmr(p).round()} kcal).', style: t.bodySmall),
+          Text(tr('Dépense estimée : ${targets.tdee} kcal/jour (métabolisme de base ${bmr(p).round()} kcal).'), style: t.bodySmall),
           for (final n in targets.notes) Text('• $n', style: t.bodySmall),
         ]),
       ),
@@ -363,11 +364,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final last = step == all.length - 1;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.editing ? 'Modifier le profil' : 'Bienvenue sur Coach212'),
+        title: Text(widget.editing ? tr('Modifier le profil') : tr('Bienvenue sur Coach212')),
         actions: [
-          if (!widget.editing) TextButton(onPressed: AppScope.of(context).logout, child: const Text('Déconnexion')),
+          if (!widget.editing) TextButton(onPressed: AppScope.of(context).logout, child: Text(tr('Déconnexion'))),
           // En modification, on peut enregistrer depuis n'importe quelle étape (ex. changer de système d'entraînement).
-          if (widget.editing) TextButton(key: const ValueKey('profile_save'), onPressed: saving ? null : save, child: const Text('Enregistrer')),
+          if (widget.editing) TextButton(key: const ValueKey('profile_save'), onPressed: saving ? null : save, child: Text(tr('Enregistrer'))),
         ],
       ),
       body: Center(
@@ -381,9 +382,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             controlsBuilder: (context, d) => Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Row(children: [
-                FilledButton(onPressed: d.onStepContinue, child: Text(last ? 'Enregistrer' : 'Continuer')),
+                FilledButton(onPressed: d.onStepContinue, child: Text(last ? tr('Enregistrer') : tr('Continuer'))),
                 const SizedBox(width: 8),
-                if (d.onStepCancel != null) TextButton(onPressed: d.onStepCancel, child: const Text('Retour')),
+                if (d.onStepCancel != null) TextButton(onPressed: d.onStepCancel, child: Text(tr('Retour'))),
               ]),
             ),
             steps: all,
@@ -407,12 +408,12 @@ class _FacePhotoCard extends StatelessWidget {
       const SizedBox(width: 14),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(u.avatarUrl == null ? 'Ajoute ta photo de visage' : 'Photo de visage ajoutée', style: const TextStyle(fontWeight: FontWeight.w700)),
-          const Text('Ton coach te reconnaîtra tout de suite.', style: TextStyle(fontSize: 12)),
+          Text(u.avatarUrl == null ? tr('Ajoute ta photo de visage') : tr('Photo de visage ajoutée'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(tr('Ton coach te reconnaîtra tout de suite.'), style: TextStyle(fontSize: 12)),
           TextButton.icon(
             style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
             icon: const Icon(Icons.photo_camera, size: 18),
-            label: Text(u.avatarUrl == null ? 'Prendre un selfie' : 'Changer'),
+            label: Text(u.avatarUrl == null ? tr('Prendre un selfie') : tr('Changer')),
             onPressed: () => guard(context, () async {
               final bytes = await pickFacePhoto(context);
               if (bytes != null) await s.setMyAvatar(bytes);

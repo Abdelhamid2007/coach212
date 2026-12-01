@@ -1,4 +1,5 @@
 // Écran de déverrouillage : empreinte ou reconnaissance faciale du téléphone.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
@@ -10,7 +11,7 @@ class LockScreen extends StatefulWidget {
 }
 
 class _LockScreenState extends State<LockScreen> {
-  String label = 'Empreinte ou visage';
+  String label = tr('Empreinte ou visage');
   bool busy = false;
 
   @override
@@ -51,9 +52,9 @@ class _LockScreenState extends State<LockScreen> {
                   child: UserAvatar(name: u.name, url: u.avatarUrl, size: 120),
                 ),
                 const SizedBox(height: 20),
-                Text('Bonjour $first', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
+                Text(tr('Bonjour $first'), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
-                Text(u.isCoach ? 'Espace coach' : 'Ton espace Coach212', style: const TextStyle(color: Colors.white70)),
+                Text(u.isCoach ? tr('Espace coach') : tr('Ton espace Coach212'), style: const TextStyle(color: Colors.white70)),
                 const SizedBox(height: 40),
                 InkResponse(
                   onTap: _unlock,
@@ -62,16 +63,16 @@ class _LockScreenState extends State<LockScreen> {
                     width: 84,
                     height: 84,
                     decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.18)),
-                    child: Icon(label == 'Reconnaissance faciale' ? Icons.face_retouching_natural : Icons.fingerprint, color: Colors.white, size: 48),
+                    child: Icon(label == tr('Reconnaissance faciale') ? Icons.face_retouching_natural : Icons.fingerprint, color: Colors.white, size: 48),
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text('Déverrouiller avec : $label', style: const TextStyle(color: Colors.white)),
+                Text(tr('Déverrouiller avec : $label'), style: const TextStyle(color: Colors.white)),
                 const SizedBox(height: 40),
                 TextButton(
                   onPressed: s.logout,
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  child: const Text('Utiliser mon mot de passe'),
+                  child: Text(tr('Utiliser mon mot de passe')),
                 ),
               ]),
             ),

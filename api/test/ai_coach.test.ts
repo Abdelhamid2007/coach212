@@ -212,15 +212,17 @@ async function setup(withKey = false) {
   return { DB, raw, env, call, coach, client, solo };
 }
 
-const fakeClaude = (p: Partial<Proposal> = {}): ClaudeFn & { calls: string[]; images: any[][] } => {
+const fakeClaude = (p: Partial<Proposal> = {}): ClaudeFn & { calls: string[]; images: any[][]; systems: string[] } => {
   const calls: string[] = [];
-  const fn: any = (async (_s: string, user: string, images: any[] = []) => {
+  const fn: any = (async (system: string, user: string, images: any[] = []) => {
     calls.push(user);
+    fn.systems.push(system);
     fn.images.push(images);
     return { proposal: prop(p), model: 'claude-opus-5-5' };
   });
   fn.calls = calls;
   fn.images = [];
+  fn.systems = [];
   return fn;
 };
 
@@ -236,6 +238,17 @@ describe('coach IA de bout en bout', () => {
     expect(plan.ai.adjustmentId).toBe(row.id);
     expect(claude.calls[0]).toContain('"pesees28j"');
     expect(claude.calls[0]).not.toContain('Sara');
+  });
+
+  it('écrit dans la langue choisie par le client', async () => {
+    const { env, raw, call, solo } = await setup();
+    expect((await call('/me/lang', { method: 'PUT', body: JSON.stringify({ lang: 'xx' }) }, solo)).status).toBe(400);
+    expect((await call('/me/lang', { method: 'PUT', body: JSON.stringify({ lang: 'en' }) }, solo)).status).toBe(200);
+    expect(((await (await call('/me', {}, solo)).json()) as any).lang).toBe('en');
+    const claude = fakeClaude();
+    await runAiCoach(env, 'solo', 'manual', { claude, today: TODAY });
+    expect(claude.systems[0]).toContain('in simple English');
+    expect((raw.prepare("SELECT lang FROM users WHERE id='cli1'").get() as any).lang).toBe('fr');
   });
 
   it('n\'appelle pas l\'IA sans pesées ou en cas de maladie', async () => {

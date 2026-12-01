@@ -1,4 +1,5 @@
 // Scan de produits (code-barres) : fiche Limpide, ajout au journal, vérification du panier.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -76,7 +77,7 @@ class _ScannerPageState extends State<ScannerPage> {
   Widget build(BuildContext context) {
     final manualOk = _barcodeRe.hasMatch(_manual.text.trim());
     return Scaffold(
-      appBar: AppBar(title: const Text('Scanner un produit')),
+      appBar: AppBar(title: Text(tr('Scanner un produit'))),
       body: SafeArea(
         child: Column(
           children: [
@@ -100,8 +101,8 @@ class _ScannerPageState extends State<ScannerPage> {
                             padding: const EdgeInsets.all(24),
                             child: Text(
                               error.errorCode == MobileScannerErrorCode.permissionDenied
-                                  ? 'Accès à la caméra refusé. Autorise-le dans les réglages, ou tape le code ci-dessous.'
-                                  : 'Caméra indisponible${kIsWeb ? ' dans ce navigateur' : ''}. Tape le code ci-dessous.',
+                                  ? tr('Accès à la caméra refusé. Autorise-le dans les réglages, ou tape le code ci-dessous.')
+                                  : tr('Caméra indisponible${kIsWeb ? ' dans ce navigateur' : ''}. Tape le code ci-dessous.'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(color: Colors.white),
                             ),
@@ -118,7 +119,7 @@ class _ScannerPageState extends State<ScannerPage> {
                           ),
                         ),
                       ),
-                      const Positioned(bottom: 16, child: Pill('Vise le code-barres du produit', color: brand)),
+                      Positioned(bottom: 16, child: Pill(tr('Vise le code-barres du produit'), color: brand)),
                     ],
                   ),
                 ),
@@ -134,13 +135,13 @@ class _ScannerPageState extends State<ScannerPage> {
                       key: const Key('manual-barcode'),
                       controller: _manual,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Ou tape le code-barres', hintText: '6111…', prefixIcon: Icon(Icons.keyboard)),
+                      decoration: InputDecoration(labelText: tr('Ou tape le code-barres'), hintText: '6111…', prefixIcon: Icon(Icons.keyboard)),
                       onChanged: (_) => setState(() {}),
                       onSubmitted: (v) => _barcodeRe.hasMatch(v.trim()) ? _finish(v.trim()) : null,
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton(onPressed: manualOk ? () => _finish(_manual.text.trim()) : null, child: const Text('Valider')),
+                  FilledButton(onPressed: manualOk ? () => _finish(_manual.text.trim()) : null, child: Text(tr('Valider'))),
                 ],
               ),
             ),
@@ -228,37 +229,37 @@ class _ProductSheetState extends State<ProductSheet> {
       _grams.text = g == g.roundToDouble() ? '${g.round()}' : '$g';
       if (mounted) setState(() => _result = r);
     } catch (e) {
-      if (mounted) setState(() => _error = e is ApiException ? e.message : 'Erreur : $e');
+      if (mounted) setState(() => _error = e is ApiException ? e.message : tr('Erreur : $e'));
     }
   }
 
   Future<void> _add(Map<String, dynamic> p, Map<String, dynamic> alert) async {
     final g = double.tryParse(_grams.text.replaceAll(',', '.'));
-    if (g == null || g <= 0) return toast(context, 'Indique une quantité en grammes.');
+    if (g == null || g <= 0) return toast(context, tr('Indique une quantité en grammes.'));
     if (ScanAlert.of(alert['level']) == ScanAlert.rouge) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           icon: const Icon(Icons.dangerous, color: Colors.red),
-          title: const Text('Produit à éviter pour toi'),
-          content: Text('${((alert['reasons'] as List?) ?? []).join('\n')}\n\nTon coach sera informé si tu l\'ajoutes quand même.'),
+          title: Text(tr('Produit à éviter pour toi')),
+          content: Text(tr('${((alert['reasons'] as List?) ?? []).join('\n')}\n\nTon coach sera informé si tu l\'ajoutes quand même.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Ajouter quand même'),
+              child: Text(tr('Ajouter quand même')),
             ),
           ],
         ),
       );
       if (ok != true || !mounted) return;
     }
-    final name = [p['name'] ?? 'Produit ${p['code']}', if ((p['brand'] as String?)?.isNotEmpty ?? false) p['brand']].join(' · ');
+    final name = [p['name'] ?? tr('Produit ${p['code']}'), if ((p['brand'] as String?)?.isNotEmpty ?? false) p['brand']].join(' · ');
     await guard(
       context,
       () => widget.client.logFood(widget.date, name: name, macros: scanMacros(p, g), grams: g, scan: scanRecord(p, alert)),
-      success: 'Ajouté au journal',
+      success: tr('Ajouté au journal'),
     );
     if (mounted) Navigator.pop(context);
   }
@@ -278,10 +279,10 @@ class _ProductSheetState extends State<ProductSheet> {
               const Icon(Icons.search_off, size: 48),
               const SizedBox(height: 12),
               Text(_error!, textAlign: TextAlign.center, style: t.titleMedium),
-              Text('Code ${widget.code}', textAlign: TextAlign.center, style: t.bodySmall),
+              Text(tr('Code ${widget.code}'), textAlign: TextAlign.center, style: t.bodySmall),
               const SizedBox(height: 16),
               Center(
-                child: FilledButton.tonalIcon(onPressed: () => _load(refresh: true), icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
+                child: FilledButton.tonalIcon(onPressed: () => _load(refresh: true), icon: const Icon(Icons.refresh), label: Text(tr('Réessayer'))),
               ),
             ],
           );
@@ -319,7 +320,7 @@ class _ProductSheetState extends State<ProductSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(p['name'] as String? ?? 'Produit ${p['code']}', style: t.titleMedium),
+                      Text(p['name'] as String? ?? tr('Produit ${p['code']}'), style: t.titleMedium),
                       Text([p['brand'], p['quantity']].whereType<String>().where((s) => s.isNotEmpty).join(' · '), style: t.bodySmall),
                     ],
                   ),
@@ -328,24 +329,24 @@ class _ProductSheetState extends State<ProductSheet> {
             ),
             const SizedBox(height: 12),
             if (p['kind'] == 'cosmetic')
-              const AlertBanner(
+              AlertBanner(
                 alert: ScanAlert.orange,
                 reasons: ['Ce produit n\'est pas un aliment : il ne peut pas aller au journal.'],
-                title: 'Produit non alimentaire',
+                title: tr('Produit non alimentaire'),
               )
             else
               AlertBanner(
                 alert: level,
                 reasons: ((alert['reasons'] as List?) ?? []).cast<String>(),
-                title: level == ScanAlert.ok ? (verdict?['title'] as String? ?? 'Rien à signaler pour toi') : null,
+                title: level == ScanAlert.ok ? (verdict?['title'] as String? ?? tr('Rien à signaler pour toi')) : null,
               ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 4,
               children: [
-                if (p['score'] != null) InfoChip(Icons.speed, 'Note ${p['score']}/100 · ${p['rating_label'] ?? p['rating']}'),
-                if (p['nutriscore'] != null) InfoChip(Icons.label, 'Nutri-Score ${p['nutriscore']}'),
+                if (p['score'] != null) InfoChip(Icons.speed, tr('Note ${p['score']}/100 · ${p['rating_label'] ?? p['rating']}')),
+                if (p['nutriscore'] != null) InfoChip(Icons.label, tr('Nutri-Score ${p['nutriscore']}')),
                 if (p['nova'] != null) InfoChip(Icons.factory, 'NOVA ${p['nova']}${p['nova'] == 4 ? ' (ultra-transformé)' : ''}'),
                 if (halal != null)
                   InfoChip(
@@ -361,13 +362,13 @@ class _ProductSheetState extends State<ProductSheet> {
               ],
             ),
             if (n != null) ...[
-              const SectionTitle('Pour 100 g'),
+              SectionTitle(tr('Pour 100 g')),
               Text(
-                '${v('energy_kcal', 'kcal')} · protéines ${v('proteins')} · glucides ${v('carbohydrates')} (sucres ${v('sugars')}) · lipides ${v('fat')} · sel ${v('salt')}',
+                tr('${v('energy_kcal', 'kcal')} · protéines ${v('proteins')} · glucides ${v('carbohydrates')} (sucres ${v('sugars')}) · lipides ${v('fat')} · sel ${v('salt')}'),
               ),
             ],
             if (additives.isNotEmpty) ...[
-              const SectionTitle('Additifs à surveiller'),
+              SectionTitle(tr('Additifs à surveiller')),
               for (final a in additives) Text('• ${a['code']} ${a['name'] ?? ''}${a['risk'] != null ? ' : ${a['risk']}' : ''}', style: t.bodySmall),
             ],
             for (final a in approx)
@@ -385,19 +386,19 @@ class _ProductSheetState extends State<ProductSheet> {
                       key: const Key('scan-grams'),
                       controller: _grams,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Quantité', suffixText: 'g'),
+                      decoration: InputDecoration(labelText: tr('Quantité'), suffixText: 'g'),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton.icon(onPressed: () => _add(p, alert), icon: const Icon(Icons.add), label: const Text('Ajouter au journal')),
+                    child: FilledButton.icon(onPressed: () => _add(p, alert), icon: const Icon(Icons.add), label: Text(tr('Ajouter au journal'))),
                   ),
                 ],
               )
             else if (p['kind'] != 'cosmetic')
-              Text('Valeurs nutritionnelles manquantes : ajoute plutôt l\'aliment depuis la liste.', style: t.bodySmall),
+              Text(tr('Valeurs nutritionnelles manquantes : ajoute plutôt l\'aliment depuis la liste.'), style: t.bodySmall),
             const SizedBox(height: 8),
-            Text('Données Open Food Facts (ODbL), analyse Limpide.', style: t.bodySmall, textAlign: TextAlign.center),
+            Text(tr('Données Open Food Facts (ODbL), analyse Limpide.'), style: t.bodySmall, textAlign: TextAlign.center),
           ],
         );
       },
@@ -421,7 +422,7 @@ class _BasketPageState extends State<BasketPage> {
   Future<void> _scan() async {
     final code = await scanBarcode(context);
     if (code == null || !mounted) return;
-    if (_codes.contains(code)) return toast(context, 'Déjà dans le panier');
+    if (_codes.contains(code)) return toast(context, tr('Déjà dans le panier'));
     setState(() {
       _codes.add(code);
       _result = null;
@@ -443,9 +444,9 @@ class _BasketPageState extends State<BasketPage> {
     final products = ((_result?['products'] as List?) ?? []).cast<Map<String, dynamic>>();
     final s = (_result?['summary'] as Map?)?.cast<String, dynamic>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Vérifier mon panier')),
+      appBar: AppBar(title: Text(tr('Vérifier mon panier'))),
       floatingActionButton: s == null && _codes.length < 20
-          ? FloatingActionButton.extended(onPressed: _scan, icon: const Icon(Icons.qr_code_scanner), label: const Text('Scanner'))
+          ? FloatingActionButton.extended(onPressed: _scan, icon: const Icon(Icons.qr_code_scanner), label: Text(tr('Scanner')))
           : null,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
@@ -454,7 +455,7 @@ class _BasketPageState extends State<BasketPage> {
             _Summary(summary: s)
           else
             Text(
-              'Scanne les produits de ton panier (jusqu\'à 20), puis lance l\'analyse : note moyenne, produits à éviter, ultra-transformés, halal et allergènes.',
+              tr('Scanne les produits de ton panier (jusqu\'à 20), puis lance l\'analyse : note moyenne, produits à éviter, ultra-transformés, halal et allergènes.'),
               style: t.bodyMedium,
             ),
           const SizedBox(height: 8),
@@ -473,7 +474,7 @@ class _BasketPageState extends State<BasketPage> {
             FilledButton.icon(
               onPressed: _codes.isEmpty || _busy ? null : _check,
               icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.fact_check),
-              label: Text('Analyser le panier (${_codes.length}/20)'),
+              label: Text(tr('Analyser le panier (${_codes.length}/20)')),
             )
           else
             OutlinedButton.icon(
@@ -482,7 +483,7 @@ class _BasketPageState extends State<BasketPage> {
                 _result = null;
               }),
               icon: const Icon(Icons.restart_alt),
-              label: const Text('Nouveau panier'),
+              label: Text(tr('Nouveau panier')),
             ),
         ],
       ),
@@ -527,7 +528,7 @@ class _Summary extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Note moyenne du panier sur 100\n${summary['analysed']} produits analysés${notFound > 0 ? ', $notFound introuvable${notFound > 1 ? 's' : ''}' : ''}',
+                    tr('Note moyenne du panier sur 100\n${summary['analysed']} produits analysés${notFound > 0 ? ', $notFound introuvable${notFound > 1 ? 's' : ''}' : ''}'),
                   ),
                 ),
               ],
@@ -539,7 +540,7 @@ class _Summary extends StatelessWidget {
               children: [
                 InfoChip(Icons.star, '${r['excellent'] ?? 0} excellent', color: Colors.green),
                 InfoChip(Icons.thumb_up, '${r['bon'] ?? 0} bon', color: Colors.lightGreen),
-                InfoChip(Icons.remove_circle_outline, '${r['mediocre'] ?? 0} médiocre', color: accent),
+                InfoChip(Icons.remove_circle_outline, tr('${r['mediocre'] ?? 0} médiocre'), color: accent),
                 InfoChip(Icons.thumb_down, '${r['mauvais'] ?? 0} mauvais', color: Colors.red),
               ],
             ),
@@ -547,15 +548,15 @@ class _Summary extends StatelessWidget {
               const SizedBox(height: 8),
               AlertBanner(
                 alert: ScanAlert.rouge,
-                title: '${avoid.length} à éviter pour toi',
+                title: tr('${avoid.length} à éviter pour toi'),
                 reasons: [for (final a in avoid) '${a['name']} : ${((a['reasons'] as List?) ?? []).take(1).join()}'],
               ),
             ],
             const SizedBox(height: 8),
-            if (ultra.isNotEmpty) Text('Ultra-transformés (NOVA 4) : ${ultra.map((e) => e['name']).join(', ')}'),
-            if (notHalal.isNotEmpty) Text('Non halal : ${notHalal.map((e) => e['name']).join(', ')}', style: const TextStyle(color: Colors.red)),
-            if (doubtful.isNotEmpty) Text('Halal douteux : ${doubtful.map((e) => e['name']).join(', ')}', style: const TextStyle(color: accent)),
-            if (allergens.isNotEmpty) Text('Tes allergènes présents : ${allergens.join(', ')}', style: const TextStyle(color: Colors.red)),
+            if (ultra.isNotEmpty) Text(tr('Ultra-transformés (NOVA 4) : ${ultra.map((e) => e['name']).join(', ')}')),
+            if (notHalal.isNotEmpty) Text(tr('Non halal : ${notHalal.map((e) => e['name']).join(', ')}'), style: const TextStyle(color: Colors.red)),
+            if (doubtful.isNotEmpty) Text(tr('Halal douteux : ${doubtful.map((e) => e['name']).join(', ')}'), style: const TextStyle(color: accent)),
+            if (allergens.isNotEmpty) Text(tr('Tes allergènes présents : ${allergens.join(', ')}'), style: const TextStyle(color: Colors.red)),
           ],
         ),
       ),
@@ -571,7 +572,7 @@ class _BasketRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (product['found'] == false) {
-      return ListTile(dense: true, leading: const Icon(Icons.help_outline), title: Text('Produit introuvable'), subtitle: Text('${product['code']}'));
+      return ListTile(dense: true, leading: const Icon(Icons.help_outline), title: Text(tr('Produit introuvable')), subtitle: Text('${product['code']}'));
     }
     final a = ScanAlert.of(alert?['level']);
     return ListTile(
@@ -581,7 +582,7 @@ class _BasketRow extends StatelessWidget {
       subtitle: Text(
         [
           if (product['score'] != null) '${product['score']}/100',
-          if (product['nutriscore'] != null) 'Nutri-Score ${product['nutriscore']}',
+          if (product['nutriscore'] != null) tr('Nutri-Score ${product['nutriscore']}'),
           if (product['nova'] != null) 'NOVA ${product['nova']}',
           ...((alert?['reasons'] as List?) ?? []).take(1).cast<String>(),
         ].join(' · '),

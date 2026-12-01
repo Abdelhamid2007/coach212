@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/l10n.dart';
+
 import 'services/api.dart';
 import 'services/session.dart';
 import 'ui/auth_screen.dart';
@@ -34,6 +36,10 @@ class Coach212App extends StatelessWidget {
           theme: buildTheme(Brightness.light, accentColor: session.accentColor),
           darkTheme: buildTheme(Brightness.dark, accentColor: session.accentColor),
           themeMode: session.themeMode,
+          // Langue choisie dans Mon compte ; l'arabe passe toute l'app de droite à gauche.
+          locale: Locale(appLang.name),
+          supportedLocales: [for (final l in AppLang.values) Locale(l.name)],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           // Android affiche l'app sous la barre de navigation système (bord à bord) :
           // on réserve cet espace partout pour que le bas des écrans ne soit jamais coupé.
           builder: (context, child) => ColoredBox(
@@ -107,10 +113,10 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
         if (client.error != null && client.profile == null) {
           return Scaffold(
             body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('Impossible de charger tes données.\n${client.error}', textAlign: TextAlign.center),
+              Text(tr('Impossible de charger tes données.\n${client.error}'), textAlign: TextAlign.center),
               const SizedBox(height: 12),
-              FilledButton(onPressed: client.load, child: const Text('Réessayer')),
-              TextButton(onPressed: s.logout, child: const Text('Se déconnecter')),
+              FilledButton(onPressed: client.load, child: Text(tr('Réessayer'))),
+              TextButton(onPressed: s.logout, child: Text(tr('Se déconnecter'))),
             ])),
           );
         }

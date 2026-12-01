@@ -1,4 +1,5 @@
 // Espace client : mon abonnement, bandeau d'échéance et écran d'accès suspendu.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -55,7 +56,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     await guard(context, () async {
       final url = await AppScope.of(context).api.subscriptionCheckout();
       final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-      if (!ok) throw Exception('Impossible d\'ouvrir la page de paiement');
+      if (!ok) throw Exception(tr('Impossible d\'ouvrir la page de paiement'));
       if (mounted) setState(() => paying = true);
     });
     if (mounted) setState(() => opening = false);
@@ -83,7 +84,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
-          title: const Text('J\'ai payé'),
+          title: Text(tr('J\'ai payé')),
           content: SizedBox(
             width: 380,
             child: SingleChildScrollView(
@@ -91,7 +92,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Montant : ${money(sub['price'] as num)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(tr('Montant : ${money(sub['price'] as num)}'), style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
@@ -104,21 +105,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   if (method == 'virement' || method == 'cheque')
                     TextField(
                       controller: ref,
-                      decoration: const InputDecoration(labelText: 'Référence (facultatif)', helperText: 'Numéro du virement ou du chèque'),
+                      decoration: InputDecoration(labelText: tr('Référence (facultatif)'), helperText: tr('Numéro du virement ou du chèque')),
                     ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: note,
                     maxLines: 2,
-                    decoration: const InputDecoration(labelText: 'Message au coach (facultatif)'),
+                    decoration: InputDecoration(labelText: tr('Message au coach (facultatif)')),
                   ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Prévenir mon coach')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Prévenir mon coach'))),
           ],
         ),
       ),
@@ -127,7 +128,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     await guard(context, () async {
       await AppScope.of(context).api.declarePayment(method: method, reference: ref.text.trim(), note: note.text.trim());
       refresh();
-    }, success: 'Ton coach est prévenu. Il confirmera ton paiement.');
+    }, success: tr('Ton coach est prévenu. Il confirmera ton paiement.'));
   }
 
   @override
@@ -141,7 +142,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('${snap.error}'),
-                TextButton(onPressed: refresh, child: const Text('Réessayer')),
+                TextButton(onPressed: refresh, child: Text(tr('Réessayer'))),
               ],
             ),
           );
@@ -151,10 +152,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         final sub = data['subscription'] as Map<String, dynamic>?;
         final cs = Theme.of(context).colorScheme;
         if (sub == null) {
-          return const Center(
+          return Center(
             child: Padding(
               padding: EdgeInsets.all(32),
-              child: Text('Ton coach n\'a pas encore configuré d\'abonnement pour toi. Ton accès est libre.', textAlign: TextAlign.center),
+              child: Text(tr('Ton coach n\'a pas encore configuré d\'abonnement pour toi. Ton accès est libre.'), textAlign: TextAlign.center),
             ),
           );
         }
@@ -167,10 +168,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         final history = (data['history'] as List? ?? []).cast<Map<String, dynamic>>();
         final daysLeft = (sub['daysLeft'] as num?)?.toInt();
         final status = switch (state) {
-          'active' || 'due_soon' => daysLeft == 0 ? 'Dernier jour payé aujourd\'hui' : 'Payé jusqu\'au ${_day(sub['paidUntil'] as String?)} ($daysLeft j)',
-          'grace' => 'Échéance dépassée depuis le ${_day(sub['paidUntil'] as String?)}. Règle vite pour garder ton accès.',
-          'overdue' => 'Paiement non reçu : ton accès est suspendu.',
-          'suspended' => 'Ton coach a suspendu ton accès.',
+          'active' || 'due_soon' => daysLeft == 0 ? tr('Dernier jour payé aujourd\'hui') : tr('Payé jusqu\'au ${_day(sub['paidUntil'] as String?)} ($daysLeft j)'),
+          'grace' => tr('Échéance dépassée depuis le ${_day(sub['paidUntil'] as String?)}. Règle vite pour garder ton accès.'),
+          'overdue' => tr('Paiement non reçu : ton accès est suspendu.'),
+          'suspended' => tr('Ton coach a suspendu ton accès.'),
           _ => '',
         };
         return ListView(
@@ -210,8 +211,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               Card(
                 child: ListTile(
                   leading: const IconBadge(Icons.hourglass_top, color: waterColor),
-                  title: const Text('Paiement en attente de confirmation'),
-                  subtitle: Text('${money(pending['amount'] as num)} · ${paymentMethodLabels[pending['method']] ?? pending['method']}. Ton coach va le confirmer.'),
+                  title: Text(tr('Paiement en attente de confirmation')),
+                  subtitle: Text(tr('${money(pending['amount'] as num)} · ${paymentMethodLabels[pending['method']] ?? pending['method']}. Ton coach va le confirmer.')),
                 ),
               ),
             ],
@@ -220,9 +221,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               Card(
                 child: ListTile(
                   leading: const IconBadge(Icons.credit_card, color: waterColor),
-                  title: const Text('Paiement par carte en cours'),
-                  subtitle: Text('Une fois payé sur la page ${viaCmi ? 'du CMI' : 'Stripe'}, ton abonnement est prolongé tout seul (quelques secondes).'),
-                  trailing: TextButton(onPressed: refresh, child: const Text('Actualiser')),
+                  title: Text(tr('Paiement par carte en cours')),
+                  subtitle: Text(tr('Une fois payé sur la page ${viaCmi ? 'du CMI' : 'Stripe'}, ton abonnement est prolongé tout seul (quelques secondes).')),
+                  trailing: TextButton(onPressed: refresh, child: Text(tr('Actualiser'))),
                 ),
               ),
             ],
@@ -232,20 +233,20 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 FilledButton.icon(
                   onPressed: opening ? null : payByCard,
                   icon: opening ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.credit_card),
-                  label: Text(state == 'active' ? 'Payer la prochaine période par carte' : 'Payer ${money(sub['price'] as num)} par carte'),
+                  label: Text(state == 'active' ? tr('Payer la prochaine période par carte') : tr('Payer ${money(sub['price'] as num)} par carte')),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(viaCmi ? 'Paiement sécurisé 3D Secure par le CMI, versé directement à ton coach.' : 'Paiement sécurisé par Stripe, versé directement à ton coach.', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+                  child: Text(viaCmi ? tr('Paiement sécurisé 3D Secure par le CMI, versé directement à ton coach.') : tr('Paiement sécurisé par Stripe, versé directement à ton coach.'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
                 ),
               ],
               if (pending == null && state != 'suspended' && state != 'active') ...[
                 const SizedBox(height: 8),
-                FilledButton.tonalIcon(onPressed: () => declare(data), icon: const Icon(Icons.check_circle_outline), label: const Text('J\'ai payé')),
+                FilledButton.tonalIcon(onPressed: () => declare(data), icon: const Icon(Icons.check_circle_outline), label: Text(tr('J\'ai payé'))),
               ],
             ],
             if (instructions.isNotEmpty) ...[
-              const SectionTitle('Comment payer'),
+              SectionTitle(tr('Comment payer')),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -257,10 +258,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         alignment: Alignment.centerRight,
                         child: TextButton.icon(
                           icon: const Icon(Icons.copy, size: 18),
-                          label: const Text('Copier'),
+                          label: Text(tr('Copier')),
                           onPressed: () {
                             Clipboard.setData(ClipboardData(text: instructions));
-                            toast(context, 'Copié');
+                            toast(context, tr('Copié'));
                           },
                         ),
                       ),
@@ -270,7 +271,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
             ],
             if (history.isNotEmpty) ...[
-              const SectionTitle('Mes paiements'),
+              SectionTitle(tr('Mes paiements')),
               Card(
                 child: Column(
                   children: [
@@ -279,7 +280,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                         dense: true,
                         leading: Icon(Icons.receipt_long, color: cs.primary),
                         title: Text('${money(p['amount'] as num)} · ${paymentMethodLabels[p['method']] ?? p['method']}'),
-                        subtitle: Text('Du ${_day(p['periodStart'] as String?)} au ${_day(p['periodEnd'] as String?)}'),
+                        subtitle: Text(tr('Du ${_day(p['periodStart'] as String?)} au ${_day(p['periodEnd'] as String?)}')),
                       ),
                   ],
                 ),
@@ -291,7 +292,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     );
     if (widget.embedded) return body;
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon abonnement')),
+      appBar: AppBar(title: Text(tr('Mon abonnement'))),
       body: body,
     );
   }
@@ -331,12 +332,12 @@ class _SubscriptionBannerState extends State<SubscriptionBanner> {
     final days = (sub['daysLeft'] as num?)?.toInt() ?? 0;
     final color = subStateColor(state!);
     final text = pending
-        ? 'Paiement envoyé : ton coach va le confirmer.'
+        ? tr('Paiement envoyé : ton coach va le confirmer.')
         : state == 'grace'
-        ? 'Ton abonnement est à régler (${money(sub['price'] as num)}).'
+        ? tr('Ton abonnement est à régler (${money(sub['price'] as num)}).')
         : days == 0
-        ? 'Ton abonnement se termine aujourd\'hui.'
-        : 'Ton abonnement se termine dans $days jour${days > 1 ? 's' : ''}.';
+        ? tr('Ton abonnement se termine aujourd\'hui.')
+        : tr('Ton abonnement se termine dans $days jour${days > 1 ? 's' : ''}.');
     return Material(
       color: color.withValues(alpha: 0.14),
       child: InkWell(
@@ -351,7 +352,7 @@ class _SubscriptionBannerState extends State<SubscriptionBanner> {
                 child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
               ),
               Text(
-                pending ? 'Voir' : 'Payer',
+                pending ? tr('Voir') : tr('Payer'),
                 style: TextStyle(color: color, fontWeight: FontWeight.w800),
               ),
               Icon(Icons.chevron_right, color: color),
@@ -380,10 +381,10 @@ class _SuspendedScreenState extends State<SuspendedScreen> {
     final coachId = s.user?.coachId;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tab == 0 ? 'Accès suspendu' : (s.user?.coachName ?? 'Mon coach')),
+        title: Text(tab == 0 ? tr('Accès suspendu') : (s.user?.coachName ?? tr('Mon coach'))),
         actions: [
-          IconButton(tooltip: 'Réessayer', icon: const Icon(Icons.refresh), onPressed: widget.onRetry),
-          IconButton(tooltip: 'Se déconnecter', icon: const Icon(Icons.logout), onPressed: s.logout),
+          IconButton(tooltip: tr('Réessayer'), icon: const Icon(Icons.refresh), onPressed: widget.onRetry),
+          IconButton(tooltip: tr('Se déconnecter'), icon: const Icon(Icons.logout), onPressed: s.logout),
         ],
       ),
       body: tab == 0 || coachId == null
@@ -394,20 +395,20 @@ class _SuspendedScreenState extends State<SuspendedScreen> {
                   margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(color: Colors.redAccent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
-                  child: const Text('Ton accès à tes repas, séances et progrès est en pause. Tes données sont gardées : tout revient dès que ton coach confirme ton paiement.'),
+                  child: Text(tr('Ton accès à tes repas, séances et progrès est en pause. Tes données sont gardées : tout revient dès que ton coach confirme ton paiement.')),
                 ),
                 Expanded(child: SubscriptionScreen(embedded: true, onChanged: widget.onRetry)),
               ],
             )
-          : MessagesScreen(otherId: coachId, otherName: s.user?.coachName ?? 'Coach', embedded: true),
+          : MessagesScreen(otherId: coachId, otherName: s.user?.coachName ?? tr('Coach'), embedded: true),
       bottomNavigationBar: coachId == null
           ? null
           : NavigationBar(
               selectedIndex: tab,
               onDestinationSelected: (i) => setState(() => tab = i),
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.credit_card), label: 'Abonnement'),
-                NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Coach'),
+              destinations: [
+                NavigationDestination(icon: Icon(Icons.credit_card), label: tr('Abonnement')),
+                NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: tr('Coach')),
               ],
             ),
     );

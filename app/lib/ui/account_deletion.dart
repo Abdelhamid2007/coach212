@@ -1,4 +1,5 @@
 // Suppression du compte par l'utilisateur (« Mon compte ») et avis laissés à l'autre partie.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/api.dart';
@@ -12,8 +13,8 @@ class DeleteAccountTile extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         child: ListTile(
           leading: const IconBadge(Icons.delete_forever, color: Colors.red),
-          title: const Text('Supprimer mon compte', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
-          subtitle: const Text('Efface définitivement ton compte et tes données'),
+          title: Text(tr('Supprimer mon compte'), style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
+          subtitle: Text(tr('Efface définitivement ton compte et tes données')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DeleteAccountScreen())),
         ),
@@ -50,12 +51,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     try {
       await s.deleteAccount(password.text);
       nav.popUntil((r) => r.isFirst);
-      messenger.showSnackBar(const SnackBar(content: Text('Ton compte et tes données ont été supprimés. Merci d\'avoir utilisé Coach212.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Ton compte et tes données ont été supprimés. Merci d\'avoir utilisé Coach212.'))));
     } catch (e) {
       if (!mounted) return;
       setState(() {
         busy = false;
-        error = e is ApiException ? e.message : 'Suppression impossible pour le moment. Réessaie.';
+        error = e is ApiException ? e.message : tr('Suppression impossible pour le moment. Réessaie.');
       });
     }
   }
@@ -76,7 +77,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         );
     final ready = understood && password.text.isNotEmpty && !busy;
     return Scaffold(
-      appBar: AppBar(title: const Text('Supprimer mon compte')),
+      appBar: AppBar(title: Text(tr('Supprimer mon compte'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         Card(
           color: Colors.red.withValues(alpha: 0.08),
@@ -86,50 +87,50 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 32),
               const SizedBox(width: 12),
               Expanded(
-                child: Text('C\'est définitif : tes données ne pourront pas être récupérées.',
+                child: Text(tr('C\'est définitif : tes données ne pourront pas être récupérées.'),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               ),
             ]),
           ),
         ),
-        const SectionTitle('Ce qui sera effacé'),
+        SectionTitle(tr('Ce qui sera effacé')),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (u.isCoach) ...[
-                line(Icons.storefront, 'Ta page de vente, ta fiche dans l\'annuaire et les avis reçus.'),
-                line(Icons.restaurant_menu, 'Tes plats, tes modèles, tes formules et tes réglages de paiement.'),
-                line(Icons.chat_bubble_outline, 'Tes conversations et messages vocaux avec tes clients.'),
-                line(Icons.credit_card_off, 'Ton compte Stripe est délié de Coach212 (il reste à toi chez Stripe).'),
+                line(Icons.storefront, tr('Ta page de vente, ta fiche dans l\'annuaire et les avis reçus.')),
+                line(Icons.restaurant_menu, tr('Tes plats, tes modèles, tes formules et tes réglages de paiement.')),
+                line(Icons.chat_bubble_outline, tr('Tes conversations et messages vocaux avec tes clients.')),
+                line(Icons.credit_card_off, tr('Ton compte Stripe est délié de Coach212 (il reste à toi chez Stripe).')),
               ] else ...[
-                line(Icons.health_and_safety_outlined, 'Ton profil, tes informations de santé et tes objectifs.'),
-                line(Icons.insights_outlined, 'Ton journal, tes mesures, tes séances, tes charges et tes plans.'),
-                line(Icons.photo_library_outlined, 'Tes photos de progression et ta photo de profil.'),
-                line(Icons.chat_bubble_outline, 'Tes conversations et messages vocaux avec ton coach.'),
+                line(Icons.health_and_safety_outlined, tr('Ton profil, tes informations de santé et tes objectifs.')),
+                line(Icons.insights_outlined, tr('Ton journal, tes mesures, tes séances, tes charges et tes plans.')),
+                line(Icons.photo_library_outlined, tr('Tes photos de progression et ta photo de profil.')),
+                line(Icons.chat_bubble_outline, tr('Tes conversations et messages vocaux avec ton coach.')),
               ],
-              line(Icons.fingerprint, 'Ta connexion par empreinte ou visage.'),
+              line(Icons.fingerprint, tr('Ta connexion par empreinte ou visage.')),
             ]),
           ),
         ),
-        const SectionTitle('Bon à savoir'),
+        SectionTitle(tr('Bon à savoir')),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (u.isCoach) ...[
-                line(Icons.smart_toy_outlined, 'Tes clients sont prévenus et passent au Coach IA. Ils gardent leurs données et leur programme, et peuvent choisir un autre coach.'),
-                line(Icons.receipt_long, 'Les paiements déjà encaissés restent dans l\'historique de tes clients, sans ton nom. Les paiements en attente sont annulés.'),
+                line(Icons.smart_toy_outlined, tr('Tes clients sont prévenus et passent au Coach IA. Ils gardent leurs données et leur programme, et peuvent choisir un autre coach.')),
+                line(Icons.receipt_long, tr('Les paiements déjà encaissés restent dans l\'historique de tes clients, sans ton nom. Les paiements en attente sont annulés.')),
               ] else ...[
-                if (u.coachId != null) line(Icons.notifications_none, '${coachName ?? 'Ton coach'} est prévenu que tu as supprimé ton compte.'),
-                if (u.coachId != null) line(Icons.receipt_long, 'Ton abonnement s\'arrête. Les paiements déjà faits restent chez ton coach pour sa comptabilité, sans ton nom ni ton email.'),
-                line(Icons.star_outline, 'Si tu as laissé un avis, il reste affiché sans ton nom (signé « Client »).'),
+                if (u.coachId != null) line(Icons.notifications_none, tr('${coachName ?? 'Ton coach'} est prévenu que tu as supprimé ton compte.')),
+                if (u.coachId != null) line(Icons.receipt_long, tr('Ton abonnement s\'arrête. Les paiements déjà faits restent chez ton coach pour sa comptabilité, sans ton nom ni ton email.')),
+                line(Icons.star_outline, tr('Si tu as laissé un avis, il reste affiché sans ton nom (signé « Client »).')),
               ],
-              line(Icons.alternate_email, 'Ton adresse email est libérée : tu pourras recréer un compte plus tard.'),
+              line(Icons.alternate_email, tr('Ton adresse email est libérée : tu pourras recréer un compte plus tard.')),
             ]),
           ),
         ),
-        const SectionTitle('Confirmer'),
+        SectionTitle(tr('Confirmer')),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -141,10 +142,10 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                 autofillHints: const [AutofillHints.password],
                 onChanged: (_) => setState(() => error = null),
                 decoration: InputDecoration(
-                  labelText: 'Ton mot de passe',
+                  labelText: tr('Ton mot de passe'),
                   errorText: error,
                   suffixIcon: IconButton(
-                    tooltip: hidden ? 'Afficher' : 'Masquer',
+                    tooltip: hidden ? tr('Afficher') : tr('Masquer'),
                     icon: Icon(hidden ? Icons.visibility : Icons.visibility_off),
                     onPressed: () => setState(() => hidden = !hidden),
                   ),
@@ -156,7 +157,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                 controlAffinity: ListTileControlAffinity.leading,
                 value: understood,
                 onChanged: busy ? null : (v) => setState(() => understood = v ?? false),
-                title: const Text('Je comprends que mon compte et mes données seront supprimés définitivement.'),
+                title: Text(tr('Je comprends que mon compte et mes données seront supprimés définitivement.')),
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -166,7 +167,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                   icon: busy
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const Icon(Icons.delete_forever),
-                  label: const Text('Supprimer définitivement'),
+                  label: Text(tr('Supprimer définitivement')),
                   onPressed: ready ? submit : null,
                 ),
               ),
@@ -200,7 +201,7 @@ class NoticesBanner extends StatelessWidget {
                 IconBadge(n.kind == 'coach_deleted' ? Icons.smart_toy_outlined : Icons.person_off_outlined, size: 34),
                 const SizedBox(width: 10),
                 Expanded(child: Text(n.body, style: Theme.of(context).textTheme.bodySmall)),
-                IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close), onPressed: () => guard(context, () => s.dismissNotice(n))),
+                IconButton(tooltip: tr('Fermer'), icon: const Icon(Icons.close), onPressed: () => guard(context, () => s.dismissNotice(n))),
               ]),
             ),
           ),

@@ -1,4 +1,5 @@
 // Choix d'un exercice de remplacement (appareil absent ou occupé), côté client pendant la séance et côté coach.
+import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/alternatives.dart';
@@ -36,9 +37,9 @@ Future<SwapChoice?> pickAlternative(BuildContext context, ProgramExercise pe, Se
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.85),
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-            Text('Remplacer « ${pe.exercise.name} »', style: Theme.of(ctx).textTheme.titleLarge),
+            Text(tr('Remplacer « ${pe.exercise.name} »'), style: Theme.of(ctx).textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text('Appareil absent ou occupé ? Choisis un exercice qui travaille les mêmes muscles. Séries, répétitions et repos restent les mêmes.',
+            Text(tr('Appareil absent ou occupé ? Choisis un exercice qui travaille les mêmes muscles. Séries, répétitions et repos restent les mêmes.'),
                 style: Theme.of(ctx).textTheme.bodySmall),
             if (warning != null)
               Padding(
@@ -51,13 +52,13 @@ Future<SwapChoice?> pickAlternative(BuildContext context, ProgramExercise pe, Se
                 child: Wrap(spacing: 8, children: [
                   ChoiceChip(
                     key: const ValueKey('swap_mine'),
-                    label: const Text('Avec mon matériel'),
+                    label: Text(tr('Avec mon matériel')),
                     selected: !withoutEquipment,
                     onSelected: (_) => setLocal(() => withoutEquipment = false),
                   ),
                   ChoiceChip(
                     key: const ValueKey('swap_none'),
-                    label: const Text('Sans matériel'),
+                    label: Text(tr('Sans matériel')),
                     selected: withoutEquipment,
                     onSelected: (_) => setLocal(() => withoutEquipment = true),
                   ),
@@ -69,8 +70,8 @@ Future<SwapChoice?> pickAlternative(BuildContext context, ProgramExercise pe, Se
                 contentPadding: EdgeInsets.zero,
                 value: keep,
                 onChanged: (v) => setLocal(() => keep = v),
-                title: const Text('Aussi pour les prochaines séances'),
-                subtitle: const Text('Sinon, seulement pour cette séance. Ton coach le verra.'),
+                title: Text(tr('Aussi pour les prochaines séances')),
+                subtitle: Text(tr('Sinon, seulement pour cette séance. Ton coach le verra.')),
               ),
             const SizedBox(height: 8),
             if (pe.replaces != null)
@@ -78,13 +79,13 @@ Future<SwapChoice?> pickAlternative(BuildContext context, ProgramExercise pe, Se
                 child: ListTile(
                   key: const ValueKey('swap_back'),
                   leading: const Icon(Icons.undo),
-                  title: Text('Revenir à ${exerciseById[original]?.name ?? original}'),
-                  subtitle: const Text('Exercice prévu par le programme'),
+                  title: Text(tr('Revenir à ${exerciseById[original]?.name ?? original}')),
+                  subtitle: Text(tr('Exercice prévu par le programme')),
                   onTap: () => Navigator.pop(ctx, SwapChoice(original, keep: keep)),
                 ),
               ),
             if (options().isEmpty)
-              const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('Aucun autre exercice possible avec ce matériel pour ces muscles.'))),
+              Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text(tr('Aucun autre exercice possible avec ce matériel pour ces muscles.')))),
             for (final a in options())
               Card(
                 child: ListTile(
@@ -93,8 +94,8 @@ Future<SwapChoice?> pickAlternative(BuildContext context, ProgramExercise pe, Se
                   title: Text(a.exercise.name),
                   subtitle: Text([
                     a.reason,
-                    a.exercise.equipment.isEmpty ? 'sans matériel' : _equipmentLabel(a.exercise, eq),
-                    if (inWorkout.contains(a.exercise.id)) 'déjà dans la séance',
+                    a.exercise.equipment.isEmpty ? tr('sans matériel') : _equipmentLabel(a.exercise, eq),
+                    if (inWorkout.contains(a.exercise.id)) tr('déjà dans la séance'),
                   ].join(' · ')),
                   trailing: ExerciseVideoButton(exercise: ProgramExercise(a.exercise.id, pe.sets, pe.reps, pe.restSec)),
                   onTap: () => Navigator.pop(ctx, SwapChoice(a.exercise.id, keep: keep)),
