@@ -56,7 +56,7 @@ void main() {
       await startAs(tester, fake, 'coach1', size: const Size(1280, 900), prefs: {'coach212_lang': lang.name});
       expect(find.text(tr('Mes clients')), findsOneWidget);
       await tapText(tester, 'Client Test');
-      expect(find.text(tr('Identité et objectif')), findsOneWidget);
+      expect(find.text(tr('Identité et objectif').toUpperCase()), findsOneWidget);
       for (final tab in ['Journal', 'Progrès', 'Nutrition', 'Entraînement', 'Messages']) {
         await tapText(tester, tr(tab));
         expect(tester.takeException(), isNull);

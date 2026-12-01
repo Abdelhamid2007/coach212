@@ -102,8 +102,8 @@ void main() {
     expect(find.textContaining('Programme'), findsWidgets);
     await tapText(tester, 'Progrès');
     expect(find.byKey(const Key('month-recap')), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Poids'), 200, scrollable: _vertical());
-    expect(find.text('Poids'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('POIDS'), 200, scrollable: _vertical());
+    expect(find.text('POIDS'), findsOneWidget);
     await tapText(tester, 'Coach');
     expect(find.text('Ton Coach IA'), findsOneWidget);
   });
@@ -172,7 +172,7 @@ void main() {
     expect(find.text('Mes clients'), findsOneWidget);
     expect(find.text('Client Test'), findsOneWidget);
     await tapText(tester, 'Client Test');
-    expect(find.text('Identité et objectif'), findsOneWidget);
+    expect(find.text('IDENTITÉ ET OBJECTIF'), findsOneWidget);
     for (final tab in ['Journal', 'Progrès', 'Nutrition', 'Entraînement', 'Messages']) {
       await tapText(tester, tab);
     }
@@ -188,9 +188,9 @@ void main() {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     await startAs(tester, fake, 'coach1', size: const Size(412, 915));
     await tapText(tester, 'Plats');
-    expect(find.textContaining('Plats marocains de départ'), findsOneWidget);
+    expect(find.textContaining('PLATS MAROCAINS DE DÉPART'), findsOneWidget);
     await tapText(tester, 'Nouveau plat');
-    expect(find.text('Créneaux'), findsOneWidget);
+    expect(find.text('CRÉNEAUX'), findsOneWidget);
   });
 
   testWidgets('coach : modèles de programmes et de plans repas', (tester) async {
@@ -259,7 +259,7 @@ void main() {
     expect(find.byTooltip('Tableau de bord Coach212'), findsNothing);
     await tester.tap(find.byTooltip('Mon compte'));
     await tester.pumpAndSettle();
-    expect(find.text('Ma marque'), findsOneWidget);
+    expect(find.text('MA MARQUE'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'Nom de ton activité'), 'Team Coach');
     await tapText(tester, 'Enregistrer ma marque');
     expect(fake.brands['coach1']!['name'], 'Team Coach');
@@ -644,7 +644,7 @@ void main() {
     await startAs(tester, fake, 'coach1');
     expect(find.text('1'), findsWidgets); // pastille de l'onglet
     await tapText(tester, 'Ma page');
-    expect(find.text('Demandes à traiter (1)'), findsOneWidget);
+    expect(find.text('DEMANDES À TRAITER (1)'), findsOneWidget);
 
     // Création de la page : adresse, titre, formule d'exemple, témoignage.
     await tapText(tester, 'Créer ma page');
@@ -708,7 +708,7 @@ void main() {
     fake.profiles['client1'] = Profile().toJson();
     fake.alert = {'id': 7, 'date': isoDate(DateTime.now()), 'symptoms': ['fievre'], 'intensity': 'forte', 'note': '39 °C', 'summary': 'Fièvre (fort)', 'urgent': true};
     await startAs(tester, fake, 'coach1');
-    expect(find.text('Alertes santé'), findsOneWidget);
+    expect(find.text('ALERTES SANTÉ'), findsOneWidget);
     expect(find.text('« 39 °C »'), findsOneWidget);
     expect(find.text('🚨 Fièvre (fort)'), findsOneWidget);
     await tapText(tester, 'Répondre');
@@ -804,7 +804,7 @@ void main() {
     fake.profiles['client1'] = Profile().toJson();
     fake.risk = [{'id': 'client1', 'logDays7': 0, 'sessions14': 0, 'lastWeighIn': null, 'weights': []}];
     await startAs(tester, fake, 'coach1', size: const Size(1280, 900));
-    expect(find.text('Clients à risque (1)'), findsOneWidget);
+    expect(find.text('CLIENTS À RISQUE (1)'), findsOneWidget);
     expect(find.text('Risque élevé'), findsOneWidget);
     expect(find.text('N\'a jamais rempli son journal'), findsOneWidget);
     await tapText(tester, 'Relancer');

@@ -33,7 +33,7 @@ const full = icon(); // carré arrondi
 const square = icon({ radius: 0 }); // plein cadre (iOS, PWA maskable : le système arrondit)
 const safe = icon({ radius: 0, scale: 0.78 }); // marge de sécurité de la PWA « maskable »
 write(join(app, 'assets', 'brand', 'logo.svg'), svg(full, 512));
-write(join(app, 'assets', 'brand', 'wordmark.svg'), wordmark());
+write(join(app, 'assets', 'brand', 'wordmark.svg'), wordmark({ marker: true }));
 write(join(app, 'assets', 'brand', 'wordmark-white.svg'), wordmark({ ink: '#fff' }));
 await png(join(app, 'assets', 'brand', 'logo.png'), full, 512);
 
@@ -51,7 +51,7 @@ await png(join(app, 'web', 'icons', 'apple-touch-icon.png'), square, 180);
 // Icône classique (avant Android 8) : 48 dp.
 // Icône adaptative (Android 8+) : 108 dp, le dessin reste dans le cercle central de 66 dp.
 // Monochrome (icônes à thème d'Android 13) : silhouette blanche, « 212 » évidé.
-const fg = mark({ arm: '#fff', cut: colors.red, scale: 0.62 });
+const fg = mark({ arm: colors.lime, cut: colors.ink, scale: 0.62 });
 const mono = mark({ arm: '#fff', cut: 'transparent', scale: 0.62 });
 for (const [d, k] of Object.entries(densities)) {
   await png(join(res, `mipmap-${d}`, 'ic_launcher.png'), full, Math.round(48 * k));
@@ -91,8 +91,8 @@ write(
   `<?xml version="1.0" encoding="utf-8"?>
 <!-- Généré par tool/brand/generate.mjs -->
 <resources>
-    <color name="ic_launcher_background">${colors.red}</color>
-    <color name="brand_red">${colors.red}</color>
+    <color name="ic_launcher_background">${colors.ink}</color>
+    <color name="brand_red">${colors.ink}</color><!-- fond de l'icône au démarrage (Android 12+) -->
     <color name="splash_background">${colors.inkDeep}</color>
 </resources>
 `,

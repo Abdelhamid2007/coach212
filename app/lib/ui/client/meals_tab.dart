@@ -276,7 +276,9 @@ class _MealCard extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(meal.slot.label.toUpperCase(), style: t.labelSmall?.copyWith(color: stepsColor, fontWeight: FontWeight.bold)),
                 Text(meal.dish.name, style: t.titleSmall),
-                Text(tr('${m.kcal.round()} kcal · P ${m.protein.round()} g · G ${m.carbs.round()} g · L ${m.fat.round()} g'), style: t.bodySmall),
+                const SizedBox(height: 4),
+                MacroPills(kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat),
+                const SizedBox(height: 2),
                 Text(tr('≈ ${fmtDh(mealCostDh(meal.ingredients))} · ${recipeFor(meal.dish).minutes} min'), style: t.bodySmall?.copyWith(color: Theme.of(context).hintColor)),
               ]),
             ),

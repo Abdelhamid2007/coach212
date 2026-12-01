@@ -302,8 +302,8 @@ void main() {
     await show(find.text('Système : Full body (corps entier)'));
     // Le titre du programme est juste au-dessus des cartes Système et Cardio.
     final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable().first;
-    await tester.scrollUntilVisible(find.textContaining('Full body · 3 j/sem.'), -300, scrollable: list);
-    expect(find.textContaining('Full body · 3 j/sem.'), findsWidgets);
+    await tester.scrollUntilVisible(find.textContaining('FULL BODY · 3 J/SEM.'), -300, scrollable: list);
+    expect(find.textContaining('FULL BODY · 3 J/SEM.'), findsWidgets);
   });
 
   testWidgets('client : choisit son cardio dans son profil, la séance du jour suit', (tester) async {

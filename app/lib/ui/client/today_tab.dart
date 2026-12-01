@@ -215,9 +215,9 @@ class TodayTab extends StatelessWidget {
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 10),
-                          _MacroBar(tr('Protéines'), eaten.protein, t.proteinG.toDouble()),
-                          _MacroBar(tr('Glucides'), eaten.carbs, t.carbsG.toDouble()),
-                          _MacroBar(tr('Lipides'), eaten.fat, t.fatG.toDouble()),
+                          _MacroBar(tr('Protéines'), eaten.protein, t.proteinG.toDouble(), color: proteinColor),
+                          _MacroBar(tr('Glucides'), eaten.carbs, t.carbsG.toDouble(), color: carbsColor),
+                          _MacroBar(tr('Lipides'), eaten.fat, t.fatG.toDouble(), color: fatColor),
                           _MacroBar(tr('Sel (max.)'), eaten.saltG, t.saltG, isMax: true),
                         ],
                       ),
@@ -654,7 +654,8 @@ class TodayTab extends StatelessWidget {
 }
 
 class _MacroBar extends StatelessWidget {
-  const _MacroBar(this.label, this.value, this.goal, {this.isMax = false});
+  const _MacroBar(this.label, this.value, this.goal, {this.isMax = false, this.color});
+  final Color? color;
   final String label;
   final double value;
   final double goal;
@@ -684,7 +685,7 @@ class _MacroBar extends StatelessWidget {
           const SizedBox(height: 3),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(value: ratio.clamp(0.0, 1.0), minHeight: 5, color: over ? accent : electric, backgroundColor: Colors.white.withValues(alpha: 0.14)),
+            child: LinearProgressIndicator(value: ratio.clamp(0.0, 1.0), minHeight: 5, color: over ? accent : (color ?? electric), backgroundColor: Colors.white.withValues(alpha: 0.14)),
           ),
         ],
       ),
