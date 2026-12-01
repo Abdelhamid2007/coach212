@@ -46,7 +46,6 @@ export const EXERCISES: Record<string, { name: string; muscle: string; compound:
   tapis: { name: "Tapis de course (inclinaison)", muscle: 'cardio', compound: false },
   // Ajoutés par les alternatives d'exercices (gardés ici pour que l'ordre de fusion n'importe pas).
   bird_dog: { name: "Bird dog", muscle: 'dos', compound: false },
-  pike_sureleve: { name: "Pompes piquées pieds surélevés", muscle: 'epaules', compound: true },
   elevations_lat_poulie: { name: "Élévations latérales à la poulie", muscle: 'epaules', compound: false },
   oiseau: { name: "Oiseau (buste penché)", muscle: 'epaules', compound: false },
   curl_barre: { name: "Curl barre", muscle: 'biceps', compound: false },

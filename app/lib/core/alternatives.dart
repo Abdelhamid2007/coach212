@@ -30,7 +30,6 @@ const exerciseMovement = <String, Movement>{
   'bird_dog': Movement.lombaires,
   'dm_halteres': Movement.pousseeVerticale,
   'pike_pushup': Movement.pousseeVerticale,
-  'pike_sureleve': Movement.pousseeVerticale,
   'elevations_lat_poulie': Movement.elevationLaterale,
   'oiseau': Movement.arriereEpaule,
   'elevations_lat': Movement.elevationLaterale,
