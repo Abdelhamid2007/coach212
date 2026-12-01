@@ -478,19 +478,6 @@
     ]
   },
   {
-    "exercise_id": "pike_sureleve",
-    "exercise_name": "Pompes piquées pieds surélevés",
-    "name_en": "Elevated Pike Push-Up",
-    "aliases_en": [
-      "Feet Elevated Pike Push Up",
-      "Decline Pike Push Up"
-    ],
-    "exclude_en": [
-      "wall",
-      "handstand"
-    ]
-  },
-  {
     "exercise_id": "elevations_lat_poulie",
     "exercise_name": "Élévations latérales à la poulie",
     "name_en": "Cable Lateral Raise",
