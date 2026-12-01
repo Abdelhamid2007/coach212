@@ -4,6 +4,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
+import '../../core/recap.dart';
+import '../voice_dictation.dart';
 import '../../core/ai_coach.dart';
 import '../../core/daily.dart';
 import '../../core/nutrition.dart';
@@ -41,6 +43,31 @@ class ProgressTab extends StatelessWidget {
 
     final weekPhotos = photosThisWeek(client);
     return ListView(padding: const EdgeInsets.all(16), children: [
+      // ---------- Récap du mois ----------
+      Builder(builder: (context) {
+        final r = monthRecap(now: DateTime.now(), measurements: client.measurements, sessions: client.sessions, foods: client.foodEntries);
+        if (r.isEmpty) return const SizedBox.shrink();
+        String signed(double v, String unit) => '${v > 0 ? '+' : ''}${v.toStringAsFixed(1).replaceAll('.', ',')} $unit';
+        return Card(
+          key: const Key('month-recap'),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('Mon mois (30 derniers jours)'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                if (r.kgChange != null) InfoChip(Icons.monitor_weight, signed(r.kgChange!, 'kg')),
+                if (r.waistChange != null) InfoChip(Icons.straighten, tr('Taille ${signed(r.waistChange!, 'cm')}')),
+                InfoChip(Icons.fitness_center, tr('${r.sessions} séances')),
+                if (r.records > 0) InfoChip(Icons.emoji_events, tr('${r.records} records')),
+                InfoChip(Icons.edit_calendar, tr('${r.loggedDays} jours notés')),
+              ]),
+              const SizedBox(height: 8),
+              Text(tr('Compare tes photos avant / après plus bas.'), style: Theme.of(context).textTheme.bodySmall),
+            ]),
+          ),
+        );
+      }),
       if (!coachView)
         Card(
           child: ListTile(
@@ -263,6 +290,10 @@ Future<void> startWeeklyCheckin(BuildContext context, ClientData client) async {
                     Text('${scores[k]}/5'),
                   ]),
                 TextField(controller: notes, maxLines: 4, decoration: InputDecoration(labelText: tr('Comment s\'est passée ta semaine ?'))),
+                const SizedBox(height: 6),
+                // Bilan vocal : le client raconte sa semaine (français, darija, arabe ou anglais) ;
+                // le texte arrive dans le champ, et le Coach IA le lit avec le reste du bilan.
+                VoiceDictation(controller: notes),
               ]),
             ),
           ),

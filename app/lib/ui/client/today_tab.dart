@@ -1,11 +1,13 @@
 // Onglet « Jour » : mode du jour, objectifs, eau, pas, sommeil, bilan quotidien, rappels.
 import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/daily.dart';
 import '../../core/ai_coach.dart';
 import '../../core/models.dart';
 import '../../core/now.dart';
+import '../../core/recap.dart';
 import '../../core/occasions.dart';
 import '../../services/session.dart';
 import '../challenges.dart';
@@ -43,7 +45,18 @@ class TodayTab extends StatelessWidget {
     final predicted = p.targetWeightKg == null ? null : predictGoalDate(client.weightPoints, p.targetWeightKg!);
     final streakDays = client.currentStreak;
     final weightChange = client.weightPoints.length < 2 ? 0.0 : client.weightPoints.last.kg - client.weightPoints.first.kg;
-    final badges = earnedBadges(streakDays: streakDays, totalSessions: client.sessions.length, kgChange: weightChange, checkins: client.checkins.length, challengesWon: client.challengesWon);
+    final waists = [for (final m in client.measurements) if ((m['data'] as Map)['waist'] is num) ((m['data'] as Map)['waist'] as num).toDouble()];
+    final records = client.sessions.fold<int>(0, (n, x) => n + (((x['data'] as Map?)?['sets'] as List?) ?? const []).where((e) => e is Map && e['pr'] == true).length);
+    final badges = earnedBadges(
+      streakDays: streakDays,
+      totalSessions: client.sessions.length,
+      kgChange: weightChange,
+      checkins: client.checkins.length,
+      challengesWon: client.challengesWon,
+      records: records,
+      fullWeeks: fullWeeksInARow(client.sessions, p.trainingDaysPerWeek, DateTime.now()),
+      waistChange: waists.length < 2 ? 0 : waists.last - waists.first,
+    );
 
     // Bilan énergétique : dépense réelle (Samsung Health) ou estimée.
     final burned = (log['totalKcal'] as num?)?.toDouble() ?? ((log['activeKcal'] as num?) != null ? t.tdee / p.activity.factor * 1.1 + (log['activeKcal'] as num).toDouble() : null);
@@ -78,6 +91,9 @@ class TodayTab extends StatelessWidget {
               ],
             ),
           ),
+
+          // ---------- Nouvelle victoire (badge pas encore vu) ----------
+          VictoryBanner(uid: client.uid, badges: badges),
 
           // ---------- Questionnaire express : compléter le profil plus tard ----------
           if (!p.detailsDone)
@@ -912,6 +928,57 @@ class _AiWeekResultCardState extends State<AiWeekResultCard> {
           leading: const IconBadge(Icons.auto_awesome, color: Color(0xFF7B61FF)),
           title: Text(tr('Ton Coach IA a ajusté ton plan')),
           subtitle: Text(text, maxLines: 6, overflow: TextOverflow.ellipsis),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Célèbre une victoire (badge) gagnée depuis la dernière ouverture. À la première ouverture,
+/// les badges déjà gagnés sont notés sans fête, pour ne célébrer que les nouveaux.
+class VictoryBanner extends StatefulWidget {
+  const VictoryBanner({super.key, required this.uid, required this.badges});
+  final String uid;
+  final List<Achievement> badges;
+  @override
+  State<VictoryBanner> createState() => _VictoryBannerState();
+}
+
+class _VictoryBannerState extends State<VictoryBanner> {
+  Set<String>? seen;
+  String get _key => 'coach212_badges_seen_${widget.uid}';
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) async {
+      final saved = prefs.getStringList(_key);
+      if (saved == null) await prefs.setStringList(_key, [for (final b in widget.badges) b.id]);
+      if (mounted) setState(() => seen = (saved ?? [for (final b in widget.badges) b.id]).toSet());
+    }).catchError((_) {});
+  }
+
+  Future<void> _ok(Achievement b) async {
+    setState(() => seen = {...?seen, b.id});
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_key, seen!.toList());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fresh = seen == null ? null : widget.badges.where((b) => !seen!.contains(b.id)).firstOrNull;
+    if (fresh == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        color: const Color(0xFFFFB400).withValues(alpha: 0.18),
+        child: ListTile(
+          key: const Key('victory'),
+          leading: Text(fresh.emoji, style: const TextStyle(fontSize: 30)),
+          title: Text(tr('Nouvelle victoire !'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(fresh.label),
+          trailing: FilledButton(onPressed: () => _ok(fresh), child: Text(tr('Super !'))),
         ),
       ),
     );
