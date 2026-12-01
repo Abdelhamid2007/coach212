@@ -1234,6 +1234,7 @@ const arStrings = <String, String>{
   'Lait demi-écrémé': 'حليب نصف دسم',
   'Lait sans lactose': 'حليب بدون لاكتوز',
   'Laitages': 'مشتقات الحليب',
+  'Lampe': 'الضو',
   'Lance tes séances depuis la montre pour avoir calories et rythme cardiaque.': 'ابدأ حصصك من الساعة لتحصل على السعرات ونبض القلب.',
   'Lancer le défi': 'إطلاق التحدي',
   'Lancer pour tous mes clients': 'إطلاق لكل زبنائي',
