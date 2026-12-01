@@ -1,0 +1,368 @@
+{
+ "pompes": {
+  "slug": "push-up",
+  "match": "exact",
+  "name": "Push-up",
+  "meta": "",
+  "video": "/media/ex/push_up.mp4"
+ },
+ "pompes_inclinees": {
+  "slug": "incline-push-up",
+  "match": "exact",
+  "name": "Incline Push-up",
+  "meta": "",
+  "video": "/media/ex/incline_push_up.mp4"
+ },
+ "dc_barre": {
+  "slug": "barbell-bench-press",
+  "match": "exact",
+  "name": "Barbell Bench Press",
+  "meta": "Chest · Barbell",
+  "video": "/media/ex/barbell_bench_press.mp4"
+ },
+ "dc_halteres": {
+  "slug": "dumbbell-bench-press",
+  "match": "exact",
+  "name": "Dumbbell Bench Press",
+  "meta": "Chest · Dumbbell",
+  "video": "/media/ex/dumbbell_bench_press.mp4"
+ },
+ "di_halteres": {
+  "slug": "dumbbell-incline-bench-press",
+  "match": "exact",
+  "name": "Dumbbell Incline Bench Press",
+  "meta": "",
+  "video": "/media/ex/dumbbell_incline_bench_press.mp4"
+ },
+ "ecarte_poulie": {
+  "slug": "cable-fly",
+  "match": "exact",
+  "name": "Cable Fly",
+  "meta": "",
+  "video": "/media/ex/cable_fly.mp4"
+ },
+ "tractions": {
+  "slug": "pull-up",
+  "match": "exact",
+  "name": "Pull-up",
+  "meta": "",
+  "video": "/media/ex/pull_up.mp4"
+ },
+ "tirage_vertical": {
+  "slug": "cable-lat-pulldown",
+  "match": "exact",
+  "name": "Cable Lat Pulldown",
+  "meta": "",
+  "video": "/media/ex/lat_pulldown.mp4"
+ },
+ "rowing_halteres": {
+  "slug": "dumbbell-single-arm-row",
+  "match": "exact",
+  "name": "Dumbbell Single-arm Row",
+  "meta": "",
+  "video": "/media/ex/dumbbell_row.mp4"
+ },
+ "rowing_barre": {
+  "slug": "barbell-bent-over-row",
+  "match": "exact",
+  "name": "Barbell Bent-over Row",
+  "meta": "Upper back · Barbell",
+  "video": "/media/ex/barbell_bent_over_row.mp4"
+ },
+ "tirage_elastique": {
+  "slug": "band-bent-over-row",
+  "match": "exact",
+  "name": "Band Bent-over Row",
+  "meta": "",
+  "video": "/media/ex/band_bent_over_row.mp4"
+ },
+ "superman": {
+  "slug": "superman",
+  "match": "exact",
+  "name": "Superman",
+  "meta": "",
+  "video": "/media/ex/superman.mp4"
+ },
+ "bird_dog": {
+  "slug": "bird-dog",
+  "match": "exact",
+  "name": "Bird Dog",
+  "meta": "",
+  "video": "/media/ex/bird_dog.mp4"
+ },
+ "rowing_serviette": {
+  "slug": "inverted-row",
+  "match": "exact",
+  "name": "Inverted Row",
+  "meta": "",
+  "video": "/media/ex/inverted_row.mp4"
+ },
+ "dm_halteres": {
+  "slug": "dumbbell-shoulder-press",
+  "match": "exact",
+  "name": "Dumbbell Shoulder Press",
+  "meta": "",
+  "video": "/media/ex/dumbbell_shoulder_press.mp4"
+ },
+ "elevations_lat": {
+  "slug": "dumbbell-lateral-raise",
+  "match": "exact",
+  "name": "Dumbbell Lateral Raise",
+  "meta": "",
+  "video": "/media/ex/dumbbell_lateral_raise.mp4"
+ },
+ "pike_pushup": {
+  "slug": "pike-push-up",
+  "match": "exact",
+  "name": "Pike Push-up",
+  "meta": "",
+  "video": "/media/ex/pike_push_up.mp4"
+ },
+ "face_pull": {
+  "slug": "cable-face-pull",
+  "match": "exact",
+  "name": "Cable Face Pull",
+  "meta": "",
+  "video": "/media/ex/face_pull.mp4"
+ },
+ "pike_sureleve": null,
+ "elevations_lat_poulie": {
+  "slug": "cable-lateral-raise",
+  "match": "exact",
+  "name": "Cable Lateral Raise",
+  "meta": "",
+  "video": "/media/ex/cable_lateral_raise.mp4"
+ },
+ "oiseau": {
+  "slug": "dumbbell-rear-delt-fly",
+  "match": "exact",
+  "name": "Dumbbell Rear Delt Fly",
+  "meta": "",
+  "video": "/media/ex/dumbbell_rear_delt_fly.mp4"
+ },
+ "curl_halteres": {
+  "slug": "dumbbell-biceps-curl",
+  "match": "exact",
+  "name": "Dumbbell Biceps Curl",
+  "meta": "Biceps · Dumbbell",
+  "video": "/media/ex/dumbbell_biceps_curl.mp4"
+ },
+ "curl_elastique": {
+  "slug": "band-biceps-curl",
+  "match": "exact",
+  "name": "Band Biceps Curl",
+  "meta": "",
+  "video": "/media/ex/band_biceps_curl.mp4"
+ },
+ "curl_barre": {
+  "slug": "barbell-biceps-curl",
+  "match": "exact",
+  "name": "Barbell Biceps Curl",
+  "meta": "Biceps · Barbell",
+  "video": "/media/ex/barbell_biceps_curl.mp4"
+ },
+ "curl_serviette": null,
+ "dips_banc": {
+  "slug": "bench-dip",
+  "match": "exact",
+  "name": "Bench Dip",
+  "meta": "Triceps · Bodyweight",
+  "video": "/media/ex/bench_dip.mp4"
+ },
+ "extension_triceps": {
+  "slug": "cable-triceps-pushdown",
+  "match": "exact",
+  "name": "Cable Triceps Pushdown",
+  "meta": "",
+  "video": "/media/ex/cable_triceps_pushdown.mp4"
+ },
+ "pompes_serrees": {
+  "slug": "diamond-push-up",
+  "match": "exact",
+  "name": "Diamond Push-up",
+  "meta": "",
+  "video": "/media/ex/diamond_push_up.mp4"
+ },
+ "squat": {
+  "slug": "bodyweight-squat",
+  "match": "exact",
+  "name": "Bodyweight Squat",
+  "meta": "",
+  "video": "/media/ex/bodyweight_squat.mp4"
+ },
+ "squat_barre": {
+  "slug": "barbell-squat",
+  "match": "exact",
+  "name": "Barbell Squat",
+  "meta": "Quads · Barbell",
+  "video": "/media/ex/barbell_squat.mp4"
+ },
+ "goblet_squat": {
+  "slug": "dumbbell-goblet-squat",
+  "match": "exact",
+  "name": "Dumbbell Goblet Squat",
+  "meta": "",
+  "video": "/media/ex/goblet_squat.mp4"
+ },
+ "presse": {
+  "slug": "leg-press",
+  "match": "exact",
+  "name": "Leg Press",
+  "meta": "",
+  "video": "/media/ex/leg_press.mp4"
+ },
+ "fentes": {
+  "slug": "bodyweight-lunge",
+  "match": "exact",
+  "name": "Bodyweight Lunge",
+  "meta": "",
+  "video": "/media/ex/bodyweight_lunge.mp4"
+ },
+ "bulgare": {
+  "slug": "dumbbell-bulgarian-split-squat",
+  "match": "exact",
+  "name": "Dumbbell Bulgarian Split Squat",
+  "meta": "Quads · Dumbbell",
+  "video": "/media/ex/bulgarian_split_squat.mp4"
+ },
+ "sdt_roumain": {
+  "slug": "barbell-romanian-deadlift",
+  "match": "exact",
+  "name": "Barbell Romanian Deadlift",
+  "meta": "",
+  "video": "/media/ex/barbell_romanian_deadlift.mp4"
+ },
+ "leg_curl": {
+  "slug": "machine-lying-leg-curl",
+  "match": "exact",
+  "name": "Machine Lying Leg Curl",
+  "meta": "",
+  "video": "/media/ex/lying_leg_curl.mp4"
+ },
+ "leg_curl_glisse": {
+  "slug": "hamstring-slide",
+  "match": "exact",
+  "name": "Hamstring Slide",
+  "meta": "",
+  "video": "/media/ex/platform_hamstring_slides.mp4"
+ },
+ "sdt_une_jambe": {
+  "slug": "dumbbell-single-leg-romanian-deadlift",
+  "match": "exact",
+  "name": "Dumbbell Single-leg Romanian Deadlift",
+  "meta": "",
+  "video": "/media/ex/single_leg_romanian_deadlift.mp4"
+ },
+ "pont_fessier": {
+  "slug": "glute-bridge",
+  "match": "exact",
+  "name": "Glute Bridge",
+  "meta": "",
+  "video": "/media/ex/glute_bridge.mp4"
+ },
+ "pont_fessier_unilateral": {
+  "slug": "single-leg-glute-bridge",
+  "match": "exact",
+  "name": "Single-leg Glute Bridge",
+  "meta": "",
+  "video": "/media/ex/single_leg_glute_bridge.mp4"
+ },
+ "hip_thrust": {
+  "slug": "barbell-hip-thrust",
+  "match": "exact",
+  "name": "Barbell Hip Thrust",
+  "meta": "",
+  "video": "/media/ex/barbell_hip_thrust.mp4"
+ },
+ "kb_swing": {
+  "slug": "kettlebell-swing",
+  "match": "exact",
+  "name": "Kettlebell Swing",
+  "meta": "",
+  "video": "/media/ex/kettlebell_swing.mp4"
+ },
+ "mollets": {
+  "slug": "standing-calf-raise",
+  "match": "exact",
+  "name": "Standing Calf Raise",
+  "meta": "",
+  "video": "/media/ex/standing_calf_raise.mp4"
+ },
+ "mollets_unilateral": {
+  "slug": "single-leg-calf-raise",
+  "match": "exact",
+  "name": "Single-leg Calf Raise",
+  "meta": "",
+  "video": "/media/ex/single_leg_calf_raise.mp4"
+ },
+ "gainage": {
+  "slug": "plank",
+  "match": "exact",
+  "name": "Plank",
+  "meta": "",
+  "video": "/media/ex/plank.mp4"
+ },
+ "crunch": {
+  "slug": "crunch",
+  "match": "exact",
+  "name": "Crunch",
+  "meta": "",
+  "video": "/media/ex/crunch.mp4"
+ },
+ "releve_jambes": {
+  "slug": "lying-leg-raise",
+  "match": "exact",
+  "name": "Lying Leg Raise",
+  "meta": "",
+  "video": "/media/ex/lying_leg_raise.mp4"
+ },
+ "dead_bug": {
+  "slug": "dead-bug",
+  "match": "exact",
+  "name": "Dead Bug",
+  "meta": "",
+  "video": "/media/ex/dead_bug.mp4"
+ },
+ "marche_rapide": {
+  "slug": "walking",
+  "match": "exact",
+  "name": "Walking",
+  "meta": "",
+  "video": "/media/ex/walking.mp4"
+ },
+ "jumping_jacks": {
+  "slug": "jumping-jacks",
+  "match": "exact",
+  "name": "Jumping Jacks",
+  "meta": "",
+  "video": "/media/ex/jumping_jacks.mp4"
+ },
+ "burpees": {
+  "slug": "burpee",
+  "match": "exact",
+  "name": "Burpee",
+  "meta": "",
+  "video": "/media/ex/burpee.mp4"
+ },
+ "mountain_climbers": {
+  "slug": "mountain-climber",
+  "match": "exact",
+  "name": "Mountain Climber",
+  "meta": "",
+  "video": "/media/ex/mountain_climber.mp4"
+ },
+ "velo": {
+  "slug": "stationary-bike",
+  "match": "exact",
+  "name": "Stationary Bike",
+  "meta": "",
+  "video": "/media/ex/stationary_bike.mp4"
+ },
+ "tapis": {
+  "slug": "treadmill",
+  "match": "exact",
+  "name": "Treadmill",
+  "meta": "",
+  "video": "/media/ex/treadmill.mp4"
+ }
+}

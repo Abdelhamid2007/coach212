@@ -1,22 +1,19 @@
-// Animation d'un exercice : les images du mouvement jouées en boucle, avec un fondu.
-// Images libres de droits (free-exercise-db, domaine public), dans assets/exercises.
-import 'dart:async';
-
+// Animation 3D d'un exercice : vidéo Brick en boucle, sans son (avec l'accord de Brick).
+// L'image fixe du mouvement s'affiche le temps que la vidéo se charge.
 import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:video_player/video_player.dart';
 
 import '../core/exercise_anim.dart';
 import '../core/training.dart';
 import 'common.dart';
 
 class ExerciseAnimation extends StatefulWidget {
-  const ExerciseAnimation({super.key, required this.exerciseId, this.radius = 16, this.period = const Duration(milliseconds: 1100)});
+  const ExerciseAnimation({super.key, required this.exerciseId, this.radius = 16});
   final String exerciseId;
   final double radius;
-  /// Durée de chaque position (début, fin du mouvement).
-  final Duration period;
 
-  /// Désactivé dans les tests (pas de minuterie qui tourne sans fin).
+  /// Désactivé dans les tests (pas de lecteur vidéo).
   static bool play = true;
 
   @override
@@ -24,79 +21,89 @@ class ExerciseAnimation extends StatefulWidget {
 }
 
 class _ExerciseAnimationState extends State<ExerciseAnimation> {
-  Timer? _timer;
-  int _frame = 0;
-  bool _cached = false;
-
-  List<String> get _frames => animationFrames(widget.exerciseId);
+  VideoPlayerController? _video;
+  bool _ready = false;
 
   @override
   void initState() {
     super.initState();
     final inTest = WidgetsBinding.instance.runtimeType.toString().contains('Test');
-    if (ExerciseAnimation.play && !inTest && _frames.length > 1) {
-      _timer = Timer.periodic(widget.period, (_) {
-        if (mounted) setState(() => _frame = (_frame + 1) % _frames.length);
-      });
-    }
+    if (ExerciseAnimation.play && !inTest && hasAnimation(widget.exerciseId)) _start();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Les images sont chargées d'avance : pas de clignotement à chaque tour.
-    if (!_cached) {
-      _cached = true;
-      for (final f in _frames) {
-        precacheImage(AssetImage(f), context).catchError((_) {});
-      }
+  Future<void> _start() async {
+    final v = _video = VideoPlayerController.asset(
+      animationVideo(widget.exerciseId),
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
+    try {
+      await v.initialize();
+      await v.setLooping(true);
+      await v.setVolume(0);
+      await v.play();
+      if (mounted) setState(() => _ready = true);
+    } catch (_) {
+      // Pas de lecteur vidéo : l'image fixe reste affichée.
     }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _video?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final frames = _frames;
-    if (frames.isEmpty) return const SizedBox.shrink();
+    if (!hasAnimation(widget.exerciseId)) return const SizedBox.shrink();
+    final v = _video;
     return ClipRRect(
       borderRadius: BorderRadius.circular(widget.radius),
       child: ColoredBox(
-        color: Colors.white,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 380),
-          switchInCurve: Curves.easeInOut,
-          switchOutCurve: Curves.easeInOut,
-          layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
-          child: Image.asset(
-            frames[_frame],
-            key: ValueKey(_frame),
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-            errorBuilder: (_, _, _) => const Center(child: Icon(Icons.fitness_center)),
-          ),
-        ),
+        color: inkDeep,
+        child: Stack(fit: StackFit.expand, children: [
+          Image.asset(animationPoster(widget.exerciseId), fit: BoxFit.cover, gaplessPlayback: true,
+              errorBuilder: (_, _, _) => const Center(child: Icon(Icons.fitness_center, color: lime))),
+          if (v != null)
+            AnimatedOpacity(
+              opacity: _ready ? 1 : 0,
+              duration: const Duration(milliseconds: 250),
+              child: FittedBox(
+                fit: BoxFit.cover,
+                clipBehavior: Clip.hardEdge,
+                child: SizedBox(
+                  width: v.value.size.width == 0 ? 720 : v.value.size.width,
+                  height: v.value.size.height == 0 ? 720 : v.value.size.height,
+                  child: VideoPlayer(v),
+                ),
+              ),
+            ),
+        ]),
       ),
     );
   }
 }
 
-/// Petite animation pour les listes d'exercices.
+/// Miniature (image fixe du mouvement) pour les listes d'exercices.
 class ExerciseThumb extends StatelessWidget {
-  const ExerciseThumb({super.key, required this.exerciseId, this.width = 64});
+  const ExerciseThumb({super.key, required this.exerciseId, this.width = 52});
   final String exerciseId;
   final double width;
   @override
-  Widget build(BuildContext context) => hasAnimation(exerciseId)
-      ? SizedBox(width: width, height: width * 0.68, child: ExerciseAnimation(exerciseId: exerciseId, radius: 10))
-      : SizedBox(width: width, height: width * 0.68, child: DecoratedBox(
-          decoration: BoxDecoration(color: tinted(context, lime).$1, borderRadius: BorderRadius.circular(10)),
-          child: Icon(Icons.fitness_center, color: tinted(context, lime).$2, size: 22),
-        ));
+  Widget build(BuildContext context) => SizedBox(
+        width: width,
+        height: width,
+        child: hasAnimation(exerciseId)
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.asset(animationPoster(exerciseId), fit: BoxFit.cover, cacheWidth: (width * 3).round(),
+                    errorBuilder: (_, _, _) => const Icon(Icons.fitness_center)),
+              )
+            : DecoratedBox(
+                decoration: BoxDecoration(color: tinted(context, lime).$1, borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.fitness_center, color: tinted(context, lime).$2, size: 22),
+              ),
+      );
 }
 
 /// Fiche de l'exercice avec son animation en grand.
@@ -115,7 +122,14 @@ Future<void> openExerciseAnimation(BuildContext context, ProgramExercise e, {Voi
               const SizedBox(height: 4),
               Text(tr('${e.sets} × ${e.reps}${e.restSec > 0 ? ' · repos ${e.restSec} s' : ''}'), style: t.bodyMedium),
               const SizedBox(height: 14),
-              AspectRatio(aspectRatio: 3 / 2, child: ExerciseAnimation(key: const Key('exercise-animation'), exerciseId: x.id, radius: 20)),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: AspectRatio(aspectRatio: 1, child: ExerciseAnimation(key: const Key('exercise-animation'), exerciseId: x.id, radius: 20)),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Center(child: Text(animationCredit, style: t.labelSmall?.copyWith(color: t.bodySmall?.color?.withValues(alpha: 0.7)))),
               if (x.howTo.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
