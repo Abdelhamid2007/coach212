@@ -119,6 +119,18 @@ class TrainingTab extends StatelessWidget {
           ),
         ),
       ),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.directions_run),
+          title: Text(tr('Cardio : ${plannedCardio(p).label}')),
+          subtitle: Text(client.program == null ? plannedCardio(p).description : tr('Programme envoyé par ton coach. Ton choix de cardio lui reste visible.')),
+          trailing: TextButton(
+            key: const ValueKey('change_cardio'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client, editing: true, initialStep: 4))),
+            child: Text(tr('Changer')),
+          ),
+        ),
+      ),
       if (program.notes.isNotEmpty) Text(trLines(program.notes), style: t.bodySmall),
       for (final w in program.workouts.map((w) => applySwaps(w, client.swaps)))
         Card(
@@ -363,6 +375,7 @@ class _LiveSessionState extends State<LiveSession> {
                 if (items[i].replaced != null)
                   Text(tr('Remplace ${items[i].replaced!.name}'), style: TextStyle(fontSize: 12, color: Colors.orange.shade800)),
                 Text(tr('Objectif : ${items[i].sets} × ${items[i].reps}${items[i].exercise.howTo.isNotEmpty ? ' · ${items[i].exercise.howTo}' : ''}')),
+                if (items[i].note.isNotEmpty) Text(trLines(items[i].note), style: Theme.of(context).textTheme.bodySmall),
                 if (history[i].isEmpty && items[i].replaces != null && repRange(items[i].reps) != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),

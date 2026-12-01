@@ -96,6 +96,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
+  Widget _cardioTile(CardioChoice c) {
+    final selected = CardioChoice.parse(p.cardio) == c;
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      key: ValueKey('profile_cardio_${c.name}'),
+      margin: const EdgeInsets.only(bottom: 6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 2 : 1),
+      ),
+      child: ListTile(
+        dense: true,
+        onTap: () => setState(() => p.cardio = c.name),
+        leading: Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: selected ? scheme.primary : null),
+        title: Text(c.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(c.description),
+      ),
+    );
+  }
+
   Widget _chips<T extends Enum>(List<T> values, List<T> selected, String Function(T) label) => Wrap(
         spacing: 8,
         runSpacing: 4,
@@ -307,6 +327,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(tr('Avec ${p.trainingDaysPerWeek} séance${p.trainingDaysPerWeek > 1 ? 's' : ''} par semaine, le cycle de ${sp.cycle} séances s\'étale sur plus d\'une semaine. Conseillé : ${sp.days}'),
+                  style: TextStyle(fontSize: 13, color: Colors.orange.shade800)),
+            ),
+          const SizedBox(height: 8),
+          Text(tr('Cardio pendant la séance'), style: t.titleSmall),
+          Text(tr('Le cardio s\'ajoute à chaque séance : échauffement au début, cardio à la fin.'), style: TextStyle(fontSize: 13)),
+          const SizedBox(height: 6),
+          for (final c in CardioChoice.values) _cardioTile(c),
+          if (CardioChoice.parse(p.cardio) == CardioChoice.intense && plannedCardio(p) != CardioChoice.intense)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(tr('Grossesse ou reprise : le fractionné est remplacé par du cardio modéré.'),
                   style: TextStyle(fontSize: 13, color: Colors.orange.shade800)),
             ),
           _time(tr('Heure préférée pour s\'entraîner'), p.preferredTrainingTime, (v) => p.preferredTrainingTime = v),

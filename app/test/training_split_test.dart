@@ -110,6 +110,75 @@ void main() {
       expect(effectiveSplit(TrainingSplit.auto, homme()), TrainingSplit.auto);
     });
 
+    group('Cardio choisi dans le profil', () {
+      List<String> ids(Workout w) => w.exercises.map((e) => e.exerciseId).toList();
+
+      test('selon l\'objectif = comportement d\'origine', () {
+        expect(Profile.fromJson({}).cardio, 'auto');
+        expect(CardioChoice.parse('inconnu'), CardioChoice.auto);
+        final prise = generateProgram(homme(days: 3), split: TrainingSplit.fullBody);
+        expect(prise.workouts.every((w) => w.exercises.every((e) => e.exercise.muscle != Muscle.cardio)), isTrue);
+        final perte = generateProgram(homme(days: 3)..goal = Goal.perteGras);
+        expect(perte.workouts.first.exercises.last.exerciseId, 'tapis');
+        expect(perte.workouts.first.exercises.last.reps, '20 min');
+      });
+
+      test('cardio modéré : échauffement au début, allure régulière à la fin', () {
+        for (final split in TrainingSplit.values) {
+          final prog = generateProgram(homme(days: 4)..cardio = 'modere', split: split);
+          for (final w in prog.workouts) {
+            expect(ids(w).first, 'velo', reason: '${split.name} ${w.name}');
+            expect(w.exercises.first.reps, '5 min');
+            expect(ids(w).last, 'tapis');
+            expect(w.exercises.last.sets, 1);
+            expect(w.exercises.last.reps, '20 min');
+          }
+          expect(prog.notes, contains('Cardio modéré : échauffement'));
+        }
+        final perte = generateProgram(homme()..cardio = 'modere'..goal = Goal.perteGras..level = Level.intermediaire);
+        expect(perte.workouts.first.exercises.last.reps, '25 min');
+        final maison = generateProgram(homme(place: TrainingPlace.maison, eq: [Equipment.aucun])..cardio = 'modere');
+        expect(ids(maison.workouts.first).first, 'jumping_jacks');
+        expect(ids(maison.workouts.first).last, 'marche_rapide');
+      });
+
+      test('cardio intense : fractionné en fin de séance, selon le niveau', () {
+        final salle = generateProgram(homme()..cardio = 'intense'..level = Level.intermediaire, split: TrainingSplit.ppl);
+        final last = salle.workouts.first.exercises.last;
+        expect((last.exerciseId, last.sets, last.reps, last.restSec), ('tapis', 8, '30 s', 60));
+        expect(last.note, contains('Fractionné'));
+        expect(ids(salle.workouts.first).first, 'velo');
+        expect(generateProgram(homme()..cardio = 'intense').workouts.first.exercises.last.sets, 6);
+        // À la maison : burpees (ou mountain climbers s'ils sont déjà dans la séance), sans doublon.
+        for (final days in [3, 6]) {
+          final maison = generateProgram(homme(place: TrainingPlace.maison, eq: [Equipment.aucun], days: days)..cardio = 'intense');
+          for (final w in maison.workouts) {
+            expect(['burpees', 'mountain_climbers'], contains(ids(w).last), reason: w.name);
+            expect(ids(w).toSet().length, ids(w).length, reason: w.name);
+          }
+        }
+      });
+
+      test('cardio intense remplacé par du modéré pendant une grossesse ou une reprise', () {
+        final p = homme()..cardio = 'intense'..goal = Goal.reprise;
+        expect(plannedCardio(p), CardioChoice.modere);
+        final prog = generateProgram(p);
+        expect(prog.workouts.first.exercises.last.reps, '20 min');
+        expect(prog.notes, contains('le fractionné est remplacé'));
+        expect(plannedCardio(homme()..cardio = 'intense'..conditions = [Condition.grossesse]), CardioChoice.modere);
+      });
+
+      test('sans cardio : aucun exercice de cardio, même pour la perte de gras ou la 6e séance', () {
+        for (final split in TrainingSplit.values) {
+          final prog = generateProgram(homme(days: 6)..cardio = 'sans'..goal = Goal.perteGras, split: split);
+          for (final w in prog.workouts) {
+            expect(w.exercises.where((e) => e.exercise.muscle == Muscle.cardio), isEmpty, reason: '${split.name} ${w.name}');
+            expect(w.exercises, isNotEmpty);
+          }
+        }
+      });
+    });
+
     test('système gardé dans le JSON et par les modèles', () {
       final prog = generateProgram(homme(), split: TrainingSplit.broSplit);
       expect(prog.toJson()['split'], 'broSplit');
@@ -231,6 +300,47 @@ void main() {
     await tap(find.byKey(const ValueKey('profile_save')));
     expect(fake.profiles['client1']!['trainingSplit'], 'fullBody');
     await show(find.text('Système : Full body (corps entier)'));
+    // Le titre du programme est juste au-dessus des cartes Système et Cardio.
+    final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable().first;
+    await tester.scrollUntilVisible(find.textContaining('Full body · 3 j/sem.'), -300, scrollable: list);
     expect(find.textContaining('Full body · 3 j/sem.'), findsWidgets);
+  });
+
+  testWidgets('client : choisit son cardio dans son profil, la séance du jour suit', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'coach212_token': 'jeton'});
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = homme(days: 3).toJson();
+    fake.currentUser = 'client1';
+    final session = AppSession(Api(client: fake.client, baseUrl: 'http://api'))..watchEnabled = false;
+    await tester.runAsync(session.start);
+    await tester.pumpWidget(Coach212App(session: session));
+    await tester.pumpAndSettle();
+
+    Future<void> show(Finder f) async {
+      final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable().first;
+      await tester.scrollUntilVisible(f, 300, scrollable: list);
+    }
+
+    Future<void> tap(Finder f) async {
+      if (f.evaluate().isEmpty) await show(f);
+      await tester.ensureVisible(f.first);
+      await tester.pumpAndSettle();
+      await tester.tap(f.first);
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Séance'));
+    await show(find.text('Cardio : Selon mon objectif'));
+    await tap(find.byKey(const ValueKey('change_cardio')));
+    await tap(find.byKey(const ValueKey('profile_cardio_intense')));
+    await tap(find.byKey(const ValueKey('profile_save')));
+    expect(fake.profiles['client1']!['cardio'], 'intense');
+    await show(find.text('Cardio : Cardio intense'));
+    expect(tester.takeException(), isNull);
   });
 }
