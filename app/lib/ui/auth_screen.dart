@@ -50,6 +50,7 @@ class _AuthScreenState extends State<AuthScreen> {
   /// Code de parrainage d'un ami (pré-rempli par le lien ?ref=CODE du site).
   final ref = TextEditingController(text: referralFromLink());
   bool consent = false;
+  bool rememberMe = true;
   bool busy = false;
   bool hidePassword = true;
 
@@ -70,6 +71,7 @@ class _AuthScreenState extends State<AuthScreen> {
       toast(context, tr('Merci d\'accepter le traitement de tes données de santé.'));
       return;
     }
+    s.api.staySignedIn = rememberMe;
     await _run(() async {
       final u = switch (mode) {
         _Mode.login => await s.api.login(email.text, password.text),
@@ -327,6 +329,20 @@ class _AuthScreenState extends State<AuthScreen> {
         const SizedBox(height: 12),
         _GlassField(controller: brandName, label: tr('Nom de ton activité (facultatif)'), icon: Icons.storefront_outlined),
       ],
+      if (mode != _Mode.coach)
+        // Material transparent : la carte en verre dépoli a un fond, la case dessine son effet au toucher ici.
+        Material(type: MaterialType.transparency, child: CheckboxListTile(
+          key: const ValueKey('auth_remember'),
+          value: rememberMe,
+          onChanged: (v) => setState(() => rememberMe = v ?? true),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          controlAffinity: ListTileControlAffinity.leading,
+          activeColor: _mint,
+          checkColor: _onMint,
+          title: Text(tr('Se souvenir de moi'), style: TextStyle(fontSize: 13.5, color: Colors.white.withValues(alpha: 0.85))),
+          subtitle: Text(tr('Reste connecté sur ce téléphone. Décoche sur un téléphone partagé.'), style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.55))),
+        )),
       if (mode == _Mode.client) ...[
         const SizedBox(height: 12),
         _GlassField(controller: ref, label: tr('Code de parrainage d\'un ami (facultatif)'), icon: Icons.card_giftcard),
