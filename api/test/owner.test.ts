@@ -149,3 +149,13 @@ describe('modèle IA par fonction', () => {
     expect(sent).toBe('claude-opus-5-5');
   });
 });
+
+describe('accès au tableau de bord', () => {
+  it('un compte client propriétaire (ADMIN_EMAILS) est reconnu comme admin', async () => {
+    const { client, raw } = await setup();
+    expect(((await (await client('GET', '/me')).json()) as any).isAdmin).toBe(false);
+    raw.exec(`UPDATE users SET is_admin=1 WHERE id='c1'`);
+    expect(((await (await client('GET', '/me')).json()) as any).isAdmin).toBe(true);
+    expect((await client('GET', '/admin/owner/summary')).status).toBe(200);
+  });
+});
