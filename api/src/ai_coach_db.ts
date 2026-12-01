@@ -1,6 +1,7 @@
 // Coach IA côté base de données : lecture des données du client, appel à l'IA, écriture du plan
 // et de l'historique. Les règles (garde-fous, résumé) sont dans ai_coach.ts.
-import { recordAiUsage } from './ai_usage';
+import { modelFor, recordAiUsage } from './ai_usage';
+import { readSettings } from './platform';
 import { aiAccess } from './ai_plan';
 import { langInstruction, parseLang } from './lang';
 import {
@@ -10,7 +11,6 @@ import {
   applyLoadGuardrails,
   buildClientSummary,
   claudeClient,
-  DEFAULT_MODEL,
   effectiveTargets,
   recentIllness,
   sameTargets,
@@ -209,7 +209,7 @@ export async function writeTargets(db: Db, uid: string, t: MacroTargets, adjustm
 export async function runAiCoach(env: AiEnv, uid: string, trigger: Trigger, opts: { claude?: ClaudeFn; today?: string; pendingId?: number } = {}): Promise<AdjustmentRow> {
   const db = env.DB;
   const today = opts.today ?? todayUtc();
-  const claude = opts.claude ?? (env.ANTHROPIC_API_KEY ? claudeClient(env.ANTHROPIC_API_KEY, env.AI_MODEL || DEFAULT_MODEL) : null);
+  const claude = opts.claude ?? (env.ANTHROPIC_API_KEY ? claudeClient(env.ANTHROPIC_API_KEY, modelFor(await readSettings(db), 'coach', env.AI_MODEL)) : null);
   if (!claude) throw new AiCoachError("Le coach IA n'est pas encore branché (clé ANTHROPIC_API_KEY manquante)");
   const save = (a: NewAdjustment) => saveAdjustment(db, a, opts.pendingId);
 

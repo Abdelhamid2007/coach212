@@ -28,7 +28,8 @@ void main() {
       if (path == '/admin/owner/summary') {
         body = {
           'today': '2026-11-30', 'days': 30, 'month': '2026-11',
-          'budget': {'capDh': 25, 'usdMad': 10, 'defaultCapDh': 25}, 'prices': {'month': 79, 'year': 699},
+          'budget': {'capDh': 25, 'usdMad': 10, 'defaultCapDh': 25},
+          'models': {'choices': ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'], 'chat': 'claude-sonnet-5-5', 'photo': 'claude-sonnet-5-5', 'coach': 'claude-opus-5-5'}, 'prices': {'month': 79, 'year': 699},
           'kpis': {'clients': 42, 'newClients': 12, 'dau': 9, 'wau': 21, 'mau': 30, 'trial': 15, 'paid': 18, 'expired': 8, 'blocked': 1, 'coaches': 0,
             'mrrDh': 1422, 'revenuePeriodDh': 1580, 'revenueTotalDh': 4100, 'aiCostPeriodDh': 140.5, 'aiCostMonthDh': 132.2, 'aiCostPerPaidDh': 7.34,
             'conversionPct': 42.9, 'usersOverCap': 1, 'usersNearCap': 2, 'passwordRequests': 0},
@@ -76,6 +77,8 @@ void main() {
     expect(find.text('132 DH'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('104 % du plafond'), 300, scrollable: find.descendant(of: find.byKey(const Key('owner-ai-list')), matching: find.byType(Scrollable)).first);
     expect(find.text('Salma'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('owner-models-save')), 300, scrollable: find.descendant(of: find.byKey(const Key('owner-ai-list')), matching: find.byType(Scrollable)).first);
+    expect(find.text('Le plus puissant (Opus)'), findsOneWidget);
 
     // Onglet Utilisateurs : fiche puis blocage.
     await tester.tap(find.text('Utilisateurs'));

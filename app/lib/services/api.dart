@@ -276,6 +276,7 @@ class Api {
   Future<void> ownerBlock(String id, String reason) => post('/admin/owner/users/$id/block', {'reason': reason});
   Future<void> ownerUnblock(String id) => post('/admin/owner/users/$id/unblock');
   Future<Map<String, dynamic>> ownerPayments({int page = 0}) async => await get('/admin/owner/payments?page=$page') as Map<String, dynamic>;
+  Future<void> ownerSetAiModels(Map<String, String> models) => put('/admin/owner/ai-models', models);
   Future<void> ownerSetAiBudget({required num capDh, required num usdMad}) => put('/admin/owner/ai-budget', {'capDh': capDh, 'usdMad': usdMad});
 
   Future<Map<String, dynamic>> adminOverview() async => await get('/admin/overview') as Map<String, dynamic>;

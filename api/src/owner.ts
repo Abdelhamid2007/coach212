@@ -2,7 +2,7 @@
 // blocage de comptes. Réservé aux comptes administrateurs (is_admin ou ADMIN_EMAILS).
 import { Hono } from 'hono';
 import { aiPlanState, aiPrices } from './ai_plan';
-import { budgetFrom, DEFAULT_MONTHLY_CAP_DH, microsToDh, monthOf } from './ai_usage';
+import { AI_MODEL_CHOICES, budgetFrom, DEFAULT_MONTHLY_CAP_DH, microsToDh, modelFor, monthOf } from './ai_usage';
 import { readSettings } from './platform';
 
 type Db = D1Database;
@@ -38,7 +38,7 @@ async function all<T = any>(db: Db, sql: string, ...args: unknown[]): Promise<T[
   return (await db.prepare(sql).bind(...args).all<T>()).results;
 }
 
-export async function ownerSummary(db: Db, days: number, now = new Date()) {
+export async function ownerSummary(db: Db, days: number, now = new Date(), envModel?: string) {
   const today = dayIso(now);
   const settings = await readSettings(db);
   const budget = budgetFrom(settings);
@@ -118,6 +118,7 @@ export async function ownerSummary(db: Db, days: number, now = new Date()) {
   return {
     today, days, month,
     budget: { capDh: budget.capDh, usdMad: budget.usdMad, defaultCapDh: DEFAULT_MONTHLY_CAP_DH },
+    models: { choices: AI_MODEL_CHOICES, chat: modelFor(settings, 'chat'), photo: modelFor(settings, 'photo'), coach: modelFor(settings, 'coach', envModel) },
     prices,
     kpis: {
       clients: clients.length, newClients: [...signups.values()].reduce((a, b) => a + b, 0),
@@ -222,7 +223,7 @@ export function ownerRoutes(isAdmin: (c: any, uid: string) => Promise<boolean>) 
 
   r.get('/admin/owner/summary', async (c) => {
     const days = Math.min(365, Math.max(7, Number(c.req.query('days')) || 30));
-    return c.json(await ownerSummary(c.env.DB, days));
+    return c.json(await ownerSummary(c.env.DB, days, new Date(), c.env.AI_MODEL));
   });
   r.get('/admin/owner/users', async (c) => c.json(await ownerUsers(c.env.DB, {
     q: c.req.query('q') ?? '', status: c.req.query('status') || undefined, page: Number(c.req.query('page')) || 0,
@@ -256,6 +257,20 @@ export function ownerRoutes(isAdmin: (c: any, uid: string) => Promise<boolean>) 
     ].map(([k, v]) => c.env.DB.prepare(`INSERT INTO platform_settings (key,value,updated_at) VALUES (?,?,datetime('now'))
       ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`).bind(k, v)));
     return c.json({ ok: true, capDh: cap, usdMad: fx });
+  });
+  r.put('/admin/owner/ai-models', async (c) => {
+    const b = await c.req.json<any>().catch(() => ({}));
+    const rows: [string, string][] = [];
+    for (const k of ['chat', 'photo', 'coach']) {
+      const v = b?.[k];
+      if (v == null) continue;
+      if (!(AI_MODEL_CHOICES as readonly string[]).includes(v)) return c.json({ error: `Modèle inconnu : ${v}` }, 400);
+      rows.push([`ai_model_${k}`, v]);
+    }
+    if (rows.length) await c.env.DB.batch(rows.map(([k, v]) => c.env.DB.prepare(`INSERT INTO platform_settings (key,value,updated_at) VALUES (?,?,datetime('now'))
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`).bind(k, v)));
+    const settings = await readSettings(c.env.DB);
+    return c.json({ chat: modelFor(settings, 'chat'), photo: modelFor(settings, 'photo'), coach: modelFor(settings, 'coach', c.env.AI_MODEL) });
   });
   return r;
 }
