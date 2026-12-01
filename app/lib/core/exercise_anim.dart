@@ -1,7 +1,7 @@
-// Animations d'exercices : 2 images (début / fin du mouvement) jouées en boucle.
-// Source : free-exercise-db (domaine public, Unlicense), récupérées par tool/exercise_anim/fetch.py.
+// Animations 3D des exercices : vidéos Brick (brickgym.app), utilisées avec l'accord de Brick
+// (mail du 1er décembre 2026). Récupérées par tool/exercise_anim/brick_match.py puis fetch_brick.py.
 
-/// Exercices qui ont une animation dans assets/exercises.
+/// Exercices qui ont une animation dans assets/exercises_brick.
 const exercisesWithAnimation = <String>{
   'pompes',
   'pompes_inclinees',
@@ -13,14 +13,18 @@ const exercisesWithAnimation = <String>{
   'tirage_vertical',
   'rowing_halteres',
   'rowing_barre',
+  'tirage_elastique',
   'superman',
+  'bird_dog',
   'rowing_serviette',
   'dm_halteres',
   'elevations_lat',
+  'pike_pushup',
   'face_pull',
   'elevations_lat_poulie',
   'oiseau',
   'curl_halteres',
+  'curl_elastique',
   'curl_barre',
   'dips_banc',
   'extension_triceps',
@@ -46,6 +50,8 @@ const exercisesWithAnimation = <String>{
   'releve_jambes',
   'dead_bug',
   'marche_rapide',
+  'jumping_jacks',
+  'burpees',
   'mountain_climbers',
   'velo',
   'tapis',
@@ -53,18 +59,17 @@ const exercisesWithAnimation = <String>{
 
 /// Exercices sans animation (on garde la vidéo YouTube).
 const exercisesWithoutAnimation = <String>{
-  'tirage_elastique',
-  'bird_dog',
-  'pike_pushup',
   'pike_sureleve',
-  'curl_elastique',
   'curl_serviette',
-  'jumping_jacks',
-  'burpees',
 };
 
 bool hasAnimation(String exerciseId) => exercisesWithAnimation.contains(exerciseId);
 
-/// Les images de l'animation, dans l'ordre.
-List<String> animationFrames(String exerciseId) =>
-    hasAnimation(exerciseId) ? ['assets/exercises/${exerciseId}_0.jpg', 'assets/exercises/${exerciseId}_1.jpg'] : const [];
+/// Vidéo en boucle (MP4 carré, sans son).
+String animationVideo(String exerciseId) => 'assets/exercises_brick/$exerciseId.mp4';
+
+/// Image fixe du mouvement (miniatures, attente du chargement de la vidéo).
+String animationPoster(String exerciseId) => 'assets/exercises_brick/$exerciseId.webp';
+
+/// Mention à afficher avec les animations.
+const animationCredit = 'Animations 3D : Brick (brickgym.app)';

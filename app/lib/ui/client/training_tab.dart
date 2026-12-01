@@ -438,7 +438,7 @@ class _LiveSessionState extends State<LiveSession> {
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: ExerciseThumb(exerciseId: items[i].exerciseId, width: 56)),
+                  Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: ExerciseThumb(exerciseId: items[i].exerciseId, width: 48)),
                   Expanded(child: Text(items[i].exercise.name, style: Theme.of(context).textTheme.titleMedium)),
                   TextButton.icon(
                     key: ValueKey('swap_$i'),

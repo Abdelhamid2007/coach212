@@ -54,6 +54,7 @@ dependencies:
   path_provider: ^2.1.6
   speech_to_text: ^7.5.0
   camera: ^0.12.2
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
@@ -81,7 +82,7 @@ flutter:
   assets:
     - assets/brand/logo.png
     - assets/sounds/
-    - assets/exercises/
+    - assets/exercises_brick/
   fonts:
     - family: Anton # logotype « COACH212 » et grands chiffres
       fonts:

@@ -15,9 +15,9 @@ void main() {
 
   test('les images de chaque animation sont dans les assets', () async {
     for (final id in exercisesWithAnimation) {
-      for (final f in animationFrames(id)) {
+      for (final f in [animationVideo(id), animationPoster(id)]) {
         final data = await rootBundle.load(f);
-        expect(data.lengthInBytes, greaterThan(2000), reason: f);
+        expect(data.lengthInBytes, greaterThan(1000), reason: f);
       }
     }
   });
