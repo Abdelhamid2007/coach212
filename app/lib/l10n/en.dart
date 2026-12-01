@@ -1234,6 +1234,7 @@ const enStrings = <String, String>{
   'Lait demi-écrémé': 'Semi-skimmed milk',
   'Lait sans lactose': 'Lactose-free milk',
   'Laitages': 'Dairy',
+  'Lampe': 'Torch',
   'Lance tes séances depuis la montre pour avoir calories et rythme cardiaque.': 'Start your sessions from the watch to get calories and heart rate.',
   'Lancer le défi': 'Launch the challenge',
   'Lancer pour tous mes clients': 'Launch for all my clients',

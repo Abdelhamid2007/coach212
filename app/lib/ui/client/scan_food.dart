@@ -1,5 +1,6 @@
 // « Scanner un aliment » : un seul écran avec deux onglets, Photo (l'IA estime le plat)
 // ou Code-barres (fiche du produit emballé).
+import 'package:camera/camera.dart';
 import 'package:coach212/l10n/l10n.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -118,7 +119,10 @@ class _ScanFoodPageState extends State<ScanFoodPage> {
             Expanded(
               child: mode == ScanMode.barcode
                   ? BarcodeView(onCode: (code) => Navigator.pop(context, ScanResult.code(code)))
-                  : _PhotoPane(picking: picking, onShoot: () => _pick(ImageSource.camera), onGallery: () => _pick(ImageSource.gallery), onTips: _tips),
+                  : _PhotoPane(picking: picking, onShoot: () => _pick(ImageSource.camera), onGallery: () => _pick(ImageSource.gallery), onTips: _tips, onPhoto: (f) {
+                      Sounds.play(Sfx.tap);
+                      Navigator.pop(context, ScanResult.photo(f));
+                    }),
             ),
           ]),
         ),
@@ -169,39 +173,158 @@ class _Tabs extends StatelessWidget {
   }
 }
 
-class _PhotoPane extends StatelessWidget {
-  const _PhotoPane({required this.picking, required this.onShoot, required this.onGallery, required this.onTips});
+class _PhotoPane extends StatefulWidget {
+  const _PhotoPane({required this.picking, required this.onShoot, required this.onGallery, required this.onTips, required this.onPhoto});
   final bool picking;
+  /// Repli si la caméra intégrée n'est pas disponible : appareil photo du téléphone.
   final VoidCallback onShoot;
   final VoidCallback onGallery;
   final VoidCallback onTips;
+  /// Photo prise avec la caméra intégrée.
+  final ValueChanged<XFile> onPhoto;
+
+  @override
+  State<_PhotoPane> createState() => _PhotoPaneState();
+}
+
+class _PhotoPaneState extends State<_PhotoPane> with WidgetsBindingObserver {
+  CameraController? _cam;
+  bool _starting = false;
+  bool _failed = false;
+  bool _shooting = false;
+  bool _flash = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _start();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cam?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // La caméra est rendue au système quand l'app passe en arrière-plan.
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      final c = _cam;
+      _cam = null;
+      c?.dispose();
+      if (mounted) setState(() {});
+    } else if (state == AppLifecycleState.resumed && _cam == null && !_failed) {
+      _start();
+    }
+  }
+
+  Future<void> _start() async {
+    if (!ScannerPage.cameraEnabled || _starting) {
+      if (!ScannerPage.cameraEnabled) setState(() => _failed = true);
+      return;
+    }
+    _starting = true;
+    try {
+      final cams = await availableCameras();
+      if (cams.isEmpty) throw Exception('no camera');
+      final back = cams.firstWhere((c) => c.lensDirection == CameraLensDirection.back, orElse: () => cams.first);
+      final c = CameraController(back, ResolutionPreset.high, enableAudio: false);
+      await c.initialize();
+      if (!mounted) {
+        await c.dispose();
+        return;
+      }
+      setState(() => _cam = c);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      _starting = false;
+    }
+  }
+
+  Future<void> _shoot() async {
+    final c = _cam;
+    if (c == null || !c.value.isInitialized) return widget.onShoot();
+    if (_shooting) return;
+    setState(() => _shooting = true);
+    try {
+      final f = await c.takePicture();
+      widget.onPhoto(f);
+    } catch (_) {
+      widget.onShoot();
+    } finally {
+      if (mounted) setState(() => _shooting = false);
+    }
+  }
+
+  Future<void> _toggleFlash() async {
+    final c = _cam;
+    if (c == null) return;
+    try {
+      await c.setFlashMode(_flash ? FlashMode.off : FlashMode.torch);
+      setState(() => _flash = !_flash);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final cam = _cam;
+    final live = cam != null && cam.value.isInitialized;
+    final busy = widget.picking || _shooting;
     return Column(children: [
-      // Viseur : l'assiette à cadrer, avec les coins du cadre.
+      // Viseur : l'image de la caméra (ou une assiette dessinée si la caméra manque), avec les coins du cadre.
       Expanded(
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: ColoredBox(
             color: inkDeep,
             child: Stack(alignment: Alignment.center, children: [
-              LayoutBuilder(builder: (_, c) {
-                final size = (c.biggest.shortestSide * 0.62).clamp(120.0, 300.0);
-                return Container(
-                  width: size,
-                  height: size,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFF161616),
-                    border: Border.all(color: const Color(0xFF2A2A2A), width: 10),
+              if (live)
+                Positioned.fill(
+                  child: FittedBox(
+                    fit: BoxFit.cover,
+                    clipBehavior: Clip.hardEdge,
+                    child: SizedBox(
+                      // previewSize est en paysage : on l'inverse pour le portrait.
+                      width: cam.value.previewSize?.height ?? 720,
+                      height: cam.value.previewSize?.width ?? 1280,
+                      child: CameraPreview(cam),
+                    ),
                   ),
-                  child: Icon(Icons.restaurant, size: size * 0.34, color: lime.withValues(alpha: 0.85)),
-                );
-              }),
+                )
+              else if (!_failed)
+                const CircularProgressIndicator(color: lime)
+              else
+                LayoutBuilder(builder: (_, c) {
+                  final size = (c.biggest.shortestSide * 0.62).clamp(120.0, 300.0);
+                  return Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF161616),
+                      border: Border.all(color: const Color(0xFF2A2A2A), width: 10),
+                    ),
+                    child: Icon(Icons.restaurant, size: size * 0.34, color: lime.withValues(alpha: 0.85)),
+                  );
+                }),
               for (final a in [Alignment.topLeft, Alignment.topRight, Alignment.bottomLeft, Alignment.bottomRight])
                 Align(alignment: a, child: Padding(padding: const EdgeInsets.all(18), child: _Corner(a))),
+              if (live)
+                Positioned(
+                  top: 12,
+                  child: IconButton.filled(
+                    key: const Key('scan-flash'),
+                    tooltip: tr('Lampe'),
+                    style: IconButton.styleFrom(backgroundColor: _flash ? lime : Colors.black54, foregroundColor: _flash ? ink : Colors.white),
+                    onPressed: _toggleFlash,
+                    icon: Icon(_flash ? Icons.flash_on : Icons.flash_off),
+                  ),
+                ),
               Positioned(
                 bottom: 64,
                 left: 24,
@@ -220,18 +343,18 @@ class _PhotoPane extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-        IconButton.filledTonal(key: const Key('scan-gallery'), tooltip: tr('Choisir dans la galerie'), iconSize: 26, padding: const EdgeInsets.all(14), onPressed: picking ? null : onGallery, icon: const Icon(Icons.photo_library_outlined)),
+        IconButton.filledTonal(key: const Key('scan-gallery'), tooltip: tr('Choisir dans la galerie'), iconSize: 26, padding: const EdgeInsets.all(14), onPressed: busy ? null : widget.onGallery, icon: const Icon(Icons.photo_library_outlined)),
         SizedBox(
           width: 84,
           height: 84,
           child: FilledButton(
             key: const Key('scan-shutter'),
             style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26))),
-            onPressed: picking ? null : onShoot,
-            child: picking ? const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3, color: ink)) : const Icon(Icons.photo_camera, size: 36),
+            onPressed: busy ? null : _shoot,
+            child: busy ? const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3, color: ink)) : const Icon(Icons.photo_camera, size: 36),
           ),
         ),
-        IconButton.filledTonal(key: const Key('scan-tips'), tooltip: tr('Conseils'), iconSize: 26, padding: const EdgeInsets.all(14), onPressed: onTips, icon: const Icon(Icons.lightbulb_outline)),
+        IconButton.filledTonal(key: const Key('scan-tips'), tooltip: tr('Conseils'), iconSize: 26, padding: const EdgeInsets.all(14), onPressed: widget.onTips, icon: const Icon(Icons.lightbulb_outline)),
       ]),
       const SizedBox(height: 10),
       Text(tr('Vérifie et ajuste avant d\'ajouter à ton journal'), style: t.bodySmall, textAlign: TextAlign.center),
