@@ -10,7 +10,6 @@ import 'ui/client/subscription_screen.dart';
 import 'ui/coach/coach_home.dart';
 import 'ui/common.dart';
 import 'ui/lock_screen.dart';
-import 'ui/marketplace/marketplace.dart';
 import 'ui/onboarding.dart';
 import 'ui/password_recovery.dart';
 
@@ -103,7 +102,6 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
     }
     if (user.isCoach) return const CoachHome();
     // Nouveau client : il choisit le Coach IA ou un coach humain de l'annuaire.
-    if (!user.hasClientSpace) return const ChooseCoachScreen();
     final client = s.client!;
     return ListenableBuilder(
       listenable: client,

@@ -14,7 +14,6 @@ import 'common.dart';
 import 'onboarding.dart';
 import 'password_recovery.dart';
 import 'guides.dart';
-import 'marketplace/marketplace.dart';
 import 'client/subscription_screen.dart';
 import 'client/week_plan.dart';
 import 'watch_widgets.dart';
@@ -107,11 +106,6 @@ class SettingsScreen extends StatelessWidget {
             ),
         ],
 
-        // ---------- Mon coach (client) ----------
-        if (!u.isCoach && u.hasClientSpace) ...[
-          SectionTitle(tr('Mon coach')),
-          const MyCoachCard(),
-        ],
 
         // ---------- Sécurité ----------
         SectionTitle(tr('Connexion rapide')),

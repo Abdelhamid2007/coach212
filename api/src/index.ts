@@ -12,6 +12,7 @@ import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LA
 import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
 import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, runAiCoach, runWeeklyAiCoach, startPending, toBase64 } from './ai_coach_db';
 import { langInstruction, parseLang } from './lang';
+import { CHAT_DAILY_LIMIT, CHAT_MAX_CHARS, chatClient, chatJson, sendChat, sentToday } from './ai_chat';
 import { DAILY_LIMIT, foodPhotoClient, friendlyError, giveBackSlot, MAX_BYTES, sniffImageType, takeDailySlot } from './food_photo';
 import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
 import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
@@ -120,29 +121,16 @@ app.post('/auth/register-client', async (c) => {
   const b = await c.req.json<any>().catch(() => ({}));
   if (!validEmail(b.email) || !validPassword(b.password) || !b.name) return bad('Email, nom ou mot de passe (8 caractères min.) invalide');
   if (b.healthConsent !== true) return bad('Le consentement au traitement des données de santé est requis');
-  // Le code est facultatif : sans code, le compte est créé « en attente d'activation ».
-  const code = String(b.invite || '').toUpperCase().trim();
-  let inv: { coach_id: string } | null = null;
-  if (code) {
-    inv = await c.env.DB.prepare('SELECT coach_id FROM invites WHERE code=? AND used_by IS NULL').bind(code).first<{ coach_id: string }>();
-    if (!inv) return c.json({ error: "Code d'invitation invalide ou déjà utilisé" }, 403);
-  }
-  const coachId = inv?.coach_id ?? null;
+  // Coach IA seul : le client est suivi par le Coach IA dès l'inscription (plus de code coach).
   const id = crypto.randomUUID();
   const email = b.email.toLowerCase().trim();
   try {
-    await c.env.DB.batch([
-      c.env.DB.prepare('INSERT INTO users (id,email,name,pass_hash,role,coach_id,health_consent) VALUES (?,?,?,?,?,?,1)')
-        .bind(id, email, String(b.name).slice(0, 100), await hashPassword(b.password), 'client', coachId),
-      ...(inv ? [
-        c.env.DB.prepare('UPDATE invites SET used_by=? WHERE code=? AND used_by IS NULL').bind(id, code),
-        c.env.DB.prepare('INSERT INTO coach_links (id,client_id,coach_id) VALUES (?,?,?)').bind(crypto.randomUUID(), id, coachId),
-      ] : []),
-    ]);
+    await c.env.DB.prepare("INSERT INTO users (id,email,name,pass_hash,role,coach_id,coach_mode,health_consent) VALUES (?,?,?,?,?,NULL,'ia',1)")
+      .bind(id, email, String(b.name).slice(0, 100), await hashPassword(b.password), 'client').run();
   } catch {
     return c.json({ error: 'Cet email est déjà utilisé' }, 409);
   }
-  return c.json(await issue(c, { id, role: 'client', coach_id: coachId, name: b.name, email }));
+  return c.json(await issue(c, { id, role: 'client', coach_id: null, name: b.name, email }));
 });
 
 app.post('/auth/login', async (c) => {
@@ -1566,6 +1554,33 @@ app.get('/users/:uid/scan/:code', async (c) => {
     return c.json({ product, alert: productAlert(product), approximations: profile.approximations });
   } catch (e) {
     return scanError(c, e);
+  }
+});
+
+// Discussion avec le Coach IA : réservée au client lui-même.
+app.get('/me/ai-chat', async (c) => {
+  const me = c.get('user');
+  const { results } = await c.env.DB.prepare('SELECT * FROM ai_chat WHERE user_id=? ORDER BY id DESC LIMIT 100').bind(me.sub).all<any>();
+  return c.json({ messages: results.reverse().map(chatJson), configured: !!c.env.ANTHROPIC_API_KEY, left: Math.max(0, CHAT_DAILY_LIMIT - (await sentToday(c.env.DB, me.sub))) });
+});
+
+app.post('/me/ai-chat', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
+  if (!c.env.ANTHROPIC_API_KEY) return c.json({ error: "Le Coach IA n'est pas encore branché." }, 503);
+  const b = await c.req.json<any>().catch(() => ({}));
+  const text = String(b?.text ?? '').trim();
+  if (!text) return bad('Message vide');
+  if (text.length > CHAT_MAX_CHARS) return bad(`Message trop long (${CHAT_MAX_CHARS} caractères max.)`);
+  if ((await sentToday(c.env.DB, me.sub)) >= CHAT_DAILY_LIMIT) {
+    return c.json({ error: `Tu as envoyé ${CHAT_DAILY_LIMIT} messages au Coach IA aujourd'hui : on reprend demain !` }, 429);
+  }
+  try {
+    const { reply } = await sendChat(c.env.DB, me.sub, text, chatClient(c.env.ANTHROPIC_API_KEY, c.env.AI_MODEL || DEFAULT_MODEL), typeof b?.lang === 'string' ? b.lang : undefined);
+    return c.json({ reply });
+  } catch (e) {
+    console.error('ai-chat', e);
+    return c.json({ error: friendlyError(e).replace("L'analyse de la photo n'a pas abouti", "Le Coach IA n'a pas pu répondre").replace("L'analyse de photo est indisponible", 'Le Coach IA est indisponible') }, 502);
   }
 });
 
