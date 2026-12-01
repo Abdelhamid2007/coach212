@@ -338,3 +338,25 @@
 {"fr": "Dictée indisponible ici : utilise le micro de ton clavier pour dicter.", "ar": "الإملاء الصوتي غير متاح هنا: استعمل ميكروفون لوحة المفاتيح.", "en": "Dictation isn't available here: use your keyboard's microphone to dictate."}
 {"fr": "J'écoute… touche pour arrêter", "ar": "أستمع… اضغط للإيقاف", "en": "Listening… tap to stop"}
 {"fr": "Raconter en vocal", "ar": "احكِ بالصوت", "en": "Tell it by voice"}
+{"fr": "Règles", "ar": "الدورة الشهرية", "en": "Period"}
+{"fr": "Phase folliculaire", "ar": "المرحلة الجريبية", "en": "Follicular phase"}
+{"fr": "Ovulation", "ar": "الإباضة", "en": "Ovulation"}
+{"fr": "Phase lutéale", "ar": "المرحلة الأصفرية", "en": "Luteal phase"}
+{"fr": "Avant les règles", "ar": "قبل الدورة", "en": "Before your period"}
+{"fr": "La faim augmente un peu : mise sur les protéines et les fibres (légumes, légumineuses) pour tenir.", "ar": "الجوع يزيد قليلاً: ركّزي على البروتين والألياف (خضر، قطاني) باش تصبري.", "en": "Hunger rises a little: lean on protein and fibre (vegetables, legumes) to stay full."}
+{"fr": "Pic d'énergie. Échauffe-toi bien : les articulations sont un peu plus souples.", "ar": "قمة الطاقة. سخّني مزيان: المفاصل كتكون ليّنة شوية.", "en": "Energy peak. Warm up well: your joints are a bit looser."}
+{"fr": "Rétention d'eau normale : +0,5 à 2 kg sur la balance, ce n'est pas du gras. Compare ton poids d'un cycle à l'autre.", "ar": "احتباس الماء عادي: +0.5 حتى 2 كلغ فالميزان، ماشي دهون. قارني وزنك من دورة لدورة.", "en": "Normal water retention: +0.5 to 2 kg on the scale, it isn't fat. Compare your weight cycle to cycle."}
+{"fr": "Écoute ton corps : si tu as mal, allège la séance (charges -10 à -20 %) ou fais une marche. Pense au fer : lentilles, viande rouge, épinards.", "ar": "سمعي لجسمك: إلا كان عندك الألم، خففي الحصة (الأوزان -10 حتى -20%) أو تمشّاي. فكري فالحديد: العدس، اللحم الأحمر، السبانخ.", "en": "Listen to your body: if it hurts, lighten the session (loads -10 to -20%) or go for a walk. Think iron: lentils, red meat, spinach."}
+{"fr": "Énergie en hausse : c'est le bon moment pour monter les charges et battre des records.", "ar": "الطاقة طالعة: هادا هو الوقت المناسب باش تزيدي الأوزان وتكسري الأرقام.", "en": "Energy is rising: a good time to add weight and set records."}
+{"fr": "Activer le suivi", "ar": "تفعيل التتبع", "en": "Turn on tracking"}
+{"fr": "Arrêter le suivi", "ar": "إيقاف التتبع", "en": "Stop tracking"}
+{"fr": "Cycle de {} j", "ar": "دورة من {0} يوم", "en": "{0}-day cycle"}
+{"fr": "Jour {} du cycle · {}", "ar": "اليوم {0} من الدورة · {1}", "en": "Cycle day {0} · {1}"}
+{"fr": "Jour {} sur {} · {} · prochaines règles dans {} j environ", "ar": "اليوم {0} من {1} · {2} · الدورة الجاية بعد {3} يوم تقريباً", "en": "Day {0} of {1} · {2} · next period in about {3} days"}
+{"fr": "Le poids qui monte avant les règles, la faim, l'énergie : l'app t'explique ce qui est normal et adapte ses conseils. Visible par toi seule.", "ar": "الوزن اللي كيطلع قبل الدورة، الجوع، الطاقة: التطبيق كيشرح ليك شنو عادي وكيعدّل نصائحه. كتشوفيه غير نتي.", "en": "Weight going up before your period, hunger, energy: the app explains what's normal and adapts its advice. Only you can see it."}
+{"fr": "Mes règles ont commencé", "ar": "بدات الدورة ديالي", "en": "My period started"}
+{"fr": "Mon cycle (facultatif)", "ar": "دورتي (اختياري)", "en": "My cycle (optional)"}
+{"fr": "Noté : jour 1 du cycle", "ar": "تسجّل: اليوم 1 من الدورة", "en": "Noted: cycle day 1"}
+{"fr": "Premier jour de tes dernières règles", "ar": "أول يوم من آخر دورة", "en": "First day of your last period"}
+{"fr": "Suivi du cycle activé", "ar": "تم تفعيل تتبع الدورة", "en": "Cycle tracking on"}
+{"fr": "Suivi du cycle arrêté", "ar": "تم إيقاف تتبع الدورة", "en": "Cycle tracking off"}

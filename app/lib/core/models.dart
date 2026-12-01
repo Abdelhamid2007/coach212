@@ -181,6 +181,8 @@ class Profile {
     this.fastsRamadan = true,
     this.detailsDone = true,
     this.checkinDay = DateTime.friday,
+    this.lastPeriodStart,
+    this.cycleLength = 28,
     this.ramadanActive = false,
     this.stepsGoal,
     Map<String, String>? foodSwaps,
@@ -230,6 +232,9 @@ class Profile {
   bool detailsDone;
   /// Jour du bilan de la semaine (1 = lundi … 7 = dimanche), vendredi par défaut.
   int checkinDay;
+  /// Suivi du cycle (facultatif) : premier jour des dernières règles (AAAA-MM-JJ) et durée du cycle.
+  String? lastPeriodStart;
+  int cycleLength;
   /// Le client est actuellement en période de Ramadan (proposé en mode jeûne chaque jour).
   bool ramadanActive;
   /// Cible de pas par jour choisie par le client (sinon calculée selon l'objectif et le jour).
@@ -274,6 +279,8 @@ class Profile {
         'fastsRamadan': fastsRamadan,
         'detailsDone': detailsDone,
         'checkinDay': checkinDay,
+        'lastPeriodStart': lastPeriodStart,
+        'cycleLength': cycleLength,
         'ramadanActive': ramadanActive,
         if (stepsGoal != null) 'stepsGoal': stepsGoal,
         if (foodSwaps.isNotEmpty) 'foodSwaps': foodSwaps,
@@ -313,6 +320,8 @@ class Profile {
         fastsRamadan: j['fastsRamadan'] as bool? ?? true,
         detailsDone: j['detailsDone'] as bool? ?? true,
         checkinDay: ((j['checkinDay'] as num?)?.toInt() ?? DateTime.friday).clamp(1, 7),
+        lastPeriodStart: j['lastPeriodStart'] as String?,
+        cycleLength: ((j['cycleLength'] as num?)?.toInt() ?? 28).clamp(21, 40),
         ramadanActive: j['ramadanActive'] as bool? ?? false,
         stepsGoal: (j['stepsGoal'] as num?)?.toInt(),
         foodSwaps: {
