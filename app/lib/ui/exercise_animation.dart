@@ -107,7 +107,7 @@ class ExerciseThumb extends StatelessWidget {
 }
 
 /// Fiche de l'exercice avec son animation en grand.
-Future<void> openExerciseAnimation(BuildContext context, ProgramExercise e, {VoidCallback? onYoutube}) => showModalBottomSheet<void>(
+Future<void> openExerciseAnimation(BuildContext context, ProgramExercise e, {VoidCallback? onYoutube, VoidCallback? onSwap}) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -141,6 +141,21 @@ Future<void> openExerciseAnimation(BuildContext context, ProgramExercise e, {Voi
               if (e.note.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(trLines(e.note), style: t.bodySmall),
+              ],
+              if (onSwap != null) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('animation-swap'),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      onSwap();
+                    },
+                    icon: const Icon(Icons.swap_horiz),
+                    label: Text(tr('Appareil absent ? Choisir un autre exercice')),
+                  ),
+                ),
               ],
               if (onYoutube != null) ...[
                 const SizedBox(height: 8),

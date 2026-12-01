@@ -184,4 +184,29 @@ void main() {
     final other = [for (var i = 1; i < 8; i++) day.add(Duration(days: i))].firstWhere((d) => client.dayContext(d).training);
     expect(client.workoutFor(other)!.exercises.map((e) => e.exerciseId), contains('leg_curl'));
   });
+
+  testWidgets('fiche d\'animation : bouton pour choisir un autre exercice', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.currentUser = 'client1';
+    final client = ClientData(Api(client: fake.client, baseUrl: 'http://api'), 'client1')
+      ..profile = (Profile()..place = TrainingPlace.maison..equipment = [Equipment.aucun])
+      ..program = Program('P', [Workout('Jambes', [ProgramExercise('presse', 3, '10-12', 90), ProgramExercise('leg_curl', 3, '12', 60)])]);
+    final day = [for (var i = 0; i < 7; i++) DateTime(2026, 12, 1 + i)].firstWhere((d) => client.dayContext(d).training);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ListenableBuilder(listenable: client, builder: (_, _) => TrainingTab(client: client, date: day)))));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Leg curl').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('exercise-animation')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('animation-swap')));
+    await tester.pumpAndSettle();
+    expect(find.text('Remplacer « Leg curl »'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('swap_leg_curl_glisse')));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(client.daySwaps(day), {'leg_curl': 'leg_curl_glisse'});
+  });
 }
