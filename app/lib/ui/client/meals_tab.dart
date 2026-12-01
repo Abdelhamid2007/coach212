@@ -435,7 +435,7 @@ class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
             onTap: () => Navigator.pop(context, (o.id, always)),
           ),
         if (widget.alternatives.isEmpty)
-          const Padding(padding: EdgeInsets.all(16), child: Text('Aucune alternative compatible avec ton profil. Demande à ton coach.')),
+          Padding(padding: const EdgeInsets.all(16), child: Text(tr('Aucune alternative compatible avec ton profil. Demande à ton Coach IA.'))),
         for (final a in widget.alternatives.where((a) => a.sameGroup)) _tile(a),
         if (widget.alternatives.any((a) => !a.sameGroup)) ...[
           Padding(

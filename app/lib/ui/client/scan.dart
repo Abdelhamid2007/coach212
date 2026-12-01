@@ -251,7 +251,7 @@ class _ProductSheetState extends State<ProductSheet> {
         builder: (ctx) => AlertDialog(
           icon: const Icon(Icons.dangerous, color: Colors.red),
           title: Text(tr('Produit à éviter pour toi')),
-          content: Text(tr('${((alert['reasons'] as List?) ?? []).join('\n')}\n\nTon coach sera informé si tu l\'ajoutes quand même.')),
+          content: Text(tr('${((alert['reasons'] as List?) ?? []).join('\n')}\n\nTon Coach IA en tiendra compte si tu l\'ajoutes quand même.')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
             FilledButton(

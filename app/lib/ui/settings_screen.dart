@@ -10,6 +10,7 @@ import '../services/session.dart';
 import '../services/sounds.dart';
 import 'account_deletion.dart';
 import 'admin/admin_screen.dart';
+import 'admin/owner_dashboard.dart';
 import 'coach/brand_cards.dart';
 import 'common.dart';
 import 'onboarding.dart';
@@ -99,6 +100,17 @@ class SettingsScreen extends StatelessWidget {
           if (u.isAdmin)
             Card(
               child: ListTile(
+                key: const ValueKey('settings_owner_dashboard'),
+                leading: const IconBadge(Icons.insights, color: stepsColor),
+                title: const Text('Tableau de bord propriétaire'),
+                subtitle: const Text('Utilisateurs, usage, coût de l\'IA, paiements, blocage'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OwnerDashboard())),
+              ),
+            ),
+          if (u.isAdmin)
+            Card(
+              child: ListTile(
                 leading: const IconBadge(Icons.admin_panel_settings),
                 title: Text(tr('Tableau de bord Coach212')),
                 subtitle: Text(tr('Tous les coachs, leurs chiffres et leurs abonnements')),
@@ -116,6 +128,19 @@ class SettingsScreen extends StatelessWidget {
         // ---------- Identifiants : nom, email, mot de passe, code de secours ----------
         SectionTitle(tr('Identifiants')),
         const CredentialsCard(),
+
+        // ---------- Confidentialité ----------
+        SectionTitle(tr('Confidentialité')),
+        Card(
+          child: ListTile(
+            key: const ValueKey('settings_privacy'),
+            leading: const IconBadge(Icons.privacy_tip_outlined),
+            title: Text(tr('Politique de confidentialité')),
+            subtitle: Text(tr('Tes données et tes droits (loi 09-08, CNDP)')),
+            trailing: const Icon(Icons.open_in_new, size: 18),
+            onTap: openPrivacyPolicy,
+          ),
+        ),
 
         // ---------- Langue ----------
         SectionTitle(tr('Langue')),

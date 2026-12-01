@@ -441,7 +441,7 @@ class TodayTab extends StatelessWidget {
                 _StepsProgress(
                   steps: steps.round(),
                   goal: t.steps,
-                  source: client.overrides.steps != null ? tr('fixée par ton coach') : (p.stepsGoal != null ? tr('ta cible') : tr('calculée selon ton objectif et ta journée')),
+                  source: client.overrides.steps != null ? tr('fixée pour toi') : (p.stepsGoal != null ? tr('ta cible') : tr('calculée selon ton objectif et ta journée')),
                   onEdit: () => _editStepsGoal(context, t.steps),
                   synced: s.health.supported,
                 ),
@@ -506,7 +506,7 @@ class TodayTab extends StatelessWidget {
                   SectionTitle(tr('Tendance')),
                   if (adj != null)
                     Card(
-                      child: ListTile(leading: const IconBadge(Icons.tune), title: Text(tr('Ajustement proposé à ton coach')), subtitle: Text(adj.reason)),
+                      child: ListTile(leading: const IconBadge(Icons.tune), title: Text(tr('Ajustement suggéré par ton Coach IA')), subtitle: Text(adj.reason)),
                     ),
                   if (predicted != null)
                     Card(
@@ -625,7 +625,7 @@ class TodayTab extends StatelessWidget {
                 ),
                 if (client.overrides.steps != null) ...[
                   const SizedBox(height: 8),
-                  Text(tr('Ton coach a fixé ${client.overrides.steps} pas : sa cible reste prioritaire.'), style: Theme.of(ctx).textTheme.bodySmall, textAlign: TextAlign.center),
+                  Text(tr('Une cible de ${client.overrides.steps} pas a été fixée pour toi : elle reste prioritaire.'), style: Theme.of(ctx).textTheme.bodySmall, textAlign: TextAlign.center),
                 ],
                 const SizedBox(height: 16),
                 FilledButton(onPressed: () => Navigator.pop(ctx, goal.round()), child: Text(tr('Enregistrer ma cible'))),

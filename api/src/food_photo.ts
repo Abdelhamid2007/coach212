@@ -5,6 +5,7 @@
 // Ce sont des ESTIMATIONS : l'app le dit et laisse tout modifier. La photo n'est pas gardée.
 // Les chiffres renvoyés par l'IA sont vérifiés ici (bornes, cohérence calories / macros).
 import Anthropic from '@anthropic-ai/sdk';
+import type { AiTokens } from './ai_usage';
 import { AiCoachError, DEFAULT_MODEL, type AiImage } from './ai_coach';
 
 /** Analyses par client et par jour (coût de l'API). */
@@ -109,7 +110,7 @@ export function parseFoodAnalysis(raw: any): FoodAnalysis {
   return { isFood, dish: isFood ? text(raw.dish, 80) : '', items: isFood ? items : [], note: text(raw.note, 400) };
 }
 
-export type FoodPhotoFn = (image: AiImage, hint: string, langNote?: string) => Promise<{ analysis: FoodAnalysis; model: string }>;
+export type FoodPhotoFn = (image: AiImage, hint: string, langNote?: string) => Promise<{ analysis: FoodAnalysis; model: string; usage?: AiTokens }>;
 
 /** Appel au modèle (même intégration que le Coach IA : JSON imposé, modèle de secours). */
 export function foodPhotoClient(apiKey: string, model = DEFAULT_MODEL, fetchFn?: typeof fetch): FoodPhotoFn {
@@ -140,7 +141,7 @@ export function foodPhotoClient(apiKey: string, model = DEFAULT_MODEL, fetchFn?:
     } catch {
       throw new AiCoachError("Réponse de l'IA illisible, réessaie");
     }
-    return { analysis: parseFoodAnalysis(raw), model: res.model };
+    return { analysis: parseFoodAnalysis(raw), model: res.model, usage: res.usage as AiTokens };
   };
 }
 

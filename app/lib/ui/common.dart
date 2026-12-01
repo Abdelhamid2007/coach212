@@ -3,6 +3,7 @@ import 'package:coach212/l10n/l10n.dart';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/dishes.dart';
@@ -576,3 +577,7 @@ class LanguagePicker extends StatelessWidget {
     );
   }
 }
+
+/// Politique de confidentialité (loi 09-08, CNDP), publiée sur le site.
+const privacyPolicyUrl = 'https://coach212.pages.dev/confidentialite/';
+Future<void> openPrivacyPolicy() => launchUrl(Uri.parse(privacyPolicyUrl), mode: LaunchMode.externalApplication);

@@ -84,8 +84,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Text(tr('Pas de souci.'), style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 6),
                   Text(
-                    tr('Entre l\'email de ton compte : ton coach est prévenu et t\'envoie un code par WhatsApp. '
-                    'Pour un compte coach, c\'est l\'équipe Coach212 qui l\'envoie.'),
+                    tr('Entre l\'email de ton compte : l\'équipe Coach212 est prévenue et t\'envoie un code par WhatsApp.'),
                     style: TextStyle(color: muted),
                   ),
                   const SizedBox(height: 20),

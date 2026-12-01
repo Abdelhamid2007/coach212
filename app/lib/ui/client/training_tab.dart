@@ -108,14 +108,14 @@ class TrainingTab extends StatelessWidget {
       ],
       SectionTitle(tr(program.name)),
       if (client.program == null)
-        Padding(padding: EdgeInsets.only(bottom: 8), child: Text(tr('Programme proposé automatiquement en attendant celui de ton coach.'))),
+        Padding(padding: EdgeInsets.only(bottom: 8), child: Text(tr('Programme créé pour toi selon ton profil, ton matériel et tes jours.'))),
       Card(
         child: ListTile(
           leading: const Icon(Icons.view_week_outlined),
           title: Text(tr('Système : ${(client.program?.split ?? client.activeSplit).label}')),
           subtitle: Text(client.program == null
               ? tr('Conseillé : ${client.activeSplit.timeLabel}')
-              : tr('Programme envoyé par ton coach. Ton choix de système lui reste visible.')),
+              : tr('Programme personnalisé. Tu peux changer de système à tout moment.')),
           trailing: TextButton(
             key: const ValueKey('change_split'),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client, editing: true, initialStep: 4))),
@@ -127,7 +127,7 @@ class TrainingTab extends StatelessWidget {
         child: ListTile(
           leading: const Icon(Icons.directions_run),
           title: Text(tr('Cardio : ${plannedCardio(p).label}')),
-          subtitle: Text(client.program == null ? plannedCardio(p).description : tr('Programme envoyé par ton coach. Ton choix de cardio lui reste visible.')),
+          subtitle: Text(client.program == null ? plannedCardio(p).description : tr('Programme personnalisé. Tu peux changer de cardio à tout moment.')),
           trailing: TextButton(
             key: const ValueKey('change_cardio'),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client, editing: true, initialStep: 4))),

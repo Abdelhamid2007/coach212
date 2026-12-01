@@ -12,6 +12,8 @@ import { cleanListing, cleanReview, COMMENT_MAX, followedDays, followedLabel, LA
 import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_coach';
 import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, runAiCoach, runWeeklyAiCoach, startPending, toBase64 } from './ai_coach_db';
 import { langInstruction, parseLang } from './lang';
+import { BUDGET_MESSAGE, budgetFrom, overAiBudget, recordAiUsage } from './ai_usage';
+import { ownerRoutes, BLOCKED_MESSAGE } from './owner';
 import { CHAT_DAILY_LIMIT, CHAT_MAX_CHARS, chatClient, chatJson, sendChat, sentToday } from './ai_chat';
 import { applyReferral, referralInfo } from './referral';
 import { aiAccess } from './ai_plan';
@@ -142,6 +144,7 @@ app.post('/auth/login', async (c) => {
   const b = await c.req.json<any>().catch(() => ({}));
   const u = await c.env.DB.prepare('SELECT * FROM users WHERE email=?').bind(String(b.email || '').toLowerCase().trim()).first<any>();
   if (!u || !(await verifyPassword(String(b.password || ''), u.pass_hash))) return c.json({ error: 'Email ou mot de passe incorrect' }, 401);
+  if (u.blocked_at) return c.json({ error: BLOCKED_MESSAGE, code: 'account_blocked' }, 403);
   return c.json(await issue(c, u));
 });
 
@@ -340,8 +343,10 @@ app.use('*', async (c, next) => {
   const claims = h.startsWith('Bearer ') ? await verifyJwt(h.slice(7), c.env.JWT_SECRET) : null;
   if (!claims) return c.json({ error: 'Non connecté' }, 401);
   // Compte supprimé : son ancien jeton ne sert plus à rien.
-  const alive = await c.env.DB.prepare('SELECT deleted_at, session_version FROM users WHERE id=?').bind(claims.sub).first<any>();
+  const alive = await c.env.DB.prepare('SELECT deleted_at, session_version, blocked_at FROM users WHERE id=?').bind(claims.sub).first<any>();
   if (!alive || alive.deleted_at) return c.json({ error: 'Ce compte a été supprimé', code: 'account_deleted' }, 401);
+  // Compte bloqué par le propriétaire : plus aucun accès tant qu'il n'est pas débloqué.
+  if (alive.blocked_at) return c.json({ error: BLOCKED_MESSAGE, code: 'account_blocked' }, 403);
   // Mot de passe changé depuis un autre appareil : ce jeton ne sert plus.
   if ((claims.sv ?? 0) !== (alive.session_version ?? 0)) return c.json({ error: 'Mot de passe changé : reconnecte-toi', code: 'session_expired' }, 401);
   c.set('user', claims);
@@ -362,6 +367,8 @@ app.route('/', stripeRoutes());
 app.route('/', platformRoutes(isAdmin));
 // Identifiants (nom, email, mot de passe, code de secours) et codes « mot de passe oublié » envoyés par le coach.
 app.route('/', credentialRoutes(issue, isAdmin));
+// Tableau de bord du propriétaire : utilisateurs, usage, coût de l'IA, paiements, blocage.
+app.route('/', ownerRoutes(isAdmin));
 
 /** Le demandeur peut-il lire/écrire les données de `uid` ? (lui-même, ou son coach) */
 async function canAccess(c: any, uid: string): Promise<boolean> {
@@ -1648,6 +1655,7 @@ app.post('/me/ai-chat', async (c) => {
   if ((await sentToday(c.env.DB, me.sub)) >= CHAT_DAILY_LIMIT) {
     return c.json({ error: `Tu as envoyé ${CHAT_DAILY_LIMIT} messages au Coach IA aujourd'hui : on reprend demain !` }, 429);
   }
+  if (await overAiBudget(c.env.DB, me.sub, budgetFrom(await readSettings(c.env.DB)))) return c.json({ error: BUDGET_MESSAGE, code: 'ai_budget' }, 429);
   try {
     const { reply } = await sendChat(c.env.DB, me.sub, text, chatClient(c.env.ANTHROPIC_API_KEY, c.env.AI_MODEL || DEFAULT_MODEL), typeof b?.lang === 'string' ? b.lang : undefined);
     return c.json({ reply });
@@ -1673,6 +1681,7 @@ app.post('/users/:uid/food-photo', async (c) => {
   if (!type) return bad('Format de photo non pris en charge : prends la photo en JPEG ou PNG.');
   const hint = String(form?.get('hint') ?? '').trim().slice(0, 300);
   const day = today();
+  if (await overAiBudget(c.env.DB, uid, budgetFrom(await readSettings(c.env.DB)))) return c.json({ error: BUDGET_MESSAGE, code: 'ai_budget' }, 429);
   if (!(await takeDailySlot(c.env.DB, uid, day))) {
     return c.json({ error: `Tu as fait ${DAILY_LIMIT} analyses de photo aujourd'hui : réessaie demain ou ajoute l'aliment à la main.` }, 429);
   }
@@ -1681,7 +1690,8 @@ app.post('/users/:uid/food-photo', async (c) => {
     // Langue envoyée par l'app (sinon celle du compte) : noms des aliments et note dans cette langue.
     const row = await c.env.DB.prepare('SELECT lang FROM users WHERE id=?').bind(uid).first<any>();
     const lang = parseLang(form?.get('lang') ?? row?.lang);
-    const { analysis, model } = await analyse({ label: 'Photo du repas', mediaType: type, data: toBase64(bytes) }, hint, langInstruction(lang));
+    const { analysis, model, usage } = await analyse({ label: 'Photo du repas', mediaType: type, data: toBase64(bytes) }, hint, langInstruction(lang));
+    await recordAiUsage(c.env.DB, uid, 'photo', model, usage);
     return c.json({ ...analysis, model });
   } catch (e) {
     await giveBackSlot(c.env.DB, uid, day);
@@ -1726,6 +1736,8 @@ export default {
       return;
     }
     ctx.waitUntil(sendReminders(env.DB).then((n) => console.log(`Relances envoyées : ${n}`)));
+    // Suivi du coût de l'IA : gardé 12 mois au plus (politique de confidentialité).
+    ctx.waitUntil(env.DB.prepare("DELETE FROM ai_usage WHERE day < date('now','-12 months')").run().then(() => undefined));
     // Coach IA : le bilan du vendredi lance l'analyse ; le dimanche, rattrapage pour ceux qui ne l'ont pas envoyé.
     if (new Date().getUTCDay() === 0) ctx.waitUntil(runWeeklyAiCoach(env).then((r) => console.log(`Coach IA : ${r.done} analyses, ${r.errors} erreurs`)));
   },

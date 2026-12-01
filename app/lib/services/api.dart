@@ -266,6 +266,16 @@ class Api {
   Future<void> deleteLogo() => delete('/coach/brand/logo');
 
   // ----- Propriétaire Coach212 : tous les coachs et leurs abonnements -----
+  // Tableau de bord du propriétaire : utilisateurs, usage, coût de l'IA, paiements, blocage.
+  Future<Map<String, dynamic>> ownerSummary({int days = 30}) async => await get('/admin/owner/summary?days=$days') as Map<String, dynamic>;
+  Future<Map<String, dynamic>> ownerUsers({String q = '', String? status, int page = 0}) async =>
+      await get('/admin/owner/users?q=${Uri.encodeQueryComponent(q)}&page=$page${status == null ? '' : '&status=$status'}') as Map<String, dynamic>;
+  Future<Map<String, dynamic>> ownerUser(String id) async => await get('/admin/owner/users/$id') as Map<String, dynamic>;
+  Future<void> ownerBlock(String id, String reason) => post('/admin/owner/users/$id/block', {'reason': reason});
+  Future<void> ownerUnblock(String id) => post('/admin/owner/users/$id/unblock');
+  Future<Map<String, dynamic>> ownerPayments({int page = 0}) async => await get('/admin/owner/payments?page=$page') as Map<String, dynamic>;
+  Future<void> ownerSetAiBudget({required num capDh, required num usdMad}) => put('/admin/owner/ai-budget', {'capDh': capDh, 'usdMad': usdMad});
+
   Future<Map<String, dynamic>> adminOverview() async => await get('/admin/overview') as Map<String, dynamic>;
   /// Commission de Coach212 sur les paiements par carte (Stripe), en %.
   Future<num> adminSetFee(num percent) async => (await put('/admin/settings', {'feePercent': percent}))['feePercent'] as num;

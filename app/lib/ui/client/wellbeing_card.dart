@@ -21,7 +21,7 @@ class WellbeingCard extends StatelessWidget {
         if (w.feelsFine) {
           toast(context, tr('Super, bonne journée ! 💪'));
         } else {
-          toast(context, notified ? tr('Ton coach a été prévenu. Regarde tes recommandations.') : tr('Recommandations prêtes.'));
+          toast(context, notified ? tr('Ton Coach IA en tient compte. Regarde tes recommandations.') : tr('Recommandations prêtes.'));
           if (w.skipTraining && ctx.training) {
             // La séance prévue n'est pas adaptée : on propose tout de suite le repos.
             await _offerRest(context);
@@ -77,7 +77,7 @@ class WellbeingCard extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(tr('Comment te sens-tu aujourd\'hui ?'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  Text(tr('Ton programme s\'adapte et ton coach est prévenu.'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+                  Text(tr('Ton programme s\'adapte à ton état du jour.'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
                 ]),
               ),
             ]),
@@ -143,7 +143,7 @@ class WellbeingCard extends StatelessWidget {
           Row(children: [
             Icon(Icons.notifications_active, size: 16, color: stepsColor),
             const SizedBox(width: 6),
-            Expanded(child: Text(tr('Ton coach a été prévenu et peut adapter ton programme.'), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant))),
+            Expanded(child: Text(tr('Ton Coach IA en tient compte et adapte ton programme.'), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant))),
           ]),
           const Divider(height: 24),
           Text(tr('Mes recommandations'), style: TextStyle(fontWeight: FontWeight.w800)),
@@ -248,7 +248,7 @@ class _WellbeingSheetState extends State<_WellbeingSheet> {
             maxLines: 3,
             minLines: 2,
             maxLength: 500,
-            decoration: InputDecoration(labelText: tr('Précisions pour ton coach (facultatif)'), hintText: tr('Ex. 38,5 °C depuis hier soir, mal au genou droit…')),
+            decoration: InputDecoration(labelText: tr('Précisions pour ton Coach IA (facultatif)'), hintText: tr('Ex. 38,5 °C depuis hier soir, mal au genou droit…')),
           ),
           const SizedBox(height: 8),
           FilledButton.icon(
