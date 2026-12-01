@@ -101,6 +101,8 @@ void main() {
         scrollable: find.ancestor(of: find.byType(Card).first, matching: find.byType(Scrollable)).first);
     expect(find.textContaining('Programme'), findsWidgets);
     await tapText(tester, 'Progrès');
+    expect(find.byKey(const Key('month-recap')), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Poids'), 200, scrollable: _vertical());
     expect(find.text('Poids'), findsOneWidget);
     await tapText(tester, 'Coach');
     expect(find.text('Ton Coach IA'), findsOneWidget);

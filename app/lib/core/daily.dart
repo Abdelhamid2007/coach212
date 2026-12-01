@@ -341,14 +341,21 @@ class Achievement {
   final String id, label, emoji;
 }
 
-List<Achievement> earnedBadges({required int streakDays, required int totalSessions, required double kgChange, required int checkins, int challengesWon = 0}) => [
+List<Achievement> earnedBadges({required int streakDays, required int totalSessions, required double kgChange, required int checkins, int challengesWon = 0, int records = 0, int fullWeeks = 0, double waistChange = 0}) => [
       if (streakDays >= 3) Achievement('streak3', tr('3 jours d\'affilée'), '🔥'),
       if (streakDays >= 7) Achievement('streak7', tr('Une semaine complète'), '🏅'),
       if (streakDays >= 30) Achievement('streak30', tr('30 jours de suite'), '🏆'),
       if (totalSessions >= 1) Achievement('first', tr('Première séance'), '💪'),
+      if (totalSessions >= 10) Achievement('s10', tr('10 séances'), '💥'),
       if (totalSessions >= 25) Achievement('s25', tr('25 séances'), '⚡'),
+      if (totalSessions >= 50) Achievement('s50', tr('50 séances'), '🚀'),
+      if (records >= 1) Achievement('pr1', tr('Premier record'), '🏋️'),
+      if (records >= 10) Achievement('pr10', tr('10 records battus'), '🏆'),
+      if (fullWeeks >= 4) Achievement('w4', tr('4 semaines sans rater une séance'), '📅'),
+      if (waistChange <= -3) Achievement('waist3', tr('-3 cm de tour de taille'), '📏'),
       if (kgChange.abs() >= 2) Achievement('kg2', tr('2 kg de changement'), '📉'),
       if (kgChange.abs() >= 5) Achievement('kg5', tr('5 kg de changement'), '🎯'),
+      if (kgChange.abs() >= 10) Achievement('kg10', tr('10 kg de changement'), '🌟'),
       if (checkins >= 4) Achievement('ck4', tr('4 bilans envoyés'), '📝'),
       if (challengesWon >= 1) Achievement('defi1', tr('Premier défi réussi'), '🏁'),
       if (challengesWon >= 5) Achievement('defi5', tr('5 défis réussis'), '🥇'),

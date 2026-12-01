@@ -320,3 +320,21 @@
 {"fr": "vendredi", "ar": "الجمعة", "en": "Friday"}
 {"fr": "samedi", "ar": "السبت", "en": "Saturday"}
 {"fr": "dimanche", "ar": "الأحد", "en": "Sunday"}
+{"fr": "10 séances", "ar": "10 حصص", "en": "10 workouts"}
+{"fr": "50 séances", "ar": "50 حصة", "en": "50 workouts"}
+{"fr": "Premier record", "ar": "أول رقم قياسي", "en": "First record"}
+{"fr": "10 records battus", "ar": "10 أرقام قياسية", "en": "10 records broken"}
+{"fr": "4 semaines sans rater une séance", "ar": "4 أسابيع بدون تفويت حصة", "en": "4 weeks without missing a workout"}
+{"fr": "-3 cm de tour de taille", "ar": "-3 سم من محيط الخصر", "en": "-3 cm off your waist"}
+{"fr": "10 kg de changement", "ar": "10 كلغ من التغيير", "en": "10 kg of change"}
+{"fr": "Nouvelle victoire !", "ar": "انتصار جديد!", "en": "New win!"}
+{"fr": "Super !", "ar": "رائع!", "en": "Great!"}
+{"fr": "Mon mois (30 derniers jours)", "ar": "شهري (آخر 30 يوماً)", "en": "My month (last 30 days)"}
+{"fr": "Taille {}", "ar": "الخصر {0}", "en": "Waist {0}"}
+{"fr": "{} séances", "ar": "{0} حصص", "en": "{0} workouts"}
+{"fr": "{} records", "ar": "{0} أرقام قياسية", "en": "{0} records"}
+{"fr": "{} jours notés", "ar": "{0} أيام مسجلة", "en": "{0} days logged"}
+{"fr": "Compare tes photos avant / après plus bas.", "ar": "قارن صورك قبل / بعد في الأسفل.", "en": "Compare your before / after photos below."}
+{"fr": "Dictée indisponible ici : utilise le micro de ton clavier pour dicter.", "ar": "الإملاء الصوتي غير متاح هنا: استعمل ميكروفون لوحة المفاتيح.", "en": "Dictation isn't available here: use your keyboard's microphone to dictate."}
+{"fr": "J'écoute… touche pour arrêter", "ar": "أستمع… اضغط للإيقاف", "en": "Listening… tap to stop"}
+{"fr": "Raconter en vocal", "ar": "احكِ بالصوت", "en": "Tell it by voice"}
