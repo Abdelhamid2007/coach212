@@ -171,10 +171,10 @@ List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl, {DateTime
   if (includeWeighIn && !day.fasting) {
     out.add(Reminder(formatMinutes(wake + 10), tr('Pesée du matin ⚖️'), tr('À jeun, après être passé aux toilettes'), 'pesee'));
   }
-  if (date?.weekday == DateTime.friday) {
-    // Bilan hebdomadaire du vendredi, vers 10 h (une heure après le réveil pour les lève-tard).
+  if (date?.weekday == p.checkinDay) {
+    // Bilan de la semaine, le jour choisi (vendredi par défaut), vers 10 h (une heure après le réveil pour les lève-tard).
     out.add(Reminder(formatMinutes(math.max(bilanMinutes, wake + 60)), tr('Bilan de la semaine 📸'),
-        tr('4 photos (face, dos, profil droit, profil gauche), poids et mensurations : ton coach ajuste ton plan.'), 'bilan'));
+        tr('Poids, tour de taille et ressenti en 1 minute : ton Coach IA ajuste ton plan.'), 'bilan'));
   }
   out.add(Reminder(formatMinutes(parseMinutes(bedtime(p.wakeTime, p.sleepHours)) - 30), tr('Prépare-toi à dormir 😴'),
       tr('Couche-toi à ${bedtime(p.wakeTime, p.sleepHours)} pour ${p.sleepHours} h de sommeil'), 'coucher'));

@@ -6,7 +6,7 @@ import 'package:coach212/core/training.dart';
 import 'package:coach212/services/api.dart';
 import 'package:coach212/services/session.dart';
 import 'package:coach212/ui/ai_coach_card.dart';
-import 'package:coach212/ui/client/progress_tab.dart' show bilanDue;
+import 'package:coach212/ui/client/progress_tab.dart' show bilanDue, photosNeeded;
 import 'package:coach212/ui/client/scan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,6 +93,20 @@ void main() {
       expect(bilanDue(c, DateTime(2026, 12, 7, 18)), isFalse); // lundi
       c.checkins = [{'id': '2026-12-05', 'date': '2026-12-05', 'data': {}}];
       expect(bilanDue(c, DateTime(2026, 12, 6, 18)), isFalse);
+    });
+
+    test('jour du bilan choisi par le client, et photos toutes les 2 semaines', () {
+      final c = ClientData(Api(client: FakeBackend().client, baseUrl: 'http://api'), 'x')..profile = (Profile()..checkinDay = DateTime.monday);
+      expect(bilanDue(c, DateTime(2026, 12, 4, 12)), isFalse); // vendredi
+      expect(bilanDue(c, DateTime(2026, 12, 7, 12)), isTrue); // lundi
+      expect(bilanDue(c, DateTime(2026, 12, 9, 12)), isTrue); // mercredi, rattrapage
+      expect(bilanDue(c, DateTime(2026, 12, 10, 12)), isFalse);
+      final ctx = DayContext(mode: DayMode.bureau, place: TrainingPlace.salle);
+      expect(remindersForDay(c.profile!, ctx, 3000, date: DateTime(2026, 12, 7)).where((r) => r.kind == 'bilan'), hasLength(1));
+      expect(photosNeeded(c, DateTime(2026, 12, 7)), isTrue);
+      c.photos = [for (final pose in ['face', 'dos', 'gauche', 'droite']) {'id': pose, 'date': '2026-11-30', 'data': {'pose': pose}}];
+      expect(photosNeeded(c, DateTime(2026, 12, 7)), isFalse);
+      expect(photosNeeded(c, DateTime(2026, 12, 14)), isTrue);
     });
 
     test('la charge fixée par l\'IA passe avant la double progression, jusqu\'à la séance suivante', () {

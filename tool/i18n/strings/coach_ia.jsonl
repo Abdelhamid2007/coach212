@@ -294,3 +294,29 @@
 {"fr": "Ajouter au journal", "ar": "أضف إلى السجل", "en": "Add to log"}
 {"fr": "Plat partagé ou dehors", "ar": "طبق مشترك أو خارجاً", "en": "Shared or eating out"}
 {"fr": "Plat partagé ou repas dehors (estimé)", "ar": "طبق مشترك أو وجبة خارجية (تقديري)", "en": "Shared dish or eating out (estimated)"}
+{"fr": "Mariage", "ar": "عرس", "en": "Wedding"}
+{"fr": "Aïd", "ar": "العيد", "en": "Eid"}
+{"fr": "Invités ou repas de famille", "ar": "ضيوف أو عشاء عائلي", "en": "Guests or family meal"}
+{"fr": "Restaurant", "ar": "مطعم", "en": "Restaurant"}
+{"fr": "Anniversaire", "ar": "عيد ميلاد", "en": "Birthday"}
+{"fr": "{} : {} kcal gardées pour le repas de fête.", "ar": "{0}: {1} سعرة محفوظة لوجبة الحفل.", "en": "{0}: {1} kcal kept for the celebration meal."}
+{"fr": "Lendemain de fête : {} kcal de moins, sans sauter de repas.", "ar": "اليوم الموالي للحفل: {0} سعرة أقل، بدون تفويت وجبات.", "en": "Day after the party: {0} fewer kcal, without skipping meals."}
+{"fr": "Repas allégés pour garder de la place au repas de fête.", "ar": "وجبات أخف لترك مكان لوجبة الحفل.", "en": "Lighter meals to keep room for the celebration meal."}
+{"fr": "{} : profite !", "ar": "{0}: استمتع!", "en": "{0}: enjoy!"}
+{"fr": "Tes repas du jour sont allégés pour garder {} kcal au repas de fête. Demain, {} kcal de moins, sans sauter de repas.", "ar": "وجبات اليوم أخف لتترك {0} سعرة لوجبة الحفل. غداً {1} سعرة أقل، بدون تفويت وجبات.", "en": "Today's meals are lighter to keep {0} kcal for the celebration meal. Tomorrow, {1} fewer kcal, without skipping meals."}
+{"fr": "Retirer l'occasion", "ar": "إزالة المناسبة", "en": "Remove the occasion"}
+{"fr": "Une occasion aujourd'hui ?", "ar": "مناسبة اليوم؟", "en": "An occasion today?"}
+{"fr": "Mariage, Aïd, invités, restaurant : ton plan s'adapte pour que tu en profites.", "ar": "عرس، عيد، ضيوف، مطعم: خطتك تتأقلم لتستمتع.", "en": "Wedding, Eid, guests, restaurant: your plan adapts so you can enjoy it."}
+{"fr": "Quelle occasion ?", "ar": "أي مناسبة؟", "en": "Which occasion?"}
+{"fr": "Poids, tour de taille et ressenti en 1 minute : ton Coach IA ajuste ton plan.", "ar": "الوزن، محيط الخصر والإحساس في دقيقة: مدربك الذكي يعدّل خطتك.", "en": "Weight, waist and how you feel in 1 minute: your AI Coach adjusts your plan."}
+{"fr": "4 photos (toutes les 2 semaines), poids et tour de taille : ton Coach IA compare et ajuste ton plan.", "ar": "4 صور (كل أسبوعين)، الوزن ومحيط الخصر: مدربك الذكي يقارن ويعدّل خطتك.", "en": "4 photos (every 2 weeks), weight and waist: your AI Coach compares and adjusts your plan."}
+{"fr": "Ton Coach IA a ajusté ton plan", "ar": "مدربك الذكي عدّل خطتك", "en": "Your AI Coach adjusted your plan"}
+{"fr": "Jour de mon bilan", "ar": "يوم الحصيلة", "en": "My check-in day"}
+{"fr": "Bilan le {}", "ar": "الحصيلة يوم {0}", "en": "Check-in on {0}"}
+{"fr": "lundi", "ar": "الإثنين", "en": "Monday"}
+{"fr": "mardi", "ar": "الثلاثاء", "en": "Tuesday"}
+{"fr": "mercredi", "ar": "الأربعاء", "en": "Wednesday"}
+{"fr": "jeudi", "ar": "الخميس", "en": "Thursday"}
+{"fr": "vendredi", "ar": "الجمعة", "en": "Friday"}
+{"fr": "samedi", "ar": "السبت", "en": "Saturday"}
+{"fr": "dimanche", "ar": "الأحد", "en": "Sunday"}
