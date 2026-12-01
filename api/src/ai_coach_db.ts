@@ -84,7 +84,7 @@ export async function aiHistory(db: Db, uid: string, limit = 20) {
   return results;
 }
 
-async function records(db: Db, uid: string, kind: string, from: string) {
+export async function records(db: Db, uid: string, kind: string, from: string) {
   const { results } = await db.prepare('SELECT date,data FROM records WHERE user_id=? AND kind=? AND date>=? ORDER BY date, id LIMIT 2000').bind(uid, kind, from).all<any>();
   return results.map((r) => ({ date: r.date as string, data: JSON.parse(r.data) }));
 }

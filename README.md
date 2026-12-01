@@ -5,6 +5,8 @@ Un seul code Flutter pour le site web et l'app Android, un backend Cloudflare gr
 
 ## Ce que fait l'app (phase 1)
 
+> **Coach IA seul (décembre 2026)** : Coach212 suit désormais chaque client avec le Coach IA. Les clients n'ont plus d'annuaire, de choix de coach ni de code coach : l'espace s'ouvre dès l'inscription (`coach_mode='ia'`), et la migration `0024_coach_ia_seul.sql` a passé tous les clients au Coach IA (l'historique reste dans `coach_links`). L'onglet **Coach** est une **discussion avec le Coach IA** (`api/src/ai_chat.ts`, 40 messages par jour) qui connaît le profil, les cibles, le journal et les séances du client, en français, darija, arabe ou anglais, sans diagnostic médical. Les écrans coach ci-dessous restent dans le code pour le propriétaire.
+
 **Marketplace (clients et coachs)**
 - À l'inscription, le client choisit **le Coach IA** (gratuit) ou **un coach humain** dans l'annuaire : photo, note, nombre d'avis, accroche, ville, en ligne/présentiel, spécialités et prix « à partir de ». Filtres et tri (mieux notés, prix). Le code d'invitation du coach reste possible (« J'ai un code »).
 - La fiche du coach reprend sa page de vente et ajoute les **avis vérifiés**. « Choisir ce coach » envoie le questionnaire dans « Ma page » du coach (étiquette « Via l'annuaire ») ; en attendant, le Coach IA suit le client. Si le coach accepte, le client est rattaché tout de suite (sans code) et, si la formule choisie existe dans « Paiements », son abonnement est créé.

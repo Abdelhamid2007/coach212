@@ -102,7 +102,7 @@ describe('marketplace : du choix du coach à l\'avis', () => {
     // Le client s'inscrit sans code : il doit choisir son coach.
     const reg = await json('/auth/register-client', { method: 'POST', body: JSON.stringify({ email: 's@m.ma', password: 'motdepasse', name: 'Sara Alaoui', healthConsent: true }) }, null);
     let client = reg.token;
-    expect(await json('/me', {}, client)).toMatchObject({ coachId: null, coachMode: null, coachRequest: null });
+    expect(await json('/me', {}, client)).toMatchObject({ coachId: null, coachMode: 'ia', coachRequest: null });
 
     // Coach pas encore visible : il lui manque l'interrupteur et la page.
     let listing = await json('/coach/listing');

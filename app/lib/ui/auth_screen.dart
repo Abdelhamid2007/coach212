@@ -258,19 +258,19 @@ class _AuthScreenState extends State<AuthScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _Tabs(
         value: mode.index,
-        labels: ['Connexion', tr('Je suis client'), 'Coach'],
+        labels: [tr('Connexion'), tr('Créer un compte')],
         onChanged: (i) => setState(() => mode = _Mode.values[i]),
       ),
       const SizedBox(height: 20),
       Text(
-        switch (mode) { _Mode.login => tr('Content de te revoir'), _Mode.client => tr('Rejoins ton coach'), _Mode.coach => tr('Espace coach') },
+        switch (mode) { _Mode.login => tr('Content de te revoir'), _Mode.client => tr('Commence avec ton Coach IA'), _Mode.coach => tr('Espace coach') },
         style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4),
       ),
       const SizedBox(height: 4),
       Text(
         switch (mode) {
           _Mode.login => tr('Connecte-toi pour retrouver ton suivi.'),
-          _Mode.client => tr('Crée ton compte. Tu l\'activeras avec le code envoyé par ton coach.'),
+          _Mode.client => tr('Crée ton compte gratuit : ton plan repas et tes séances sont prêts en 2 minutes.'),
           _Mode.coach => tr('Crée ton espace coach : 14 jours d\'essai gratuit, sans carte bancaire.'),
         },
         style: TextStyle(color: muted),
@@ -318,7 +318,7 @@ class _AuthScreenState extends State<AuthScreen> {
           checkColor: _onMint,
           title: Text(
             tr('J\'accepte que mes données de santé (poids, mesures, photos, maladies, allergies) soient enregistrées '
-            'et visibles uniquement par moi et mon coach.'),
+            'et analysées uniquement pour mon suivi par le Coach IA.'),
             style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.75)),
           ),
         ),
@@ -333,7 +333,7 @@ class _AuthScreenState extends State<AuthScreen> {
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(Icons.lock, size: 13, color: muted),
         const SizedBox(width: 6),
-        Flexible(child: Text(tr('Données chiffrées, visibles par toi et ton coach'), style: TextStyle(color: muted, fontSize: 12), textAlign: TextAlign.center)),
+        Flexible(child: Text(tr('Données chiffrées, visibles par toi seul'), style: TextStyle(color: muted, fontSize: 12), textAlign: TextAlign.center)),
       ]),
     ]);
   }

@@ -195,3 +195,19 @@
 {"fr":"Record {} reps","ar":"رقم قياسي {0} تكرار","en":"Record {0} reps"}
 {"fr":"{} séance{}","ar":"{0} حصة","en":"{0} session(s)"}
 {"fr":"~{} kg","ar":"~{0} كغ","en":"~{0} kg"}
+{"fr":"Connexion","ar":"تسجيل الدخول","en":"Log in"}
+{"fr":"Créer un compte","ar":"إنشاء حساب","en":"Sign up"}
+{"fr":"Commence avec ton Coach IA","ar":"ابدأ مع مدربك الذكي","en":"Start with your AI Coach"}
+{"fr":"Crée ton compte gratuit : ton plan repas et tes séances sont prêts en 2 minutes.","ar":"أنشئ حسابك المجاني: خطة وجباتك وحصصك جاهزة في دقيقتين.","en":"Create your free account: your meal plan and workouts are ready in 2 minutes."}
+{"fr":"J'accepte que mes données de santé (poids, mesures, photos, maladies, allergies) soient enregistrées et analysées uniquement pour mon suivi par le Coach IA.","ar":"أوافق على حفظ بياناتي الصحية (الوزن، القياسات، الصور، الأمراض، الحساسية) وتحليلها فقط لمتابعتي من طرف المدرب الذكي.","en":"I agree that my health data (weight, measurements, photos, conditions, allergies) is stored and analyzed only for my follow-up by the AI Coach."}
+{"fr":"Données chiffrées, visibles par toi seul","ar":"بيانات مشفّرة، تراها أنت فقط","en":"Encrypted data, visible only to you"}
+{"fr":"Je suis invité à un mariage ce soir, je fais comment ?","ar":"عندي عرس الليلة، كيف أتصرف؟","en":"I'm invited to a wedding tonight, what should I do?"}
+{"fr":"J'ai faim le soir, que manger de léger ?","ar":"أجوع في المساء، ماذا آكل خفيفاً؟","en":"I get hungry in the evening, what light food can I eat?"}
+{"fr":"J'ai mal au genou, je remplace quoi à la séance ?","ar":"عندي ألم في الركبة، ماذا أغيّر في الحصة؟","en":"My knee hurts, what should I swap in my workout?"}
+{"fr":"Je n'ai pas trouvé de poulet, je mange quoi à la place ?","ar":"لم أجد الدجاج، ماذا آكل بدلاً منه؟","en":"I couldn't find chicken, what can I eat instead?"}
+{"fr":"Ton Coach IA","ar":"مدربك الذكي","en":"Your AI Coach"}
+{"fr":"Pose-lui toutes tes questions, à toute heure, en français, en darija ou en arabe. Il connaît ton profil, ton plan et ta semaine.","ar":"اطرح عليه كل أسئلتك في أي وقت، بالفرنسية أو الدارجة أو العربية. يعرف ملفك وخطتك وأسبوعك.","en":"Ask it anything, any time, in French, Darija or Arabic. It knows your profile, your plan and your week."}
+{"fr":"Conversation indisponible pour l'instant.","ar":"المحادثة غير متاحة حالياً.","en":"Chat unavailable for now."}
+{"fr":"Ton coach écrit…","ar":"مدربك يكتب…","en":"Your coach is typing…"}
+{"fr":"Encore {} messages aujourd'hui","ar":"{0} رسائل متبقية اليوم","en":"{0} messages left today"}
+{"fr":"Écris à ton coach…","ar":"اكتب لمدربك…","en":"Write to your coach…"}

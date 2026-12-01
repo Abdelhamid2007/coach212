@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/session.dart';
 import '../account_deletion.dart';
+import '../ai_coach_card.dart' show aiColor;
 import '../common.dart';
-import '../messages_screen.dart';
-import '../marketplace/marketplace.dart';
 import '../settings_screen.dart';
+import 'ai_chat_screen.dart';
 import 'meals_tab.dart';
 import 'progress_tab.dart';
 import 'subscription_screen.dart';
@@ -37,11 +37,11 @@ class _ClientHomeState extends State<ClientHome> {
     final s = AppScope.of(context);
     final c = widget.client;
     final pages = [
-      TodayTab(client: c, date: date, onMessageCoach: s.user!.coachId != null ? () => setState(() => tab = 4) : null),
+      TodayTab(client: c, date: date, onMessageCoach: () => setState(() => tab = 4)),
       MealsTab(client: c, date: date),
       TrainingTab(client: c, date: date),
       ProgressTab(client: c),
-      if (s.user!.coachId != null) MessagesScreen(otherId: s.user!.coachId!, otherName: s.user!.coachName ?? tr('Coach'), embedded: true),
+      const AiChatScreen(),
     ];
     final today = DateTime.now();
     final isToday = isoDate(date) == isoDate(today);
@@ -63,15 +63,9 @@ class _ClientHomeState extends State<ClientHome> {
               ])
             : tab == 4
                 ? Row(children: [
-                    UserAvatar(name: s.user!.coachName ?? tr('Coach'), url: s.user!.coachAvatarUrl, size: 36),
+                    const Icon(Icons.auto_awesome, color: aiColor),
                     const SizedBox(width: 10),
-                    Flexible(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.user!.coachName ?? tr('Mon coach'), overflow: TextOverflow.ellipsis),
-                        if (brand != null && brand.name != s.user!.coachName)
-                          Text(brand.name, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
-                      ]),
-                    ),
+                    Flexible(child: Text(tr('Coach IA'), overflow: TextOverflow.ellipsis)),
                   ])
                 : Text(tr('Ma progression')),
         actions: [
@@ -89,7 +83,6 @@ class _ClientHomeState extends State<ClientHome> {
       body: Column(children: [
         const SubscriptionBanner(),
         const NoticesBanner(),
-        const CoachStatusCard(),
         Expanded(child: ListenableBuilder(listenable: c, builder: (_, _) => pages[tab.clamp(0, pages.length - 1)])),
       ]),
       bottomNavigationBar: NavigationBar(
@@ -100,7 +93,7 @@ class _ClientHomeState extends State<ClientHome> {
           NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: tr('Repas')),
           NavigationDestination(icon: Icon(Icons.fitness_center_outlined), selectedIcon: Icon(Icons.fitness_center), label: tr('Séance')),
           NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: tr('Progrès')),
-          if (s.user!.coachId != null) NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: tr('Coach')),
+          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: tr('Coach')),
         ],
       ),
     );

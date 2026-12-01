@@ -96,7 +96,8 @@ class AppUser {
   bool get isCoach => role == 'coach';
   bool get followedByAi => !isCoach && coachId == null && coachMode == 'ia';
   /// Le client a choisi son suivi (coach humain ou Coach IA) : son espace est ouvert.
-  bool get hasClientSpace => !isCoach && (coachId != null || coachMode == 'ia');
+  /// Coach212 fonctionne avec le Coach IA seul : tout client a son espace dès l'inscription.
+  bool get hasClientSpace => !isCoach;
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
         id: j['id'] as String,
@@ -391,6 +392,10 @@ class Api {
   Future<void> requestCoach(String id, Map<String, dynamic> answers) => post('/marketplace/coaches/${Uri.encodeComponent(id)}/request', answers);
   Future<void> cancelCoachRequest() => delete('/me/coach-request');
   /// Le client choisit le Coach IA (ou quitte son coach humain) : nouveau jeton.
+  /// Discussion avec le Coach IA : messages, clé branchée ou non, messages restants aujourd'hui.
+  Future<Map<String, dynamic>> aiChat() async => (await get('/me/ai-chat')) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> sendAiChat(String text, {String? lang}) async =>
+      ((await post('/me/ai-chat', {'text': text, 'lang': ?lang})) as Map<String, dynamic>)['reply'] as Map<String, dynamic>;
   Future<AppUser> chooseAiCoach() => _auth('/me/coach/ia', {});
   Future<Map<String, dynamic>> saveReview(String coachId, int rating, String comment) async =>
       await put('/marketplace/coaches/${Uri.encodeComponent(coachId)}/review', {'rating': rating, 'comment': comment}) as Map<String, dynamic>;

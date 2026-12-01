@@ -19,6 +19,9 @@ class FakeBackend {
   Map<String, dynamic>? foodPhoto;
   final foodPhotoHints = <String>[];
   String? currentUser;
+  /// Discussion avec le Coach IA : messages échangés et réponse renvoyée.
+  final aiChat = <Map<String, dynamic>>[];
+  String aiChatReply = 'Bonne question ! Vise 1 morceau de pain et des grillades.';
   /// Suppression de compte : comptes supprimés et avis en attente par utilisateur.
   final deleted = <String>{};
   final notices = <String, List<Map<String, dynamic>>>{};
@@ -166,6 +169,15 @@ class FakeBackend {
         if (path == '/me/lang' && req.method == 'PUT') {
           users[currentUser]!['lang'] = body?['lang'];
           return json({'ok': true});
+        }
+        if (path == '/me/ai-chat') {
+          if (req.method == 'POST') {
+            aiChat.add({'id': aiChat.length + 1, 'role': 'user', 'text': (body as Map)['text'], 'createdAt': DateTime.now().toIso8601String()});
+            final r = {'id': aiChat.length + 1, 'role': 'assistant', 'text': aiChatReply, 'createdAt': DateTime.now().toIso8601String()};
+            aiChat.add(r);
+            return json({'reply': r});
+          }
+          return json({'messages': aiChat, 'configured': true, 'left': 40});
         }
         if (path == '/me') {
           if (deleted.contains(currentUser)) return json({'error': 'Ce compte a été supprimé'}, 401);

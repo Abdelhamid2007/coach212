@@ -66,10 +66,11 @@ FakeBackend withClient() {
 void main() {
   MessagesScreen.recorderFactory = FakeRecorder.new;
 
-  testWidgets('vocal : le client enregistre, envoie, et voit la bulle à écouter', (tester) async {
+  testWidgets('vocal : le coach enregistre, envoie, et voit la bulle à écouter', (tester) async {
     final fake = withClient();
-    await startAs(tester, fake, 'client1');
-    await tap(tester, find.text('Coach'));
+    await startAs(tester, fake, 'coach1', size: const Size(1280, 900));
+    await tap(tester, find.text('Client Test').first);
+    await tap(tester, find.text('Messages'));
     await tap(tester, find.byKey(const Key('voice-record')));
     expect(find.textContaining('Enregistrement… 0:07'), findsOneWidget);
     // Annuler ne envoie rien.
