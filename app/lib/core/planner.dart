@@ -5,6 +5,7 @@ import 'dishes.dart';
 import 'foods.dart';
 import 'models.dart';
 import 'nutrition.dart';
+import 'prices.dart';
 
 /// Raisons pour lesquelles un plat ne convient pas au client (liste vide = compatible).
 List<String> incompatibilities(Dish d, Profile p) {
@@ -252,6 +253,11 @@ DayPlan buildDayPlan({
     }
     // Les plats du coach passent en premier, puis rotation selon le jour.
     candidates.sort((a, b) => (b.custom ? 1 : 0) - (a.custom ? 1 : 0));
+    // Petit budget : on garde la moitié la moins chère (à calories égales), plats du coach compris.
+    if (profile.budget && candidates.length > 2 && (pins == null || pins.isEmpty)) {
+      candidates.sort((a, b) => dishCostPer500Kcal(a).compareTo(dishCostPer500Kcal(b)));
+      candidates = candidates.take((candidates.length / 2).ceil().clamp(2, candidates.length)).toList();
+    }
     final dish = candidates[(dayIndex * 3 + n * 7) % candidates.length];
     used.add(dish.id);
     chosen.add((slot, dish, targets.kcal * share));
