@@ -33,7 +33,7 @@ void main() {
       expect(exerciseAlternatives('curl_halteres', home).first.exercise.id, 'curl_serviette');
       expect(exerciseAlternatives('leg_curl', home).first.exercise.id, 'leg_curl_glisse');
       expect(exerciseAlternatives('hip_thrust', home).first.exercise.id, isIn(['pont_fessier', 'pont_fessier_unilateral']));
-      expect(exerciseAlternatives('dm_halteres', home).first.exercise.id, isIn(['pike_pushup', 'pike_sureleve']));
+      expect(exerciseAlternatives('dm_halteres', home).first.exercise.id, 'pike_pushup');
     });
 
     test('matériel du jour : à la maison, pas de machines de salle', () {

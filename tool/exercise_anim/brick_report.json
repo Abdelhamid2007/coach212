@@ -125,13 +125,6 @@
   "meta": "",
   "video": "/media/ex/face_pull.mp4"
  },
- "pike_sureleve": {
-  "slug": "pike-push-up",
-  "match": "exact",
-  "name": "Pike Push-up",
-  "meta": "",
-  "video": "/media/ex/pike_push_up.mp4"
- },
  "elevations_lat_poulie": {
   "slug": "cable-lateral-raise",
   "match": "exact",

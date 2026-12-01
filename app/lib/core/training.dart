@@ -48,7 +48,6 @@ const exercises = <Exercise>[
   Exercise('elevations_lat', 'Élévations latérales', Muscle.epaules, {Equipment.halteres, Equipment.elastiques, Equipment.salleComplete}),
   Exercise('pike_pushup', 'Pompes piquées (pike push-up)', Muscle.epaules, {}, compound: true),
   Exercise('face_pull', 'Face pull', Muscle.epaules, {Equipment.elastiques, Equipment.salleComplete}),
-  Exercise('pike_sureleve', 'Pompes piquées pieds surélevés', Muscle.epaules, {}, compound: true, howTo: 'Pieds sur une chaise, hanches hautes, tête vers le sol.'),
   Exercise('elevations_lat_poulie', 'Élévations latérales à la poulie', Muscle.epaules, _gym),
   Exercise('oiseau', 'Oiseau (buste penché)', Muscle.epaules, _db, howTo: 'Buste penché, bras écartés sur les côtés, coudes légèrement fléchis.'),
   // Bras
@@ -142,7 +141,10 @@ const exerciseVideos = <String, String>{
 
 /// Exercices sans vidéo vérifiée pour l'instant (aucun Short convenable trouvé) : le bouton vidéo ouvre
 /// une recherche YouTube de l'exercice. À vider en relançant le workflow « Shorts anatomiques » pour ces ids.
-const exercisesAwaitingVideo = {'pike_sureleve', 'oiseau', 'leg_curl_glisse'};
+const exercisesAwaitingVideo = {'oiseau', 'leg_curl_glisse'};
+
+/// Anciens exercices retirés du catalogue, remplacés par un équivalent (programmes déjà enregistrés).
+const retiredExercises = {'pike_sureleve': 'pike_pushup'};
 
 final exerciseById = {for (final e in exercises) e.id: e};
 
@@ -175,7 +177,7 @@ class ProgramExercise {
   Map<String, dynamic> toJson() =>
       {'exerciseId': exerciseId, 'sets': sets, 'reps': reps, 'restSec': restSec, 'note': note, if (videoUrl.isNotEmpty) 'videoUrl': videoUrl, if (replaces != null) 'replaces': replaces};
   factory ProgramExercise.fromJson(Map<String, dynamic> j) => ProgramExercise(
-        j['exerciseId'] as String, (j['sets'] as num).toInt(), j['reps'] as String, (j['restSec'] as num).toInt(),
+        retiredExercises[j['exerciseId']] ?? j['exerciseId'] as String, (j['sets'] as num).toInt(), j['reps'] as String, (j['restSec'] as num).toInt(),
         note: j['note'] as String? ?? '', videoUrl: j['videoUrl'] as String? ?? '', replaces: j['replaces'] as String?);
 }
 

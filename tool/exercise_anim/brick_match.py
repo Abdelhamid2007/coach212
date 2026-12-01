@@ -29,8 +29,6 @@ WANTED = {
     'elevations_lat': ['Dumbbell Lateral Raise', 'Lateral Raise'],
     'pike_pushup': ['Pike Push-up', 'Pike Push Up'],
     'face_pull': ['Face Pull', 'Cable Face Pull'],
-    # Brick n'a pas la version pieds surélevés : même mouvement que les pompes piquées.
-    'pike_sureleve': ['Decline Pike Push-up', 'Elevated Pike Push-up', 'Pike Push-up'],
     'elevations_lat_poulie': ['Cable Lateral Raise'],
     'oiseau': ['Dumbbell Rear Delt Fly', 'Bent Over Reverse Fly', 'Dumbbell Reverse Fly', 'Rear Delt Fly'],
     'curl_halteres': ['Dumbbell Curl', 'Dumbbell Bicep Curl'],

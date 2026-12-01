@@ -3,8 +3,7 @@
 
 /// Exercices qui ont une animation dans assets/exercises_brick.
 const exercisesWithAnimation = <String>{
-  // Mouvements proches : Pike Push-up (pieds au sol) et Band Biceps Curl (élastique).
-  'pike_sureleve',
+  // Mouvement proche : Band Biceps Curl (élastique sous le pied).
   'curl_serviette',
   'pompes',
   'pompes_inclinees',
