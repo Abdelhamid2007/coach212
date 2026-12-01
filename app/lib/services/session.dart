@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show Element, ThemeMode, WidgetsBinding;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'sounds.dart';
+
 import '../core/ai_coach.dart';
 import '../core/alternatives.dart';
 import '../core/challenges.dart';
@@ -364,6 +366,7 @@ class ClientData extends ChangeNotifier {
   Future<bool> saveSession(DateTime date, Map<String, dynamic> data) async {
     final id = '${isoDate(date)}_${DateTime.now().millisecondsSinceEpoch}';
     sessions.add({'id': id, 'date': isoDate(date), 'data': data});
+    Sounds.play(Sfx.celebrate); // séance terminée
     try {
       await api.saveRecord(uid, 'session', id, isoDate(date), data);
       await updateDayLog(date, {'workoutDone': true});
@@ -455,6 +458,7 @@ class ClientData extends ChangeNotifier {
 
   /// Défi libre : le client coche (ou décoche) le jour.
   Future<void> setChallengeChecked(Challenge c, DateTime date, bool value) {
+    if (value) Sounds.play(Sfx.check);
     final old = dayLog(isoDate(date))['challenges'];
     return updateDayLog(date, {'challenges': {...(old is Map ? old : const {}), c.id: value}});
   }
@@ -521,6 +525,7 @@ class AppSession extends ChangeNotifier {
     biometricLock = prefs.getBool(_kBio) ?? false;
     autoHealthSync = prefs.getBool(_kHealth) ?? false;
     healthSource = prefs.getString(_kSource) ?? 'telephone';
+    await Sounds.load();
     final r = prefs.getString(_kRemembered);
     if (r != null) {
       try {

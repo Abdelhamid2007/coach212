@@ -13,6 +13,7 @@ import 'progress_tab.dart';
 import 'subscription_screen.dart';
 import 'today_tab.dart';
 import 'training_tab.dart';
+import '../../services/sounds.dart';
 
 class ClientHome extends StatefulWidget {
   const ClientHome({super.key, required this.client});
@@ -95,7 +96,10 @@ class _ClientHomeState extends State<ClientHome> {
       ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
+        onDestinationSelected: (i) {
+          if (i != tab) Sounds.play(Sfx.tab);
+          setState(() => tab = i);
+        },
         destinations: [
           NavigationDestination(icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today), label: tr('Jour')),
           NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: tr('Repas')),

@@ -16,6 +16,7 @@ import 'food_photo.dart';
 import 'recipe_sheet.dart';
 import 'shared_meal_sheet.dart';
 import 'scan.dart';
+import '../../services/sounds.dart';
 
 String fmtG(double g) => g >= 10 ? '${g.round()} g' : '${g.toStringAsFixed(g == g.roundToDouble() ? 0 : 1)} g';
 
@@ -87,7 +88,7 @@ class MealsTab extends StatelessWidget {
             final m = meals[i];
             await client.logFood(date, name: m.logName, macros: m.macros, slot: m.slot.name, dishId: m.dish.id);
             await client.updateDayLog(date, {'mealsEaten': [...eatenSlots, i]});
-          }, success: tr('Repas ajouté au journal')),
+          }, success: tr('Repas ajouté au journal'), sound: eatenSlots.length + 1 >= meals.length ? Sfx.celebrate : Sfx.check),
           onSwap: () => _swap(context, i, meals[i], log),
           onFood: (ing) => _swapFood(context, i, ing, log),
         ),

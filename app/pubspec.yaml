@@ -79,6 +79,7 @@ flutter:
   # Identité Coach212 (générée par tool/brand/generate.mjs).
   assets:
     - assets/brand/logo.png
+    - assets/sounds/
   fonts:
     - family: Anton # logotype « COACH212 » et grands chiffres
       fonts:

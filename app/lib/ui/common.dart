@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/dishes.dart';
 import '../services/api.dart';
 import '../services/session.dart';
+import '../services/sounds.dart';
 
 export '../core/models.dart' show isoDate;
 
@@ -380,11 +381,15 @@ class IconBadge extends StatelessWidget {
 void toast(BuildContext context, String msg) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
-Future<void> guard(BuildContext context, Future<void> Function() action, {String? success}) async {
+/// Lance l'action ; affiche le message (et joue le son) de réussite ou l'erreur.
+Future<void> guard(BuildContext context, Future<void> Function() action, {String? success, Sfx? sound}) async {
   try {
     await action();
+    final s = sound ?? (success != null ? Sfx.success : null);
+    if (s != null) Sounds.play(s);
     if (success != null && context.mounted) toast(context, success);
   } catch (e) {
+    Sounds.play(Sfx.error);
     if (context.mounted) toast(context, e is ApiException ? e.message : tr('Erreur : $e'));
   }
 }

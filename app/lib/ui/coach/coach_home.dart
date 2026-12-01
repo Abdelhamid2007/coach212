@@ -17,6 +17,7 @@ import 'dishes_screen.dart';
 import 'sales_page.dart';
 import 'risk_board.dart';
 import 'templates_screen.dart';
+import '../../services/sounds.dart';
 
 class CoachHome extends StatefulWidget {
   const CoachHome({super.key});
@@ -70,7 +71,10 @@ class _CoachHomeState extends State<CoachHome> {
           NavigationRail(
             selectedIndex: tab,
             labelType: NavigationRailLabelType.all,
-            onDestinationSelected: (i) => setState(() => tab = i),
+            onDestinationSelected: (i) {
+              if (i != tab) Sounds.play(Sfx.tab);
+              setState(() => tab = i);
+            },
             destinations: [
               NavigationRailDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: Text(tr('Clients'))),
               NavigationRailDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: Text(tr('Plats'))),
@@ -90,7 +94,10 @@ class _CoachHomeState extends State<CoachHome> {
           ? null
           : NavigationBar(
               selectedIndex: tab,
-              onDestinationSelected: (i) => setState(() => tab = i),
+              onDestinationSelected: (i) {
+              if (i != tab) Sounds.play(Sfx.tab);
+              setState(() => tab = i);
+            },
               destinations: [
                 NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: tr('Clients')),
                 NavigationDestination(icon: Icon(Icons.restaurant_menu_outlined), selectedIcon: Icon(Icons.restaurant_menu), label: tr('Plats')),
