@@ -13,33 +13,8 @@ import '../../services/api.dart';
 import '../../services/session.dart';
 import '../common.dart';
 
-/// Choisir la source (appareil photo ou galerie), puis ouvrir l'analyse (de nouveau si le client reprend la photo).
-Future<void> photoAndAnalyze(BuildContext context, ClientData client, DateTime date) async {
-  while (context.mounted && await _photoOnce(context, client, date) == true) {}
-}
-
-Future<bool?> _photoOnce(BuildContext context, ClientData client, DateTime date) async {
-  final source = await showModalBottomSheet<ImageSource>(
-    context: context,
-    builder: (ctx) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(24, 0, 24, 4),
-          child: Text(tr('Calories d\'après une photo'), style: TextStyle(fontWeight: FontWeight.w800)),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-          child: Text(tr('Plat, assiette, fruit, portion de viande ou boisson : photographie-le de haut, en entier, avec l\'assiette ou le verre visible.')),
-        ),
-        ListTile(leading: const IconBadge(Icons.photo_camera), title: Text(tr('Prendre la photo')), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
-        ListTile(leading: const IconBadge(Icons.photo_library), title: Text(tr('Choisir dans la galerie')), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
-        const SizedBox(height: 12),
-      ]),
-    ),
-  );
-  if (source == null) return false;
-  final file = await ImagePicker().pickImage(source: source, maxWidth: 1280, maxHeight: 1280, imageQuality: 80);
-  if (file == null || !context.mounted) return false;
+/// Ouvre l'analyse d'une photo déjà prise. Renvoie true si le client veut reprendre une photo.
+Future<bool?> analyzePhoto(BuildContext context, ClientData client, DateTime date, XFile file) async {
   final bytes = await file.readAsBytes();
   if (!context.mounted) return false;
   return Navigator.of(context).push<bool>(MaterialPageRoute(

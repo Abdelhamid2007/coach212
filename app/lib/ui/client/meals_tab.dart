@@ -12,10 +12,10 @@ import '../../core/prices.dart';
 import '../../core/recipes.dart';
 import '../../services/session.dart';
 import '../common.dart';
-import 'food_photo.dart';
 import 'recipe_sheet.dart';
 import 'shared_meal_sheet.dart';
 import 'scan.dart';
+import 'scan_food.dart';
 import '../../services/sounds.dart';
 
 String fmtG(double g) => g >= 10 ? '${g.round()} g' : '${g.toStringAsFixed(g == g.roundToDouble() ? 0 : 1)} g';
@@ -93,12 +93,27 @@ class MealsTab extends StatelessWidget {
           onFood: (ing) => _swapFood(context, i, ing, log),
         ),
       SectionTitle(tr('Journal du jour')),
-      Wrap(spacing: 8, runSpacing: 4, children: [
-        FilledButton.tonalIcon(icon: const Icon(Icons.photo_camera), label: Text(tr('Photo du repas')), onPressed: () => photoAndAnalyze(context, client, date)),
-        FilledButton.tonalIcon(icon: const Icon(Icons.groups), label: Text(tr('Plat partagé ou dehors')), onPressed: () => openSharedMealSheet(context, client, date)),
-        TextButton.icon(icon: const Icon(Icons.qr_code_scanner), label: Text(tr('Scanner')), onPressed: () => scanAndShow(context, client, date)),
-        TextButton.icon(icon: const Icon(Icons.add), label: Text(tr('Aliment')), onPressed: () => _addFood(context)),
-      ]),
+      LogButton(
+        key: const Key('log-add-food'),
+        icon: Icons.add,
+        title: tr('Ajouter un aliment'),
+        subtitle: tr('À la main, au gramme près'),
+        onTap: () => _addFood(context),
+      ),
+      LogButton(
+        key: const Key('log-scan'),
+        icon: Icons.center_focus_strong,
+        title: tr('Scanner un aliment'),
+        subtitle: tr('Photo du plat ou code-barres'),
+        onTap: () => scanFood(context, client, date),
+      ),
+      LogButton(
+        icon: Icons.groups,
+        title: tr('Plat partagé ou dehors'),
+        subtitle: tr('Tajine en famille, resto : ta part en 3 gestes'),
+        filled: false,
+        onTap: () => openSharedMealSheet(context, client, date),
+      ),
       if (journal.isEmpty) Padding(padding: EdgeInsets.all(8), child: Text(tr('Rien de noté pour le moment.'))),
       for (final f in journal)
         Card(
@@ -493,6 +508,53 @@ class _FoodPickerState extends State<_FoodPicker> {
           ]),
         ),
       ]),
+    );
+  }
+}
+
+/// Grand bouton du journal (même format pour chaque façon de noter un repas).
+class LogButton extends StatelessWidget {
+  const LogButton({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap, this.filled = true});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = filled ? ink : Theme.of(context).colorScheme.onSurface;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Material(
+        color: filled ? lime : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: filled ? BorderSide.none : BorderSide(color: lime.withValues(alpha: 0.7), width: 1.5),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () {
+            Sounds.play(Sfx.tap);
+            onTap();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            child: Row(children: [
+              Icon(icon, color: filled ? ink : lime, size: 26),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 16)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: TextStyle(color: fg.withValues(alpha: 0.75), fontSize: 13)),
+                ]),
+              ),
+              Icon(Icons.chevron_right, color: fg.withValues(alpha: 0.7)),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

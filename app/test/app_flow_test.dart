@@ -47,6 +47,17 @@ Future<void> enterBarcode(WidgetTester tester, String code) async {
   await tester.pumpAndSettle();
 }
 
+/// Ouvre « Scanner un aliment » puis l'onglet Code-barres.
+Future<void> openBarcodeScan(WidgetTester tester) async {
+  await tester.scrollUntilVisible(find.byKey(const Key('log-scan')), 300, scrollable: find.byType(Scrollable).first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('log-scan')));
+  await tester.pumpAndSettle();
+  expect(find.text('Scanner un aliment'), findsWidgets);
+  await tester.tap(find.byKey(const Key('scan-tab-code')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   ScannerPage.cameraEnabled = false;
 
@@ -726,7 +737,7 @@ void main() {
     fake.profiles['client1'] = (Profile()..allergies = [Allergen.lactose]..conditions = [Condition.sopk]).toJson();
     await startAs(tester, fake, 'client1');
     await tapText(tester, 'Repas');
-    await tapText(tester, 'Scanner');
+    await openBarcodeScan(tester);
     await enterBarcode(tester, '6111242100206');
     expect(find.text('Yaourt nature'), findsOneWidget);
     expect(find.text('À éviter'), findsOneWidget);
@@ -746,10 +757,44 @@ void main() {
     expect(entry['scan'], containsPair('alert', 'rouge'));
     expect(entry['scan'], containsPair('code', '6111242100206'));
 
-    // Produit inconnu
-    await tapText(tester, 'Scanner');
+    // Produit inconnu (l'écran rouvre sur le dernier onglet utilisé)
+    await tester.ensureVisible(find.byKey(const Key('log-scan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('log-scan')));
+    await tester.pumpAndSettle();
     await enterBarcode(tester, '6111111111111');
     expect(find.text('Produit inconnu des bases Open Food Facts.'), findsOneWidget);
+  });
+
+  testWidgets('journal : ajouter un aliment à la main et écran scanner à deux onglets', (tester) async {
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.profiles['client1'] = Profile().toJson();
+    await startAs(tester, fake, 'client1');
+    await tapText(tester, 'Repas');
+    await tester.scrollUntilVisible(find.byKey(const Key('log-add-food')), 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('log-add-food')));
+    await tester.pumpAndSettle();
+    expect(find.text('Chercher un aliment'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('log-scan')));
+    await tester.pumpAndSettle();
+    // Onglet Photo : déclencheur, galerie, conseils.
+    await tester.tap(find.byKey(const Key('scan-tab-photo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('scan-shutter')), findsOneWidget);
+    expect(find.byKey(const Key('scan-gallery')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('scan-tips')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pour une bonne estimation'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    // Onglet Code-barres : saisie à la main.
+    await tester.tap(find.byKey(const Key('scan-tab-code')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('manual-barcode')), findsOneWidget);
+    expect(find.byKey(const Key('scan-shutter')), findsNothing);
   });
 
   testWidgets('scan : vérification du panier depuis la liste de courses', (tester) async {

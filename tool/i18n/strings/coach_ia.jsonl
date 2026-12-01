@@ -527,3 +527,20 @@
 {"fr": "Essai gratuit, prix, paiement par carte", "ar": "تجربة مجانية، الأثمنة، الأداء بالبطاقة", "en": "Free trial, prices, card payment"}
 {"fr":"Sons de l'app","ar":"أصوات التطبيق","en":"App sounds"}
 {"fr":"Petits sons quand tu coches un repas, bois un verre, termines une séance ou parles au coach IA.","ar":"أصوات خفيفة عندما تؤكد وجبة، تشرب كأس ماء، تنهي حصة أو تتحدث مع المدرب الذكي.","en":"Small sounds when you tick a meal, drink a glass, finish a workout or talk to the AI coach."}
+{"fr":"Ajouter un aliment","ar":"زيد مكوّن","en":"Add a food"}
+{"fr":"À la main, au gramme près","ar":"يدوياً، بالغرام","en":"By hand, to the gram"}
+{"fr":"Scanner un aliment","ar":"سكاني مكوّن","en":"Scan a food"}
+{"fr":"Photo du plat ou code-barres","ar":"صورة الطبق أو الباركود","en":"Photo of the dish or barcode"}
+{"fr":"Tajine en famille, resto : ta part en 3 gestes","ar":"طاجين مع العائلة، مطعم: نصيبك في 3 خطوات","en":"Family tagine, restaurant: your share in 3 taps"}
+{"fr":"Photo ou code-barres","ar":"صورة أو باركود","en":"Photo or barcode"}
+{"fr":"Photo","ar":"صورة","en":"Photo"}
+{"fr":"Code-barres","ar":"باركود","en":"Barcode"}
+{"fr":"Cadre ton assiette de haut, puis touche le déclencheur","ar":"صوّر الطبق من الفوق، ومن بعد ضغط على الزر","en":"Frame your plate from above, then tap the shutter"}
+{"fr":"Vérifie et ajuste avant d'ajouter à ton journal","ar":"تأكد وعدّل قبل ما تزيد لليومية ديالك","en":"Check and adjust before adding to your log"}
+{"fr":"Conseils","ar":"نصائح","en":"Tips"}
+{"fr":"Pour une bonne estimation","ar":"باش يكون التقدير مزيان","en":"For a good estimate"}
+{"fr":"Photographie de haut, l'assiette ou le verre en entier.","ar":"صوّر من الفوق، الطبق أو الكاس كامل.","en":"Shoot from above, with the whole plate or glass."}
+{"fr":"Une bonne lumière, sans flash si possible.","ar":"ضو مزيان، بلا فلاش إلا قدرتي.","en":"Good light, no flash if possible."}
+{"fr":"Un plat partagé (tajine, couscous) : utilise plutôt « Plat partagé ou dehors ».","ar":"طبق مشترك (طاجين، كسكس): استعمل «طبق مشترك أو برا».","en":"A shared dish (tagine, couscous): use “Shared or eating out” instead."}
+{"fr":"Un produit emballé : passe sur l'onglet Code-barres, c'est plus précis.","ar":"منتوج معلّب: دوز لخانة الباركود، أدق.","en":"A packaged product: switch to the Barcode tab, it's more accurate."}
+{"fr":"Impossible d'ouvrir l'appareil photo.","ar":"ما قدرناش نحلّو الكاميرا.","en":"Couldn't open the camera."}

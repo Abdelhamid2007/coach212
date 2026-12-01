@@ -37,17 +37,28 @@ Future<void> scanAndShow(BuildContext context, ClientData client, DateTime date)
   );
 }
 
-class ScannerPage extends StatefulWidget {
+class ScannerPage extends StatelessWidget {
   const ScannerPage({super.key});
 
   /// Désactivé dans les tests (pas de caméra).
   static bool cameraEnabled = true;
 
   @override
-  State<ScannerPage> createState() => _ScannerPageState();
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr('Scanner un produit'))),
+        body: SafeArea(child: BarcodeView(onCode: (code) => Navigator.pop(context, code))),
+      );
 }
 
-class _ScannerPageState extends State<ScannerPage> {
+/// Caméra qui lit le code-barres, avec saisie à la main en dessous.
+class BarcodeView extends StatefulWidget {
+  const BarcodeView({super.key, required this.onCode});
+  final ValueChanged<String> onCode;
+  @override
+  State<BarcodeView> createState() => _BarcodeViewState();
+}
+
+class _BarcodeViewState extends State<BarcodeView> {
   final _manual = TextEditingController();
   MobileScannerController? _controller;
   bool _done = false;
@@ -70,84 +81,82 @@ class _ScannerPageState extends State<ScannerPage> {
   void _finish(String code) {
     if (_done) return;
     _done = true;
-    Navigator.pop(context, code);
+    widget.onCode(code);
   }
 
   @override
   Widget build(BuildContext context) {
     final manualOk = _barcodeRe.hasMatch(_manual.text.trim());
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('Scanner un produit'))),
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (_controller != null)
-              Expanded(
-                child: ColoredBox(
-                  color: Colors.black,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      MobileScanner(
-                        controller: _controller,
-                        onDetect: (capture) {
-                          for (final b in capture.barcodes) {
-                            final v = b.rawValue?.trim() ?? '';
-                            if (_barcodeRe.hasMatch(v)) return _finish(v);
-                          }
-                        },
-                        errorBuilder: (context, error) => Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              error.errorCode == MobileScannerErrorCode.permissionDenied
-                                  ? tr('Accès à la caméra refusé. Autorise-le dans les réglages, ou tape le code ci-dessous.')
-                                  : tr('Caméra indisponible${kIsWeb ? ' dans ce navigateur' : ''}. Tape le code ci-dessous.'),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.white),
-                            ),
+    return Column(
+      children: [
+        if (_controller != null)
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: ColoredBox(
+                color: Colors.black,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    MobileScanner(
+                      controller: _controller,
+                      onDetect: (capture) {
+                        for (final b in capture.barcodes) {
+                          final v = b.rawValue?.trim() ?? '';
+                          if (_barcodeRe.hasMatch(v)) return _finish(v);
+                        }
+                      },
+                      errorBuilder: (context, error) => Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            error.errorCode == MobileScannerErrorCode.permissionDenied
+                                ? tr('Accès à la caméra refusé. Autorise-le dans les réglages, ou tape le code ci-dessous.')
+                                : tr('Caméra indisponible${kIsWeb ? ' dans ce navigateur' : ''}. Tape le code ci-dessous.'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white),
                           ),
                         ),
                       ),
-                      IgnorePointer(
-                        child: Container(
-                          width: 280,
-                          height: 160,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: brand, width: 3),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                      ),
-                      Positioned(bottom: 16, child: Pill(tr('Vise le code-barres du produit'), color: brand)),
-                    ],
-                  ),
-                ),
-              )
-            else
-              const Expanded(child: Center(child: Icon(Icons.qr_code_scanner, size: 96))),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('manual-barcode'),
-                      controller: _manual,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: tr('Ou tape le code-barres'), hintText: '6111…', prefixIcon: Icon(Icons.keyboard)),
-                      onChanged: (_) => setState(() {}),
-                      onSubmitted: (v) => _barcodeRe.hasMatch(v.trim()) ? _finish(v.trim()) : null,
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(onPressed: manualOk ? () => _finish(_manual.text.trim()) : null, child: Text(tr('Valider'))),
-                ],
+                    IgnorePointer(
+                      child: Container(
+                        width: 280,
+                        height: 160,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: brand, width: 3),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+                    Positioned(bottom: 16, child: Pill(tr('Vise le code-barres du produit'), color: brand)),
+                  ],
+                ),
               ),
             ),
-          ],
+          )
+        else
+          const Expanded(child: Center(child: Icon(Icons.qr_code_scanner, size: 96))),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('manual-barcode'),
+                  controller: _manual,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: tr('Ou tape le code-barres'), hintText: '6111…', prefixIcon: Icon(Icons.keyboard)),
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: (v) => _barcodeRe.hasMatch(v.trim()) ? _finish(v.trim()) : null,
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: manualOk ? () => _finish(_manual.text.trim()) : null, child: Text(tr('Valider'))),
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
