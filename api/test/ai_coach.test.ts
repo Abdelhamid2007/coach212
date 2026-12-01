@@ -197,6 +197,8 @@ async function setup(withKey = false) {
   raw.exec(`INSERT INTO users (id,email,name,pass_hash,role,coach_id,created_at) VALUES
     ('cli1','a@t.ma','Amine','x','client','coach1','2026-01-01 00:00:00'),
     ('solo','s@t.ma','Sara','x','client',NULL,'2026-01-01 00:00:00')`);
+  // Abonnement Coach IA payé (sinon l'essai gratuit serait fini).
+  raw.exec(`UPDATE users SET ai_paid_until='2099-12-31' WHERE role='client'`);
   for (const uid of ['cli1', 'solo']) {
     raw.prepare('INSERT INTO profiles (user_id,data) VALUES (?,?)').run(uid, JSON.stringify(homme));
     for (const [n, kg] of [[12, 86], [9, 86], [5, 86], [2, 86]] as const) {

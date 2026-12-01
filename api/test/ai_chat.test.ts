@@ -29,7 +29,7 @@ async function setup(withKey = true) {
   const DB = fakeD1();
   const raw = (DB as any).raw as DatabaseSync;
   const env = { DB, JWT_SECRET: SECRET, ...(withKey ? { ANTHROPIC_API_KEY: 'k' } : {}) } as any;
-  raw.exec(`INSERT INTO users (id,email,name,pass_hash,role,coach_mode,created_at) VALUES ('cli1','a@t.ma','Amine','x','client','ia','2026-01-01 00:00:00')`);
+  raw.exec(`INSERT INTO users (id,email,name,pass_hash,role,coach_mode,created_at,ai_paid_until) VALUES ('cli1','a@t.ma','Amine','x','client','ia','2026-01-01 00:00:00','2099-12-31')`);
   raw.exec(`INSERT INTO profiles (user_id,data) VALUES ('cli1','${JSON.stringify({ sex: 'homme', age: 30, heightCm: 178, weightKg: 82, goal: 'perteGras', allergies: ['arachide'] })}')`);
   const token = await signJwt({ sub: 'cli1', role: 'client', coach: null }, SECRET);
   const req = (method: string, body?: object) =>

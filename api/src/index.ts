@@ -14,6 +14,7 @@ import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, run
 import { langInstruction, parseLang } from './lang';
 import { CHAT_DAILY_LIMIT, CHAT_MAX_CHARS, chatClient, chatJson, sendChat, sentToday } from './ai_chat';
 import { applyReferral, referralInfo } from './referral';
+import { aiAccess } from './ai_plan';
 import { allowedEndpoint, sendDuePushes, sendPush, vapidKeys } from './webpush';
 import { DAILY_LIMIT, foodPhotoClient, friendlyError, giveBackSlot, MAX_BYTES, sniffImageType, takeDailySlot } from './food_photo';
 import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
@@ -127,7 +128,7 @@ app.post('/auth/register-client', async (c) => {
   const id = crypto.randomUUID();
   const email = b.email.toLowerCase().trim();
   try {
-    await c.env.DB.prepare("INSERT INTO users (id,email,name,pass_hash,role,coach_id,coach_mode,health_consent) VALUES (?,?,?,?,?,NULL,'ia',1)")
+    await c.env.DB.prepare("INSERT INTO users (id,email,name,pass_hash,role,coach_id,coach_mode,health_consent,ai_trial_start) VALUES (?,?,?,?,?,NULL,'ia',1,date('now'))")
       .bind(id, email, String(b.name).slice(0, 100), await hashPassword(b.password), 'client').run();
   } catch {
     return c.json({ error: 'Cet email est déjà utilisé' }, 409);
@@ -1302,6 +1303,7 @@ app.post('/users/:uid/ai-coach/run', async (c) => {
   const u = await c.env.DB.prepare('SELECT role, coach_id, ai_coach FROM users WHERE id=?').bind(uid).first<any>();
   if (u?.role !== 'client') return bad('Réservé aux clients');
   if (!aiActive(u)) return c.json({ error: "Le coach IA n'est pas activé pour ce client" }, 403);
+  if (!(await aiAccess(c.env.DB, uid))) return aiExpired(c);
   // Un client sans coach peut relancer l'analyse une fois par semaine ; le coach, quand il veut (10 min d'écart).
   const wait = me.role === 'coach' ? "-10 minutes" : `-${CLIENT_RUN_DAYS} days`;
   const recent = await c.env.DB.prepare(`SELECT 1 FROM ai_adjustments WHERE user_id=? AND status<>'error' AND created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now',?)`).bind(uid, wait).first();
@@ -1562,6 +1564,9 @@ app.get('/users/:uid/scan/:code', async (c) => {
 });
 
 // Discussion avec le Coach IA : réservée au client lui-même.
+/** Essai gratuit fini et pas d'abonnement : le Coach IA (appels à Claude) est en pause. */
+const aiExpired = (c: any) => c.json({ error: "Ton essai gratuit est terminé : abonne-toi pour continuer avec ton Coach IA.", code: 'ai_plan_expired' }, 402);
+
 // ---------- Rappels sur le site et l'iPhone (web push) ----------
 const pushSubject = (env: Env) => env.APP_URL || 'https://coach212.pages.dev';
 
@@ -1635,6 +1640,7 @@ app.post('/me/ai-chat', async (c) => {
   const me = c.get('user');
   if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
   if (!c.env.ANTHROPIC_API_KEY) return c.json({ error: "Le Coach IA n'est pas encore branché." }, 503);
+  if (!(await aiAccess(c.env.DB, me.sub))) return aiExpired(c);
   const b = await c.req.json<any>().catch(() => ({}));
   const text = String(b?.text ?? '').trim();
   if (!text) return bad('Message vide');
@@ -1657,6 +1663,7 @@ app.post('/users/:uid/food-photo', async (c) => {
   const uid = c.req.param('uid');
   if (c.get('user').sub !== uid) return c.json({ error: 'Accès refusé' }, 403);
   if (!c.env.ANTHROPIC_API_KEY) return c.json({ error: "L'analyse de photo n'est pas encore activée." }, 503);
+  if (!(await aiAccess(c.env.DB, uid))) return aiExpired(c);
   const form = await c.req.formData().catch(() => null);
   const file = form?.get('file') as unknown as File | null;
   if (!file || typeof file === 'string') return bad('Photo manquante');

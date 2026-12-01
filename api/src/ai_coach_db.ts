@@ -1,5 +1,6 @@
 // Coach IA côté base de données : lecture des données du client, appel à l'IA, écriture du plan
 // et de l'historique. Les règles (garde-fous, résumé) sont dans ai_coach.ts.
+import { aiAccess } from './ai_plan';
 import { langInstruction, parseLang } from './lang';
 import {
   AiCoachError,
@@ -335,6 +336,8 @@ export async function runWeeklyAiCoach(env: AiEnv, opts: { claude?: ClaudeFn; to
     for (let u = queue.shift(); u; u = queue.shift()) {
       try {
         if (await isClientSuspended(env.DB, u.id)) continue;
+        // Essai fini sans abonnement : pas d'analyse (le client la retrouve dès qu'il s'abonne).
+        if (!(await aiAccess(env.DB, u.id))) continue;
         await runAiCoach(env, u.id, 'cron', opts);
         done++;
       } catch (e) {

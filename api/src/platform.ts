@@ -21,6 +21,7 @@ import {
   MAD_CODE, renderCmiRedirect, verifyCmiHash, type CmiEnv, type CmiMode,
 } from './cmi';
 import { closeCoachPlan, settleCoachPlan } from './plan_orders';
+import { AI_MONTHS, aiAmountCents, aiPlanFor, aiPrices } from './ai_plan';
 
 type Db = D1Database;
 type Env = StripeEnv & CmiEnv & { DB: Db };
@@ -130,14 +131,15 @@ export function platformPublicRoutes() {
     } catch {
       return notice('Paiement indisponible', 'Le contrat CMI de Coach212 est à renseigner à nouveau.');
     }
-    const what = `Abonnement Coach212 ${o.plan === 'pro' ? 'Pro' : 'Solo'} · ${o.months === 1 ? '1 mois' : `${o.months} mois`}${o.mode === 'test' ? ' (test, aucun débit réel)' : ''}`;
+    const planName = o.plan === 'ia' ? 'Coach IA' : `Coach212 ${o.plan === 'pro' ? 'Pro' : 'Solo'}`;
+    const what = `Abonnement ${planName} · ${o.months === 1 ? '1 mois' : `${o.months} mois`}${o.mode === 'test' ? ' (test, aucun débit réel)' : ''}`;
     const base = origin(c);
     const fields = cmiFields({
       merchantId: o.merchant_id, oid, amountCents: o.amount_cents, base, shopUrl: c.env.APP_URL || base,
       name: o.name, email: o.email, rnd: crypto.randomUUID().replace(/-/g, '').slice(0, 20), description: `Coach212 · ${what}`,
     });
-    fields.okUrl = `${base}/cmi/retour?etat=ok&pour=abonnement`;
-    fields.failUrl = `${base}/cmi/retour?etat=echec&pour=abonnement`;
+    fields.okUrl = `${base}/cmi/retour?etat=ok&pour=${o.plan === 'ia' ? 'ia' : 'abonnement'}`;
+    fields.failUrl = `${base}/cmi/retour?etat=echec&pour=${o.plan === 'ia' ? 'ia' : 'abonnement'}`;
     fields.callbackUrl = `${base}/cmi/plateforme/callback`;
     fields.HASH = await cmiHash(fields, storeKey);
     c.header('Cache-Control', 'no-store');
@@ -167,6 +169,58 @@ export function platformRoutes(isAdmin: (c: any, uid: string) => Promise<boolean
   };
   r.use('/admin/platform', adminOnly);
   r.use('/admin/platform/*', adminOnly);
+
+  // ----- Client : abonnement Coach IA (essai gratuit puis carte) -----
+  r.get('/me/ai-plan', async (c) => {
+    const me = c.get('user');
+    const state = await aiPlanFor(c.env.DB, me.sub);
+    if (!state) return c.json({ error: 'Réservé aux clients' }, 403);
+    const settings = await readSettings(c.env.DB);
+    const providers = planProviders(c.env, settings, await isAdmin(c, me.sub));
+    return c.json({ ...state, prices: aiPrices(settings), currency: 'MAD', months: AI_MONTHS, cmi: providers.cmi, stripe: providers.stripe });
+  });
+
+  r.post('/me/ai-plan/checkout', async (c) => {
+    const me = c.get('user');
+    if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
+    const db = c.env.DB;
+    const b = await c.req.json<any>().catch(() => ({}));
+    const months = Number(b.months ?? 1);
+    if (!(AI_MONTHS as readonly number[]).includes(months)) return c.json({ error: 'Durée invalide' }, 400);
+    const settings = await readSettings(db);
+    const providers = planProviders(c.env, settings, await isAdmin(c, me.sub));
+    const provider = b.provider === 'stripe' ? 'stripe' : b.provider === 'cmi' ? 'cmi' : providers.cmi ? 'cmi' : 'stripe';
+    if (!providers[provider]) return c.json({ error: "Le paiement par carte arrive bientôt. Écris-nous sur WhatsApp pour t'abonner." }, 409);
+    const amountCents = aiAmountCents(settings, months);
+    const label = `Abonnement Coach IA · ${months === 1 ? '1 mois' : `${months} mois`}`;
+    if (provider === 'cmi') {
+      const cmi = platformCmi(settings);
+      const oid = newOid();
+      await db.prepare(`INSERT INTO coach_plan_orders (id,provider,coach_id,plan,months,amount_cents,mode,merchant_id,store_key_enc) VALUES (?,'cmi',?,'ia',?,?,?,?,?)`)
+        .bind(oid, me.sub, months, amountCents, cmiStatus(cmi) === 'live' ? 'live' : 'test', cmi.cmi_client_id, cmi.cmi_store_key_enc).run();
+      return c.json({ provider, id: oid, amount: amountCents / 100, url: `${origin(c)}/cmi/plateforme/payer/${oid}?t=${await payToken(c.env, oid)}` });
+    }
+    const u = await db.prepare('SELECT email FROM users WHERE id=?').bind(me.sub).first<any>();
+    const metadata = { coach212_purpose: 'coach_plan', coach212_coach: me.sub, coach212_plan: 'ia', coach212_months: String(months) };
+    try {
+      const session = await stripeApi(c.env, 'POST', '/checkout/sessions', {
+        mode: 'payment',
+        locale: 'fr',
+        client_reference_id: me.sub,
+        customer_email: u?.email || undefined,
+        success_url: `${origin(c)}/stripe/retour?pour=ia&etat=ok`,
+        cancel_url: `${origin(c)}/stripe/retour?pour=ia&etat=annule`,
+        line_items: [{ quantity: 1, price_data: { currency: 'mad', unit_amount: amountCents, product_data: { name: label } } }],
+        metadata,
+        payment_intent_data: { description: label, metadata },
+      });
+      await db.prepare(`INSERT INTO coach_plan_orders (id,provider,coach_id,plan,months,amount_cents) VALUES (?,'stripe',?,'ia',?,?)`)
+        .bind(session.id, me.sub, months, amountCents).run();
+      return c.json({ provider, id: session.id, amount: amountCents / 100, url: session.url });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
 
   // ----- Coach : payer son abonnement Coach212 par carte -----
   r.get('/coach/plan/pay', async (c) => {

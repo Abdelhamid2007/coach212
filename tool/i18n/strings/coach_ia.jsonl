@@ -500,3 +500,28 @@
 {"fr": "Ce navigateur ne gère pas les notifications : utilise Chrome, Edge, Firefox ou Safari, ou l'app Android.", "ar": "هاد المتصفح ما كيدعمش الإشعارات: استعمل Chrome ولا Edge ولا Firefox ولا Safari، ولا تطبيق أندرويد.", "en": "This browser doesn't support notifications: use Chrome, Edge, Firefox or Safari, or the Android app."}
 {"fr": "Sur iPhone : touche Partager puis « Sur l'écran d'accueil », ouvre Coach212 depuis l'icône et active les rappels ici.", "ar": "فالآيفون: اضغط على مشاركة ومن بعد « إضافة إلى الشاشة الرئيسية »، حلّ Coach212 من الأيقونة وفعّل التذكيرات هنا.", "en": "On iPhone: tap Share then \"Add to Home Screen\", open Coach212 from the icon and turn on reminders here."}
 {"fr": "Touche « Autoriser » puis accepte les notifications. Si rien ne se passe : cadenas à côté de l'adresse du site > Notifications > Autoriser.", "ar": "اضغط على « سماح » وقبل الإشعارات. إلا ما وقع والو: القفل حدا عنوان الموقع > الإشعارات > سماح.", "en": "Tap \"Allow\" then accept notifications. If nothing happens: padlock next to the site address > Notifications > Allow."}
+{"fr": "1 an", "ar": "عام", "en": "1 year"}
+{"fr": "Accès jusqu'au {}.", "ar": "الولوج حتى {0}.", "en": "Access until {0}."}
+{"fr": "Analyse des photos de repas et bilan du vendredi", "ar": "تحليل تصاور الماكلة وحصيلة الجمعة", "en": "Meal photo analysis and Friday check-in"}
+{"fr": "Chat avec ton Coach IA, en darija, 7 j/7", "ar": "هضر مع الكوتش الذكي بالدارجة، 7/7", "en": "Chat with your AI Coach, in darija, 7 days a week"}
+{"fr": "Dernier jour de ton essai gratuit", "ar": "آخر نهار فالتجربة المجانية", "en": "Last day of your free trial"}
+{"fr": "Essai gratuit : encore {} jour(s)", "ar": "تجربة مجانية: باقي {0} يوم", "en": "Free trial: {0} day(s) left"}
+{"fr": "Essai gratuit : plus que {} jours", "ar": "تجربة مجانية: باقي غير {0} أيام", "en": "Free trial: only {0} days left"}
+{"fr": "J'ai payé, actualiser", "ar": "خلصت، حدّث", "en": "I've paid, refresh"}
+{"fr": "Je m'abonne : {}", "ar": "نشترك: {0}", "en": "Subscribe: {0}"}
+{"fr": "Le paiement par carte ouvre très bientôt.", "ar": "الأداء بالبطاقة غادي يتفتح قريب بزاف.", "en": "Card payment opens very soon."}
+{"fr": "Merci ! Ton Coach IA est actif.", "ar": "شكراً! الكوتش الذكي ديالك خدام.", "en": "Thanks! Your AI Coach is active."}
+{"fr": "Mon abonnement Coach IA", "ar": "الاشتراك ديالي فالكوتش الذكي", "en": "My AI Coach subscription"}
+{"fr": "Ouvre ce lien pour payer : {}", "ar": "حلّ هاد الرابط باش تخلص: {0}", "en": "Open this link to pay: {0}"}
+{"fr": "Paiement pas encore reçu : réessaie dans une minute.", "ar": "الأداء مازال ما وصلش: عاود من بعد دقيقة.", "en": "Payment not received yet: try again in a minute."}
+{"fr": "Paiement sécurisé par carte bancaire. Pas de renouvellement automatique : tu choisis quand prolonger.", "ar": "أداء آمن بالبطاقة البنكية. بلا تجديد أوتوماتيكي: نتا اللي كتختار إمتى تمدّد.", "en": "Secure card payment. No automatic renewal: you choose when to extend."}
+{"fr": "Plan repas marocain halal, ajusté chaque semaine", "ar": "برنامج ماكلة مغربية حلال، كيتعدّل كل سيمانة", "en": "Halal Moroccan meal plan, adjusted every week"}
+{"fr": "S'abonner", "ar": "اشترك", "en": "Subscribe"}
+{"fr": "Sans engagement", "ar": "بلا التزام", "en": "No commitment"}
+{"fr": "Soit {} par mois · {} d'économie", "ar": "يعني {0} فالشهر · {1} توفير", "en": "That's {0} a month · {1} saved"}
+{"fr": "Séances adaptées à ton matériel et ton niveau", "ar": "حصص على قد المعدات والمستوى ديالك", "en": "Workouts suited to your equipment and level"}
+{"fr": "Tes données sont gardées : abonne-toi pour retrouver ton plan, tes séances et ton Coach IA.", "ar": "المعطيات ديالك محفوظة: اشترك باش ترجع للبرنامج، الحصص والكوتش الذكي.", "en": "Your data is kept: subscribe to get back your plan, workouts and AI Coach."}
+{"fr": "Ton Coach IA est actif", "ar": "الكوتش الذكي ديالك خدام", "en": "Your AI Coach is active"}
+{"fr": "Ton essai gratuit est terminé", "ar": "التجربة المجانية ديالك سالات", "en": "Your free trial has ended"}
+{"fr": "Actif jusqu'au {}", "ar": "خدام حتى {0}", "en": "Active until {0}"}
+{"fr": "Essai gratuit, prix, paiement par carte", "ar": "تجربة مجانية، الأثمنة، الأداء بالبطاقة", "en": "Free trial, prices, card payment"}

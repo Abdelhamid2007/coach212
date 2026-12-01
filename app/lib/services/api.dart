@@ -213,6 +213,10 @@ class Api {
   Future<int> pushReminders(List<Map<String, dynamic>> reminders) async =>
       (((await put('/me/push/reminders', {'reminders': reminders})) as Map<String, dynamic>)['count'] as num?)?.toInt() ?? 0;
   Future<void> pushTest(String title, String body) => post('/me/push/test', {'title': title, 'body': body});
+  /// Abonnement Coach IA : essai, échéance, prix, moyens de paiement.
+  Future<Map<String, dynamic>> aiPlan() async => (await get('/me/ai-plan')) as Map<String, dynamic>;
+  /// Lien de paiement (page CMI ou Stripe Checkout).
+  Future<String> aiPlanCheckout(int months) async => ((await post('/me/ai-plan/checkout', {'months': months})) as Map<String, dynamic>)['url'] as String;
   /// Parrainage : code personnel, amis inscrits et jours offerts.
   Future<Map<String, dynamic>> referral() async => (await get('/me/referral')) as Map<String, dynamic>;
 

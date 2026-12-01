@@ -7,6 +7,7 @@ import '../ai_coach_card.dart' show aiColor;
 import '../common.dart';
 import '../settings_screen.dart';
 import 'ai_chat_screen.dart';
+import 'ai_plan_screen.dart';
 import 'meals_tab.dart';
 import 'progress_tab.dart';
 import 'subscription_screen.dart';
@@ -33,7 +34,13 @@ class _ClientHomeState extends State<ClientHome> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: widget.client,
+        // Essai fini sans abonnement : écran d'abonnement à la place de l'app (données gardées).
+        builder: (context, _) => widget.client.aiExpired ? AiPlanScreen(client: widget.client, blocking: true) : _home(context),
+      );
+
+  Widget _home(BuildContext context) {
     final s = AppScope.of(context);
     final c = widget.client;
     final pages = [
@@ -82,6 +89,7 @@ class _ClientHomeState extends State<ClientHome> {
       ),
       body: Column(children: [
         const SubscriptionBanner(),
+        AiTrialBanner(client: c),
         const NoticesBanner(),
         Expanded(child: ListenableBuilder(listenable: c, builder: (_, _) => pages[tab.clamp(0, pages.length - 1)])),
       ]),
