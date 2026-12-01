@@ -117,7 +117,7 @@ void main() {
     };
     await startAs(tester, fake, 'client1');
     await tester.scrollUntilVisible(find.text('Zéro soda'), 300, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
-    expect(find.text('Défis de ton coach'), findsOneWidget);
+    expect(find.text('DÉFIS DE TON COACH'), findsOneWidget);
     await tap(tester, find.text('Fait aujourd\'hui'));
     expect((fake.records['client1/daylog']![today]!['data'] as Map)['challenges'], isA<Map>());
     expect(find.text('1 / 7 jours'), findsOneWidget);

@@ -162,18 +162,18 @@ function initials(name: string) {
 }
 
 const STYLE = `
-:root{--navy:#121826;--deep:#0B0F18;--accent:#E5383B;--orange:#F4A51C;--bg:#F6F1EA;--card:#fff;--text:#121826;--muted:#6B6459;--line:#E8E0D4}
-@media (prefers-color-scheme:dark){:root{--accent:#FF5357;--bg:#0B0F18;--card:#161C29;--text:#F4F1EC;--muted:#A9A498;--line:#262E3E}}
+:root{--navy:#0A0A0A;--deep:#050505;--accent:#D4FF00;--accent-text:#4D5E00;--orange:#FFB547;--bg:#F3F1EC;--card:#fff;--text:#0A0A0A;--muted:#6B6459;--line:#E6E1D6}
+@media (prefers-color-scheme:dark){:root{--accent-text:#D4FF00;--bg:#050505;--card:#151515;--text:#F4F1EC;--muted:#A9A498;--line:#262626}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
 a{color:inherit}.wrap{max-width:960px;margin:0 auto;padding:0 16px}
-.hero{background:linear-gradient(135deg,var(--deep),var(--navy) 60%,#283044);color:#fff;padding:40px 0 56px}
+.hero{background:linear-gradient(135deg,var(--deep),var(--navy) 60%,#1E1E1E);color:#fff;padding:40px 0 56px}
 .hero .wrap{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
-.avatar{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);flex:none;background:#283044;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:var(--accent)}
+.avatar{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);flex:none;background:#1E1E1E;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:var(--accent)}
 .hero h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:6px 0 10px}
 .hero p{margin:0;color:#D6D2CB;font-size:18px;max-width:620px}
 .tag{display:inline-block;font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
-.btn{display:inline-block;background:var(--accent);color:#fff;font-weight:800;text-decoration:none;border:0;border-radius:999px;padding:14px 26px;font-size:17px;cursor:pointer;margin-top:20px}
+.btn{display:inline-block;background:var(--accent);color:#0A0A0A;font-weight:800;text-decoration:none;border:0;border-radius:999px;padding:14px 26px;font-size:17px;cursor:pointer;margin-top:20px}
 .btn:hover{filter:brightness(1.05)}
 section{padding:36px 0}section h2{font-size:26px;margin:0 0 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px}
@@ -182,9 +182,9 @@ section{padding:36px 0}section h2{font-size:26px;margin:0 0 16px}
 .offer h3{margin:0 0 4px;font-size:20px}.price{font-size:30px;font-weight:800}.price small{font-size:15px;color:var(--muted);font-weight:600}
 .offer ul{padding-left:20px;margin:10px 0 0}.offer li{margin:4px 0}
 .pick{margin-top:auto;align-self:flex-start;padding:10px 22px;font-size:15px}.offer>:nth-last-child(2){margin-bottom:16px}
-.badge{align-self:flex-start;background:var(--accent);color:#fff;font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;margin-bottom:8px}
+.badge{align-self:flex-start;background:var(--accent);color:#0A0A0A;font-size:12px;font-weight:800;border-radius:99px;padding:3px 10px;margin-bottom:8px}
 .muted{color:var(--muted)}
-blockquote{margin:0;font-style:italic}.who{margin-top:10px;font-weight:700}.res{color:var(--accent);font-weight:800}
+blockquote{margin:0;font-style:italic}.who{margin-top:10px;font-weight:700}.res{color:var(--accent-text);font-weight:800}
 form .row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:12px}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:12px}
 input,select,textarea{width:100%;margin-top:6px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -240,7 +240,7 @@ ${o.description ? `<p class="muted">${nl2br(o.description)}</p>` : ''}${o.featur
     ? `<label>Formule qui t'intéresse<select name="offer">${options(page.offers.map((o) => o.name), 'Je ne sais pas encore')}</select></label>`
     : '';
   const body = `
-${p.preview ? '<div style="background:#F4A51C;color:#121826;text-align:center;padding:8px;font-weight:700">Aperçu : cette page n\'est pas encore publiée</div>' : ''}
+${p.preview ? '<div style="background:#FFB547;color:#0A0A0A;text-align:center;padding:8px;font-weight:700">Aperçu : cette page n\'est pas encore publiée</div>' : ''}
 <header class="hero"><div class="wrap">${avatar}<div style="flex:1;min-width:240px"><span class="tag">Coach ${esc(coachName)}</span>
 <h1>${esc(headline)}</h1>${page.subtitle ? `<p>${nl2br(page.subtitle)}</p>` : ''}
 ${facts.length ? `<p style="margin-top:10px;font-size:15px">${facts.join(' · ')}</p>` : ''}

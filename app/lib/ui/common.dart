@@ -16,19 +16,26 @@ class AppScope extends InheritedNotifier<AppSession> {
   static AppSession of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }
 
-// Identité Coach212 « Rouge Atlas » (source : tool/brand/brand.mjs) :
-// rouge marocain pour l'énergie, encre pour le sérieux, sable pour la chaleur.
-const brandRed = Color(0xFFE5383B); // logo, boutons, anneaux
-const brandRedDeep = Color(0xFFD02A30); // boutons sur fond clair (contraste du texte blanc)
-const brandRedBright = Color(0xFFFF5357); // accent en mode sombre
-const ink = Color(0xFF121826); // textes, en-têtes
-const inkDeep = Color(0xFF0B0F18); // fonds sombres, écran de démarrage
-const sand = Color(0xFFF6F1EA); // fond clair
-const saffron = Color(0xFFF4A51C); // alertes, dépassements
-const mint = Color(0xFF2BB673); // réussite
+// Identité Coach212 « Noir & Citron » (source : tool/brand/brand.mjs) :
+// noir profond pour le sérieux, jaune citron pour l'énergie, cartes crème et puces pastel.
+const lime = Color(0xFFD4FF00); // logo, boutons, anneaux, « 212 »
+const ink = Color(0xFF0A0A0A); // textes, en-têtes, fond de l'icône
+const inkDeep = Color(0xFF050505); // fonds sombres, écran de démarrage
+const sand = Color(0xFFF3F1EC); // fond clair (crème)
+const saffron = Color(0xFFF59E0B); // alertes, dépassements
+const mint = Color(0xFF22A861); // réussite
+
+// Puces pastel des macros (comme les étiquettes du plan repas).
+const proteinColor = Color(0xFFFFB27A); // orange
+const carbsColor = Color(0xFF7FD8F0); // cyan
+const fatColor = Color(0xFFC3A6FF); // violet
+const fiberColor = Color(0xFFA8E6A1); // vert
 
 // Anciens noms, gardés pour tout le code existant : ils suivent la nouvelle identité.
-const electric = brandRed; // accent principal (anneaux, boutons)
+const brandRed = lime;
+const brandRedDeep = lime;
+const brandRedBright = lime;
+const electric = lime; // accent principal (anneaux, boutons)
 const _electric = electric;
 const navy = ink;
 const navyDeep = inkDeep;
@@ -38,8 +45,8 @@ const waterColor = Color(0xFF2F80ED);
 const stepsColor = mint;
 const sleepColor = Color(0xFF7B61FF);
 
-/// Dégradé encre, utilisé pour les en-têtes et les cartes « héros ».
-const brandGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF283044), ink, inkDeep]);
+/// Dégradé noir, utilisé pour les en-têtes et les cartes « héros ».
+const brandGradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E1E1E), ink, inkDeep]);
 
 /// Logo Coach212 (bras contracté et « 212 »), le même que l'icône de l'app et le favicon.
 class BrandLogo extends StatelessWidget {
@@ -49,7 +56,8 @@ class BrandLogo extends StatelessWidget {
   Widget build(BuildContext context) => Image.asset('assets/brand/logo.png', width: size, height: size, filterQuality: FilterQuality.medium, semanticLabel: 'Coach212');
 }
 
-/// Logotype « COACH212 » : « COACH » dans la couleur du texte, « 212 » en rouge.
+/// Logotype « COACH212 » : « COACH » dans la couleur du texte, « 212 » en citron
+/// (sur fond clair : « 212 » noir surligné de citron, pour rester lisible).
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({super.key, this.size = 22, this.color});
   final double size;
@@ -59,10 +67,9 @@ class BrandWordmark extends StatelessWidget {
     TextSpan(
       children: [
         const TextSpan(text: 'COACH'),
-        TextSpan(
-          text: '212',
-          style: TextStyle(color: Theme.of(context).brightness == Brightness.dark || color == Colors.white ? brandRedBright : brandRed),
-        ),
+        Theme.of(context).brightness == Brightness.dark || color == Colors.white
+            ? const TextSpan(text: '212', style: TextStyle(color: lime))
+            : TextSpan(text: '212', style: TextStyle(color: ink, background: Paint()..color = lime)),
       ],
     ),
     style: TextStyle(fontFamily: 'Anton', fontSize: size, height: 1.1, letterSpacing: 0.6, color: color ?? Theme.of(context).colorScheme.onSurface),
@@ -89,10 +96,10 @@ class BrandLockup extends StatelessWidget {
 ThemeData buildTheme(Brightness b, {int? accentColor}) {
   final dark = b == Brightness.dark;
   final custom = accentColor != null;
-  // Rouge un peu plus foncé sur fond clair (texte blanc lisible), plus vif sur fond sombre.
-  final electric = custom ? Color(accentColor) : (dark ? brandRedBright : brandRedDeep);
+  // Citron sur les deux fonds, avec du texte noir dessus.
+  final electric = custom ? Color(accentColor) : lime;
   // Teinte des éléments sélectionnés (menu du bas, puces, segments).
-  final tint = electric.withValues(alpha: dark ? 0.25 : (custom ? 0.35 : 0.16));
+  final tint = electric.withValues(alpha: dark ? 0.25 : (custom ? 0.35 : 0.55));
   final onAccent = ThemeData.estimateBrightnessForColor(electric) == Brightness.dark ? Colors.white : navyDeep;
   final scheme = dark
       ? ColorScheme.fromSeed(
@@ -114,21 +121,22 @@ ThemeData buildTheme(Brightness b, {int? accentColor}) {
           onPrimary: Colors.white,
           secondary: electric,
           onSecondary: onAccent,
-          secondaryContainer: Color.alphaBlend(electric.withValues(alpha: custom ? 0.25 : 0.14), Colors.white),
+          secondaryContainer: Color.alphaBlend(electric.withValues(alpha: custom ? 0.25 : 0.35), Colors.white),
           onSecondaryContainer: navy,
           tertiary: accent,
           surface: sand,
         );
-  final cardColor = dark ? const Color(0xFF161C29) : Colors.white;
+  final cardColor = dark ? const Color(0xFF151515) : Colors.white;
   final base = ThemeData(colorScheme: scheme, useMaterial3: true);
   final t = base.textTheme;
   final radius14 = BorderRadius.circular(14);
   return base.copyWith(
     scaffoldBackgroundColor: scheme.surface,
     textTheme: t.copyWith(
-      headlineLarge: t.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-      headlineMedium: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-      headlineSmall: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+      // Grands titres en Anton (police du logotype), comme les titres en capitales du site.
+      headlineLarge: t.headlineLarge?.copyWith(fontFamily: 'Anton', fontWeight: FontWeight.w400, letterSpacing: 0.4),
+      headlineMedium: t.headlineMedium?.copyWith(fontFamily: 'Anton', fontWeight: FontWeight.w400, letterSpacing: 0.4),
+      headlineSmall: t.headlineSmall?.copyWith(fontFamily: 'Anton', fontWeight: FontWeight.w400, letterSpacing: 0.3),
       titleLarge: t.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.2),
       titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
       labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
@@ -153,7 +161,7 @@ ThemeData buildTheme(Brightness b, {int? accentColor}) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? const Color(0xFF1E2533) : const Color(0xFFEEE7DC),
+      fillColor: dark ? const Color(0xFF1F1F1F) : const Color(0xFFEAE6DD),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide.none),
       enabledBorder: UnderlineInputBorder(borderRadius: radius14, borderSide: BorderSide.none),
@@ -321,6 +329,16 @@ class BrandBadge extends StatelessWidget {
   }
 }
 
+/// Fond et couleur du contenu d'un élément teinté : une couleur claire (citron, pastel) devient
+/// un fond plein avec du noir dessus, sinon fond léger et contenu dans la couleur.
+(Color, Color) tinted(BuildContext context, Color c, {double alpha = 0.13}) {
+  if (c.computeLuminance() > 0.55) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark ? (c.withValues(alpha: 0.16), c) : (c, ink);
+  }
+  return (c.withValues(alpha: alpha), c);
+}
+
 /// Petite pastille colorée (statut, tag).
 class Pill extends StatelessWidget {
   const Pill(this.text, {super.key, this.color, this.icon});
@@ -329,13 +347,13 @@ class Pill extends StatelessWidget {
   final IconData? icon;
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Theme.of(context).colorScheme.primary;
+    final (bg, fg) = tinted(context, color ?? Theme.of(context).colorScheme.primary);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 14, color: c), const SizedBox(width: 4)],
-        Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700))),
+        if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
+        Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700))),
       ]),
     );
   }
@@ -349,12 +367,12 @@ class IconBadge extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Theme.of(context).colorScheme.primary;
+    final (bg, fg) = tinted(context, color ?? Theme.of(context).colorScheme.primary);
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(size * 0.32)),
-      child: Icon(icon, color: c, size: size * 0.55),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(size * 0.32)),
+      child: Icon(icon, color: fg, size: size * 0.55),
     );
   }
 }
@@ -379,7 +397,8 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
         child: Row(children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.2))),
+          // Titres de section en capitales, comme le site.
+          Expanded(child: Text(text.toUpperCase(), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 0.8))),
           ?trailing,
         ]),
       );
@@ -434,6 +453,32 @@ class InfoChip extends StatelessWidget {
       );
 }
 
+/// Petite pastille pleine, couleur pastel et texte noir (macros, étiquettes).
+class SolidPill extends StatelessWidget {
+  const SolidPill(this.text, {super.key, required this.color});
+  final String text;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(99)),
+        child: Text(text, style: const TextStyle(color: ink, fontSize: 11.5, fontWeight: FontWeight.w800)),
+      );
+}
+
+/// Calories et macros d'un repas en pastilles pastel : protéines orange, glucides cyan, lipides violet.
+class MacroPills extends StatelessWidget {
+  const MacroPills({super.key, required this.kcal, required this.protein, required this.carbs, required this.fat});
+  final double kcal, protein, carbs, fat;
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 5, runSpacing: 4, children: [
+        SolidPill(tr('${kcal.round()} kcal'), color: lime),
+        SolidPill(tr('P ${protein.round()} g'), color: proteinColor),
+        SolidPill(tr('G ${carbs.round()} g'), color: carbsColor),
+        SolidPill(tr('L ${fat.round()} g'), color: fatColor),
+      ]);
+}
+
 /// Photo d'un plat. Pour les plats de départ sans photo, on cherche une image libre de droits
 /// une seule fois et on la garde en cache sur l'appareil.
 class DishPhoto extends StatefulWidget {
@@ -485,10 +530,11 @@ class _DishPhotoState extends State<DishPhoto> {
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final placeholder = Container(
       width: s, height: s,
-      decoration: BoxDecoration(color: brand.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-      child: Icon(Icons.restaurant, color: brand, size: s * 0.45),
+      decoration: BoxDecoration(color: dark ? const Color(0xFF1F1F1F) : ink, borderRadius: BorderRadius.circular(12)),
+      child: Icon(Icons.restaurant, color: lime, size: s * 0.45),
     );
     if (url == null) return placeholder;
     return ClipRRect(

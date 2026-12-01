@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Généré par tool/brand/generate.mjs -->
 <resources>
-    <color name="ic_launcher_background">#E5383B</color>
-    <color name="brand_red">#E5383B</color>
-    <color name="splash_background">#0B0F18</color>
+    <color name="ic_launcher_background">#0A0A0A</color>
+    <color name="brand_red">#0A0A0A</color><!-- fond de l'icône au démarrage (Android 12+) -->
+    <color name="splash_background">#050505</color>
 </resources>
