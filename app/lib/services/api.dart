@@ -204,8 +204,10 @@ class Api {
   }
 
   Future<AppUser> login(String email, String password) => _auth('/auth/login', {'email': email, 'password': password});
-  Future<AppUser> registerClient({required String name, required String email, required String password, String invite = ''}) =>
-      _auth('/auth/register-client', {'name': name, 'email': email, 'password': password, 'invite': invite, 'healthConsent': true});
+  Future<AppUser> registerClient({required String name, required String email, required String password, String ref = ''}) =>
+      _auth('/auth/register-client', {'name': name, 'email': email, 'password': password, if (ref.trim().isNotEmpty) 'ref': ref.trim(), 'healthConsent': true});
+  /// Parrainage : code personnel, amis inscrits et jours offerts.
+  Future<Map<String, dynamic>> referral() async => (await get('/me/referral')) as Map<String, dynamic>;
 
   /// Active l'espace client avec le code du coach (une seule fois).
   Future<AppUser> activate(String code) => _auth('/auth/activate', {'code': code});
