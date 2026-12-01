@@ -18,6 +18,7 @@ import '../watch_widgets.dart';
 import 'cycle_card.dart';
 import 'progress_tab.dart' show bilanDue, photosNeeded, startWeeklyCheckin;
 import 'wellbeing_card.dart';
+import '../../services/sounds.dart';
 
 class TodayTab extends StatelessWidget {
   const TodayTab({super.key, required this.client, required this.date, this.onMessageCoach, this.onOpenTab});
@@ -268,8 +269,14 @@ class TodayTab extends StatelessWidget {
                   unit: '/ ${(t.waterMl / 1000).toStringAsFixed(1)} L',
                   ratio: t.waterMl == 0 ? 0 : water / t.waterMl,
                   actions: [
-                    _MiniButton(icon: Icons.remove, tooltip: tr('-1 verre'), onTap: water <= 0 ? null : () => client.updateDayLog(date, {'waterMl': (water - 250).clamp(0, 10000)})),
-                    _MiniButton(icon: Icons.add, tooltip: tr('+1 verre (250 ml)'), filled: true, onTap: () => client.updateDayLog(date, {'waterMl': water + 250})),
+                    _MiniButton(icon: Icons.remove, tooltip: tr('-1 verre'), onTap: water <= 0 ? null : () {
+                      Sounds.play(Sfx.tap);
+                      client.updateDayLog(date, {'waterMl': (water - 250).clamp(0, 10000)});
+                    }),
+                    _MiniButton(icon: Icons.add, tooltip: tr('+1 verre (250 ml)'), filled: true, onTap: () {
+                      Sounds.play(water < t.waterMl && water + 250 >= t.waterMl ? Sfx.celebrate : Sfx.water);
+                      client.updateDayLog(date, {'waterMl': water + 250});
+                    }),
                   ],
                 ),
               ),

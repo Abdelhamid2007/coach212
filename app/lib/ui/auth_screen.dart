@@ -26,6 +26,15 @@ String referralFromLink() {
   }
 }
 
+/// Lien « Je commence » de la page de vente (?signup=1) : ouvre directement l'inscription.
+bool signupFromLink() {
+  try {
+    return Uri.base.queryParameters['signup'] == '1';
+  } catch (_) {
+    return false;
+  }
+}
+
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
   @override
@@ -33,7 +42,7 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  late _Mode mode = referralFromLink().isEmpty ? _Mode.login : _Mode.client;
+  late _Mode mode = referralFromLink().isEmpty && !signupFromLink() ? _Mode.login : _Mode.client;
   final name = TextEditingController();
   final email = TextEditingController();
   final password = TextEditingController();

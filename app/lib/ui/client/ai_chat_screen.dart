@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ai_coach_card.dart' show aiColor;
 import '../common.dart';
+import '../../services/sounds.dart';
 
 /// Questions proposées quand la conversation est vide (un geste pour commencer).
 List<String> get aiChatStarters => [
@@ -78,10 +79,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
       messages = [...messages, {'role': 'user', 'text': text, 'createdAt': DateTime.now().toIso8601String()}];
       input.clear();
     });
+    Sounds.play(Sfx.send);
     _toBottom();
     try {
       final reply = await s.api.sendAiChat(text, lang: appLang.name);
       if (!mounted) return;
+      Sounds.play(Sfx.receive);
       setState(() {
         messages = [...messages, reply];
         if (left != null) left = (left! - 1).clamp(0, 999);
@@ -93,6 +96,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         messages = messages.sublist(0, messages.length - 1);
         input.text = text;
       });
+      Sounds.play(Sfx.error);
       toast(context, '$e'.replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => sending = false);

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/daily.dart';
 import '../services/session.dart';
+import '../services/sounds.dart';
 import 'account_deletion.dart';
 import 'admin/admin_screen.dart';
 import 'coach/brand_cards.dart';
@@ -132,7 +133,25 @@ class SettingsScreen extends StatelessWidget {
                 ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode), label: Text(tr('Sombre'))),
               ],
               selected: {s.themeMode},
-              onSelectionChanged: (v) => s.setThemeMode(v.first),
+              onSelectionChanged: (v) {
+                Sounds.play(Sfx.tap);
+                s.setThemeMode(v.first);
+              },
+            ),
+          ),
+        ),
+        Card(
+          child: StatefulBuilder(
+            builder: (context, setLocal) => SwitchListTile(
+              key: const Key('sounds-switch'),
+              secondary: const Icon(Icons.volume_up_outlined),
+              title: Text(tr('Sons de l\'app')),
+              subtitle: Text(tr('Petits sons quand tu coches un repas, bois un verre, termines une séance ou parles au coach IA.')),
+              value: Sounds.enabled,
+              onChanged: (on) async {
+                await Sounds.setEnabled(on);
+                setLocal(() {});
+              },
             ),
           ),
         ),

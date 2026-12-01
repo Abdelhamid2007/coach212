@@ -525,3 +525,5 @@
 {"fr": "Ton essai gratuit est terminé", "ar": "التجربة المجانية ديالك سالات", "en": "Your free trial has ended"}
 {"fr": "Actif jusqu'au {}", "ar": "خدام حتى {0}", "en": "Active until {0}"}
 {"fr": "Essai gratuit, prix, paiement par carte", "ar": "تجربة مجانية، الأثمنة، الأداء بالبطاقة", "en": "Free trial, prices, card payment"}
+{"fr":"Sons de l'app","ar":"أصوات التطبيق","en":"App sounds"}
+{"fr":"Petits sons quand tu coches un repas, bois un verre, termines une séance ou parles au coach IA.","ar":"أصوات خفيفة عندما تؤكد وجبة، تشرب كأس ماء، تنهي حصة أو تتحدث مع المدرب الذكي.","en":"Small sounds when you tick a meal, drink a glass, finish a workout or talk to the AI coach."}
