@@ -69,6 +69,3 @@ String animationVideo(String exerciseId) => 'assets/exercises_brick/$exerciseId.
 
 /// Image fixe du mouvement (miniatures, attente du chargement de la vidéo).
 String animationPoster(String exerciseId) => 'assets/exercises_brick/$exerciseId.webp';
-
-/// Mention à afficher avec les animations.
-const animationCredit = 'Animations 3D : Brick (brickgym.app)';

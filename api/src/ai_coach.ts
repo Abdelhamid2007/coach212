@@ -10,6 +10,7 @@
 //
 // La clé Anthropic reste dans le Worker (secret ANTHROPIC_API_KEY), jamais dans l'app ni dans le dépôt.
 import Anthropic from '@anthropic-ai/sdk';
+import type { AiTokens } from './ai_usage';
 import { EXERCISES } from './exercises';
 import { FOODS } from './foods';
 
@@ -696,7 +697,7 @@ export interface AiImage {
   data: string;
 }
 
-export type ClaudeFn = (system: string, user: string, images?: AiImage[]) => Promise<{ proposal: Proposal; model: string }>;
+export type ClaudeFn = (system: string, user: string, images?: AiImage[]) => Promise<{ proposal: Proposal; model: string; usage?: AiTokens }>;
 
 export function claudeClient(apiKey: string, model = DEFAULT_MODEL, fetchFn?: typeof fetch): ClaudeFn {
   const client = new Anthropic({ apiKey, ...(fetchFn ? { fetch: fetchFn } : {}), maxRetries: 2 });
@@ -726,7 +727,7 @@ export function claudeClient(apiKey: string, model = DEFAULT_MODEL, fetchFn?: ty
     } catch {
       throw new AiCoachError("Réponse de l'IA illisible");
     }
-    return { proposal: parseProposal(raw), model: res.model };
+    return { proposal: parseProposal(raw), model: res.model, usage: res.usage as AiTokens };
   };
 }
 

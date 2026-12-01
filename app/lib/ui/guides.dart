@@ -351,7 +351,7 @@ class _PhotoGuide extends StatelessWidget {
         _Tip(Icons.timer, tr('Minuterie ou trépied'), tr('Pose le téléphone (trépied, étagère) et utilise la minuterie de 10 secondes, ou demande à quelqu\'un.')),
         _Tip(Icons.checkroom, tr('Tenue près du corps'), tr('Short et brassière ou t-shirt ajusté, toujours la même tenue. Fond neutre (mur clair).')),
         _Tip(Icons.accessibility_new, tr('Posture naturelle'), tr('Debout, détendu, ne contracte pas. De face et de dos : bras légèrement écartés. De côté : bras le long du corps.')),
-        _Tip(Icons.lock, tr('Privé'), tr('Tes photos ne sont visibles que par toi et ton coach.'), color: waterColor),
+        _Tip(Icons.lock, tr('Privé'), tr('Tes photos restent privées : seuls toi et ton Coach IA les voyez.'), color: waterColor),
       ]);
 }
 

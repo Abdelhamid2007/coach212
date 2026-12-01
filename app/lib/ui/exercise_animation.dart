@@ -128,8 +128,6 @@ Future<void> openExerciseAnimation(BuildContext context, ProgramExercise e, {Voi
                   child: AspectRatio(aspectRatio: 1, child: ExerciseAnimation(key: const Key('exercise-animation'), exerciseId: x.id, radius: 20)),
                 ),
               ),
-              const SizedBox(height: 6),
-              Center(child: Text(animationCredit, style: t.labelSmall?.copyWith(color: t.bodySmall?.color?.withValues(alpha: 0.7)))),
               if (x.howTo.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

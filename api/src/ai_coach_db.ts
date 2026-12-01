@@ -1,5 +1,6 @@
 // Coach IA côté base de données : lecture des données du client, appel à l'IA, écriture du plan
 // et de l'historique. Les règles (garde-fous, résumé) sont dans ai_coach.ts.
+import { recordAiUsage } from './ai_usage';
 import { aiAccess } from './ai_plan';
 import { langInstruction, parseLang } from './lang';
 import {
@@ -258,7 +259,8 @@ export async function runAiCoach(env: AiEnv, uid: string, trigger: Trigger, opts
   };
   const summary = buildClientSummary(data, before, today);
   const note = consent ? '' : "\n(Le client n'a pas autorisé l'analyse de ses photos : pas d'estimation de masse grasse, bodyFatPct = 0.)";
-  const { proposal, model } = await claude(SYSTEM_PROMPT + langInstruction(parseLang(user?.lang)), `Données du client (JSON) :\n${JSON.stringify(summary)}${note}`, images);
+  const { proposal, model, usage } = await claude(SYSTEM_PROMPT + langInstruction(parseLang(user?.lang)), `Données du client (JSON) :\n${JSON.stringify(summary)}${note}`, images);
+  await recordAiUsage(db, uid, 'coach', model, usage);
 
   const lastKg = weights[weights.length - 1].kg;
   const g = applyGuardrails(proposal, { profile, before, weightKg: lastKg, weeklyChangePct: weeklyChangePct(weights, today) });

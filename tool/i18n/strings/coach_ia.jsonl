@@ -548,3 +548,23 @@
 {"fr":"Voir l'animation","ar":"شوف الحركة","en":"See the animation"}
 {"fr":"Voir aussi une vidéo","ar":"شوف حتى فيديو","en":"Also watch a video"}
 {"fr":"Appareil absent ? Choisir un autre exercice","ar":"الآلة ماكايناش؟ ختار تمرين آخر","en":"Equipment missing? Pick another exercise"}
+{"fr": "Programme créé pour toi selon ton profil, ton matériel et tes jours.", "ar": "برنامج مصاوب ليك حسب البروفايل ديالك، الماتريال والأيام ديالك.", "en": "Program built for you from your profile, equipment and days."}
+{"fr": "Programme personnalisé. Tu peux changer de système à tout moment.", "ar": "برنامج شخصي. تقدر تبدل النظام فأي وقت.", "en": "Personalised program. You can change the split any time."}
+{"fr": "Programme personnalisé. Tu peux changer de cardio à tout moment.", "ar": "برنامج شخصي. تقدر تبدل الكارديو فأي وقت.", "en": "Personalised program. You can change the cardio any time."}
+{"fr": "Aucune alternative compatible avec ton profil. Demande à ton Coach IA.", "ar": "ماكاين حتى بديل مناسب للبروفايل ديالك. سول مدربك الذكي.", "en": "No alternative fits your profile. Ask your AI Coach."}
+{"fr": "Tes photos restent privées : seuls toi et ton Coach IA les voyez.", "ar": "التصاور ديالك خاصة: غير نتا ومدربك الذكي اللي كتشوفوهم.", "en": "Your photos stay private: only you and your AI Coach see them."}
+{"fr": "{}\n\nTon Coach IA en tiendra compte si tu l'ajoutes quand même.", "ar": "{0}\n\nمدربك الذكي غادي ياخدها بعين الاعتبار إلا زدتيه.", "en": "{0}\n\nYour AI Coach will take it into account if you add it anyway."}
+{"fr": "fixée pour toi", "ar": "محددة ليك", "en": "set for you"}
+{"fr": "Ajustement suggéré par ton Coach IA", "ar": "تعديل مقترح من مدربك الذكي", "en": "Adjustment suggested by your AI Coach"}
+{"fr": "Une cible de {} pas a été fixée pour toi : elle reste prioritaire.", "ar": "تحدد ليك هدف ديال {0} خطوة: هو اللي عندو الأولوية.", "en": "A target of {0} steps was set for you: it takes priority."}
+{"fr": "Ton programme est prêt : ses séances s'enchaînent dans l'ordre sur ces jours.", "ar": "البرنامج ديالك واجد: الحصص كيتبعو بالترتيب فهاد الأيام.", "en": "Your program is ready: its sessions follow in order on these days."}
+{"fr": "Ton Coach IA en tient compte. Regarde tes recommandations.", "ar": "مدربك الذكي خدا هادشي بعين الاعتبار. شوف النصائح ديالك.", "en": "Your AI Coach takes it into account. Check your recommendations."}
+{"fr": "Ton programme s'adapte à ton état du jour.", "ar": "البرنامج ديالك كيتأقلم مع الحالة ديالك اليوم.", "en": "Your program adapts to how you feel today."}
+{"fr": "Ton Coach IA en tient compte et adapte ton programme.", "ar": "مدربك الذكي كياخدها بعين الاعتبار وكيعدل البرنامج ديالك.", "en": "Your AI Coach takes it into account and adapts your program."}
+{"fr": "Précisions pour ton Coach IA (facultatif)", "ar": "تفاصيل للكوتش IA ديالك (اختياري)", "en": "Details for your AI Coach (optional)"}
+{"fr": "Entre l'email de ton compte : l'équipe Coach212 est prévenue et t'envoie un code par WhatsApp.", "ar": "دخل الإيميل ديال الحساب ديالك: فريق Coach212 غادي يتوصل ويصيفط ليك كود فواتساب.", "en": "Enter your account email: the Coach212 team is notified and sends you a code on WhatsApp."}
+{"fr": "Au même endroit, avec ton Coach IA.", "ar": "فبلاصة وحدة، مع مدربك الذكي.", "en": "All in one place, with your AI Coach."}
+{"fr": "Confidentialité", "ar": "الخصوصية", "en": "Privacy"}
+{"fr": "Politique de confidentialité", "ar": "سياسة الخصوصية", "en": "Privacy policy"}
+{"fr": "Tes données et tes droits (loi 09-08, CNDP)", "ar": "المعطيات ديالك والحقوق ديالك (القانون 09-08، CNDP)", "en": "Your data and your rights (Law 09-08, CNDP)"}
+{"fr": "Lire la politique de confidentialité (loi 09-08)", "ar": "قرا سياسة الخصوصية (القانون 09-08)", "en": "Read the privacy policy (Law 09-08)"}

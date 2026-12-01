@@ -2,6 +2,7 @@
 // plat introuvable…) et le Coach IA répond en connaissant son profil, ses cibles et sa semaine.
 // Il ne fait jamais de diagnostic et renvoie vers un médecin quand il le faut.
 import Anthropic from '@anthropic-ai/sdk';
+import { type AiTokens, recordAiUsage } from './ai_usage';
 import { AiCoachError, buildClientSummary, DEFAULT_MODEL, effectiveTargets } from './ai_coach';
 import { aiHistory, records, todayUtc } from './ai_coach_db';
 import { langInstruction, parseLang } from './lang';
@@ -26,7 +27,7 @@ Règles :
 - Si le client écrit en darija (lettres latines ou arabes), réponds en darija simple.`;
 
 export type ChatTurn = { role: 'user' | 'assistant'; content: string };
-export type ChatFn = (system: string, turns: ChatTurn[]) => Promise<{ text: string; model: string }>;
+export type ChatFn = (system: string, turns: ChatTurn[]) => Promise<{ text: string; model: string; usage?: AiTokens }>;
 
 export function chatClient(apiKey: string, model = DEFAULT_MODEL, fetchFn?: typeof fetch): ChatFn {
   const client = new Anthropic({ apiKey, ...(fetchFn ? { fetch: fetchFn } : {}), maxRetries: 2 });
@@ -44,7 +45,7 @@ export function chatClient(apiKey: string, model = DEFAULT_MODEL, fetchFn?: type
     if (res.stop_reason === 'refusal') throw new AiCoachError("Le Coach IA ne peut pas répondre à ce message.");
     const text = res.content.map((b: any) => (b.type === 'text' ? b.text : '')).join('').trim();
     if (!text) throw new AiCoachError('Réponse vide, réessaie.');
-    return { text, model: res.model };
+    return { text, model: res.model, usage: res.usage as AiTokens };
   };
 }
 
@@ -91,7 +92,8 @@ export async function sendChat(db: D1Database, uid: string, text: string, chat: 
   const row = await db.prepare('SELECT lang FROM users WHERE id=?').bind(uid).first<any>();
   const context = await chatContext(db, uid);
   const system = `${CHAT_SYSTEM}${langInstruction(parseLang(lang ?? row?.lang))}\n\n${context}`;
-  const { text: answer, model } = await chat(system, turns);
+  const { text: answer, model, usage } = await chat(system, turns);
+  await recordAiUsage(db, uid, 'chat', model, usage);
   await db.prepare("INSERT INTO ai_chat (user_id, role, text) VALUES (?, 'user', ?)").bind(uid, text).run();
   await db.prepare("INSERT INTO ai_chat (user_id, role, text) VALUES (?, 'assistant', ?)").bind(uid, answer).run();
   const reply = await db.prepare('SELECT * FROM ai_chat WHERE user_id=? ORDER BY id DESC LIMIT 1').bind(uid).first<any>();

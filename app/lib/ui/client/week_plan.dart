@@ -205,7 +205,7 @@ class _WeekPlanScreenState extends State<WeekPlanScreen> {
                       style: TextStyle(fontSize: 13, color: Colors.orange.shade800)),
                 ),
               if (widget.client.program != null)
-                Text(tr('Ton coach a préparé ton programme : ses séances s\'enchaînent dans l\'ordre sur ces jours.'), style: t.bodySmall),
+                Text(tr('Ton programme est prêt : ses séances s\'enchaînent dans l\'ordre sur ces jours.'), style: t.bodySmall),
             ]),
           ),
         ),

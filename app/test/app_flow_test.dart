@@ -110,7 +110,7 @@ void main() {
     // Séance, Progrès, Coach
     await tapText(tester, 'Séance');
     // Le programme est sous la séance du jour (avec ses boutons « remplacer ») : on fait défiler.
-    await tester.scrollUntilVisible(find.textContaining('Programme proposé'), 300,
+    await tester.scrollUntilVisible(find.textContaining('Programme créé pour toi'), 300,
         scrollable: find.ancestor(of: find.byType(Card).first, matching: find.byType(Scrollable)).first);
     expect(find.textContaining('Programme'), findsWidgets);
     await tapText(tester, 'Progrès');
@@ -699,7 +699,7 @@ void main() {
     await tapText(tester, '🤒  Pas en forme');
     await tapText(tester, '🤒 Fièvre');
     await tapText(tester, '🥱 Fatigue');
-    await tester.enterText(find.widgetWithText(TextField, 'Précisions pour ton coach (facultatif)'), '38,5 depuis hier');
+    await tester.enterText(find.widgetWithText(TextField, 'Précisions pour ton Coach IA (facultatif)'), '38,5 depuis hier');
     await tapText(tester, 'Envoyer et voir mes conseils');
     expect(fake.lastWellbeing!['symptoms'], ['fievre', 'fatigue']);
     expect(fake.lastWellbeing!['urgent'], true);
@@ -708,7 +708,7 @@ void main() {
     if (find.text('Oui, repos').evaluate().isNotEmpty) await tapText(tester, 'Oui, repos');
     expect(find.text('Pas d\'entraînement aujourd\'hui'), findsOneWidget);
     expect(find.text('Quand consulter un médecin'), findsOneWidget);
-    expect(find.text('Ton coach a été prévenu et peut adapter ton programme.'), findsOneWidget);
+    expect(find.text('Ton Coach IA en tient compte et adapte ton programme.'), findsOneWidget);
     await tapText(tester, 'Ça va mieux');
     expect(fake.lastWellbeing!['symptoms'], isEmpty);
     await tester.scrollUntilVisible(find.text('En forme aujourd\'hui 💪'), -300, scrollable: _vertical());
@@ -867,6 +867,11 @@ void main() {
 /// Ouvre « Ma journée en détail » sur l'écran Jour (pas, sommeil, montre, rappels…).
 Future<void> _openDayDetails(WidgetTester tester) async {
   await tester.scrollUntilVisible(find.text('Ma journée en détail'), 300, scrollable: _vertical());
+  // Le défilement peut s'arrêter avec la ligne sous la barre d'onglets : on la centre avant de toucher.
+  await tester.ensureVisible(find.text('Ma journée en détail'));
+  await tester.pumpAndSettle();
+  await tester.drag(_vertical(), const Offset(0, -120));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Ma journée en détail'));
   await tester.pumpAndSettle();
 }

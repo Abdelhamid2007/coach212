@@ -176,7 +176,7 @@ class _AuthScreenState extends State<AuthScreen> {
           style: TextStyle(color: Colors.white, fontSize: wide ? 54 : 34, height: 1.08, fontWeight: FontWeight.w800, letterSpacing: -1.2),
         ),
         const SizedBox(height: 12),
-        Text(tr('Au même endroit, avec ton coach.'), style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: wide ? 18 : 15)),
+        Text(tr('Au même endroit, avec ton Coach IA.'), style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: wide ? 18 : 15)),
         if (wide) ...[
           const SizedBox(height: 40),
           Wrap(spacing: 10, runSpacing: 10, children: [
@@ -342,6 +342,15 @@ class _AuthScreenState extends State<AuthScreen> {
             tr('J\'accepte que mes données de santé (poids, mesures, photos, maladies, allergies) soient enregistrées '
             'et analysées uniquement pour mon suivi par le Coach IA.'),
             style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.75)),
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            key: const ValueKey('auth_privacy'),
+            onPressed: openPrivacyPolicy,
+            style: TextButton.styleFrom(foregroundColor: _mint, padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+            child: Text(tr('Lire la politique de confidentialité (loi 09-08)'), style: const TextStyle(fontSize: 12.5, decoration: TextDecoration.underline)),
           ),
         ),
       ],
