@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coach212/core/models.dart';
+import 'package:coach212/core/season.dart';
 import 'package:coach212/core/nutrition.dart';
 import 'package:coach212/core/foods.dart';
 import 'package:coach212/core/dishes.dart';
@@ -162,6 +163,37 @@ void main() {
       expect(r.where((e) => e.kind == 'eau').length, 12);
       expect(r.where((e) => e.kind == 'seance').length, 2);
       expect(r.firstWhere((e) => e.kind == 'seance').time, '17:00');
+    });
+    test('rappels d\'eau : le reste est réparti sur les heures qui restent', () {
+      // 3 L, 1,5 L déjà bus d'un coup : 6 verres de 250 ml entre 13 h 45 et 22 h 30, pas avant.
+      final r = waterReminders(3000, start: 7 * 60 + 30, end: 22 * 60 + 30, drunkMl: 1500, fromMinutes: 13 * 60 + 45);
+      expect(r.length, 6);
+      expect(r.first.time, '13:45');
+      expect(r.last.time, '22:30');
+      expect(r.first.body, contains('Encore 1.5 L'));
+      // Objectif atteint ou fin de journée passée : plus de rappels.
+      expect(waterReminders(3000, start: 450, end: 1350, drunkMl: 3000), isEmpty);
+      expect(waterReminders(3000, start: 450, end: 1350, drunkMl: 500, fromMinutes: 1380), isEmpty);
+      // Beaucoup à boire en peu de temps : un rappel toutes les 30 min au plus, plusieurs verres à la fois.
+      final late = waterReminders(3000, start: 450, end: 1350, drunkMl: 0, fromMinutes: 1290);
+      expect(late.length, 3);
+      expect(late.first.title, contains('verres'));
+    });
+    test('saison : plus d\'eau et des rappels plus rapprochés en été, plus espacés en hiver', () {
+      final p = homme();
+      expect(seasonOf(DateTime(2026, 7, 15)), Season.ete);
+      expect(seasonOf(DateTime(2026, 1, 15)), Season.hiver);
+      expect(seasonOf(DateTime(2026, 4, 15)), Season.printemps);
+      final summer = computeTargets(p, date: DateTime(2026, 7, 15)).waterMl;
+      final winter = computeTargets(p, date: DateTime(2026, 1, 15)).waterMl;
+      expect(summer, winter + 500);
+      final ctx = DayContext(mode: DayMode.bureau);
+      int count(DateTime d) => remindersForDay(p, ctx, 3000, date: d).where((e) => e.kind == 'eau').length;
+      expect(count(DateTime(2026, 7, 15)), 15); // 200 ml
+      expect(count(DateTime(2026, 4, 15)), 12); // 250 ml
+      expect(count(DateTime(2026, 1, 15)), 10); // 300 ml
+      // Objectif fixé par le coach : pas de bonus d'été.
+      expect(computeTargets(p, date: DateTime(2026, 7, 15), overrides: TargetOverrides(waterMl: 2000)).waterMl, 2000);
     });
     test('rappels placés sur plusieurs jours, sans les passés ni les coupés', () {
       final p = homme();
