@@ -499,6 +499,7 @@ class ClientData extends ChangeNotifier {
 class AppSession extends ChangeNotifier {
   AppSession(this.api) {
     notifications.api = api;
+    Notifications.instance = notifications;
   }
   final Api api;
   final health = HealthSync();

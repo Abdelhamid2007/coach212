@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Petits sons d'interface, choisis selon l'action (fichiers dans assets/sounds,
 /// générés par tool/sounds/gen.py). Coupables dans Mon compte.
-enum Sfx { tap, tab, toggle, check, water, success, celebrate, send, receive, error }
+enum Sfx { tap, tab, toggle, check, water, success, celebrate, send, receive, error, tick, go, bell }
 
 class Sounds {
   Sounds._();

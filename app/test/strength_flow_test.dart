@@ -64,6 +64,14 @@ void main() {
     expect((saved['sets'] as List).first, {'exerciseId': 'squat_barre', 'weight': 62.5, 'reps': 8, 'pr': true});
     expect(saved['records'], 1);
     expect(client.sessions, hasLength(3));
+    // Écran de fin : chiffres, record et mot du Coach IA.
+    expect(find.text('Séance terminée'), findsOneWidget);
+    expect(find.text('2/2'), findsWidgets);
+    expect(find.text('1 000 kg'), findsOneWidget); // 62,5 kg × 8 × 2
+    expect(find.descendant(of: find.byType(ListTile), matching: find.textContaining('Squat barre : ')), findsOneWidget);
+    expect(find.textContaining('1 record battu'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('summary_close')));
+    await tester.pumpAndSettle();
     expect(find.text('Accueil'), findsOneWidget);
 
     // Courbe et historique.
@@ -105,7 +113,7 @@ void main() {
     // L'app se ferme (appel, batterie) puis rouvre la même séance : la série cochée est là.
     await tester.pumpWidget(const MaterialApp(home: Text('Fermé')));
     await open();
-    expect(find.widgetWithText(TextField, '40'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '40'), findsNWidgets(2)); // la charge tapée a suivi sur la série 2
     expect(tester.widget<Checkbox>(find.byKey(const ValueKey('done_0_0'))).value, true);
     expect(find.textContaining('Séance reprise'), findsOneWidget);
 
