@@ -12,7 +12,7 @@ from wrap import groups, is_text  # noqa: E402
 
 DATA_FILES = ['core/foods.dart', 'core/dishes.dart', 'core/training.dart', 'core/models.dart', 'core/templates.dart',
               'core/wellbeing.dart', 'core/weekly_review.dart', 'core/food_alternatives.dart', 'core/scan.dart',
-              'core/challenges.dart', 'core/recipes.dart', 'core/share_progress.dart', 'core/cycle.dart', 'core/ai_coach.dart', 'core/risk.dart', 'services/health_sync_types.dart', 'ui/guides.dart']
+              'core/challenges.dart', 'core/recipes.dart', 'core/share_progress.dart', 'core/cycle.dart', 'core/ai_coach.dart', 'core/risk.dart', 'services/health_sync_types.dart', 'ui/guides.dart', 'core/mind.dart']
 
 
 def texts():
