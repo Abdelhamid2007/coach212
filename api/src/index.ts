@@ -13,7 +13,7 @@ import { AiCoachError, checkClaude, CLIENT_RUN_DAYS, DEFAULT_MODEL } from './ai_
 import { adjustmentJson, aiActive, aiHistory, failPending, revertAdjustment, runAiCoach, runWeeklyAiCoach, startPending, toBase64 } from './ai_coach_db';
 import { langInstruction, parseLang } from './lang';
 import { BUDGET_MESSAGE, budgetFrom, modelFor, overAiBudget, recordAiUsage } from './ai_usage';
-import { ownerRoutes, BLOCKED_MESSAGE } from './owner';
+import { adminEmails, ownerPublicRoutes, ownerRoutes, BLOCKED_MESSAGE } from './owner';
 import { CHAT_DAILY_LIMIT, CHAT_MAX_CHARS, chatClient, chatJson, sendChat, sentToday } from './ai_chat';
 import { applyReferral, referralInfo } from './referral';
 import { aiAccess } from './ai_plan';
@@ -150,6 +150,8 @@ app.post('/auth/login', async (c) => {
 
 // Mot de passe oublié (demande au coach ou au propriétaire, code à usage unique) et nouveau mot de passe.
 app.route('/', credentialPublicRoutes(issue));
+// Tableau de bord isolé du propriétaire (page /admin du site) : connexion et création du compte admin.
+app.route('/', ownerPublicRoutes(issue));
 
 // ---------- Passkeys : connexion par empreinte / visage (WebAuthn) ----------
 /** Domaine (rpID) et origine attendus, d'après l'en-tête Origin du navigateur. */
@@ -401,8 +403,7 @@ async function isAdmin(c: any, uid: string): Promise<boolean> {
   const u = await c.env.DB.prepare('SELECT email,is_admin FROM users WHERE id=?').bind(uid).first();
   if (!u) return false;
   if (u.is_admin) return true;
-  const list = String(c.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s: string) => s.trim()).filter(Boolean);
-  return list.includes(String(u.email).toLowerCase());
+  return adminEmails(c.env).includes(String(u.email).toLowerCase());
 }
 
 app.get('/me', async (c) => {

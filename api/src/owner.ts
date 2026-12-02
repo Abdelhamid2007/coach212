@@ -4,6 +4,9 @@ import { Hono } from 'hono';
 import { aiPlanState, aiPrices } from './ai_plan';
 import { AI_MODEL_CHOICES, budgetFrom, DEFAULT_MONTHLY_CAP_DH, microsToDh, modelFor, monthOf } from './ai_usage';
 import { readSettings } from './platform';
+import { hashPassword, verifyPassword } from './crypto';
+import { validEmail, validPassword } from './credentials';
+import { deleteAccount } from './account';
 
 type Db = D1Database;
 
@@ -49,7 +52,8 @@ export async function ownerSummary(db: Db, days: number, now = new Date(), envMo
 
   const users = await all(db, `SELECT id, role, created_at, ai_trial_start, ai_paid_until, bonus_days, coach_id, blocked_at, lang, is_admin
     FROM users WHERE deleted_at IS NULL`);
-  const clients = users.filter((u) => u.role === 'client');
+  // Les comptes propriétaires ne comptent pas comme clients.
+  const clients = users.filter((u) => u.role === 'client' && !u.is_admin);
   const counts = { trial: 0, paid: 0, expired: 0, blocked: 0 } as Record<string, number>;
   for (const u of clients) counts[userStatus(u, today)] = (counts[userStatus(u, today)] ?? 0) + 1;
 
@@ -213,6 +217,62 @@ export async function ownerPayments(db: Db, page = 0) {
   };
 }
 
+/** Emails des propriétaires déclarés dans le Worker (variable ADMIN_EMAILS), en minuscules. */
+export function adminEmails(env: { ADMIN_EMAILS?: string }): string[] {
+  return String(env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+/** Comptes propriétaires et fondateurs : is_admin, email dans ADMIN_EMAILS, ou coach à l'offre « fondateur ». */
+export async function ownerAccounts(db: Db, emails: string[], me: string) {
+  const rows = await all(db, `SELECT u.id, u.name, u.email, u.role, u.created_at, u.is_admin, co.plan,
+      (SELECT MAX(updated_at) FROM records r WHERE r.user_id=u.id) AS last_active
+    FROM users u LEFT JOIN coaches co ON co.user_id=u.id
+    WHERE u.deleted_at IS NULL AND (u.is_admin=1 OR co.plan='fondateur'${emails.length ? ` OR lower(u.email) IN (${emails.map(() => '?').join(',')})` : ''})
+    ORDER BY u.created_at`, ...emails);
+  return rows.map((u) => ({
+    id: u.id, name: u.name, email: u.email, role: u.role, createdAt: u.created_at, lastActive: u.last_active,
+    isAdmin: !!u.is_admin, inAdminList: emails.includes(String(u.email).toLowerCase()), founderPlan: u.plan === 'fondateur', isMe: u.id === me,
+  }));
+}
+
+/**
+ * Connexion au tableau de bord isolé (page /admin du site), sans passer par l'app.
+ * Seuls les emails de ADMIN_EMAILS (ou un compte déjà is_admin) entrent. Un email de la liste
+ * sans compte peut créer le sien ici. Le compte reçoit is_admin=1 : il reste propriétaire
+ * (badge « Fondateur · Admin » dans l'app) même si son email change.
+ */
+export function ownerPublicRoutes(issue: (c: any, u: any) => Promise<any>) {
+  const r = new Hono<{ Bindings: any; Variables: any }>();
+  const denied = (c: any) => c.json({ error: 'Accès réservé au propriétaire de Coach212' }, 403);
+
+  r.post('/admin/auth/login', async (c) => {
+    const b = await c.req.json<any>().catch(() => ({}));
+    const email = String(b?.email || '').toLowerCase().trim();
+    const u = await c.env.DB.prepare('SELECT * FROM users WHERE email=? AND deleted_at IS NULL').bind(email).first();
+    if (!u || !(await verifyPassword(String(b?.password || ''), u.pass_hash))) return c.json({ error: 'Email ou mot de passe incorrect' }, 401);
+    if (!u.is_admin && !adminEmails(c.env).includes(email)) return denied(c);
+    if (!u.is_admin) await c.env.DB.prepare('UPDATE users SET is_admin=1 WHERE id=?').bind(u.id).run();
+    return c.json(await issue(c, u));
+  });
+
+  r.post('/admin/auth/register', async (c) => {
+    const b = await c.req.json<any>().catch(() => ({}));
+    const email = String(b?.email || '').toLowerCase().trim();
+    if (!validEmail(email) || !validPassword(b?.password) || !String(b?.name || '').trim()) return c.json({ error: 'Email, nom ou mot de passe (8 caractères min.) invalide' }, 400);
+    if (!adminEmails(c.env).includes(email)) return c.json({ error: "Cet email n'est pas dans la liste des propriétaires (ADMIN_EMAILS du Worker)." }, 403);
+    const id = crypto.randomUUID();
+    const name = String(b.name).trim().slice(0, 100);
+    try {
+      await c.env.DB.prepare(`INSERT INTO users (id,email,name,pass_hash,role,coach_mode,is_admin) VALUES (?,?,?,?,'client','ia',1)`)
+        .bind(id, email, name, await hashPassword(b.password)).run();
+    } catch {
+      return c.json({ error: 'Un compte existe déjà avec cet email : connecte-toi avec son mot de passe.' }, 409);
+    }
+    return c.json(await issue(c, { id, role: 'client', coach_id: null, name, email }));
+  });
+  return r;
+}
+
 export function ownerRoutes(isAdmin: (c: any, uid: string) => Promise<boolean>) {
   const r = new Hono<{ Bindings: any; Variables: any }>();
   const adminOnly = async (c: any, next: () => Promise<void>) => {
@@ -245,6 +305,22 @@ export function ownerRoutes(isAdmin: (c: any, uid: string) => Promise<boolean>) 
   r.post('/admin/owner/users/:id/unblock', async (c) => {
     await c.env.DB.prepare('UPDATE users SET blocked_at=NULL, blocked_reason=NULL WHERE id=?').bind(c.req.param('id')).run();
     return c.json({ ok: true });
+  });
+  // Comptes propriétaires et fondateurs (pour repérer un ancien compte à supprimer).
+  r.get('/admin/owner/admins', async (c) => c.json({ accounts: await ownerAccounts(c.env.DB, adminEmails(c.env), c.get('user').sub) }));
+  // Suppression définitive d'un compte, confirmée en retapant son email. Jamais son propre compte.
+  r.delete('/admin/owner/users/:id', async (c) => {
+    const id = c.req.param('id');
+    if (id === c.get('user').sub) return c.json({ error: 'Tu ne peux pas supprimer ton propre compte ici.' }, 400);
+    const u = await c.env.DB.prepare('SELECT email FROM users WHERE id=? AND deleted_at IS NULL').bind(id).first();
+    if (!u) return c.json({ error: 'Utilisateur introuvable' }, 404);
+    const b = await c.req.json<any>().catch(() => ({}));
+    if (String(b?.confirmEmail || '').toLowerCase().trim() !== String(u.email).toLowerCase()) {
+      return c.json({ error: "Pour confirmer, retape exactement l'email du compte à supprimer." }, 400);
+    }
+    const done = await deleteAccount(c.env, id);
+    if (!done) return c.json({ error: 'Utilisateur introuvable' }, 404);
+    return c.json({ ok: true, ...done, stillInAdminList: adminEmails(c.env).includes(String(u.email).toLowerCase()) });
   });
   r.get('/admin/owner/payments', async (c) => c.json(await ownerPayments(c.env.DB, Number(c.req.query('page')) || 0)));
   r.put('/admin/owner/ai-budget', async (c) => {

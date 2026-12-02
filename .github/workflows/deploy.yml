@@ -36,6 +36,8 @@ jobs:
         with: { flutter-version: 3.50.1, channel: stable, cache: true }
       - run: flutter pub get
       - run: flutter build web --release --no-web-resources-cdn --dart-define=API_URL=${{ vars.API_URL }}
+      # Tableau de bord propriétaire isolé (/admin) : adresse de l'API écrite dans la page.
+      - run: sed -i "s#__API_URL__#${{ vars.API_URL }}#" build/web/admin/index.html
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npx -y wrangler@4 pages project create coach212 --production-branch main || true

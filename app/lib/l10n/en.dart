@@ -1011,6 +1011,7 @@ const enStrings = <String, String>{
   'Foie de veau (cuit)': 'Calf liver (cooked)',
   'Foie de veau chermoula et salade': 'Calf liver with chermoula and salad',
   'Fond d\'artichaut': 'Artichoke heart',
+  'Fondateur · Admin': 'Founder · Admin',
   'Fondateur': 'Founder',
   'Football': 'Football',
   'Force et performance': 'Strength and performance',

@@ -159,3 +159,50 @@ describe('accès au tableau de bord', () => {
     expect((await client('GET', '/admin/owner/summary')).status).toBe(200);
   });
 });
+
+describe('tableau de bord isolé (/admin)', () => {
+  const post = (env: any, path: string, body: object) =>
+    app.request(`https://api.test${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, env);
+
+  it('connexion réservée aux emails ADMIN_EMAILS, qui reçoivent is_admin', async () => {
+    const { raw, env } = await setup();
+    raw.exec(`UPDATE users SET pass_hash='${await hashPassword('motdepasse1')}' WHERE id IN ('c1','c2')`);
+    env.ADMIN_EMAILS = 'A@t.ma';
+    expect((await post(env, '/admin/auth/login', { email: 'b@t.ma', password: 'motdepasse1' })).status).toBe(403);
+    expect((await post(env, '/admin/auth/login', { email: 'a@t.ma', password: 'mauvais' })).status).toBe(401);
+    const r = await post(env, '/admin/auth/login', { email: 'a@t.ma', password: 'motdepasse1' });
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as any).token).toBeTruthy();
+    expect((raw.prepare(`SELECT is_admin FROM users WHERE id='c1'`).get() as any).is_admin).toBe(1);
+  });
+
+  it('création du compte admin seulement pour un email de la liste, sans doublon', async () => {
+    const { raw, env } = await setup();
+    env.ADMIN_EMAILS = 'boss@t.ma, a@t.ma';
+    expect((await post(env, '/admin/auth/register', { email: 'x@t.ma', name: 'X', password: 'motdepasse1' })).status).toBe(403);
+    expect((await post(env, '/admin/auth/register', { email: 'a@t.ma', name: 'A', password: 'motdepasse1' })).status).toBe(409);
+    const r = await post(env, '/admin/auth/register', { email: 'Boss@t.ma', name: 'Boss', password: 'motdepasse1' });
+    expect(r.status).toBe(200);
+    expect(raw.prepare(`SELECT role,is_admin FROM users WHERE email='boss@t.ma'`).get()).toMatchObject({ role: 'client', is_admin: 1 });
+    // Le compte admin ne compte pas parmi les clients.
+    const token = ((await r.json()) as any).token;
+    const s = (await (await app.request('https://api.test/admin/owner/summary', { headers: { Authorization: `Bearer ${token}` } }, env)).json()) as any;
+    expect(s.kpis.clients).toBe(3);
+  });
+
+  it('liste des comptes propriétaires et suppression confirmée par l\'email', async () => {
+    const { raw, env, owner } = await setup();
+    raw.exec(`INSERT INTO users (id,email,name,pass_hash,role,is_admin) VALUES ('old','old@t.ma','Ancien','x','coach',1)`);
+    raw.exec(`INSERT INTO coaches (user_id,plan,status) VALUES ('old','fondateur','actif')`);
+    const list = ((await (await owner('GET', '/admin/owner/admins')).json()) as any).accounts;
+    expect(list.map((a: any) => a.email).sort()).toEqual(['o@t.ma', 'old@t.ma']);
+    expect(list.find((a: any) => a.id === 'old')).toMatchObject({ founderPlan: true, isMe: false });
+    expect((await owner('DELETE', '/admin/owner/users/own', { confirmEmail: 'o@t.ma' })).status).toBe(400);
+    expect((await owner('DELETE', '/admin/owner/users/old', { confirmEmail: 'faux@t.ma' })).status).toBe(400);
+    const r = await owner('DELETE', '/admin/owner/users/old', { confirmEmail: 'OLD@t.ma' });
+    expect(r.status).toBe(200);
+    expect((raw.prepare(`SELECT deleted_at, is_admin FROM users WHERE id='old'`).get() as any)).toMatchObject({ is_admin: 0 });
+    expect((raw.prepare(`SELECT deleted_at FROM users WHERE id='old'`).get() as any).deleted_at).toBeTruthy();
+    void env;
+  });
+});
