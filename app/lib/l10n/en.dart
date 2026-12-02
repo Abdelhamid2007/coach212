@@ -188,6 +188,8 @@ const enStrings = <String, String>{
   'Adresse de callback à donner au CMI': 'Callback address to give to CMI',
   'Adresse de ta page': 'Your page address',
   'Adresse du webhook (événements du compte et des comptes connectés)': 'Webhook address (account and connected accounts events)',
+  'Affichage clair': 'Light mode',
+  'Affichage sombre': 'Dark mode',
   'Afficher': 'Show',
   'Agneau (cuit)': 'Lamb (cooked)',
   'Ajout : {}': 'Added: {0}',

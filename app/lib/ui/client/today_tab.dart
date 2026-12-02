@@ -77,8 +77,9 @@ class TodayTab extends StatelessWidget {
     final hello = hour < 5 ? tr('Bonne nuit') : (hour < 18 ? tr('Bonjour') : tr('Bonsoir'));
 
     return RefreshIndicator(
+      // Tirer vers le bas : montre synchronisée et données rechargées (plan, journal, ajustements du Coach IA).
       onRefresh: () async {
-        await s.syncHealthNow();
+        await Future.wait([s.syncHealthNow(), client.load()]);
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),

@@ -578,6 +578,50 @@ class LanguagePicker extends StatelessWidget {
   }
 }
 
+/// Raccourci de l'en-tête : bascule entre affichage sombre et clair (le réglage Auto reste dans Mon compte).
+class ThemeShortcut extends StatelessWidget {
+  const ThemeShortcut({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IconButton(
+      key: const ValueKey('theme_shortcut'),
+      tooltip: dark ? tr('Affichage clair') : tr('Affichage sombre'),
+      icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+      onPressed: () {
+        Sounds.play(Sfx.toggle);
+        s.setThemeMode(dark ? ThemeMode.light : ThemeMode.dark);
+      },
+    );
+  }
+}
+
+/// Raccourci de l'en-tête : langue de l'app (FR · ع · EN).
+class LangShortcut extends StatelessWidget {
+  const LangShortcut({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return PopupMenuButton<AppLang>(
+      key: const ValueKey('lang_shortcut'),
+      tooltip: tr('Langue'),
+      initialValue: appLang,
+      onSelected: s.setLang,
+      itemBuilder: (_) => [
+        for (final l in AppLang.values)
+          CheckedPopupMenuItem(value: l, checked: l == appLang, key: ValueKey('lang_menu_${l.name}'), child: Text(l.nativeName)),
+      ],
+      child: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        child: Text(appLang.short, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      ),
+    );
+  }
+}
+
 /// Politique de confidentialité (loi 09-08, CNDP), publiée sur le site.
 const privacyPolicyUrl = 'https://coach212.pages.dev/confidentialite/';
 Future<void> openPrivacyPolicy() => launchUrl(Uri.parse(privacyPolicyUrl), mode: LaunchMode.externalApplication);

@@ -623,6 +623,24 @@ void main() {
     expect(find.textContaining('est maintenant ton client'), findsOneWidget);
   });
 
+  testWidgets('en-tête : raccourcis thème et langue', (tester) async {
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.profiles['client1'] = Profile().toJson();
+    final session = await startAs(tester, fake, 'client1');
+    expect(find.byTooltip('Actualiser'), findsNothing);
+    final before = Theme.of(tester.element(find.byKey(const ValueKey('theme_shortcut')))).brightness;
+    await tester.tap(find.byKey(const ValueKey('theme_shortcut')));
+    await tester.pumpAndSettle();
+    expect(session.themeMode, before == Brightness.dark ? ThemeMode.light : ThemeMode.dark);
+    await tester.tap(find.byKey(const ValueKey('lang_shortcut')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lang_menu_en')));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('EN'), findsOneWidget);
+    expect(find.text('Today'), findsWidgets);
+  });
+
   testWidgets('pas : cible personnelle et progression', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     fake.addUser('client1', 'client', coachId: 'coach1');
