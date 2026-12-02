@@ -2,6 +2,7 @@
 import 'package:coach212/l10n/l10n.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show Element, ThemeMode, WidgetsBinding;
@@ -165,10 +166,27 @@ class ClientData extends ChangeNotifier {
     for (var i = -1; i < days; i++) {
       final d = DateTime(today.year, today.month, today.day + i);
       final t = targets(d);
-      list.add((d, remindersForDay(p, dayContext(d), t.waterMl, date: d)));
+      list.add((d, remindersForDay(p, dayContext(d), t.waterMl, date: d, drunkMl: waterDrunk(d), fromMinutes: waterRemindersFrom(d, n))));
       if (((dayLog(isoDate(d))['waterMl'] as num?) ?? 0) >= t.waterMl) waterDone.add(d);
     }
     return timedReminders(list, now: n, wakeTime: p.wakeTime, disabledKinds: remindersOff, waterDoneDays: waterDone, city: p.city);
+  }
+
+  /// Eau bue ce jour-là (ml).
+  int waterDrunk(DateTime date) => ((dayLog(isoDate(date))['waterMl'] as num?) ?? 0).round();
+
+  /// Heure de la ville du client (minutes depuis 0 h de [date]) à partir de laquelle placer les rappels d'eau :
+  /// maintenant, et au moins 45 min après le dernier verre noté. Null pour un jour à venir.
+  int? waterRemindersFrom(DateTime date, DateTime now) {
+    final city = profile?.city;
+    final base = DateTime(date.year, date.month, date.day);
+    int sinceBase(DateTime instant) => (city == null ? instant : cityWallClock(instant, city)).difference(base).inMinutes;
+    final nowMin = sinceBase(now);
+    if (nowMin < 0) return null;
+    var from = nowMin;
+    final at = DateTime.tryParse('${dayLog(isoDate(date))['waterAt'] ?? ''}');
+    if (at != null) from = math.max(from, sinceBase(at) + 45);
+    return from;
   }
 
   DayContext dayContext(DateTime date) {
@@ -204,7 +222,7 @@ class ClientData extends ChangeNotifier {
   Occasion? occasionOn(DateTime date) => Occasion.parse(dayLog(isoDate(date))['occasion']);
 
   Targets targets(DateTime date) => occasionDayTargets(
-        computeTargets(profile!, day: dayContext(date), overrides: overrides),
+        computeTargets(profile!, day: dayContext(date), overrides: overrides, date: date),
         profile!,
         today: occasionOn(date),
         yesterday: occasionOn(date.subtract(const Duration(days: 1))),

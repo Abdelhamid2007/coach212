@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'models.dart';
 import 'schedule.dart';
+import 'season.dart';
 
 export 'schedule.dart';
 
@@ -138,7 +139,10 @@ class Reminder {
 /// Heure du rappel de bilan du vendredi (10 h).
 const bilanMinutes = 10 * 60;
 
-List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl, {DateTime? date, bool includeWeighIn = true}) {
+/// [drunkMl] : eau déjà bue ce jour-là. [fromMinutes] : minute (depuis 0 h du jour, au-delà de 1440 après minuit)
+/// à partir de laquelle placer les rappels d'eau ; le reste à boire est réparti sur les heures qui restent.
+List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl,
+    {DateTime? date, bool includeWeighIn = true, int drunkMl = 0, int? fromMinutes}) {
   final out = <Reminder>[];
   final wake = parseMinutes(p.wakeTime);
   final bed = parseMinutes(bedtime(p.wakeTime, p.sleepHours));
@@ -154,12 +158,8 @@ List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl, {DateTime
       end = math.min(end, (bed < wake ? bed + 1440 : bed) + 0);
     }
   }
-  // Un verre (~250 ml) par rappel.
-  final count = (waterMl / 250).ceil().clamp(4, 16);
-  final step = (end - start) / math.max(count - 1, 1);
-  for (var i = 0; i < count; i++) {
-    out.add(Reminder(formatMinutes((start + step * i).round()), tr('Bois un verre d\'eau 💧'), tr('Objectif du jour : ${(waterMl / 1000).toStringAsFixed(1)} L'), 'eau'));
-  }
+  out.addAll(waterReminders(waterMl, start: start, end: end, drunkMl: drunkMl, fromMinutes: fromMinutes,
+      season: date == null ? null : seasonOf(date, city: p.city)));
   if (day.training) {
     final slot = date == null ? null : plannedSession(p, date, fasting: day.fasting)?.slot;
     final t = slot?.start ?? parseMinutes(suggestedTrainingTime(p, day, date: date));
@@ -180,6 +180,30 @@ List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl, {DateTime
       tr('Couche-toi à ${bedtime(p.wakeTime, p.sleepHours)} pour ${p.sleepHours} h de sommeil'), 'coucher'));
   out.sort((a, b) => a.time.compareTo(b.time));
   return out;
+}
+
+/// Rappels d'eau entre [start] et [end] (minutes depuis 0 h du jour).
+/// Un verre par rappel ([Season.glassMl] : 200 ml en été, 300 ml en hiver, 250 ml sinon).
+/// Ce qui est déjà bu est retiré : le reste est réparti entre [fromMinutes] (ou le réveil) et le soir,
+/// avec au moins 30 min entre deux rappels (plusieurs verres par rappel s'il reste beaucoup à boire).
+/// Objectif atteint : aucun rappel.
+List<Reminder> waterReminders(int waterMl, {required int start, required int end, int drunkMl = 0, int? fromMinutes, Season? season}) {
+  final remaining = waterMl - drunkMl;
+  if (remaining <= 0) return const [];
+  final from = fromMinutes == null ? start : math.max(start, fromMinutes);
+  if (from > end) return const [];
+  final glass = season?.glassMl ?? 250;
+  final fresh = drunkMl <= 0 && fromMinutes == null;
+  final room = (end - from) ~/ 30 + 1; // un rappel toutes les 30 min au plus
+  final maxCount = math.min(room, season == Season.ete ? 20 : 16);
+  final count = math.min((remaining / glass).ceil(), maxCount).clamp(fresh ? math.min(4, maxCount) : 1, 20);
+  final glasses = (remaining / glass / count).ceil();
+  final step = count == 1 ? 0.0 : (end - from) / (count - 1);
+  final goal = (waterMl / 1000).toStringAsFixed(1);
+  final left = (remaining / 1000).toStringAsFixed(1);
+  final title = glasses <= 1 ? tr('Bois un verre d\'eau 💧') : tr('Bois $glasses verres d\'eau 💧');
+  final body = drunkMl <= 0 ? tr('Objectif du jour : $goal L') : tr('Encore $left L pour atteindre $goal L');
+  return [for (var i = 0; i < count; i++) Reminder(formatMinutes((from + step * i).round()), title, body, 'eau')];
 }
 
 /// Un rappel placé à une date et heure précises.
