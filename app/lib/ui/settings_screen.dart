@@ -74,7 +74,11 @@ class SettingsScreen extends StatelessWidget {
               Text(u.name, style: Theme.of(context).textTheme.titleLarge),
               Text(u.email, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               const SizedBox(height: 8),
-              Pill(u.isCoach ? tr('Coach') : tr('Client${(u.brand?.name ?? u.coachName) == null ? '' : ' de ${u.brand?.name ?? u.coachName}'}'), icon: u.isCoach ? Icons.verified : Icons.person),
+              // Propriétaire de Coach212 : badge « Fondateur · Admin » à la place du type de compte.
+              if (u.isAdmin)
+                Pill(tr('Fondateur · Admin'), icon: Icons.workspace_premium, color: stepsColor)
+              else
+                Pill(u.isCoach ? tr('Coach') : tr('Client${(u.brand?.name ?? u.coachName) == null ? '' : ' de ${u.brand?.name ?? u.coachName}'}'), icon: u.isCoach ? Icons.verified : Icons.person),
               if (u.avatarUrl == null) ...[
                 const SizedBox(height: 12),
                 Text(

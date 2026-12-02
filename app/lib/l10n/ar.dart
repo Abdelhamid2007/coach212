@@ -1011,6 +1011,7 @@ const arStrings = <String, String>{
   'Foie de veau (cuit)': 'كبدة العجل (مطبوخة)',
   'Foie de veau chermoula et salade': 'كبدة العجل بالشرمولة وسلطة',
   'Fond d\'artichaut': 'قلب القوق (الخرشوف)',
+  'Fondateur · Admin': 'مؤسس · مدير',
   'Fondateur': 'مؤسس',
   'Football': 'كرة القدم',
   'Force et performance': 'القوة والأداء',

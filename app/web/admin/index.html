@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Coach212 Admin</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta name="theme-color" content="#0A0A0A">
+<style>
+/* Tableau de bord propriétaire de Coach212, isolé de l'app : aucun lien depuis l'app vers cette page. */
+:root {
+  --bg: #0A0A0A; --card: #141414; --card2: #1C1C1C; --line: #262626; --text: #F4F1EC; --muted: #A3A3A3;
+  --lime: #D4FF00; --red: #FF6B6B; --blue: #7FB2F0; --green: #7EE2A8; --orange: #FFB27A; --grey: #8A8A8A;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--lime); }
+button, input, select { font: inherit; color: inherit; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h2 { font-size: 19px; margin: 32px 0 12px; }
+
+/* Connexion */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.login .box { width: 100%; max-width: 400px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px 22px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.brand img { width: 36px; height: 36px; }
+.brand b { font-size: 20px; letter-spacing: .02em; }
+.tabs { display: flex; background: var(--card2); border-radius: 99px; padding: 4px; margin-bottom: 18px; }
+.tabs button { flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 99px; cursor: pointer; color: var(--muted); font-weight: 700; }
+.tabs button[aria-pressed=true] { background: var(--lime); color: #0A0A0A; }
+label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+input, select { width: 100%; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; outline: none; }
+input:focus, select:focus { border-color: var(--lime); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 99px; padding: 11px 20px; font-weight: 800; cursor: pointer; background: var(--lime); color: #0A0A0A; }
+.btn.block { width: 100%; margin-top: 18px; }
+.btn.ghost { background: var(--card2); color: var(--text); border: 1px solid var(--line); }
+.btn.danger { background: transparent; color: var(--red); border: 1px solid #5a2626; }
+.btn.sm { padding: 6px 12px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.msg { margin-top: 12px; font-size: 14px; min-height: 1em; }
+.msg.err { color: var(--red); }
+.msg.ok { color: var(--green); }
+
+/* En-tête */
+header { position: sticky; top: 0; z-index: 5; background: rgba(10,10,10,.9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; align-items: center; gap: 12px; min-height: 60px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+header .brand { margin: 0; }
+.spacer { flex: 1; }
+.badge { display: inline-flex; align-items: center; gap: 6px; background: var(--lime); color: #0A0A0A; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+.me { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.me .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+nav.sections { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
+nav.sections a { text-decoration: none; color: var(--muted); background: var(--card); border: 1px solid var(--line); padding: 6px 12px; border-radius: 99px; font-size: 13px; white-space: nowrap; }
+nav.sections a:hover { color: var(--text); }
+
+/* Tuiles */
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+.seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 3px; }
+.seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 99px; cursor: pointer; font-weight: 700; font-size: 13px; }
+.seg button[aria-pressed=true] { background: var(--text); color: #0A0A0A; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.tile .k { font-size: 12px; color: var(--muted); }
+.tile .v { font-size: 26px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 12px; color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; min-width: 0; }
+.card h3 { font-size: 15px; margin-bottom: 4px; }
+
+/* Graphiques (une série chacun) */
+.chart { position: relative; height: 150px; margin-top: 10px; }
+.chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.chart .tip { position: absolute; pointer-events: none; background: var(--text); color: #0A0A0A; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); }
+.axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* Entonnoir et barres horizontales */
+.hbar { display: grid; grid-template-columns: 120px 1fr 56px; gap: 8px; align-items: center; margin: 6px 0; font-size: 13px; }
+.hbar .track { height: 10px; background: var(--card2); border-radius: 99px; overflow: hidden; }
+.hbar .fill { height: 100%; background: var(--lime); border-radius: 99px; }
+.hbar .n { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Tableaux */
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+tr:last-child td { border-bottom: 0; }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover { background: var(--card2); }
+.pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--card2); }
+.st-trial { color: var(--blue); } .st-paid { color: var(--green); } .st-expired { color: var(--grey); }
+.st-blocked { color: var(--red); } .st-coach { color: #C3A6FF; } .st-admin { color: var(--lime); }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.filters input { flex: 1 1 220px; width: auto; }
+.filters select { flex: 0 0 auto; width: auto; }
+.pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; }
+
+/* Fenêtre */
+dialog { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 20px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(0,0,0,.7); }
+dialog .in { padding: 20px; }
+dialog .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+dl { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin: 12px 0 0; font-size: 14px; }
+dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
+.warn { background: #2a1414; border: 1px solid #5a2626; border-radius: 12px; padding: 12px; font-size: 14px; margin-top: 12px; }
+footer { padding: 40px 0; }
+@media (max-width: 560px) {
+  .me .name { display: none; }
+  dl { grid-template-columns: 1fr; }
+  .hbar { grid-template-columns: 90px 1fr 44px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ Connexion ============ -->
+<section id="login" class="login hidden">
+  <div class="box">
+    <div class="brand"><img src="../icons/Icon-192.png" alt="" onerror="this.src='../favicon.svg'"><b>Coach212 · Admin</b></div>
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-in" aria-pressed="true">Se connecter</button>
+      <button type="button" id="tab-up" aria-pressed="false">Créer mon compte</button>
+    </div>
+    <form id="form-in" autocomplete="on">
+      <label for="in-email">Email</label>
+      <input id="in-email" type="email" autocomplete="username" required>
+      <label for="in-pass">Mot de passe</label>
+      <input id="in-pass" type="password" autocomplete="current-password" required>
+      <button class="btn block" type="submit">Entrer</button>
+    </form>
+    <form id="form-up" class="hidden" autocomplete="on">
+      <p class="small muted" style="margin:0">Réservé aux emails déjà renseignés dans la liste des propriétaires du Worker (ADMIN_EMAILS).</p>
+      <label for="up-name">Nom</label>
+      <input id="up-name" type="text" autocomplete="name" required>
+      <label for="up-email">Email</label>
+      <input id="up-email" type="email" autocomplete="username" required>
+      <label for="up-pass">Mot de passe (8 caractères minimum)</label>
+      <input id="up-pass" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="btn block" type="submit">Créer mon compte admin</button>
+    </form>
+    <div id="login-msg" class="msg err" role="alert"></div>
+  </div>
+</section>
+
+<!-- ============ Tableau de bord ============ -->
+<section id="dash" class="hidden">
+  <header>
+    <div class="wrap">
+      <div class="brand"><img src="../icons/Icon-192.png" alt="" onerror="this.src='../favicon.svg'"><b>Coach212</b></div>
+      <span class="spacer"></span>
+      <div class="me"><span class="name" id="me-name"></span><span class="badge">★ Fondateur · Admin</span></div>
+      <button class="btn ghost sm" id="logout" type="button">Déconnexion</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav class="sections">
+      <a href="#s-kpi">Vue d'ensemble</a><a href="#s-users">Utilisateurs</a><a href="#s-ai">Coût de l'IA</a>
+      <a href="#s-pay">Paiements</a><a href="#s-owners">Comptes propriétaires</a>
+    </nav>
+    <div class="toolbar">
+      <div class="seg" id="period">
+        <button type="button" data-d="7" aria-pressed="false">7 j</button>
+        <button type="button" data-d="30" aria-pressed="true">30 j</button>
+        <button type="button" data-d="90" aria-pressed="false">90 j</button>
+        <button type="button" data-d="365" aria-pressed="false">1 an</button>
+      </div>
+      <span class="small muted" id="updated"></span>
+      <span class="spacer"></span>
+      <button class="btn ghost sm" id="refresh" type="button">Actualiser</button>
+    </div>
+
+    <h2 id="s-kpi">Vue d'ensemble</h2>
+    <div class="tiles" id="tiles"></div>
+
+    <div class="grid2" style="margin-top:12px">
+      <div class="card"><h3>Inscriptions par jour</h3><div class="chart" id="ch-signups"></div><div class="axis" id="ax-signups"></div></div>
+      <div class="card"><h3>Utilisateurs actifs par jour</h3><div class="chart" id="ch-active"></div><div class="axis" id="ax-active"></div></div>
+      <div class="card"><h3>Revenu par jour (DH)</h3><div class="chart" id="ch-revenue"></div><div class="axis" id="ax-revenue"></div></div>
+      <div class="card"><h3>Parcours des clients</h3><div id="funnel" style="margin-top:10px"></div>
+        <h3 style="margin-top:16px">Statuts</h3><div id="statuses" style="margin-top:6px"></div></div>
+    </div>
+
+    <h2 id="s-users">Utilisateurs</h2>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Nom ou email">
+      <select id="status">
+        <option value="">Tous</option><option value="trial">Essai</option><option value="paid">Payant</option>
+        <option value="expired">Expiré</option><option value="blocked">Bloqué</option><option value="coach">Coach</option><option value="admin">Admin</option>
+      </select>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nom</th><th>Email</th><th>Statut</th><th>Inscrit</th><th>Dernière activité</th><th>Accès jusqu'au</th><th>IA ce mois</th></tr></thead>
+      <tbody id="users"></tbody>
+    </table></div>
+    <div class="pager"><span class="small muted" id="users-count"></span>
+      <button class="btn ghost sm" id="u-prev" type="button">Précédent</button><button class="btn ghost sm" id="u-next" type="button">Suivant</button></div>
+
+    <h2 id="s-ai">Coût de l'IA</h2>
+    <div class="grid2">
+      <div class="card"><h3>Coût par jour (DH)</h3><div class="chart" id="ch-ai"></div><div class="axis" id="ax-ai"></div>
+        <div id="ai-kinds" style="margin-top:12px"></div></div>
+      <div class="card"><h3>Plus gros utilisateurs ce mois</h3><div id="ai-top" style="margin-top:8px"></div></div>
+      <div class="card"><h3>Plafond par client</h3>
+        <form id="f-budget">
+          <label for="b-cap">Plafond mensuel par client (DH)</label><input id="b-cap" type="number" min="1" max="1000" step="1" required>
+          <label for="b-fx">Taux USD → MAD</label><input id="b-fx" type="number" min="5" max="20" step="0.01" required>
+          <button class="btn" type="submit" style="margin-top:14px">Enregistrer</button><div class="msg" id="budget-msg"></div>
+        </form></div>
+      <div class="card"><h3>Modèle par fonction</h3>
+        <form id="f-models">
+          <label for="m-chat">Chat du Coach IA</label><select id="m-chat"></select>
+          <label for="m-photo">Calories d'après photo</label><select id="m-photo"></select>
+          <label for="m-coach">Bilan hebdomadaire</label><select id="m-coach"></select>
+          <button class="btn" type="submit" style="margin-top:14px">Enregistrer</button><div class="msg" id="models-msg"></div>
+        </form></div>
+    </div>
+
+    <h2 id="s-pay">Paiements</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Client</th><th>Formule</th><th>Montant</th><th>Moyen</th><th>État</th></tr></thead>
+      <tbody id="payments"></tbody>
+    </table></div>
+    <div class="pager"><button class="btn ghost sm" id="p-prev" type="button">Précédent</button><button class="btn ghost sm" id="p-next" type="button">Suivant</button></div>
+
+    <h2 id="s-owners">Comptes propriétaires et fondateurs</h2>
+    <p class="small muted" style="margin-top:-6px">Comptes admin, emails de la liste ADMIN_EMAILS et coachs à l'offre « Fondateur ». Un ancien compte peut être supprimé définitivement ici.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nom</th><th>Email</th><th>Type</th><th>Créé le</th><th>Dernière activité</th><th></th></tr></thead>
+      <tbody id="owners"></tbody>
+    </table></div>
+    <footer class="small muted">Coach212 · tableau de bord propriétaire</footer>
+  </main>
+</section>
+
+<dialog id="dlg"><div class="in" id="dlg-in"></div></dialog>
+
+<script>
+// Adresse de l'API : remplacée au déploiement (deploy.yml). Pour un test local : ?api=https://…
+const API = (() => {
+  const injected = '__API_URL__';
+  const q = new URLSearchParams(location.search).get('api');
+  try { if (q) localStorage.setItem('c212_admin_api', q); } catch (_) {}
+  let saved = null; try { saved = localStorage.getItem('c212_admin_api'); } catch (_) {}
+  return (q || (injected.startsWith('http') ? injected : saved) || '').replace(/\/$/, '');
+})();
+const KEY = 'c212_admin_token';
+let token = null; try { token = localStorage.getItem(KEY); } catch (_) {}
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+const dh = (v) => nf.format(v || 0) + ' DH';
+const STATUS = { trial: 'Essai', paid: 'Payant', expired: 'Expiré', blocked: 'Bloqué', coach: 'Coach', admin: 'Admin' };
+const KIND = { chat: 'Chat', photo: 'Photos', coach: 'Bilan hebdo' };
+function date(iso) {
+  if (!iso) return '—';
+  const d = new Date(String(iso).replace(' ', 'T') + (String(iso).length > 10 && !/Z|\+/.test(iso) ? 'Z' : ''));
+  return isNaN(d) ? esc(iso) : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function ago(iso) {
+  if (!iso) return 'jamais';
+  const d = new Date(String(iso).replace(' ', 'T') + (/Z|\+/.test(iso) ? '' : 'Z'));
+  const n = Math.floor((Date.now() - d) / 864e5);
+  return n <= 0 ? "aujourd'hui" : n === 1 ? 'hier' : `il y a ${n} j`;
+}
+
+async function api(method, path, body, auth = true) {
+  if (!API) throw new Error("Adresse de l'API inconnue (ajoute ?api=https://… à l'adresse de la page).");
+  const res = await fetch(API + path, {
+    method, headers: { 'Content-Type': 'application/json', ...(auth && token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && auth) { logout(); throw new Error('Session expirée : reconnecte-toi.'); }
+  if (!res.ok) throw new Error(data.error || 'Erreur ' + res.status);
+  return data;
+}
+
+// ---------- Connexion ----------
+function showLogin(msg) { $('dash').classList.add('hidden'); $('login').classList.remove('hidden'); $('login-msg').textContent = msg || ''; }
+function logout() { token = null; try { localStorage.removeItem(KEY); } catch (_) {} showLogin(); }
+function setTab(up) {
+  $('tab-in').setAttribute('aria-pressed', String(!up)); $('tab-up').setAttribute('aria-pressed', String(up));
+  $('form-in').classList.toggle('hidden', up); $('form-up').classList.toggle('hidden', !up); $('login-msg').textContent = '';
+}
+$('tab-in').onclick = () => setTab(false);
+$('tab-up').onclick = () => setTab(true);
+async function signIn(path, body, btn) {
+  btn.disabled = true; $('login-msg').textContent = '';
+  try {
+    const r = await api('POST', path, body, false);
+    token = r.token; try { localStorage.setItem(KEY, token); } catch (_) {}
+    await start();
+  } catch (e) { $('login-msg').textContent = e.message; } finally { btn.disabled = false; }
+}
+$('form-in').onsubmit = (e) => { e.preventDefault(); signIn('/admin/auth/login', { email: $('in-email').value, password: $('in-pass').value }, e.submitter || e.target.querySelector('button')); };
+$('form-up').onsubmit = (e) => { e.preventDefault(); signIn('/admin/auth/register', { name: $('up-name').value, email: $('up-email').value, password: $('up-pass').value }, e.submitter || e.target.querySelector('button')); };
+$('logout').onclick = logout;
+
+// ---------- Graphique en barres, une série, infobulle au survol ----------
+function bars(el, axisEl, series, key, fmt) {
+  const vals = series.map((p) => Number(p[key]) || 0);
+  const max = Math.max(1, ...vals);
+  const n = vals.length, W = 600, H = 150, gap = n > 60 ? 1 : 2, bw = Math.max(1, W / n - gap);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(el.previousElementSibling?.textContent || '')}">`;
+  svg += `<line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="#333" stroke-width="1"/>`;
+  vals.forEach((v, i) => {
+    const h = v ? Math.max(2, (v / max) * (H - 4)) : 0, x = i * (W / n);
+    svg += `<rect x="${x}" y="${H - h}" width="${bw}" height="${h}" rx="${Math.min(4, bw / 2)}" fill="#D4FF00"/>`;
+    svg += `<rect data-i="${i}" x="${x}" y="0" width="${W / n}" height="${H}" fill="transparent"/>`;
+  });
+  el.innerHTML = svg + '</svg><div class="tip hidden"></div>';
+  const tip = el.querySelector('.tip');
+  el.querySelector('svg').addEventListener('pointermove', (ev) => {
+    const i = ev.target.dataset?.i; if (i == null) return;
+    const r = el.getBoundingClientRect();
+    tip.textContent = `${date(series[i].day)} · ${fmt(vals[i])}`;
+    tip.style.left = Math.min(r.width - 60, Math.max(60, ev.clientX - r.left)) + 'px';
+    tip.style.top = (H - (vals[i] / max) * (H - 4)) / H * r.height + 'px';
+    tip.classList.remove('hidden');
+  });
+  el.querySelector('svg').addEventListener('pointerleave', () => tip.classList.add('hidden'));
+  axisEl.innerHTML = n ? `<span>${date(series[0].day)}</span><span>max ${fmt(max === 1 && !vals.some(Boolean) ? 0 : Math.max(...vals))}</span><span>${date(series[n - 1].day)}</span>` : '';
+}
+function hbars(el, rows, fmt = (v) => nf.format(v)) {
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  el.innerHTML = rows.map(([k, v]) => `<div class="hbar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${(v / max) * 100}%"></div></div><span class="n">${fmt(v)}</span></div>`).join('');
+}
+
+// ---------- Vue d'ensemble ----------
+let days = 30;
+document.querySelectorAll('#period button').forEach((b) => b.onclick = () => {
+  days = Number(b.dataset.d);
+  document.querySelectorAll('#period button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  loadSummary();
+});
+$('refresh').onclick = () => { loadSummary(); loadUsers(); loadPayments(); loadOwners(); };
+
+async function loadSummary() {
+  const s = await api('GET', `/admin/owner/summary?days=${days}`);
+  const k = s.kpis;
+  const tiles = [
+    ['Clients', k.clients, `+${k.newClients} sur ${days} j`],
+    ['Actifs aujourd\'hui', k.dau, `${k.wau} sur 7 j · ${k.mau} sur 30 j`],
+    ['Payants', k.paid, `conversion ${nf.format(k.conversionPct)} %`],
+    ['En essai', k.trial, `${k.expired} expirés · ${k.blocked} bloqués`],
+    ['Revenu mensuel (MRR)', dh(k.mrrDh), `total encaissé ${dh(k.revenueTotalDh)}`],
+    [`Revenu ${days} j`, dh(k.revenuePeriodDh), ''],
+    ['Coût IA ce mois', dh(k.aiCostMonthDh), `${dh(k.aiCostPerPaidDh)} par payant`],
+    [`Coût IA ${days} j`, dh(k.aiCostPeriodDh), `${k.usersNearCap} proches · ${k.usersOverCap} au plafond`],
+    ['Coachs', k.coaches, ''],
+    ['Mots de passe oubliés', k.passwordRequests, 'demandes reçues'],
+  ];
+  $('tiles').innerHTML = tiles.map(([a, b, c]) => `<div class="tile"><div class="k">${esc(a)}</div><div class="v">${esc(b)}</div><div class="s">${esc(c)}</div></div>`).join('');
+  bars($('ch-signups'), $('ax-signups'), s.series, 'signups', (v) => nf.format(v));
+  bars($('ch-active'), $('ax-active'), s.series, 'active', (v) => nf.format(v));
+  bars($('ch-revenue'), $('ax-revenue'), s.series, 'revenueDh', dh);
+  const aiSeries = s.series.map((p) => ({ day: p.day, ai: p.aiChatDh + p.aiPhotoDh + p.aiCoachDh }));
+  bars($('ch-ai'), $('ax-ai'), aiSeries, 'ai', dh);
+  const steps = { signup: 'Inscrits', onboarded: 'Profil rempli', active30: 'Actifs 30 j', paid: 'Ont payé' };
+  hbars($('funnel'), s.funnel.map((f) => [steps[f.step] || f.step, f.n]));
+  hbars($('statuses'), Object.entries(s.statusSplit).map(([st, n]) => [STATUS[st] || st, n]));
+  $('ai-kinds').innerHTML = Object.entries(s.aiByKind).map(([kd, v]) => `<div class="hbar"><span>${KIND[kd] || kd}</span><span class="small muted">${nf.format(v.calls)} appels</span><span class="n">${dh(v.costDh)}</span></div>`).join('');
+  $('ai-top').innerHTML = s.topAiUsers.length ? s.topAiUsers.map((u) => `<div class="hbar" style="cursor:pointer" data-uid="${esc(u.id)}"><span style="overflow:hidden;text-overflow:ellipsis">${esc(u.name)}</span><div class="track"><div class="fill" style="width:${Math.min(100, u.capPct)}%;background:${u.capPct >= 100 ? 'var(--red)' : u.capPct >= 80 ? 'var(--orange)' : 'var(--lime)'}"></div></div><span class="n">${dh(u.costDh)}</span></div>`).join('') : '<p class="small muted">Aucun appel ce mois.</p>';
+  $('ai-top').querySelectorAll('[data-uid]').forEach((r) => r.onclick = () => openUser(r.dataset.uid));
+  $('b-cap').value = s.budget.capDh; $('b-fx').value = s.budget.usdMad;
+  for (const f of ['chat', 'photo', 'coach']) $('m-' + f).innerHTML = s.models.choices.map((m) => `<option ${m === s.models[f] ? 'selected' : ''}>${esc(m)}</option>`).join('');
+  $('updated').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+$('f-budget').onsubmit = async (e) => {
+  e.preventDefault(); const m = $('budget-msg');
+  try { await api('PUT', '/admin/owner/ai-budget', { capDh: Number($('b-cap').value), usdMad: Number($('b-fx').value) }); m.className = 'msg ok'; m.textContent = 'Enregistré'; loadSummary(); }
+  catch (err) { m.className = 'msg err'; m.textContent = err.message; }
+};
+$('f-models').onsubmit = async (e) => {
+  e.preventDefault(); const m = $('models-msg');
+  try { await api('PUT', '/admin/owner/ai-models', { chat: $('m-chat').value, photo: $('m-photo').value, coach: $('m-coach').value }); m.className = 'msg ok'; m.textContent = 'Enregistré'; }
+  catch (err) { m.className = 'msg err'; m.textContent = err.message; }
+};
+
+// ---------- Utilisateurs ----------
+let uPage = 0, uTimer = null;
+async function loadUsers() {
+  const r = await api('GET', `/admin/owner/users?q=${encodeURIComponent($('q').value)}&page=${uPage}${$('status').value ? '&status=' + $('status').value : ''}`);
+  $('users').innerHTML = r.users.map((u) => `<tr class="click" data-uid="${esc(u.id)}"><td>${esc(u.name)}</td><td>${esc(u.email)}</td>
+    <td><span class="pill st-${esc(u.status)}">${STATUS[u.status] || esc(u.status)}</span></td><td>${date(u.createdAt)}</td><td>${ago(u.lastActive)}</td>
+    <td>${u.accessUntil ? date(u.accessUntil) : '—'}</td><td>${dh(u.aiCostMonthDh)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Aucun utilisateur.</td></tr>';
+  $('users').querySelectorAll('tr[data-uid]').forEach((tr) => tr.onclick = () => openUser(tr.dataset.uid));
+  $('users-count').textContent = `${r.total} utilisateur${r.total > 1 ? 's' : ''} · page ${r.page + 1}/${Math.max(1, Math.ceil(r.total / r.pageSize))}`;
+  $('u-prev').disabled = uPage === 0; $('u-next').disabled = (uPage + 1) * r.pageSize >= r.total;
+}
+$('q').oninput = () => { clearTimeout(uTimer); uTimer = setTimeout(() => { uPage = 0; loadUsers(); }, 300); };
+$('status').onchange = () => { uPage = 0; loadUsers(); };
+$('u-prev').onclick = () => { uPage = Math.max(0, uPage - 1); loadUsers(); };
+$('u-next').onclick = () => { uPage++; loadUsers(); };
+
+const dlg = $('dlg');
+function closeDlg() { dlg.close(); }
+async function openUser(id) {
+  $('dlg-in').innerHTML = '<p class="muted">Chargement…</p>'; dlg.showModal();
+  try {
+    const u = await api('GET', `/admin/owner/users/${encodeURIComponent(id)}`);
+    const act = Object.entries(u.activity || {}).map(([k, v]) => `${esc(k)} ${v}`).join(' · ') || 'aucune';
+    $('dlg-in').innerHTML = `<h3 style="font-size:18px">${esc(u.name)}</h3><div class="muted small">${esc(u.email)}</div>
+      <dl><dt>Statut</dt><dd><span class="pill st-${esc(u.status)}">${STATUS[u.status] || esc(u.status)}</span>${u.blockedReason ? ' · ' + esc(u.blockedReason) : ''}</dd>
+      <dt>Type</dt><dd>${u.role === 'coach' ? 'Coach' : 'Client'}${u.isAdmin ? ' · Admin' : ''}</dd>
+      <dt>Inscrit le</dt><dd>${date(u.createdAt)}</dd><dt>Langue</dt><dd>${esc(u.lang)}</dd>
+      ${u.plan ? `<dt>Essai jusqu'au</dt><dd>${date(u.plan.trialUntil)}</dd><dt>Payé jusqu'au</dt><dd>${date(u.plan.paidUntil)}</dd>` : ''}
+      <dt>IA ce mois</dt><dd>${dh(u.ai.monthCostDh)} / ${dh(u.ai.capDh)} · chat ${u.ai.byKind.chat}, photos ${u.ai.byKind.photo}, bilans ${u.ai.byKind.coach}</dd>
+      <dt>Activité 30 j</dt><dd>${act}</dd>
+      <dt>Paiements</dt><dd>${u.orders.length ? u.orders.map((o) => `${date(o.createdAt)} · ${dh(o.amountDh)} · ${esc(o.status)}${o.test ? ' (test)' : ''}`).join('<br>') : 'aucun'}</dd></dl>
+      <div class="actions">${u.isAdmin ? '' : u.blockedAt ? '<button class="btn ghost" id="d-unblock">Débloquer</button>' : '<button class="btn ghost" id="d-block">Bloquer</button>'}
+      <button class="btn danger" id="d-del">Supprimer le compte</button><span class="spacer"></span><button class="btn ghost" id="d-close">Fermer</button></div>
+      <div class="msg err" id="d-msg"></div>`;
+    $('d-close').onclick = closeDlg;
+    $('d-block')?.addEventListener('click', async () => {
+      const reason = prompt('Raison du blocage (visible par toi seulement)', '');
+      if (reason === null) return;
+      try { await api('POST', `/admin/owner/users/${encodeURIComponent(id)}/block`, { reason }); openUser(id); loadUsers(); } catch (e) { $('d-msg').textContent = e.message; }
+    });
+    $('d-unblock')?.addEventListener('click', async () => {
+      try { await api('POST', `/admin/owner/users/${encodeURIComponent(id)}/unblock`); openUser(id); loadUsers(); } catch (e) { $('d-msg').textContent = e.message; }
+    });
+    $('d-del').onclick = () => confirmDelete(u);
+  } catch (e) { $('dlg-in').innerHTML = `<p class="msg err">${esc(e.message)}</p><div class="actions"><button class="btn ghost" onclick="dlg.close()">Fermer</button></div>`; }
+}
+
+// Suppression définitive : l'email du compte doit être retapé.
+function confirmDelete(u) {
+  if (!dlg.open) dlg.showModal();
+  $('dlg-in').innerHTML = `<h3 style="font-size:18px">Supprimer définitivement ce compte ?</h3>
+    <div class="warn"><b>${esc(u.name)}</b> · ${esc(u.email)}<br>Profil, journal, photos, messages et séances sont effacés pour de bon. Les paiements déjà encaissés restent, sans nom. Cette action est irréversible.</div>
+    <label for="d-confirm">Retape l'email du compte pour confirmer</label><input id="d-confirm" type="email" autocomplete="off">
+    <div class="actions"><button class="btn danger" id="d-go" disabled>Supprimer</button><button class="btn ghost" id="d-cancel">Annuler</button></div>
+    <div class="msg err" id="d-msg"></div>`;
+  $('d-confirm').oninput = (e) => $('d-go').disabled = e.target.value.trim().toLowerCase() !== String(u.email).toLowerCase();
+  $('d-cancel').onclick = closeDlg;
+  $('d-go').onclick = async () => {
+    $('d-go').disabled = true;
+    try {
+      const r = await api('DELETE', `/admin/owner/users/${encodeURIComponent(u.id)}`, { confirmEmail: $('d-confirm').value });
+      $('dlg-in').innerHTML = `<h3 style="font-size:18px">Compte supprimé</h3><p>${esc(u.email)} a été effacé.</p>
+        ${r.stillInAdminList ? '<div class="warn">Cet email est encore dans ADMIN_EMAILS du Worker : retire-le de la liste pour qu\'il ne puisse plus recréer de compte admin.</div>' : ''}
+        <div class="actions"><button class="btn" onclick="dlg.close()">OK</button></div>`;
+      loadUsers(); loadOwners(); loadSummary();
+    } catch (e) { $('d-msg').textContent = e.message; $('d-go').disabled = false; }
+  };
+}
+
+// ---------- Paiements ----------
+let pPage = 0;
+async function loadPayments() {
+  const r = await api('GET', `/admin/owner/payments?page=${pPage}`);
+  const st = { paid: 'Payé', pending: 'En attente', failed: 'Échoué', expired: 'Expiré', canceled: 'Annulé' };
+  $('payments').innerHTML = r.payments.map((p) => `<tr><td>${date(p.createdAt)}</td><td>${esc(p.user.name)}<div class="small muted">${esc(p.user.email)}</div></td>
+    <td>${esc(p.plan)} · ${p.months} mois</td><td>${dh(p.amountDh)}</td><td>${esc(p.provider)}${p.test ? ' (test)' : ''}</td>
+    <td><span class="pill ${p.status === 'paid' ? 'st-paid' : p.status === 'failed' ? 'st-blocked' : 'st-expired'}">${st[p.status] || esc(p.status)}</span></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucun paiement.</td></tr>';
+  $('p-prev').disabled = pPage === 0; $('p-next').disabled = !r.more;
+}
+$('p-prev').onclick = () => { pPage = Math.max(0, pPage - 1); loadPayments(); };
+$('p-next').onclick = () => { pPage++; loadPayments(); };
+
+// ---------- Comptes propriétaires ----------
+let owners = [];
+async function loadOwners() {
+  owners = (await api('GET', '/admin/owner/admins')).accounts;
+  $('owners').innerHTML = owners.map((a, i) => {
+    const tags = [a.isMe ? 'Toi (ce compte)' : null, a.isAdmin ? 'Admin' : null, a.inAdminList ? 'Dans ADMIN_EMAILS' : null, a.founderPlan ? 'Coach fondateur' : null].filter(Boolean);
+    return `<tr><td>${esc(a.name)}</td><td>${esc(a.email)}</td><td>${tags.map((t) => `<span class="pill ${t.startsWith('Toi') ? 'st-admin' : ''}">${t}</span>`).join(' ')}</td>
+      <td>${date(a.createdAt)}</td><td>${ago(a.lastActive)}</td>
+      <td>${a.isMe ? '' : `<button class="btn danger sm" data-i="${i}">Supprimer</button>`}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="muted">Aucun compte.</td></tr>';
+  $('owners').querySelectorAll('button[data-i]').forEach((b) => b.onclick = () => confirmDelete(owners[Number(b.dataset.i)]));
+}
+
+// ---------- Démarrage ----------
+async function start() {
+  if (!token) return showLogin();
+  try {
+    const me = await api('GET', '/me');
+    if (!me.isAdmin) { logout(); return showLogin('Ce compte n\'est pas propriétaire de Coach212.'); }
+    $('me-name').textContent = me.name;
+    $('login').classList.add('hidden'); $('dash').classList.remove('hidden');
+    await Promise.all([loadSummary(), loadUsers(), loadPayments(), loadOwners()]);
+  } catch (e) { if (token) { $('dash').classList.add('hidden'); showLogin(e.message); } }
+}
+start();
+</script>
+</body>
+</html>
