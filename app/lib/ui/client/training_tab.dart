@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/alternatives.dart';
 import '../../core/countdown.dart';
+import '../../core/session_summary.dart';
 import '../../core/daily.dart';
 import '../../core/models.dart';
 import '../../core/strength.dart';
@@ -20,6 +21,7 @@ import '../exercise_swap.dart';
 import '../exercise_video.dart';
 import '../onboarding.dart';
 import '../strength_widgets.dart';
+import 'session_summary_screen.dart';
 import 'week_plan.dart';
 import '../exercise_animation.dart';
 import '../../core/exercise_anim.dart';
@@ -219,6 +221,8 @@ class _SetEntry {
   String? record;
   /// Exercice en temps : durée réellement faite, en secondes.
   int? seconds;
+  /// Dernières valeurs connues (pour reporter un changement sur les séries suivantes).
+  String lastWeight = '', lastReps = '';
 
   SetLog get log => SetLog(double.tryParse(weight.text.replaceAll(',', '.').trim()) ?? 0, int.tryParse(reps.text.trim()) ?? 0);
 }
@@ -382,6 +386,9 @@ class _LiveSessionState extends State<LiveSession> {
           sets[i][j].done = l[j]['done'] == true;
           sets[i][j].record = l[j]['pr'] as String?;
           sets[i][j].seconds = (l[j]['s'] as num?)?.toInt();
+          sets[i][j]
+            ..lastWeight = sets[i][j].weight.text
+            ..lastReps = sets[i][j].reps.text;
           any = any || sets[i][j].done;
         }
       }
@@ -400,6 +407,9 @@ class _LiveSessionState extends State<LiveSession> {
       final r = sug?.reps ?? prev?.reps;
       if (w > 0) sets[i][j].weight.text = formatKg(w);
       if (r != null && r > 0) sets[i][j].reps.text = '$r';
+      sets[i][j]
+        ..lastWeight = sets[i][j].weight.text
+        ..lastReps = sets[i][j].reps.text;
     }
   }
 
@@ -612,6 +622,52 @@ class _LiveSessionState extends State<LiveSession> {
     _saveDraft();
   }
 
+  /// Chiffres de la séance pour l'écran de fin.
+  SessionStats _stats() {
+    final done = [for (final l in sets) ...l.where((s) => s.done)];
+    final records = <String, String>{};
+    for (var i = 0; i < items.length; i++) {
+      for (final s in sets[i]) {
+        if (s.done && s.record != null) records[items[i].exercise.name] = s.record!;
+      }
+    }
+    return SessionStats(
+      duration: chrono.elapsed(),
+      setsDone: done.length,
+      setsPlanned: sets.fold(0, (n, l) => n + l.length),
+      exercisesDone: sets.where((l) => l.isNotEmpty && l.every((s) => s.done)).length,
+      exercisesPlanned: items.length,
+      volumeKg: done.fold(0.0, (v, s) => v + s.log.weight * s.log.reps),
+      effortSec: done.fold(0, (v, s) => v + (s.seconds ?? 0)),
+      records: [for (final e in records.entries) '${e.key} : ${e.value}'],
+    );
+  }
+
+  /// Charge ou répétitions changées sur une série : les séries suivantes pas encore faites qui avaient la même valeur suivent.
+  void _carryForward(int i, int j, {required bool weight}) {
+    final e = sets[i][j];
+    final value = weight ? e.weight.text : e.reps.text;
+    final old = weight ? e.lastWeight : e.lastReps;
+    for (var k = j + 1; k < sets[i].length; k++) {
+      final n = sets[i][k];
+      if (n.done) continue;
+      final c = weight ? n.weight : n.reps;
+      if (c.text != old && c.text.isNotEmpty) break;
+      c.text = value;
+      if (weight) {
+        n.lastWeight = value;
+      } else {
+        n.lastReps = value;
+      }
+    }
+    if (weight) {
+      e.lastWeight = value;
+    } else {
+      e.lastReps = value;
+    }
+    _saveDraft();
+  }
+
   Future<void> finish() async {
     final data = {
       'workout': widget.workout.name,
@@ -645,14 +701,12 @@ class _LiveSessionState extends State<LiveSession> {
     _stopTimer();
     await _clearDraft();
     if (!mounted) return;
-    toast(
-        context,
-        !online
-            ? tr('Pas de réseau : séance gardée sur le téléphone, envoyée dès le retour du réseau.')
-            : records > 0
-                ? tr('Séance enregistrée 💪 $records record${records > 1 ? 's' : ''} battu${records > 1 ? 's' : ''} !')
-                : tr('Séance enregistrée 💪'));
-    Navigator.pop(context);
+    final status = !online
+        ? tr('Pas de réseau : séance gardée sur le téléphone, envoyée dès le retour du réseau.')
+        : records > 0
+            ? tr('Séance enregistrée 💪 $records record${records > 1 ? 's' : ''} battu${records > 1 ? 's' : ''} !')
+            : tr('Séance enregistrée 💪');
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SessionSummaryScreen(workout: widget.workout.name, stats: _stats(), status: status)));
   }
 
   /// Cellule d'une série en temps : durée visée, minuteur en cours ou durée faite.
@@ -847,7 +901,7 @@ class _LiveSessionState extends State<LiveSession> {
                   child: TextField(
                     key: ValueKey('kg_${i}_$j'),
                     controller: sets[i][j].weight,
-                    onChanged: (_) => _saveDraft(),
+                    onChanged: (_) => _carryForward(i, j, weight: true),
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(labelText: 'kg'),
                   ),
@@ -857,7 +911,7 @@ class _LiveSessionState extends State<LiveSession> {
                   child: TextField(
                     key: ValueKey('reps_${i}_$j'),
                     controller: sets[i][j].reps,
-                    onChanged: (_) => _saveDraft(),
+                    onChanged: (_) => _carryForward(i, j, weight: false),
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(labelText: 'reps'),
                   ),

@@ -1,4 +1,5 @@
 import 'package:coach212/core/countdown.dart';
+import 'package:coach212/core/session_summary.dart';
 import 'package:coach212/core/training.dart';
 import 'package:coach212/services/api.dart';
 import 'package:coach212/services/session.dart';
@@ -168,5 +169,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('done_0_0')), findsOneWidget);
     expect(find.byKey(const ValueKey('done_1_0')), findsOneWidget);
+  });
+
+  testWidgets('charge changée sur la 1re série : les séries suivantes suivent', (tester) async {
+    await open(tester, Workout('Jambes', [ProgramExercise('squat_barre', 3, '8-10', 0)]));
+    await tester.enterText(find.byKey(const ValueKey('kg_0_0')), '40');
+    await tester.enterText(find.byKey(const ValueKey('reps_0_0')), '10');
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '40'), findsNWidgets(3));
+    // Une série modifiée à la main n'est plus écrasée.
+    await tester.enterText(find.byKey(const ValueKey('kg_0_2')), '35');
+    await tester.enterText(find.byKey(const ValueKey('kg_0_0')), '45');
+    await tester.pump();
+    expect(find.widgetWithText(TextField, '45'), findsNWidgets(2));
+    expect(find.widgetWithText(TextField, '35'), findsOneWidget);
+  });
+
+  test('mot du Coach IA et charge totale', () {
+    const base = SessionStats(duration: Duration(minutes: 50), setsDone: 18, setsPlanned: 20, exercisesDone: 5, exercisesPlanned: 6);
+    expect(coachNote(base), contains('Séance complète'));
+    expect(coachNote(const SessionStats(duration: Duration.zero, setsDone: 12, setsPlanned: 20, exercisesDone: 3, exercisesPlanned: 6)), contains('12 séries sur 20'));
+    expect(coachNote(const SessionStats(duration: Duration.zero, setsDone: 0, setsPlanned: 20, exercisesDone: 0, exercisesPlanned: 6)), contains('Aucune série'));
+    expect(coachNote(const SessionStats(duration: Duration.zero, setsDone: 5, setsPlanned: 20, exercisesDone: 1, exercisesPlanned: 6, records: ['a', 'b'])), contains('2 records battus'));
+    expect(formatVolume(1000), '1 000 kg');
+    expect(formatVolume(12500), '12,5 t');
   });
 }
