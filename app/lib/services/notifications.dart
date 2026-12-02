@@ -125,6 +125,33 @@ class Notifications {
 
   int _nextId = 1000;
 
+  /// Instance de l'app (pour les minuteurs de séance).
+  static Notifications? instance;
+
+  static const _timerId = 900;
+
+  /// Fin d'un minuteur (repos, exercice en durée) quand l'écran est verrouillé ou l'app en arrière-plan.
+  Future<void> scheduleTimerEnd(DateTime at, String title, String body) async {
+    if (!supportedLocal) return;
+    await init();
+    if (!await enabled()) return;
+    final exact = await _android?.canScheduleExactNotifications() ?? false;
+    await _plugin.zonedSchedule(
+      id: _timerId,
+      scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+      title: title,
+      body: body,
+      notificationDetails: _details('minuteur', Importance.max),
+      androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
+  /// Retire la fin de minuteur programmée (repos passé, séance terminée).
+  Future<void> cancelTimerEnd() async {
+    if (!supportedLocal || !_ready) return;
+    await _plugin.cancel(id: _timerId);
+  }
+
   /// Notification immédiate (alerte santé d'un client, nouveau message, test).
   Future<void> showNow(String title, String body, {String kind = 'alertes'}) async {
     if (supportedWeb) return api!.pushTest(title, body);
@@ -152,6 +179,7 @@ class Notifications {
         'bilan' => tr('Bilan du vendredi'),
         'alertes' => tr('Alertes santé des clients'),
         'messages' => tr('Messages'),
+        'minuteur' => tr('Minuteur de séance'),
         _ => tr('Rappels'),
       };
 }

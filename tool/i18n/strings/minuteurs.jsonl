@@ -1,0 +1,17 @@
+{"fr": "Minuteur de séance", "ar": "مؤقت الحصة", "en": "Workout timer"}
+{"fr": "Repos terminé ⏱️", "ar": "انتهت الراحة ⏱️", "en": "Rest over ⏱️"}
+{"fr": "À toi : {}, série {}/{}", "ar": "دورك: {0}، المجموعة {1}/{2}", "en": "Your turn: {0}, set {1}/{2}"}
+{"fr": "Temps écoulé ⏱️", "ar": "انتهى الوقت ⏱️", "en": "Time's up ⏱️"}
+{"fr": "{} : série {}/{} terminée", "ar": "{0}: انتهت المجموعة {1}/{2}", "en": "{0}: set {1}/{2} done"}
+{"fr": "Démarrer le minuteur", "ar": "تشغيل المؤقت", "en": "Start the timer"}
+{"fr": "Récupération {}/{}", "ar": "استرجاع {0}/{1}", "en": "Recovery {0}/{1}"}
+{"fr": "Effort {}/{}", "ar": "جهد {0}/{1}", "en": "Effort {0}/{1}"}
+{"fr": "Ensuite : {} · série {}/{}", "ar": "التالي: {0} · المجموعة {1}/{2}", "en": "Next: {0} · set {1}/{2}"}
+{"fr": "En pause", "ar": "متوقف مؤقتًا", "en": "Paused"}
+{"fr": "Fini", "ar": "انتهيت", "en": "Done"}
+{"fr": "Reprendre la séance", "ar": "استئناف الحصة", "en": "Resume the session"}
+{"fr": "Mettre la séance en pause", "ar": "إيقاف الحصة مؤقتًا", "en": "Pause the session"}
+{"fr": "Séance en pause", "ar": "الحصة متوقفة مؤقتًا", "en": "Session paused"}
+{"fr": "Le chrono et le minuteur sont arrêtés.", "ar": "الكرونو والمؤقت متوقفان.", "en": "The stopwatch and timer are stopped."}
+{"fr": "Arrêter le fractionné", "ar": "إيقاف التمارين المتقطعة", "en": "Stop the intervals"}
+{"fr": "Lancer le fractionné : {} × {} / {} s", "ar": "ابدأ التمارين المتقطعة: {0} × {1} / {2} ث", "en": "Start intervals: {0} × {1} / {2} s"}

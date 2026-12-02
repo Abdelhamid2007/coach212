@@ -3,10 +3,10 @@ import 'package:coach212/l10n/l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/mind.dart';
 import '../../services/sounds.dart';
+import '../../services/timer_alerts.dart';
 import '../common.dart';
 
 /// Réglages du guidage (son et vibration), gardés sur l'appareil.
@@ -46,12 +46,7 @@ void cue(Sfx s, {bool strong = false}) {
 }
 
 /// Garde l'écran allumé pendant un exercice.
-void keepScreenOn(bool on) {
-  try {
-    if (WidgetsBinding.instance.runtimeType.toString().contains('Test')) return;
-    (on ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((_) {});
-  } catch (_) {}
-}
+void keepScreenOn(bool on) => TimerAlerts.keepScreenOn(on);
 
 String mmss(num seconds) {
   final s = seconds.ceil().clamp(0, 99999);

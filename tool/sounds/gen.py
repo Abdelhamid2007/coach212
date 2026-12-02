@@ -85,6 +85,13 @@ SOUNDS = {
     'receive': seq((0, note(G5, 0.2, 0.4, decay=0.15)), (0.09, note(C6, 0.3, 0.45, decay=0.22))),
     # Erreur : deux notes qui descendent, graves et courtes.
     'error': seq((0, note(440, 0.12, 0.45, wave_='tri')), (0.11, note(330, 0.2, 0.45, wave_='tri'))),
+    # Minuteurs (repos, exercice en durée, fractionné) : bip des 3 dernières secondes.
+    'tick': note(1000, 0.09, 0.55, decay=0.07),
+    # Départ d'un effort : note haute et franche.
+    'go': seq((0, note(C6, 0.1, 0.5, decay=0.08)), (0.1, note(G6, 0.32, 0.6, decay=0.25))),
+    # Fin d'un minuteur : double clochette bien audible.
+    'bell': seq((0, note(G6, 0.4, 0.6, decay=0.3)), (0, note(C6, 0.4, 0.25, decay=0.3)),
+                (0.38, note(G6, 0.55, 0.6, decay=0.45)), (0.38, note(C6, 0.55, 0.25, decay=0.45))),
     # Respiration guidée : inspirer (note douce qui monte), bloquer (note tenue), expirer (qui descend).
     'breathIn': note(330, 0.7, 0.4, attack=0.12, decay=1.2, wave_='pure', sweep_to=495),
     'breathHold': note(440, 0.45, 0.3, attack=0.05, decay=0.6, wave_='pure'),
