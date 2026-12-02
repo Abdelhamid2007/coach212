@@ -4,6 +4,7 @@ import 'package:coach212/l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'models.dart';
+import 'season.dart';
 
 /// Métabolisme de base (Mifflin-St Jeor), en kcal.
 double bmr(Profile p) {
@@ -70,7 +71,8 @@ double proteinRefWeight(Profile p) {
 }
 
 /// [rule] remplace la règle de l'objectif du client (modèle de plan repas du coach).
-Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides, GoalRule? rule}) {
+/// [date] : jour concerné, pour ajuster l'eau à la saison (plus en été).
+Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides, GoalRule? rule, DateTime? date}) {
   final notes = <String>[];
   final custom = rule != null;
   rule ??= goalRules[p.goal]!;
@@ -110,10 +112,15 @@ Targets computeTargets(Profile p, {DayContext? day, TargetOverrides? overrides, 
     notes.add(tr('Minimum de 50 g de glucides conservé.'));
   }
 
-  // Eau : 35 ml/kg + 500 ml les jours d'entraînement, entre 1,5 et 4,5 L.
+  // Eau : 35 ml/kg + 500 ml les jours d'entraînement, entre 1,5 et 4,5 L, + 500 ml en été (5 L au plus).
   var water = p.weightKg * 35;
   if (day?.training ?? false) water += 500;
   water = water.clamp(1500, 4500).toDouble();
+  final season = date == null ? null : seasonOf(date, city: p.city);
+  if (season != null && season.extraWaterMl > 0) {
+    water = (water + season.extraWaterMl).clamp(1500, 5000).toDouble();
+    if (overrides?.waterMl == null) notes.add(tr('${season.label} : +${(season.extraWaterMl / 1000).toStringAsFixed(1)} L d\'eau (chaleur).'));
+  }
 
   // Sel : 5 g/jour max (OMS), 3,75 g en cas d'hypertension ou de rétention d'eau.
   var salt = 5.0;

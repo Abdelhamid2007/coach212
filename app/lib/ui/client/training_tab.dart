@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/alternatives.dart';
 import '../../core/countdown.dart';
+import '../../core/session_summary.dart';
 import '../../core/daily.dart';
 import '../../core/models.dart';
 import '../../core/strength.dart';
@@ -20,8 +21,10 @@ import '../exercise_swap.dart';
 import '../exercise_video.dart';
 import '../onboarding.dart';
 import '../strength_widgets.dart';
+import 'session_summary_screen.dart';
 import 'week_plan.dart';
 import '../exercise_animation.dart';
+import '../../core/exercise_anim.dart';
 
 class TrainingTab extends StatelessWidget {
   const TrainingTab({super.key, required this.client, required this.date});
@@ -218,6 +221,8 @@ class _SetEntry {
   String? record;
   /// Exercice en temps : durée réellement faite, en secondes.
   int? seconds;
+  /// Dernières valeurs connues (pour reporter un changement sur les séries suivantes).
+  String lastWeight = '', lastReps = '';
 
   SetLog get log => SetLog(double.tryParse(weight.text.replaceAll(',', '.').trim()) ?? 0, int.tryParse(reps.text.trim()) ?? 0);
 }
@@ -249,6 +254,11 @@ class _LiveSessionState extends State<LiveSession> {
   int? intervalsItem;
   Timer? _ticker;
   int _lastLeft = -1;
+  /// Mode « un exercice à la fois » (choix gardé sur le téléphone) et exercice affiché.
+  bool focus = false;
+  int focusIndex = 0;
+  static const kFocusPref = 'coach212_session_focus';
+
   /// Bat 4 fois par seconde : redessine le chrono et le minuteur sans reconstruire tout l'écran.
   final _beat = ValueNotifier<int>(0);
 
@@ -260,7 +270,7 @@ class _LiveSessionState extends State<LiveSession> {
     for (var i = 0; i < sets.length; i++) {
       _prefill(i);
     }
-    _restoreDraft();
+    _restoreDraft().then((_) => _loadFocus());
     _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) => _onTick());
     TimerAlerts.keepScreenOn(true);
   }
@@ -272,6 +282,64 @@ class _LiveSessionState extends State<LiveSession> {
     TimerAlerts.cancelEnd();
     TimerAlerts.keepScreenOn(false);
     super.dispose();
+  }
+
+  Future<void> _loadFocus() async {
+    final on = (await SharedPreferences.getInstance()).getBool(kFocusPref) ?? false;
+    if (!mounted || !on) return;
+    setState(() {
+      focus = true;
+      focusIndex = _nextTarget(0)?.$1 ?? 0;
+    });
+  }
+
+  void _toggleFocus() {
+    setState(() {
+      focus = !focus;
+      if (focus) focusIndex = _nextTarget(0)?.$1 ?? 0;
+    });
+    SharedPreferences.getInstance().then((p) => p.setBool(kFocusPref, focus));
+  }
+
+  /// Mode un exercice à la fois : l'exercice en grand, navigation, et l'aperçu du suivant.
+  List<Widget> _focusView(BuildContext context) {
+    final i = focusIndex.clamp(0, items.length - 1);
+    final t = Theme.of(context).textTheme;
+    final next = i + 1 < items.length ? items[i + 1] : null;
+    return [
+      Row(children: [
+        IconButton(
+          key: const ValueKey('focus_prev'),
+          tooltip: tr('Exercice précédent'),
+          icon: const Icon(Icons.chevron_left),
+          onPressed: i > 0 ? () => setState(() => focusIndex = i - 1) : null,
+        ),
+        Expanded(child: Text(tr('Exercice ${i + 1}/${items.length}'), textAlign: TextAlign.center, style: t.titleMedium)),
+        IconButton(
+          key: const ValueKey('focus_next'),
+          tooltip: tr('Exercice suivant'),
+          icon: const Icon(Icons.chevron_right),
+          onPressed: i + 1 < items.length ? () => setState(() => focusIndex = i + 1) : null,
+        ),
+      ]),
+      _exerciseCard(context, i, focus: true),
+      if (next != null)
+        Card(
+          key: const ValueKey('focus_upnext'),
+          child: ListTile(
+            leading: ExerciseThumb(exerciseId: next.exerciseId, width: 44),
+            title: Text(tr('Ensuite : ${next.exercise.name}')),
+            subtitle: Text(tr('${next.sets} × ${next.reps}${next.restSec > 0 ? ' · repos ${next.restSec} s' : ''}')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => setState(() => focusIndex = i + 1),
+          ),
+        )
+      else
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Text(tr('Dernier exercice : touche « Terminer » quand tu as fini.'), textAlign: TextAlign.center, style: t.bodySmall),
+        ),
+    ];
   }
 
   String get _draftKey => '${widget.client.uid}|${isoDate(widget.date)}|${widget.workout.name}';
@@ -318,6 +386,9 @@ class _LiveSessionState extends State<LiveSession> {
           sets[i][j].done = l[j]['done'] == true;
           sets[i][j].record = l[j]['pr'] as String?;
           sets[i][j].seconds = (l[j]['s'] as num?)?.toInt();
+          sets[i][j]
+            ..lastWeight = sets[i][j].weight.text
+            ..lastReps = sets[i][j].reps.text;
           any = any || sets[i][j].done;
         }
       }
@@ -336,6 +407,9 @@ class _LiveSessionState extends State<LiveSession> {
       final r = sug?.reps ?? prev?.reps;
       if (w > 0) sets[i][j].weight.text = formatKg(w);
       if (r != null && r > 0) sets[i][j].reps.text = '$r';
+      sets[i][j]
+        ..lastWeight = sets[i][j].weight.text
+        ..lastReps = sets[i][j].reps.text;
     }
   }
 
@@ -400,6 +474,11 @@ class _LiveSessionState extends State<LiveSession> {
     });
     if (v && entry.record != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('🏆 Nouveau record sur ${items[i].exercise.name} : ${entry.record}'))));
+    }
+    // Mode un exercice à la fois : toutes les séries faites, on passe au suivant.
+    if (v && focus && focusIndex == i && sets[i].every((s) => s.done)) {
+      final n = _nextTarget(i);
+      if (n != null) setState(() => focusIndex = n.$1);
     }
     if (v) _startRest(i);
     _saveDraft();
@@ -543,6 +622,52 @@ class _LiveSessionState extends State<LiveSession> {
     _saveDraft();
   }
 
+  /// Chiffres de la séance pour l'écran de fin.
+  SessionStats _stats() {
+    final done = [for (final l in sets) ...l.where((s) => s.done)];
+    final records = <String, String>{};
+    for (var i = 0; i < items.length; i++) {
+      for (final s in sets[i]) {
+        if (s.done && s.record != null) records[items[i].exercise.name] = s.record!;
+      }
+    }
+    return SessionStats(
+      duration: chrono.elapsed(),
+      setsDone: done.length,
+      setsPlanned: sets.fold(0, (n, l) => n + l.length),
+      exercisesDone: sets.where((l) => l.isNotEmpty && l.every((s) => s.done)).length,
+      exercisesPlanned: items.length,
+      volumeKg: done.fold(0.0, (v, s) => v + s.log.weight * s.log.reps),
+      effortSec: done.fold(0, (v, s) => v + (s.seconds ?? 0)),
+      records: [for (final e in records.entries) '${e.key} : ${e.value}'],
+    );
+  }
+
+  /// Charge ou répétitions changées sur une série : les séries suivantes pas encore faites qui avaient la même valeur suivent.
+  void _carryForward(int i, int j, {required bool weight}) {
+    final e = sets[i][j];
+    final value = weight ? e.weight.text : e.reps.text;
+    final old = weight ? e.lastWeight : e.lastReps;
+    for (var k = j + 1; k < sets[i].length; k++) {
+      final n = sets[i][k];
+      if (n.done) continue;
+      final c = weight ? n.weight : n.reps;
+      if (c.text != old && c.text.isNotEmpty) break;
+      c.text = value;
+      if (weight) {
+        n.lastWeight = value;
+      } else {
+        n.lastReps = value;
+      }
+    }
+    if (weight) {
+      e.lastWeight = value;
+    } else {
+      e.lastReps = value;
+    }
+    _saveDraft();
+  }
+
   Future<void> finish() async {
     final data = {
       'workout': widget.workout.name,
@@ -576,14 +701,12 @@ class _LiveSessionState extends State<LiveSession> {
     _stopTimer();
     await _clearDraft();
     if (!mounted) return;
-    toast(
-        context,
-        !online
-            ? tr('Pas de réseau : séance gardée sur le téléphone, envoyée dès le retour du réseau.')
-            : records > 0
-                ? tr('Séance enregistrée 💪 $records record${records > 1 ? 's' : ''} battu${records > 1 ? 's' : ''} !')
-                : tr('Séance enregistrée 💪'));
-    Navigator.pop(context);
+    final status = !online
+        ? tr('Pas de réseau : séance gardée sur le téléphone, envoyée dès le retour du réseau.')
+        : records > 0
+            ? tr('Séance enregistrée 💪 $records record${records > 1 ? 's' : ''} battu${records > 1 ? 's' : ''} !')
+            : tr('Séance enregistrée 💪');
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SessionSummaryScreen(workout: widget.workout.name, stats: _stats(), status: status)));
   }
 
   /// Cellule d'une série en temps : durée visée, minuteur en cours ou durée faite.
@@ -680,13 +803,147 @@ class _LiveSessionState extends State<LiveSession> {
     );
   }
 
+  /// Barre de progression de la séance : séries et exercices faits.
+  Widget _progress(BuildContext context) {
+    final total = sets.fold<int>(0, (n, l) => n + l.length);
+    final done = sets.fold<int>(0, (n, l) => n + l.where((s) => s.done).length);
+    final exDone = sets.where((l) => l.isNotEmpty && l.every((s) => s.done)).length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(children: [
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(key: const ValueKey('session_progress'), value: total == 0 ? 0 : done / total, minHeight: 8),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(tr('$done/$total séries · $exDone/${items.length} exos'), key: const ValueKey('session_progress_text'), style: Theme.of(context).textTheme.bodySmall),
+      ]),
+    );
+  }
+
+  /// Carte d'un exercice : séries à remplir, dernière perf, proposition, minuteurs.
+  Widget _exerciseCard(BuildContext context, int i, {bool focus = false}) {
+    return Card(
+      key: ValueKey('exercise_${i}_${items[i].exerciseId}'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: ExerciseThumb(exerciseId: items[i].exerciseId, width: 48)),
+            Expanded(child: Text(items[i].exercise.name, style: Theme.of(context).textTheme.titleMedium)),
+            TextButton.icon(
+              key: ValueKey('swap_$i'),
+              icon: const Icon(Icons.swap_horiz),
+              label: Text(tr('Remplacer')),
+              onPressed: () => _swap(i),
+            ),
+            ExerciseVideoButton(exercise: items[i], onSwap: () => _swap(i)),
+          ]),
+          if (focus && hasAnimation(items[i].exerciseId))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 260),
+                  child: AspectRatio(aspectRatio: 1, child: ExerciseAnimation(key: ValueKey('focus_anim_${items[i].exerciseId}'), exerciseId: items[i].exerciseId)),
+                ),
+              ),
+            ),
+          if (items[i].replaced != null)
+            Text(tr('Remplace ${items[i].replaced!.name}'), style: TextStyle(fontSize: 12, color: Colors.orange.shade800)),
+          Text(tr('Objectif : ${items[i].sets} × ${items[i].reps}${items[i].exercise.howTo.isNotEmpty ? ' · ${items[i].exercise.howTo}' : ''}')),
+          if (items[i].note.isNotEmpty) Text(trLines(items[i].note), style: Theme.of(context).textTheme.bodySmall),
+          if (history[i].isEmpty && items[i].replaces != null && repRange(items[i].reps) != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(tr('Première fois sur cet exercice : prends une charge qui te laisse 2 répétitions en réserve.'),
+                  style: Theme.of(context).textTheme.bodySmall),
+            ),
+          if (history[i].isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(tr('Dernière fois (${frDate(history[i].last.date, weekday: false)}) : ${history[i].last.summary}'),
+                  style: Theme.of(context).textTheme.bodySmall),
+            ),
+          if (suggestions[i] != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Row(children: [
+                const Icon(Icons.trending_up, size: 16, color: Colors.green),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(tr('Proposé : ${suggestions[i]!.label}. ${suggestions[i]!.reason}'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.green.shade700)),
+                ),
+              ]),
+            ),
+          if (items[i].isInterval && sets[i].any((s) => !s.done))
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: FilledButton.tonalIcon(
+                key: ValueKey('intervals_$i'),
+                icon: Icon(intervalsItem == i ? Icons.stop : Icons.play_arrow),
+                label: Text(intervalsItem == i
+                    ? tr('Arrêter le fractionné')
+                    : tr('Lancer le fractionné : ${items[i].sets} × ${items[i].reps} / ${items[i].restSec} s')),
+                onPressed: () => _toggleIntervals(i),
+              ),
+            ),
+          for (var j = 0; j < sets[i].length; j++)
+            Row(children: [
+              SizedBox(width: 56, child: Text(tr('Série ${j + 1}'))),
+              if (items[i].duration != null)
+                Expanded(child: _timedCell(i, j))
+              else ...[
+                Expanded(
+                  child: TextField(
+                    key: ValueKey('kg_${i}_$j'),
+                    controller: sets[i][j].weight,
+                    onChanged: (_) => _carryForward(i, j, weight: true),
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'kg'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    key: ValueKey('reps_${i}_$j'),
+                    controller: sets[i][j].reps,
+                    onChanged: (_) => _carryForward(i, j, weight: false),
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'reps'),
+                  ),
+                ),
+              ],
+              Checkbox(key: ValueKey('done_${i}_$j'), value: sets[i][j].done, onChanged: (v) => _toggle(i, j, v ?? false)),
+              SizedBox(
+                width: 24,
+                child: sets[i][j].record == null
+                    ? null
+                    : Tooltip(message: tr('Record : ${sets[i][j].record}'), child: const Icon(Icons.emoji_events, color: Colors.amber, size: 20)),
+              ),
+            ]),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = widget.workout;
     return Scaffold(
       appBar: AppBar(
         title: Text(tr(w.name)),
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(26), child: _progress(context)),
         actions: [
+          IconButton(
+            key: const ValueKey('focus_mode'),
+            tooltip: focus ? tr('Voir tous les exercices') : tr('Un exercice à la fois'),
+            icon: Icon(focus ? Icons.view_agenda_outlined : Icons.fullscreen),
+            onPressed: _toggleFocus,
+          ),
           ValueListenableBuilder<int>(
             valueListenable: _beat,
             builder: (context, _, _) => Center(
@@ -713,100 +970,7 @@ class _LiveSessionState extends State<LiveSession> {
               trailing: FilledButton(onPressed: _togglePause, child: Text(tr('Reprendre'))),
             ),
           ),
-        for (var i = 0; i < items.length; i++)
-          Card(
-            key: ValueKey('exercise_${i}_${items[i].exerciseId}'),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: ExerciseThumb(exerciseId: items[i].exerciseId, width: 48)),
-                  Expanded(child: Text(items[i].exercise.name, style: Theme.of(context).textTheme.titleMedium)),
-                  TextButton.icon(
-                    key: ValueKey('swap_$i'),
-                    icon: const Icon(Icons.swap_horiz),
-                    label: Text(tr('Remplacer')),
-                    onPressed: () => _swap(i),
-                  ),
-                  ExerciseVideoButton(exercise: items[i], onSwap: () => _swap(i)),
-                ]),
-                if (items[i].replaced != null)
-                  Text(tr('Remplace ${items[i].replaced!.name}'), style: TextStyle(fontSize: 12, color: Colors.orange.shade800)),
-                Text(tr('Objectif : ${items[i].sets} × ${items[i].reps}${items[i].exercise.howTo.isNotEmpty ? ' · ${items[i].exercise.howTo}' : ''}')),
-                if (items[i].note.isNotEmpty) Text(trLines(items[i].note), style: Theme.of(context).textTheme.bodySmall),
-                if (history[i].isEmpty && items[i].replaces != null && repRange(items[i].reps) != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(tr('Première fois sur cet exercice : prends une charge qui te laisse 2 répétitions en réserve.'),
-                        style: Theme.of(context).textTheme.bodySmall),
-                  ),
-                if (history[i].isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(tr('Dernière fois (${frDate(history[i].last.date, weekday: false)}) : ${history[i].last.summary}'),
-                        style: Theme.of(context).textTheme.bodySmall),
-                  ),
-                if (suggestions[i] != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Row(children: [
-                      const Icon(Icons.trending_up, size: 16, color: Colors.green),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(tr('Proposé : ${suggestions[i]!.label}. ${suggestions[i]!.reason}'),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.green.shade700)),
-                      ),
-                    ]),
-                  ),
-                if (items[i].isInterval && sets[i].any((s) => !s.done))
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: FilledButton.tonalIcon(
-                      key: ValueKey('intervals_$i'),
-                      icon: Icon(intervalsItem == i ? Icons.stop : Icons.play_arrow),
-                      label: Text(intervalsItem == i
-                          ? tr('Arrêter le fractionné')
-                          : tr('Lancer le fractionné : ${items[i].sets} × ${items[i].reps} / ${items[i].restSec} s')),
-                      onPressed: () => _toggleIntervals(i),
-                    ),
-                  ),
-                for (var j = 0; j < sets[i].length; j++)
-                  Row(children: [
-                    SizedBox(width: 56, child: Text(tr('Série ${j + 1}'))),
-                    if (items[i].duration != null)
-                      Expanded(child: _timedCell(i, j))
-                    else ...[
-                      Expanded(
-                        child: TextField(
-                          key: ValueKey('kg_${i}_$j'),
-                          controller: sets[i][j].weight,
-                          onChanged: (_) => _saveDraft(),
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: const InputDecoration(labelText: 'kg'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          key: ValueKey('reps_${i}_$j'),
-                          controller: sets[i][j].reps,
-                          onChanged: (_) => _saveDraft(),
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'reps'),
-                        ),
-                      ),
-                    ],
-                    Checkbox(key: ValueKey('done_${i}_$j'), value: sets[i][j].done, onChanged: (v) => _toggle(i, j, v ?? false)),
-                    SizedBox(
-                      width: 24,
-                      child: sets[i][j].record == null
-                          ? null
-                          : Tooltip(message: tr('Record : ${sets[i][j].record}'), child: const Icon(Icons.emoji_events, color: Colors.amber, size: 20)),
-                    ),
-                  ]),
-              ]),
-            ),
-          ),
+        if (focus) ..._focusView(context) else for (var i = 0; i < items.length; i++) _exerciseCard(context, i),
         const SizedBox(height: 120),
       ]),
       bottomNavigationBar: SafeArea(

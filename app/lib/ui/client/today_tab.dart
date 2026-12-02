@@ -47,7 +47,7 @@ class TodayTab extends StatelessWidget {
     final sleep = (log['sleepHours'] as num?)?.toDouble();
     final workout = client.workoutFor(date);
     final fasting = ctx.fasting ? fastingTimes(date, p.city) : null;
-    final reminders = remindersForDay(p, ctx, t.waterMl, date: date);
+    final reminders = remindersForDay(p, ctx, t.waterMl, date: date, drunkMl: client.waterDrunk(date), fromMinutes: client.waterRemindersFrom(date, DateTime.now()));
     final adj = adaptiveAdjustment(p.goal, client.weightPoints, t.kcal);
     final predicted = p.targetWeightKg == null ? null : predictGoalDate(client.weightPoints, p.targetWeightKg!);
     final streakDays = client.currentStreak;
@@ -311,7 +311,7 @@ class TodayTab extends StatelessWidget {
                     const SizedBox(width: 6),
                     _MiniButton(icon: Icons.add, tooltip: tr('+1 verre (250 ml)'), filled: true, onTap: () {
                       Sounds.play(water < t.waterMl && water + 250 >= t.waterMl ? Sfx.celebrate : Sfx.water);
-                      client.updateDayLog(date, {'waterMl': water + 250});
+                      client.updateDayLog(date, {'waterMl': water + 250, 'waterAt': DateTime.now().toUtc().toIso8601String()});
                     }),
                   ],
                 ),

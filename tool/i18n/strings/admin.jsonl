@@ -120,3 +120,4 @@
 {"fr":"{} coach(s) encaissent par carte, {} ont relié Stripe","ar":"{0} مدرب يحصّلون بالبطاقة، {1} ربطوا Stripe","en":"{0} coach(es) collect by card, {1} have linked Stripe"}
 {"fr":"{} · jusqu'au {}{}","ar":"{0} · حتى {1}{2}","en":"{0} · until {1}{2}"}
 {"fr":"{} · {} · {} mois","ar":"{0} · {1} · {2} أشهر","en":"{0} · {1} · {2} months"}
+{"fr":"Fondateur · Admin","ar":"مؤسس · مدير","en":"Founder · Admin"}
