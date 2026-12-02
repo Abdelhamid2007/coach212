@@ -13,6 +13,7 @@ import '../../core/recap.dart';
 import '../../core/occasions.dart';
 import '../../services/session.dart';
 import '../challenges.dart';
+import '../mind/mind_screen.dart';
 import '../common.dart';
 import '../onboarding.dart';
 import '../watch_widgets.dart';
@@ -364,6 +365,9 @@ class TodayTab extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 9),
+          // ---------- Respiration & concentration (rubrique à part des séances) ----------
+          const MindTodayCard(),
           const SizedBox(height: 10),
 
           // ---------- Noter un repas en un geste ----------

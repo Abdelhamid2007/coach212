@@ -85,6 +85,13 @@ SOUNDS = {
     'receive': seq((0, note(G5, 0.2, 0.4, decay=0.15)), (0.09, note(C6, 0.3, 0.45, decay=0.22))),
     # Erreur : deux notes qui descendent, graves et courtes.
     'error': seq((0, note(440, 0.12, 0.45, wave_='tri')), (0.11, note(330, 0.2, 0.45, wave_='tri'))),
+    # Respiration guidée : inspirer (note douce qui monte), bloquer (note tenue), expirer (qui descend).
+    'breathIn': note(330, 0.7, 0.4, attack=0.12, decay=1.2, wave_='pure', sweep_to=495),
+    'breathHold': note(440, 0.45, 0.3, attack=0.05, decay=0.6, wave_='pure'),
+    'breathOut': note(495, 0.8, 0.4, attack=0.12, decay=1.3, wave_='pure', sweep_to=297),
+    # Méditation : bol chantant (début, changement d'étape, fin).
+    'bell': seq((0, note(392, 3.0, 0.45, attack=0.005, decay=2.2, wave_='pure')), (0, note(392 * 2.76, 2.0, 0.15, attack=0.005, decay=1.0, wave_='pure')),
+                (0, note(392 * 5.4, 1.0, 0.06, attack=0.005, decay=0.5, wave_='pure'))),
 }
 
 if __name__ == '__main__':

@@ -7,6 +7,7 @@ import '../../core/models.dart';
 import '../../core/wellbeing.dart';
 import '../../services/session.dart';
 import '../common.dart';
+import '../mind/mind_screen.dart';
 
 class WellbeingCard extends StatelessWidget {
   const WellbeingCard({super.key, required this.client, required this.date, this.onMessageCoach});
@@ -149,6 +150,18 @@ class WellbeingCard extends StatelessWidget {
           Text(tr('Mes recommandations'), style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (final a in advice) _AdviceTile(a),
+          if (w.symptoms.any(const {Symptom.stress, Symptom.malDormi, Symptom.mauxTete, Symptom.fatigue}.contains)) ...[
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const Key('wellbeing-breathe'),
+                onPressed: () => openMind(context, suggest: w.symptoms.contains(Symptom.malDormi) ? '478' : (w.symptoms.contains(Symptom.stress) ? 'coherence' : 'calm46')),
+                icon: const Icon(Icons.spa_outlined),
+                label: Text(tr('Faire un exercice de respiration')),
+              ),
+            ),
+          ],
           if (w.skipTraining && client.dayContext(date).training) ...[
             const SizedBox(height: 4),
             SizedBox(
