@@ -148,6 +148,15 @@ const retiredExercises = {'pike_sureleve': 'pike_pushup'};
 
 final exerciseById = {for (final e in exercises) e.id: e};
 
+/// Durée visée d'un exercice en temps (« 30-45 s » → 30 s, « 10 min »), null pour des répétitions (« 8-12 »).
+Duration? timedTarget(String reps) {
+  final m = RegExp(r'^\s*(\d+)(?:\s*-\s*\d+)?\s*(s|sec|secondes?|min|minutes?)\s*$').firstMatch(reps.toLowerCase());
+  if (m == null) return null;
+  final n = int.parse(m.group(1)!);
+  if (n <= 0) return null;
+  return m.group(2)!.startsWith('min') ? Duration(minutes: n) : Duration(seconds: n);
+}
+
 class ProgramExercise {
   ProgramExercise(this.exerciseId, this.sets, this.reps, this.restSec, {this.note = '', this.videoUrl = '', this.replaces});
   final String exerciseId;
@@ -161,6 +170,12 @@ class ProgramExercise {
   final String? replaces;
   Exercise get exercise => exerciseById[exerciseId]!;
   Exercise? get replaced => replaces == null ? null : exerciseById[replaces];
+
+  /// Durée d'une série pour un exercice en temps (gainage, échauffement, cardio, fractionné), null pour des répétitions.
+  Duration? get duration => timedTarget(reps);
+
+  /// Fractionné : plusieurs efforts en temps séparés par une récupération (cardio intense).
+  bool get isInterval => duration != null && sets > 1 && restSec > 0;
 
   /// Vidéo YouTube à lire dans l'app : celle du coach, sinon le Short anatomique, sinon la vidéo par défaut.
   String? get youtubeId => youtubeVideoId(videoUrl) ?? exerciseShorts[exerciseId] ?? exerciseVideos[exerciseId];

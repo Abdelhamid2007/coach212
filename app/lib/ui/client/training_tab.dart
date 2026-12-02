@@ -1,4 +1,5 @@
-// Onglet « Séance » : séance du jour, suivi en direct (charges, dernière perf, records, progression) avec minuteur de repos.
+// Onglet « Séance » : séance du jour, suivi en direct (charges, dernière perf, records, progression) avec chrono de séance,
+// minuteur de repos, minuteur des exercices en temps et fractionné guidé (son, vibration, notification).
 import 'package:coach212/l10n/l10n.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -7,11 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/alternatives.dart';
+import '../../core/countdown.dart';
 import '../../core/daily.dart';
 import '../../core/models.dart';
 import '../../core/strength.dart';
 import '../../core/training.dart';
 import '../../services/session.dart';
+import '../../services/timer_alerts.dart';
 import '../common.dart';
 import '../exercise_swap.dart';
 import '../exercise_video.dart';
@@ -213,6 +216,8 @@ class _SetEntry {
   bool done = false;
   /// Record battu par cette série (texte), null sinon.
   String? record;
+  /// Exercice en temps : durée réellement faite, en secondes.
+  int? seconds;
 
   SetLog get log => SetLog(double.tryParse(weight.text.replaceAll(',', '.').trim()) ?? 0, int.tryParse(reps.text.trim()) ?? 0);
 }
@@ -220,8 +225,12 @@ class _SetEntry {
 /// Séance en cours gardée sur le téléphone : reprise telle quelle si l'app se ferme (appel, batterie…).
 const kSessionDraft = 'coach212_session_draft';
 
+/// Minuteur en cours : repos entre deux séries, ou effort d'un exercice en temps.
+enum _Phase { rest, work }
+
 class _LiveSessionState extends State<LiveSession> {
-  DateTime started = DateTime.now();
+  /// Chrono de la séance (les pauses ne comptent pas).
+  PausableClock chrono = PausableClock();
   /// Exercices de la séance (le client peut en remplacer un si l'appareil manque).
   late final List<ProgramExercise> items = [...widget.workout.exercises];
   late final List<List<_SetEntry>> sets = [for (final e in items) _entries(e)];
@@ -230,8 +239,18 @@ class _LiveSessionState extends State<LiveSession> {
   late final List<Suggestion?> suggestions = [for (var i = 0; i < items.length; i++) _suggest(i)];
 
   Suggestion? _suggest(int i) => suggestForSession(items[i], history[i].lastOrNull, widget.client.aiLoads[items[i].exerciseId]);
-  Timer? timer;
-  int restLeft = 0;
+
+  /// Minuteur affiché (null : aucun).
+  Countdown? countdown;
+  _Phase phase = _Phase.rest;
+  /// Effort : la série chronométrée. Repos : la prochaine série à faire.
+  int timerItem = 0, timerSet = 0;
+  /// Fractionné lancé : effort et récupération s'enchaînent tout seuls.
+  int? intervalsItem;
+  Timer? _ticker;
+  int _lastLeft = -1;
+  /// Bat 4 fois par seconde : redessine le chrono et le minuteur sans reconstruire tout l'écran.
+  final _beat = ValueNotifier<int>(0);
 
   List<_SetEntry> _entries(ProgramExercise e) => [for (var i = 0; i < e.sets; i++) _SetEntry(e.exerciseId)];
 
@@ -242,6 +261,17 @@ class _LiveSessionState extends State<LiveSession> {
       _prefill(i);
     }
     _restoreDraft();
+    _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) => _onTick());
+    TimerAlerts.keepScreenOn(true);
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _beat.dispose();
+    TimerAlerts.cancelEnd();
+    TimerAlerts.keepScreenOn(false);
+    super.dispose();
   }
 
   String get _draftKey => '${widget.client.uid}|${isoDate(widget.date)}|${widget.workout.name}';
@@ -251,10 +281,10 @@ class _LiveSessionState extends State<LiveSession> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(kSessionDraft, jsonEncode({
       'key': _draftKey,
-      'started': started.toIso8601String(),
+      ...chrono.toJson(),
       'items': [for (final e in items) {'exerciseId': e.exerciseId, 'replaces': e.replaces}],
       'sets': [
-        for (final l in sets) [for (final x in l) {'w': x.weight.text, 'r': x.reps.text, 'done': x.done, 'pr': x.record}],
+        for (final l in sets) [for (final x in l) {'w': x.weight.text, 'r': x.reps.text, 'done': x.done, 'pr': x.record, if (x.seconds != null) 's': x.seconds}],
       ],
     }));
   }
@@ -272,7 +302,7 @@ class _LiveSessionState extends State<LiveSession> {
     if (savedItems.length != items.length) return;
     var any = false;
     setState(() {
-      started = DateTime.tryParse(d['started'] as String? ?? '') ?? started;
+      chrono = PausableClock.fromJson(d) ?? chrono;
       for (var i = 0; i < items.length; i++) {
         final id = savedItems[i]['exerciseId'] as String?;
         if (id != null && id != items[i].exerciseId) {
@@ -287,6 +317,7 @@ class _LiveSessionState extends State<LiveSession> {
           sets[i][j].reps.text = l[j]['r'] as String? ?? '';
           sets[i][j].done = l[j]['done'] == true;
           sets[i][j].record = l[j]['pr'] as String?;
+          sets[i][j].seconds = (l[j]['s'] as num?)?.toInt();
           any = any || sets[i][j].done;
         }
       }
@@ -296,6 +327,7 @@ class _LiveSessionState extends State<LiveSession> {
 
   /// Pré-remplit chaque série avec la proposition (ou la dernière performance) : il suffit de cocher.
   void _prefill(int i) {
+    if (items[i].duration != null) return;
     final last = history[i].lastOrNull?.sets;
     for (var j = 0; j < sets[i].length; j++) {
       final sug = suggestions[i];
@@ -325,6 +357,7 @@ class _LiveSessionState extends State<LiveSession> {
         warning: anyDone ? tr('Les séries déjà cochées de cet exercice seront effacées.') : null);
     if (choice == null || !mounted) return;
     if (choice.exerciseId != pe.exerciseId) {
+      if (countdown != null && (timerItem == i || intervalsItem == i)) _stopTimer();
       setState(() {
         items[i] = swapExercise(pe, choice.exerciseId);
         sets[i] = _entries(items[i]);
@@ -352,42 +385,168 @@ class _LiveSessionState extends State<LiveSession> {
 
   void _toggle(int i, int j, bool v) {
     final entry = sets[i][j];
+    final timed = items[i].duration;
+    if (v && timed != null) entry.seconds ??= timed.inSeconds;
+    if (!v) entry.seconds = null;
+    // La série chronométrée est cochée à la main : son minuteur s'arrête.
+    if (countdown != null && phase == _Phase.work && timerItem == i && timerSet == j) _stopTimer();
     setState(() {
       entry.done = v;
-      entry.record = v ? _recordsBefore(i, j).beatenBy(entry.log) : null;
+      entry.record = v && timed == null ? _recordsBefore(i, j).beatenBy(entry.log) : null;
       // Les séries suivantes se comparent au nouveau record.
       for (var k = j + 1; k < sets[i].length; k++) {
-        if (sets[i][k].done) sets[i][k].record = _recordsBefore(i, k).beatenBy(sets[i][k].log);
+        if (sets[i][k].done && timed == null) sets[i][k].record = _recordsBefore(i, k).beatenBy(sets[i][k].log);
       }
     });
     if (v && entry.record != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('🏆 Nouveau record sur ${items[i].exercise.name} : ${entry.record}'))));
     }
-    if (v) startRest(items[i].restSec);
+    if (v) _startRest(i);
     _saveDraft();
   }
 
-  void startRest(int seconds) {
-    timer?.cancel();
-    if (seconds <= 0) return;
-    setState(() => restLeft = seconds);
-    timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return t.cancel();
-      setState(() => restLeft--);
-      if (restLeft <= 0) t.cancel();
+  /// Prochaine série à faire : d'abord dans l'exercice en cours, puis dans les suivants, puis les oubliées.
+  (int, int)? _nextTarget(int from) {
+    for (var k = 0; k < items.length; k++) {
+      final i = (from + k) % items.length;
+      for (var j = 0; j < sets[i].length; j++) {
+        if (!sets[i][j].done) return (i, j);
+      }
+    }
+    return null;
+  }
+
+  /// Repos après une série de l'exercice i (durée prévue par le programme).
+  void _startRest(int i) {
+    final next = _nextTarget(i);
+    final seconds = items[i].restSec;
+    if (next == null || seconds <= 0) {
+      // Fractionné sans récupération : l'effort suivant part tout de suite.
+      if (next != null && intervalsItem == i && next.$1 == i) return _startWork(next.$1, next.$2);
+      if (intervalsItem == i) intervalsItem = null;
+      return _stopTimer();
+    }
+    if (intervalsItem == i && next.$1 != i) intervalsItem = null;
+    _startTimer(_Phase.rest, Duration(seconds: seconds), next.$1, next.$2);
+  }
+
+  /// Lance le minuteur d'une série en temps (gainage, cardio, effort du fractionné).
+  void _startWork(int i, int j) {
+    final d = items[i].duration;
+    if (d == null) return;
+    TimerAlerts.go();
+    _startTimer(_Phase.work, d, i, j);
+  }
+
+  void _startTimer(_Phase p, Duration d, int i, int j) {
+    if (chrono.paused) chrono.resume();
+    final c = Countdown(d);
+    setState(() {
+      countdown = c;
+      phase = p;
+      timerItem = i;
+      timerSet = j;
+      _lastLeft = c.secondsLeft();
+    });
+    _scheduleEnd();
+  }
+
+  /// Notification de fin, vue si l'écran est verrouillé ou l'app en arrière-plan.
+  void _scheduleEnd() {
+    final c = countdown;
+    TimerAlerts.cancelEnd();
+    if (c == null || c.endsAt == null) return;
+    final e = items[timerItem];
+    if (phase == _Phase.rest) {
+      TimerAlerts.scheduleEnd(c.endsAt!, tr('Repos terminé ⏱️'), tr('À toi : ${e.exercise.name}, série ${timerSet + 1}/${e.sets}'));
+    } else {
+      TimerAlerts.scheduleEnd(c.endsAt!, tr('Temps écoulé ⏱️'), tr('${e.exercise.name} : série ${timerSet + 1}/${e.sets} terminée'));
+    }
+  }
+
+  void _stopTimer() {
+    TimerAlerts.cancelEnd();
+    if (countdown == null && intervalsItem == null) return;
+    setState(() {
+      countdown = null;
+      intervalsItem = null;
     });
   }
 
-  @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
+  void _onTick() {
+    if (!mounted) return;
+    _beat.value++;
+    final c = countdown;
+    if (c == null || c.paused) return;
+    final s = c.secondsLeft();
+    if (s != _lastLeft) {
+      if (s > 0 && s <= 3 && s < _lastLeft) TimerAlerts.tick();
+      _lastLeft = s;
+    }
+    if (c.done()) _timerEnded();
+  }
+
+  void _timerEnded() {
+    final i = timerItem, j = timerSet;
+    final p = phase;
+    setState(() => countdown = null);
+    if (p == _Phase.work) {
+      TimerAlerts.done();
+      final d = items[i].duration;
+      if (d != null) sets[i][j].seconds ??= d.inSeconds;
+      _toggle(i, j, true);
+      return;
+    }
+    // Fin du repos : le fractionné repart tout seul, sinon la clochette annonce la série suivante.
+    if (intervalsItem == i && i < sets.length && j < sets[i].length && !sets[i][j].done) {
+      _startWork(i, j);
+    } else {
+      TimerAlerts.done();
+    }
+  }
+
+  /// Bouton ▶ / ■ d'une série en temps.
+  void _toggleWork(int i, int j) {
+    if (countdown != null && phase == _Phase.work && timerItem == i && timerSet == j) {
+      _stopTimer();
+    } else {
+      if (intervalsItem != i) intervalsItem = null;
+      _startWork(i, j);
+    }
+  }
+
+  /// Fractionné : lance (ou arrête) l'enchaînement effort / récupération de l'exercice i.
+  void _toggleIntervals(int i) {
+    if (intervalsItem == i) return _stopTimer();
+    final j = sets[i].indexWhere((s) => !s.done);
+    if (j < 0) return;
+    intervalsItem = i;
+    _startWork(i, j);
+  }
+
+  /// Pause de toute la séance (chrono et minuteur).
+  void _togglePause() {
+    setState(() {
+      if (chrono.paused) {
+        chrono.resume();
+        countdown?.resume();
+      } else {
+        chrono.pause();
+        countdown?.pause();
+      }
+    });
+    if (chrono.paused) {
+      TimerAlerts.cancelEnd();
+    } else {
+      _scheduleEnd();
+    }
+    _saveDraft();
   }
 
   Future<void> finish() async {
     final data = {
       'workout': widget.workout.name,
-      'durationMin': DateTime.now().difference(started).inMinutes,
+      'durationMin': chrono.elapsed().inMinutes,
       'sets': [
         for (var i = 0; i < sets.length; i++)
           for (final s in sets[i])
@@ -396,6 +555,7 @@ class _LiveSessionState extends State<LiveSession> {
                 'exerciseId': s.exerciseId,
                 'weight': s.log.weight,
                 'reps': s.log.reps,
+                if (s.seconds != null) 'seconds': s.seconds,
                 if (s.record != null) 'pr': true,
                 if (items[i].replaces != null) 'replaces': items[i].replaces,
               },
@@ -413,6 +573,7 @@ class _LiveSessionState extends State<LiveSession> {
       ok = true;
     });
     if (!ok) return; // Erreur du serveur : la séance reste ouverte et gardée sur le téléphone.
+    _stopTimer();
     await _clearDraft();
     if (!mounted) return;
     toast(
@@ -425,12 +586,133 @@ class _LiveSessionState extends State<LiveSession> {
     Navigator.pop(context);
   }
 
+  /// Cellule d'une série en temps : durée visée, minuteur en cours ou durée faite.
+  Widget _timedCell(int i, int j) {
+    final running = countdown != null && phase == _Phase.work && timerItem == i && timerSet == j;
+    final s = sets[i][j];
+    return Row(children: [
+      Expanded(
+        child: running
+            ? ValueListenableBuilder<int>(
+                valueListenable: _beat,
+                builder: (context, _, _) {
+                  final c = countdown;
+                  if (c == null) return const SizedBox.shrink();
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(formatClock(c.left() + const Duration(milliseconds: 999)),
+                        key: ValueKey('work_left_${i}_$j'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    LinearProgressIndicator(value: c.progress()),
+                  ]);
+                },
+              )
+            : Text(s.done && s.seconds != null ? '✓ ${formatClock(Duration(seconds: s.seconds!))}' : tr(items[i].reps)),
+      ),
+      IconButton(
+        key: ValueKey('timer_${i}_$j'),
+        tooltip: running ? tr('Arrêter') : tr('Démarrer le minuteur'),
+        icon: Icon(running ? Icons.stop_circle_outlined : Icons.play_circle_outline),
+        onPressed: s.done && !running ? null : () => _toggleWork(i, j),
+      ),
+    ]);
+  }
+
+  /// Bandeau du minuteur en bas de l'écran : repos (avec la série suivante) ou effort en cours.
+  Widget _timerPanel(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ValueListenableBuilder<int>(
+      valueListenable: _beat,
+      builder: (context, _, _) {
+        final c = countdown;
+        if (c == null) return const SizedBox.shrink();
+        final e = items[timerItem];
+        final rest = phase == _Phase.rest;
+        final label = rest
+            ? (intervalsItem == timerItem ? tr('Récupération $timerSet/${e.sets}') : tr('Repos'))
+            : (e.isInterval ? tr('Effort ${timerSet + 1}/${e.sets}') : e.exercise.name);
+        final sub = rest ? tr('Ensuite : ${e.exercise.name} · série ${timerSet + 1}/${e.sets}') : (c.paused ? tr('En pause') : null);
+        return Container(
+          key: const ValueKey('timer_panel'),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+          decoration: BoxDecoration(
+            color: rest ? scheme.secondaryContainer : scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(children: [
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: Stack(alignment: Alignment.center, children: [
+                CircularProgressIndicator(value: 1 - c.progress(), strokeWidth: 4),
+                Icon(rest ? Icons.timer : Icons.local_fire_department, size: 20),
+              ]),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                if (sub != null) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+              ]),
+            ),
+            Text(formatClock(c.left() + const Duration(milliseconds: 999)),
+                key: const ValueKey('timer_left'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()])),
+            TextButton(
+              key: const ValueKey('timer_plus'),
+              onPressed: () {
+                c.add(const Duration(seconds: 15));
+                _scheduleEnd();
+                _beat.value++;
+              },
+              child: Text(tr('+15 s')),
+            ),
+            TextButton(
+              key: const ValueKey('timer_skip'),
+              onPressed: () {
+                if (phase == _Phase.rest) return _stopTimer();
+                sets[timerItem][timerSet].seconds = (c.total - c.left()).inSeconds;
+                _timerEnded();
+              },
+              child: Text(phase == _Phase.work ? tr('Fini') : tr('Passer')),
+            ),
+          ]),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = widget.workout;
     return Scaffold(
-      appBar: AppBar(title: Text(tr(w.name))),
+      appBar: AppBar(
+        title: Text(tr(w.name)),
+        actions: [
+          ValueListenableBuilder<int>(
+            valueListenable: _beat,
+            builder: (context, _, _) => Center(
+              child: Text(formatClock(chrono.elapsed()),
+                  key: const ValueKey('session_clock'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
+            ),
+          ),
+          IconButton(
+            key: const ValueKey('session_pause'),
+            tooltip: chrono.paused ? tr('Reprendre la séance') : tr('Mettre la séance en pause'),
+            icon: Icon(chrono.paused ? Icons.play_arrow : Icons.pause),
+            onPressed: _togglePause,
+          ),
+        ],
+      ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        if (chrono.paused)
+          Card(
+            color: Theme.of(context).colorScheme.tertiaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.pause_circle),
+              title: Text(tr('Séance en pause')),
+              subtitle: Text(tr('Le chrono et le minuteur sont arrêtés.')),
+              trailing: FilledButton(onPressed: _togglePause, child: Text(tr('Reprendre'))),
+            ),
+          ),
         for (var i = 0; i < items.length; i++)
           Card(
             key: ValueKey('exercise_${i}_${items[i].exerciseId}'),
@@ -476,28 +758,44 @@ class _LiveSessionState extends State<LiveSession> {
                       ),
                     ]),
                   ),
+                if (items[i].isInterval && sets[i].any((s) => !s.done))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: FilledButton.tonalIcon(
+                      key: ValueKey('intervals_$i'),
+                      icon: Icon(intervalsItem == i ? Icons.stop : Icons.play_arrow),
+                      label: Text(intervalsItem == i
+                          ? tr('Arrêter le fractionné')
+                          : tr('Lancer le fractionné : ${items[i].sets} × ${items[i].reps} / ${items[i].restSec} s')),
+                      onPressed: () => _toggleIntervals(i),
+                    ),
+                  ),
                 for (var j = 0; j < sets[i].length; j++)
                   Row(children: [
                     SizedBox(width: 56, child: Text(tr('Série ${j + 1}'))),
-                    Expanded(
-                      child: TextField(
-                        key: ValueKey('kg_${i}_$j'),
-                        controller: sets[i][j].weight,
-                        onChanged: (_) => _saveDraft(),
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'kg'),
+                    if (items[i].duration != null)
+                      Expanded(child: _timedCell(i, j))
+                    else ...[
+                      Expanded(
+                        child: TextField(
+                          key: ValueKey('kg_${i}_$j'),
+                          controller: sets[i][j].weight,
+                          onChanged: (_) => _saveDraft(),
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(labelText: 'kg'),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        key: ValueKey('reps_${i}_$j'),
-                        controller: sets[i][j].reps,
-                        onChanged: (_) => _saveDraft(),
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'reps'),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          key: ValueKey('reps_${i}_$j'),
+                          controller: sets[i][j].reps,
+                          onChanged: (_) => _saveDraft(),
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'reps'),
+                        ),
                       ),
-                    ),
+                    ],
                     Checkbox(key: ValueKey('done_${i}_$j'), value: sets[i][j].done, onChanged: (v) => _toggle(i, j, v ?? false)),
                     SizedBox(
                       width: 24,
@@ -509,29 +807,13 @@ class _LiveSessionState extends State<LiveSession> {
               ]),
             ),
           ),
-        const SizedBox(height: 80),
+        const SizedBox(height: 120),
       ]),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            // Le minuteur se réduit sur petit écran pour laisser la place au bouton « Terminer ».
-            Expanded(
-              child: restLeft <= 0
-                  ? const SizedBox.shrink()
-                  : FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.timer),
-                        const SizedBox(width: 6),
-                        Text(tr('Repos : ${restLeft ~/ 60}:${(restLeft % 60).toString().padLeft(2, '0')}'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                        TextButton(onPressed: () => startRest(0 + restLeft + 15), child: Text(tr('+15 s'))),
-                        TextButton(onPressed: () { timer?.cancel(); setState(() => restLeft = 0); }, child: Text(tr('Passer'))),
-                      ]),
-                    ),
-            ),
-            const SizedBox(width: 8),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _timerPanel(context),
             FilledButton(onPressed: finish, child: Text(tr('Terminer'))),
           ]),
         ),
