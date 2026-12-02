@@ -193,3 +193,21 @@
 {"fr":"Santé","ar":"الصحة","en":"Health"}
 {"fr":"Système d'entraînement","ar":"نظام التدريب","en":"Training split"}
 {"fr":"Séances par semaine","ar":"الحصص في الأسبوع","en":"Sessions per week"}
+{"fr":"série {} jours","ar":"سلسلة {0} أيام","en":"{0}-day streak"}
+{"fr":" · jeûne","ar":" · صيام","en":" · fasting"}
+{"fr":"Coach IA : ","ar":"المدرب الذكي: ","en":"AI Coach: "}
+{"fr":"Il te reste à manger","ar":"ما تبقى لك لتأكله","en":"Left to eat today"}
+{"fr":"Tu as dépassé ton objectif de","ar":"تجاوزت هدفك بـ","en":"Over your goal by"}
+{"fr":"P","ar":"بروتين","en":"P"}
+{"fr":"G","ar":"نشويات","en":"C"}
+{"fr":"L","ar":"دهون","en":"F"}
+{"fr":"Sommeil · coucher {}","ar":"النوم · الخلود للنوم {0}","en":"Sleep · bedtime {0}"}
+{"fr":"Fait","ar":"تم","en":"Done"}
+{"fr":"Pas de séance aujourd'hui","ar":"لا حصة اليوم","en":"No workout today"}
+{"fr":"Photo repas","ar":"صورة الوجبة","en":"Meal photo"}
+{"fr":"Bilan calories, sel, pas, sommeil, séance, tendance et rappels","ar":"حصيلة السعرات، الملح، الخطوات، النوم، الحصة، المنحى والتذكيرات","en":"Calorie balance, salt, steps, sleep, workout, trend and reminders"}
+{"fr":"Déficit prévu : {} kcal","ar":"العجز المتوقع: {0} سعرة","en":"Planned deficit: {0} kcal"}
+{"fr":"Surplus prévu : {} kcal","ar":"الفائض المتوقع: {0} سعرة","en":"Planned surplus: {0} kcal"}
+{"fr":"Sel : {} / {} g max.","ar":"الملح: {0} / {1} غ كحد أقصى","en":"Salt: {0} / {1} g max."}
+{"fr":"Repas, séance et rappels s'adaptent à ta journée.","ar":"الوجبات والحصة والتذكيرات تتكيف مع يومك.","en":"Meals, workout and reminders adapt to your day."}
+{"fr":"OK","ar":"حسنا","en":"OK"}
