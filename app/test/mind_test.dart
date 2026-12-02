@@ -141,7 +141,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Bravo, séance de respiration terminée'), findsOneWidget);
     expect(MindLog.instance.minutesOn(DateTime.now()), 1);
-    expect(Sounds.last, Sfx.bell);
+    expect(Sounds.last, Sfx.bowl);
   });
 
   testWidgets('méditation guidée : étapes, arrêt et minutes comptées', (tester) async {

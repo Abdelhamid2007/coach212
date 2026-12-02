@@ -116,7 +116,7 @@ class _BreathScreenState extends State<BreathScreen> with SingleTickerProviderSt
     _practiced = secs;
     if (stage == _Stage.running) {
       MindLog.instance.addPractice(secs);
-      cue(Sfx.bell, strong: true);
+      cue(Sfx.bowl, strong: true);
     }
     setState(() => stage = _Stage.done);
   }

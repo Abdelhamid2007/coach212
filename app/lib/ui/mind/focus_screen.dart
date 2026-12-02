@@ -91,7 +91,7 @@ class _TimedFocusState extends State<_TimedFocus> with SingleTickerProviderState
       left = minutes * 60;
     });
     keepScreenOn(true);
-    cue(Sfx.bell);
+    cue(Sfx.bowl);
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       setState(() => left--);
@@ -104,7 +104,7 @@ class _TimedFocusState extends State<_TimedFocus> with SingleTickerProviderState
     keepScreenOn(false);
     final secs = minutes * 60 - left.clamp(0, minutes * 60);
     MindLog.instance.addPractice(secs);
-    cue(Sfx.bell, strong: true);
+    cue(Sfx.bowl, strong: true);
     setState(() {
       running = false;
       done = true;

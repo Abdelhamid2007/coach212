@@ -62,7 +62,7 @@ class _MeditationScreenState extends State<MeditationScreen> with SingleTickerPr
     _lastStep = 0;
     paused = false;
     keepScreenOn(true);
-    cue(Sfx.bell, strong: true);
+    cue(Sfx.bowl, strong: true);
     setState(() => stage = _Stage.running);
     if (_ticker.isActive) _ticker.stop();
     _ticker.start();
@@ -102,7 +102,7 @@ class _MeditationScreenState extends State<MeditationScreen> with SingleTickerPr
     _practiced = completed ? m.totalSeconds : elapsed.round();
     if (stage == _Stage.running) {
       MindLog.instance.addPractice(_practiced);
-      cue(Sfx.bell, strong: true);
+      cue(Sfx.bowl, strong: true);
     }
     setState(() => stage = _Stage.done);
   }

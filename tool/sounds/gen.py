@@ -90,7 +90,7 @@ SOUNDS = {
     'breathHold': note(440, 0.45, 0.3, attack=0.05, decay=0.6, wave_='pure'),
     'breathOut': note(495, 0.8, 0.4, attack=0.12, decay=1.3, wave_='pure', sweep_to=297),
     # Méditation : bol chantant (début, changement d'étape, fin).
-    'bell': seq((0, note(392, 3.0, 0.45, attack=0.005, decay=2.2, wave_='pure')), (0, note(392 * 2.76, 2.0, 0.15, attack=0.005, decay=1.0, wave_='pure')),
+    'bowl': seq((0, note(392, 3.0, 0.45, attack=0.005, decay=2.2, wave_='pure')), (0, note(392 * 2.76, 2.0, 0.15, attack=0.005, decay=1.0, wave_='pure')),
                 (0, note(392 * 5.4, 1.0, 0.06, attack=0.005, decay=0.5, wave_='pure'))),
 }
 
