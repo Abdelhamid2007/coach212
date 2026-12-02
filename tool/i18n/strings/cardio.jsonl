@@ -1,0 +1,35 @@
+{"fr": "Appareil sans nom", "ar": "جهاز بدون اسم", "en": "Unnamed device"}
+{"fr": "Aucun appareil trouvé. Relance la recherche.", "ar": "لم يتم العثور على أي جهاز. أعد البحث.", "en": "No device found. Search again."}
+{"fr": "Autorise « Appareils à proximité » (Bluetooth) pour Coach212 dans les réglages du téléphone, puis réessaie.", "ar": "اسمح بـ«الأجهزة القريبة» (بلوتوث) لـ Coach212 في إعدادات الهاتف، ثم أعد المحاولة.", "en": "Allow “Nearby devices” (Bluetooth) for Coach212 in the phone settings, then try again."}
+{"fr": "Capteur cardio", "ar": "مستشعر نبض القلب", "en": "Heart rate sensor"}
+{"fr": "Cardio standard annoncé", "ar": "نبض قلب قياسي معلن", "en": "Standard heart rate advertised"}
+{"fr": "Cardio standard trouvé (0x180D)", "ar": "تم العثور على نبض القلب القياسي (0x180D)", "en": "Standard heart rate found (0x180D)"}
+{"fr": "Cet appareil parle seulement à sa propre application : il ne peut pas être branché directement. Piste : son application envoie-t-elle le cardio vers Health Connect ?", "ar": "هذا الجهاز يتواصل فقط مع تطبيقه الخاص: لا يمكن ربطه مباشرة. فكرة: هل يرسل تطبيقه نبض القلب إلى Health Connect؟", "en": "This device only talks to its own app: it can't be connected directly. Idea: does its app send heart rate to Health Connect?"}
+{"fr": "Cet appareil peut envoyer ton cardio en direct pendant la séance.", "ar": "يمكن لهذا الجهاز إرسال نبض قلبك مباشرة أثناء الحصة.", "en": "This device can send your heart rate live during the workout."}
+{"fr": "Connexion et lecture des services…", "ar": "الاتصال وقراءة الخدمات…", "en": "Connecting and reading services…"}
+{"fr": "Connexion impossible : {}", "ar": "تعذر الاتصال: {0}", "en": "Could not connect: {0}"}
+{"fr": "Déjà reliés au téléphone", "ar": "مرتبطة بالفعل بالهاتف", "en": "Already linked to the phone"}
+{"fr": "Le Bluetooth est éteint. Active-le, puis réessaie.", "ar": "البلوتوث مطفأ. شغّله ثم أعد المحاولة.", "en": "Bluetooth is off. Turn it on, then try again."}
+{"fr": "Le capteur n'envoie pas son cardio : {}", "ar": "المستشعر لا يرسل نبض القلب: {0}", "en": "The sensor isn't sending heart rate: {0}"}
+{"fr": "Mets ta montre ou ta ceinture cardio au poignet (ou sur la poitrine), allume son mode « partage du cardio » si elle en a un, et approche-la du téléphone.", "ar": "ضع ساعتك في معصمك أو حزام القلب على صدرك، فعّل وضع «مشاركة نبض القلب» إن وُجد، وقرّبها من الهاتف.", "en": "Wear your watch (or chest strap), turn on its “heart rate sharing” mode if it has one, and bring it close to the phone."}
+{"fr": "Pas de cardio standard (0x180D absent)", "ar": "لا يوجد نبض قلب قياسي (0x180D غير موجود)", "en": "No standard heart rate (0x180D missing)"}
+{"fr": "Recherche des appareils Bluetooth…", "ar": "البحث عن أجهزة البلوتوث…", "en": "Searching for Bluetooth devices…"}
+{"fr": "Recherche impossible : {}", "ar": "تعذر البحث: {0}", "en": "Search failed: {0}"}
+{"fr": "Relancer la recherche", "ar": "إعادة البحث", "en": "Search again"}
+{"fr": "Sans nom aussi", "ar": "مع الأجهزة بدون اسم", "en": "Include unnamed"}
+{"fr": "Service propriétaire", "ar": "خدمة خاصة بالمصنّع", "en": "Proprietary service"}
+{"fr": "Services de l'appareil ({})", "ar": "خدمات الجهاز ({0})", "en": "Device services ({0})"}
+{"fr": "Si la montre est reliée à son application, ferme cette application ou coupe son Bluetooth, puis réessaie.", "ar": "إذا كانت الساعة مرتبطة بتطبيقها، أغلق هذا التطبيق أو أوقف البلوتوث الخاص به، ثم أعد المحاولة.", "en": "If the watch is linked to its app, close that app or turn off its Bluetooth, then try again."}
+{"fr": "Touche un appareil pour voir ses services : s'il a le service cardio standard (0x180D), il peut être branché sur la séance.", "ar": "المس جهازًا لرؤية خدماته: إذا كانت لديه خدمة نبض القلب القياسية (0x180D) يمكن ربطه بالحصة.", "en": "Tap a device to see its services: if it has the standard heart rate service (0x180D), it can be connected to the workout."}
+{"fr": "Utiliser ce capteur pendant la séance", "ar": "استخدام هذا المستشعر أثناء الحصة", "en": "Use this sensor during the workout"}
+{"fr": "À proximité ({})", "ar": "بالقرب ({0})", "en": "Nearby ({0})"}
+{"fr": "Cardio moyen (max {})", "ar": "متوسط نبض القلب (الأقصى {0})", "en": "Average heart rate (max {0})"}
+{"fr": "{} bpm", "ar": "{0} نبضة/د", "en": "{0} bpm"}
+{"fr": "Capteur déconnecté", "ar": "المستشعر غير متصل", "en": "Sensor disconnected"}
+{"fr": "Connecter un capteur cardio", "ar": "ربط مستشعر نبض القلب", "en": "Connect a heart rate sensor"}
+{"fr": "Déconnecter le capteur", "ar": "فصل المستشعر", "en": "Disconnect sensor"}
+{"fr": "En attente du cardio…", "ar": "في انتظار نبض القلب…", "en": "Waiting for heart rate…"}
+{"fr": "Reconnecter", "ar": "إعادة الاتصال", "en": "Reconnect"}
+{"fr": "max {}", "ar": "الأقصى {0}", "en": "max {0}"}
+{"fr": "moy. {}", "ar": "المتوسط {0}", "en": "avg {0}"}
+{"fr": "zone {}", "ar": "المنطقة {0}", "en": "zone {0}"}

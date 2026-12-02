@@ -11,6 +11,8 @@ class SessionStats {
     this.volumeKg = 0,
     this.effortSec = 0,
     this.records = const [],
+    this.heartRateAvg,
+    this.heartRateMax,
   });
 
   final Duration duration;
@@ -24,6 +26,9 @@ class SessionStats {
   final int effortSec;
   /// Records battus : « Squat barre : 62,5 kg × 8 ».
   final List<String> records;
+  /// Cardio moyen et maximum (capteur Bluetooth), null sans capteur.
+  final int? heartRateAvg;
+  final int? heartRateMax;
 
   double get completion => setsPlanned == 0 ? 0 : setsDone / setsPlanned;
 }

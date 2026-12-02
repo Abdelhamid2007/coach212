@@ -46,6 +46,8 @@ class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
       tile(Icons.check_circle_outline, '${s.setsDone}/${s.setsPlanned}', tr('Séries faites'), key: const ValueKey('summary_sets')),
       if (s.volumeKg > 0) tile(Icons.fitness_center, formatVolume(s.volumeKg), tr('Charge totale soulevée'), key: const ValueKey('summary_volume')),
       if (s.effortSec > 0) tile(Icons.local_fire_department_outlined, formatClock(Duration(seconds: s.effortSec)), tr('Temps d\'effort'), key: const ValueKey('summary_effort')),
+      if (s.heartRateAvg != null)
+        tile(Icons.favorite_border, tr('${s.heartRateAvg} bpm'), tr('Cardio moyen (max ${s.heartRateMax})'), key: const ValueKey('summary_hr')),
       tile(Icons.view_list_outlined, '${s.exercisesDone}/${s.exercisesPlanned}', tr('Exercices terminés')),
       if (s.records.isNotEmpty) tile(Icons.emoji_events_outlined, '${s.records.length}', tr('Records battus')),
     ];
