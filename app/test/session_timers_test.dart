@@ -144,4 +144,29 @@ void main() {
     expect(find.byKey(const ValueKey('timer_panel')), findsNothing);
     expect(find.byKey(const ValueKey('intervals_0')), findsNothing);
   });
+
+  testWidgets('un exercice à la fois : progression, exercice suivant annoncé, passage automatique', (tester) async {
+    await open(tester, Workout('Jambes', [ProgramExercise('squat_barre', 1, '8-10', 0), ProgramExercise('gainage', 1, '30 s', 0)]));
+    expect(text(tester, 'session_progress_text'), '0/2 séries · 0/2 exos');
+    await tester.tap(find.byKey(const ValueKey('focus_mode')));
+    await tester.pumpAndSettle();
+    expect(find.text('Exercice 1/2'), findsOneWidget);
+    expect(find.textContaining('Ensuite : Gainage'), findsOneWidget);
+    expect(find.byKey(const ValueKey('done_0_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('done_1_0')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('done_0_0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Exercice 2/2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('timer_1_0')), findsOneWidget);
+    expect(text(tester, 'session_progress_text'), '1/2 séries · 1/2 exos');
+    expect(find.textContaining('Dernier exercice'), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getBool('coach212_session_focus'), isTrue);
+
+    // Retour à la liste complète.
+    await tester.tap(find.byKey(const ValueKey('focus_mode')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('done_0_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('done_1_0')), findsOneWidget);
+  });
 }

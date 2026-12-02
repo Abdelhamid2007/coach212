@@ -2848,4 +2848,12 @@ const enStrings = <String, String>{
   'Reprendre': 'Resume',
   'Arrêter le fractionné': 'Stop the intervals',
   'Lancer le fractionné : {} × {} / {} s': 'Start intervals: {0} × {1} / {2} s',
+  'Exercice précédent': 'Previous exercise',
+  'Exercice suivant': 'Next exercise',
+  'Exercice {}/{}': 'Exercise {0}/{1}',
+  'Ensuite : {}': 'Next: {0}',
+  'Dernier exercice : touche « Terminer » quand tu as fini.': 'Last exercise: tap “Finish” when you\'re done.',
+  'Voir tous les exercices': 'Show all exercises',
+  'Un exercice à la fois': 'One exercise at a time',
+  '{}/{} séries · {}/{} exos': '{0}/{1} sets · {2}/{3} exercises',
 };

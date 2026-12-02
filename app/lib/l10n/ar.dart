@@ -2848,4 +2848,12 @@ const arStrings = <String, String>{
   'Reprendre': 'استئناف',
   'Arrêter le fractionné': 'إيقاف التمارين المتقطعة',
   'Lancer le fractionné : {} × {} / {} s': 'ابدأ التمارين المتقطعة: {0} × {1} / {2} ث',
+  'Exercice précédent': 'التمرين السابق',
+  'Exercice suivant': 'التمرين التالي',
+  'Exercice {}/{}': 'التمرين {0}/{1}',
+  'Ensuite : {}': 'التالي: {0}',
+  'Dernier exercice : touche « Terminer » quand tu as fini.': 'آخر تمرين: اضغط «إنهاء» عند الانتهاء.',
+  'Voir tous les exercices': 'عرض كل التمارين',
+  'Un exercice à la fois': 'تمرين واحد في كل مرة',
+  '{}/{} séries · {}/{} exos': '{0}/{1} مجموعات · {2}/{3} تمارين',
 };
