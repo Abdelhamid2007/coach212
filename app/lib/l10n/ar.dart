@@ -188,6 +188,8 @@ const arStrings = <String, String>{
   'Adresse de callback à donner au CMI': 'عنوان الـ callback الذي يُعطى لـ CMI',
   'Adresse de ta page': 'عنوان صفحتك',
   'Adresse du webhook (événements du compte et des comptes connectés)': 'عنوان الـ webhook (أحداث الحساب والحسابات المرتبطة)',
+  'Affichage clair': 'الوضع الفاتح',
+  'Affichage sombre': 'الوضع الداكن',
   'Afficher': 'إظهار',
   'Agneau (cuit)': 'لحم الغنم (مطبوخ)',
   'Ajout : {}': 'إضافة: {0}',

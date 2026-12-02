@@ -77,7 +77,8 @@ class _ClientHomeState extends State<ClientHome> {
                   ])
                 : Text(tr('Ma progression')),
         actions: [
-          IconButton(tooltip: tr('Actualiser'), icon: const Icon(Icons.refresh), onPressed: c.load),
+          const ThemeShortcut(),
+          const LangShortcut(),
           Padding(
             padding: const EdgeInsets.only(right: 12, left: 4),
             child: InkWell(
