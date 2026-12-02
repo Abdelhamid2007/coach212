@@ -25,6 +25,9 @@ import 'session_summary_screen.dart';
 import 'week_plan.dart';
 import '../exercise_animation.dart';
 import '../../core/exercise_anim.dart';
+import '../../core/heart_rate.dart';
+import '../../services/heart_rate_sensor.dart';
+import 'heart_rate_screen.dart';
 
 class TrainingTab extends StatelessWidget {
   const TrainingTab({super.key, required this.client, required this.date});
@@ -203,10 +206,12 @@ class TrainingTab extends StatelessWidget {
 }
 
 class LiveSession extends StatefulWidget {
-  const LiveSession({super.key, required this.client, required this.date, required this.workout});
+  const LiveSession({super.key, required this.client, required this.date, required this.workout, this.heartRate});
   final ClientData client;
   final DateTime date;
   final Workout workout;
+  /// Capteur cardio (fourni par les tests ; sinon créé par la séance).
+  final HeartRateMonitor? heartRate;
   @override
   State<LiveSession> createState() => _LiveSessionState();
 }
@@ -259,6 +264,9 @@ class _LiveSessionState extends State<LiveSession> {
   int focusIndex = 0;
   static const kFocusPref = 'coach212_session_focus';
 
+  /// Capteur cardio Bluetooth branché sur la séance (facultatif).
+  late final HeartRateMonitor hr = widget.heartRate ?? HeartRateMonitor();
+
   /// Bat 4 fois par seconde : redessine le chrono et le minuteur sans reconstruire tout l'écran.
   final _beat = ValueNotifier<int>(0);
 
@@ -279,6 +287,7 @@ class _LiveSessionState extends State<LiveSession> {
   void dispose() {
     _ticker?.cancel();
     _beat.dispose();
+    if (widget.heartRate == null) hr.dispose();
     TimerAlerts.cancelEnd();
     TimerAlerts.keepScreenOn(false);
     super.dispose();
@@ -350,6 +359,7 @@ class _LiveSessionState extends State<LiveSession> {
     await prefs.setString(kSessionDraft, jsonEncode({
       'key': _draftKey,
       ...chrono.toJson(),
+      if (hr.stats.toJson() != null) 'hr': hr.stats.toJson(),
       'items': [for (final e in items) {'exerciseId': e.exerciseId, 'replaces': e.replaces}],
       'sets': [
         for (final l in sets) [for (final x in l) {'w': x.weight.text, 'r': x.reps.text, 'done': x.done, 'pr': x.record, if (x.seconds != null) 's': x.seconds}],
@@ -371,6 +381,7 @@ class _LiveSessionState extends State<LiveSession> {
     var any = false;
     setState(() {
       chrono = PausableClock.fromJson(d) ?? chrono;
+      if (hr.stats.count == 0) hr.stats.restore(d['hr'] as Map?);
       for (var i = 0; i < items.length; i++) {
         final id = savedItems[i]['exerciseId'] as String?;
         if (id != null && id != items[i].exerciseId) {
@@ -640,6 +651,8 @@ class _LiveSessionState extends State<LiveSession> {
       volumeKg: done.fold(0.0, (v, s) => v + s.log.weight * s.log.reps),
       effortSec: done.fold(0, (v, s) => v + (s.seconds ?? 0)),
       records: [for (final e in records.entries) '${e.key} : ${e.value}'],
+      heartRateAvg: hr.stats.average,
+      heartRateMax: hr.stats.max,
     );
   }
 
@@ -691,6 +704,9 @@ class _LiveSessionState extends State<LiveSession> {
     };
     final records = sets.expand((l) => l).where((s) => s.done && s.record != null).map((s) => s.exerciseId).toSet().length;
     if (records > 0) data['records'] = records;
+    // Cardio mesuré par le capteur Bluetooth (moyenne, min, max).
+    final heart = hr.stats.toJson();
+    if (heart != null) data['heartRate'] = heart;
     var online = true;
     var ok = false;
     await guard(context, () async {
@@ -700,6 +716,7 @@ class _LiveSessionState extends State<LiveSession> {
     if (!ok) return; // Erreur du serveur : la séance reste ouverte et gardée sur le téléphone.
     _stopTimer();
     await _clearDraft();
+    if (widget.heartRate == null) hr.disconnect();
     if (!mounted) return;
     final status = !online
         ? tr('Pas de réseau : séance gardée sur le téléphone, envoyée dès le retour du réseau.')
@@ -798,6 +815,54 @@ class _LiveSessionState extends State<LiveSession> {
               child: Text(phase == _Phase.work ? tr('Fini') : tr('Passer')),
             ),
           ]),
+        );
+      },
+    );
+  }
+
+  /// Cardio en direct (capteur Bluetooth) ou bouton pour en connecter un.
+  Widget _heartRateCard(BuildContext context) {
+    return ListenableBuilder(
+      listenable: hr,
+      builder: (context, _) {
+        if (hr.link == HrLink.none) {
+          return Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('hr_connect'),
+              icon: const Icon(Icons.monitor_heart_outlined),
+              label: Text(tr('Connecter un capteur cardio')),
+              onPressed: () => openHeartRateScan(context, hr),
+            ),
+          );
+        }
+        final s = hr.stats;
+        final zone = hr.bpm == null ? null : heartRateZone(hr.bpm!, widget.client.profile?.age);
+        final lost = hr.link == HrLink.lost;
+        return Card(
+          key: const ValueKey('hr_card'),
+          child: ListTile(
+            leading: Icon(lost ? Icons.heart_broken_outlined : Icons.favorite, color: lost ? null : Colors.red, size: 32),
+            title: Text(
+              hr.bpm == null || lost ? (lost ? tr('Capteur déconnecté') : tr('En attente du cardio…')) : tr('${hr.bpm} bpm'),
+              key: const ValueKey('hr_bpm'),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()]),
+            ),
+            subtitle: Text([
+              hr.deviceName ?? tr('Capteur cardio'),
+              if (zone != null && !lost) tr('zone $zone'),
+              if (s.average != null) tr('moy. ${s.average}'),
+              if (s.max != null) tr('max ${s.max}'),
+            ].join(' · ')),
+            trailing: lost
+                ? TextButton(key: const ValueKey('hr_reconnect'), onPressed: hr.reconnect, child: Text(tr('Reconnecter')))
+                : IconButton(
+                    key: const ValueKey('hr_disconnect'),
+                    tooltip: tr('Déconnecter le capteur'),
+                    icon: const Icon(Icons.link_off),
+                    onPressed: hr.disconnect,
+                  ),
+          ),
         );
       },
     );
@@ -970,6 +1035,7 @@ class _LiveSessionState extends State<LiveSession> {
               trailing: FilledButton(onPressed: _togglePause, child: Text(tr('Reprendre'))),
             ),
           ),
+        if (heartRateSupported || widget.heartRate != null) _heartRateCard(context),
         if (focus) ..._focusView(context) else for (var i = 0; i < items.length; i++) _exerciseCard(context, i),
         const SizedBox(height: 120),
       ]),
