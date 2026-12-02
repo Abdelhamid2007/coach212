@@ -80,7 +80,9 @@ void main() {
     expect(fake.profiles['client1'], isNotNull);
     expect(fake.profiles['client1']!['detailsDone'], false);
     expect(fake.records['client1/measurement'], isNotEmpty);
-    expect(find.textContaining('kcal restantes'), findsOneWidget);
+    expect(find.text('Il te reste à manger'), findsOneWidget);
+    // Pas de « déficit » sur l'écran avant les repas : le bilan est replié dans « Ma journée en détail ».
+    expect(find.textContaining('éficit'), findsNothing);
     // Le reste du profil se complète plus tard depuis l'écran Jour.
     await tapText(tester, 'Complète ton profil (2 min)');
     expect(find.text('Modifier le profil'), findsOneWidget);
@@ -89,9 +91,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.profiles['client1']!['detailsDone'], true);
     expect(find.text('Complète ton profil (2 min)'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Mode du jour'), 300, scrollable: _vertical());
+    // Le mode du jour s'ouvre depuis l'en-tête.
+    await tester.scrollUntilVisible(find.byKey(const Key('day-mode')), -300, scrollable: _vertical());
+    await tester.tap(find.byKey(const Key('day-mode')));
+    await tester.pumpAndSettle();
     expect(find.text('Mode du jour'), findsOneWidget);
-    await tester.scrollUntilVisible(find.byTooltip('+1 verre (250 ml)'), -300, scrollable: _vertical());
+    await tapText(tester, 'OK');
+    expect(find.text('Mode du jour'), findsNothing);
 
     // Eau +1 verre
     await tester.scrollUntilVisible(find.byTooltip('+1 verre (250 ml)'), 300, scrollable: _vertical());
@@ -577,7 +583,7 @@ void main() {
     await startAs(tester, fake, 'client1');
     // Plus d'annuaire ni de code coach : l'espace s'ouvre tout de suite.
     expect(find.text('Choisis ton coach'), findsNothing);
-    expect(find.textContaining('kcal restantes'), findsOneWidget);
+    expect(find.text('Il te reste à manger'), findsOneWidget);
     await tapText(tester, 'Coach');
     expect(find.text('Ton Coach IA'), findsOneWidget);
     // Une question proposée part en un geste, puis un message écrit.

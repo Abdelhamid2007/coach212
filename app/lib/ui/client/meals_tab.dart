@@ -216,7 +216,7 @@ class MealsTab extends StatelessWidget {
   }
 
   Future<void> _addFood(BuildContext context) async {
-    await showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => _FoodPicker(client: client, date: date));
+    await showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => FoodPicker(client: client, date: date));
   }
 
   void _shopping(BuildContext context) {
@@ -453,15 +453,15 @@ class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
   }
 }
 
-class _FoodPicker extends StatefulWidget {
-  const _FoodPicker({required this.client, required this.date});
+class FoodPicker extends StatefulWidget {
+  const FoodPicker({super.key, required this.client, required this.date});
   final ClientData client;
   final DateTime date;
   @override
-  State<_FoodPicker> createState() => _FoodPickerState();
+  State<FoodPicker> createState() => FoodPickerState();
 }
 
-class _FoodPickerState extends State<_FoodPicker> {
+class FoodPickerState extends State<FoodPicker> {
   String q = '';
 
   @override
