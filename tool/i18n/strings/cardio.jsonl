@@ -44,3 +44,8 @@
 {"fr": "Tout lire", "ar": "قراءة الكل", "en": "Read all"}
 {"fr": "À l'écoute ({})", "ar": "يستمع ({0})", "en": "Listening ({0})"}
 {"fr": "Explorer les signaux de la montre (avancé)", "ar": "استكشاف إشارات الساعة (متقدم)", "en": "Explore the watch's signals (advanced)"}
+{"fr": "Connecté", "ar": "متصل", "en": "Connected"}
+{"fr": "Connexion perdue", "ar": "انقطع الاتصال", "en": "Connection lost"}
+{"fr": "Connexion à l'appareil…", "ar": "الاتصال بالجهاز…", "en": "Connecting to the device…"}
+{"fr": "Déconnecté", "ar": "غير متصل", "en": "Disconnected"}
+{"fr": "À l'écoute de {} signaux : lance une mesure du cardio sur la montre.", "ar": "يستمع إلى {0} إشارات: ابدأ قياس نبض القلب على الساعة.", "en": "Listening to {0} signals: start a heart rate reading on the watch."}
