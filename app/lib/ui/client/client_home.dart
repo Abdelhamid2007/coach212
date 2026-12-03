@@ -13,6 +13,7 @@ import 'progress_tab.dart';
 import 'subscription_screen.dart';
 import 'today_tab.dart';
 import 'training_tab.dart';
+import 'week_bravo.dart';
 import '../../services/sounds.dart';
 
 class ClientHome extends StatefulWidget {
@@ -30,7 +31,10 @@ class _ClientHomeState extends State<ClientHome> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppScope.of(context).startHealthAutoSync();
+      if (!mounted) return;
+      AppScope.of(context).startHealthAutoSync();
+      // Semaine passée réussie : Bravo puis invitation des amis (une fois par semaine).
+      if (!widget.client.aiExpired) maybeShowWeekBravo(context, widget.client);
     });
   }
 

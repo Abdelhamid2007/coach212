@@ -7,33 +7,36 @@ import '../../services/session.dart';
 import '../common.dart';
 import '../guides.dart';
 
+/// Les 7 jours qui finissent le jour `end` (inclus), comparés aux objectifs de chaque jour.
+List<ReviewDay> reviewDays(ClientData client, DateTime end) => [
+      for (var i = 6; i >= 0; i--)
+        () {
+          final d = end.subtract(Duration(days: i));
+          final key = isoDate(d);
+          final log = client.dayLog(key);
+          final t = client.targets(d);
+          final eaten = client.eatenOn(key);
+          return ReviewDay(
+            date: d,
+            foodLogged: client.foodsOn(key).isNotEmpty,
+            kcal: eaten.kcal,
+            kcalTarget: t.kcal,
+            protein: eaten.protein,
+            proteinTarget: t.proteinG,
+            sessionPlanned: client.dayContext(d).training,
+            sessionDone: log['workoutDone'] == true,
+            steps: (log['steps'] as num?)?.toInt(),
+            stepsTarget: t.steps,
+            waterMl: (log['waterMl'] as num?)?.toInt(),
+            waterTarget: t.waterMl,
+          );
+        }(),
+    ];
+
 /// Calcule le résumé du bilan à partir des données déjà chargées du client.
 WeeklyReview reviewForCheckin(ClientData client, Map<String, dynamic> checkin, {String clientName = ''}) {
   final end = DateTime.parse(checkin['date'] as String);
-  final days = [
-    for (var i = 6; i >= 0; i--)
-      () {
-        final d = end.subtract(Duration(days: i));
-        final key = isoDate(d);
-        final log = client.dayLog(key);
-        final t = client.targets(d);
-        final eaten = client.eatenOn(key);
-        return ReviewDay(
-          date: d,
-          foodLogged: client.foodsOn(key).isNotEmpty,
-          kcal: eaten.kcal,
-          kcalTarget: t.kcal,
-          protein: eaten.protein,
-          proteinTarget: t.proteinG,
-          sessionPlanned: client.dayContext(d).training,
-          sessionDone: log['workoutDone'] == true,
-          steps: (log['steps'] as num?)?.toInt(),
-          stepsTarget: t.steps,
-          waterMl: (log['waterMl'] as num?)?.toInt(),
-          waterTarget: t.waterMl,
-        );
-      }(),
-  ];
+  final days = reviewDays(client, end);
   return buildWeeklyReview(
     end: end,
     goal: client.profile!.goal,

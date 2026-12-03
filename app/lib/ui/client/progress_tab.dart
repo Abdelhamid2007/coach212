@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models.dart';
 import '../../core/recap.dart';
 import '../voice_dictation.dart';
-import 'share_card.dart';
 import 'cycle_card.dart';
 import '../../core/ai_coach.dart';
 import '../../core/daily.dart';
@@ -70,7 +69,6 @@ class ProgressTab extends StatelessWidget {
           ),
         );
       }),
-      if (!coachView) ShareProgressCard(client: client),
       if (!coachView)
         Card(
           child: ListTile(

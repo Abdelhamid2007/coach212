@@ -33,7 +33,8 @@ ProgressSummary progressSummary({required List<Map<String, dynamic>> measurement
 String _num(double v) => v.abs().toStringAsFixed(1).replaceAll('.', ',');
 
 /// Message de partage. Sans code, le lien mène simplement au site.
-String shareMessage(ProgressSummary s, {String? code}) {
+/// `days` : jours de Coach IA offerts à l'ami qui s'inscrit avec le code.
+String shareMessage(ProgressSummary s, {String? code, int days = 7}) {
   final parts = <String>[
     if (s.kgChange != null && s.kgChange! < 0) tr('-${_num(s.kgChange!)} kg'),
     if (s.kgChange != null && s.kgChange! > 0) tr('+${_num(s.kgChange!)} kg'),
@@ -48,6 +49,8 @@ String shareMessage(ProgressSummary s, {String? code}) {
   final body = tr('Mon plan repas marocain et mes séances sont faits par le Coach IA.');
   final link = code == null || code.isEmpty
       ? tr('Essaie : $siteUrl')
-      : tr('Essaie avec mon code $code (7 jours offerts) : ${referralLink(code)}');
+      : days == 1
+          ? tr('Essaie avec mon code $code (1 jour offert) : ${referralLink(code)}')
+          : tr('Essaie avec mon code $code ($days jours offerts) : ${referralLink(code)}');
   return '$head\n$body\n$link';
 }
