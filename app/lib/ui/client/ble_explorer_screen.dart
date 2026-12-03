@@ -39,8 +39,15 @@ class _BleExplorerScreenState extends State<BleExplorerScreen> {
 
   String get id => widget.deviceId;
 
+  /// Services réservés à Android (clavier HID : permission système) ou sans intérêt : jamais écoutés.
+  static const _skipped = {'1812', '1801'};
+
+  /// Une opération en cours (lecture, abonnements) : les boutons attendent, sinon Android répond « busy ».
+  bool busy = false;
+
   Iterable<(BleService, BleCharacteristic)> _chars(bool Function(BleCharacteristic) test) sync* {
     for (final s in widget.services) {
+      if (_skipped.contains(shortUuid(s.uuid))) continue;
       for (final c in s.characteristics) {
         if (test(c)) yield (s, c);
       }
@@ -50,11 +57,48 @@ class _BleExplorerScreenState extends State<BleExplorerScreen> {
   List<(BleService, BleCharacteristic)> get _writable => _chars((c) =>
       c.properties.contains(CharacteristicProperty.write) || c.properties.contains(CharacteristicProperty.writeWithoutResponse)).toList();
 
+  /// Liaison avec l'appareil (null : pas encore vérifiée).
+  bool? connected;
+  StreamSubscription<bool>? _link;
+
   @override
   void initState() {
     super.initState();
     final w = _writable;
     if (w.isNotEmpty) target = w.first;
+    _link = UniversalBle.connectionStream(id).listen((on) {
+      if (!mounted) return;
+      if (!on && connected == true) _log('!', '-', const [], note: tr('Connexion perdue'));
+      setState(() {
+        connected = on;
+        // Les abonnements tombent avec la connexion : il faudra réécouter.
+        if (!on) {
+          listening = false;
+          subscribed.clear();
+        }
+      });
+    });
+    _ensureConnected();
+  }
+
+  /// Reconnecte l'appareil si la liaison est tombée (sinon : « Unknown deviceId »).
+  Future<bool> _ensureConnected() async {
+    try {
+      if (await UniversalBle.getConnectionState(id) == BleConnectionState.connected) {
+        if (mounted) setState(() => connected = true);
+        return true;
+      }
+      _log('!', '-', const [], note: tr('Connexion à l\'appareil…'));
+      await UniversalBle.connect(id, timeout: const Duration(seconds: 20));
+      await UniversalBle.discoverServices(id);
+      if (mounted) setState(() => connected = true);
+      _log('!', '-', const [], note: tr('Connecté'));
+      return true;
+    } catch (e) {
+      if (mounted) setState(() => connected = false);
+      _log('!', '-', const [], note: tr('Connexion impossible : $e'));
+      return false;
+    }
   }
 
   @override
@@ -62,6 +106,7 @@ class _BleExplorerScreenState extends State<BleExplorerScreen> {
     for (final s in subs) {
       s.cancel();
     }
+    _link?.cancel();
     bpmCtrl.dispose();
     hexCtrl.dispose();
     super.dispose();
@@ -77,7 +122,19 @@ class _BleExplorerScreenState extends State<BleExplorerScreen> {
 
   /// Écoute toutes les caractéristiques qui envoient des notifications ou des indications.
   Future<void> _listen() async {
-    setState(() => listening = true);
+    setState(() {
+      listening = true;
+      busy = true;
+    });
+    if (!await _ensureConnected()) {
+      if (mounted) setState(() => listening = busy = false);
+      return;
+    }
+    for (final s in subs) {
+      await s.cancel();
+    }
+    subs.clear();
+    subscribed.clear();
     for (final (s, c) in _chars((c) =>
         c.properties.contains(CharacteristicProperty.notify) || c.properties.contains(CharacteristicProperty.indicate))) {
       subs.add(UniversalBle.characteristicValueStream(id, c.uuid, serviceId: s.uuid).listen((v) => _log('←', c.uuid, v)));
@@ -92,11 +149,21 @@ class _BleExplorerScreenState extends State<BleExplorerScreen> {
         _log('!', c.uuid, const [], note: '$e');
       }
     }
-    if (mounted) setState(() {});
+    if (mounted) setState(() => busy = false);
+    _log('!', '-', const [], note: tr('À l\'écoute de ${subscribed.length} signaux : lance une mesure du cardio sur la montre.'));
   }
 
   /// Lit une fois toutes les caractéristiques lisibles.
   Future<void> _readAll() async {
+    setState(() => busy = true);
+    try {
+      if (await _ensureConnected()) await _readEach();
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _readEach() async {
     for (final (s, c) in _chars((c) => c.properties.contains(CharacteristicProperty.read))) {
       try {
         _log('R', c.uuid, await UniversalBle.read(id, s.uuid, c.uuid));
@@ -114,6 +181,7 @@ class _BleExplorerScreenState extends State<BleExplorerScreen> {
       return;
     }
     final (s, c) = t;
+    if (!await _ensureConnected()) return;
     try {
       await UniversalBle.write(id, s.uuid, c.uuid, Uint8List.fromList(bytes),
           withoutResponse: !c.properties.contains(CharacteristicProperty.write));
@@ -145,7 +213,14 @@ class _BleExplorerScreenState extends State<BleExplorerScreen> {
     final writable = _writable;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('Explorer ${widget.name}')),
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Explorer ${widget.name}')),
+          Text(
+            connected == null ? '…' : (connected! ? tr('Connecté') : tr('Déconnecté')),
+            key: const ValueKey('ble_link'),
+            style: TextStyle(fontSize: 12, color: connected == false ? Colors.red : Colors.green),
+          ),
+        ]),
         actions: [
           IconButton(
             key: const ValueKey('ble_copy'),
@@ -163,6 +238,16 @@ class _BleExplorerScreenState extends State<BleExplorerScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (connected == false)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: OutlinedButton.icon(
+                  key: const ValueKey('ble_reconnect'),
+                  icon: const Icon(Icons.bluetooth_searching),
+                  label: Text(tr('Reconnecter')),
+                  onPressed: _ensureConnected,
+                ),
+              ),
             Text(tr('1. Touche « Écouter ». 2. Lance une mesure du cardio sur la montre. 3. Tape le chiffre affiché sur la montre : les trames qui le contiennent passent en vert. 4. Copie le journal et envoie-le.'),
                 style: t.bodySmall),
             const SizedBox(height: 8),
@@ -171,9 +256,9 @@ class _BleExplorerScreenState extends State<BleExplorerScreen> {
                 key: const ValueKey('ble_listen'),
                 icon: const Icon(Icons.hearing),
                 label: Text(listening ? tr('À l\'écoute (${subscribed.length})') : tr('Écouter')),
-                onPressed: listening ? null : _listen,
+                onPressed: listening || busy ? null : _listen,
               ),
-              OutlinedButton(key: const ValueKey('ble_read'), onPressed: _readAll, child: Text(tr('Tout lire'))),
+              OutlinedButton(key: const ValueKey('ble_read'), onPressed: busy ? null : _readAll, child: Text(tr('Tout lire'))),
               SizedBox(
                 width: 130,
                 child: TextField(
