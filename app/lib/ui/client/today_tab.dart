@@ -399,7 +399,10 @@ class TodayTab extends StatelessWidget {
                   key: const Key('occasion-on'),
                   leading: const IconBadge(Icons.celebration, color: Color(0xFFFFB400)),
                   title: Text(tr('${occ.label} : profite !')),
-                  subtitle: Text(tr('Tes repas du jour sont allégés pour garder ${occ.reserveKcal} kcal au repas de fête. Demain, $occasionNextDayCut kcal de moins, sans sauter de repas.')),
+                  subtitle: Text([
+                    tr('Tes repas du jour sont allégés pour garder ${occ.reserveKcal} kcal au repas de fête. Demain, $occasionNextDayCut kcal de moins, sans sauter de repas.'),
+                    for (final tip in occasionTips(occ, p)) '• $tip',
+                  ].join('\n')),
                   trailing: IconButton(
                     tooltip: tr('Retirer l\'occasion'),
                     icon: const Icon(Icons.close),
@@ -413,7 +416,7 @@ class TodayTab extends StatelessWidget {
                 key: const Key('occasion-add'),
                 leading: const IconBadge(Icons.celebration, color: Color(0xFFFFB400)),
                 title: Text(tr('Une occasion aujourd\'hui ?')),
-                subtitle: Text(tr('Mariage, Aïd, invités, restaurant : ton plan s\'adapte pour que tu en profites.')),
+                subtitle: Text(tr('Mariage, Aïd al-Fitr, Aïd al-Adha, invités, restaurant : ton plan s\'adapte pour que tu en profites.')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
                   final o = await showModalBottomSheet<Occasion>(

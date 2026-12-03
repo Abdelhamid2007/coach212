@@ -1,4 +1,4 @@
-// Occasions spéciales (mariage, Aïd, invités, restaurant, anniversaire) : le client prévient l'app,
+// Occasions spéciales (mariage, Aïd al-Fitr, Aïd al-Adha, invités, restaurant, anniversaire) : le client prévient l'app,
 // les repas du jour sont allégés pour garder de la place au repas de fête, et le lendemain
 // est un peu plus léger. Pas de culpabilité : on profite, puis on reprend simplement.
 import 'package:coach212/l10n/l10n.dart';
@@ -8,7 +8,8 @@ import 'nutrition.dart';
 
 enum Occasion {
   mariage('Mariage', 900),
-  aid('Aïd', 700),
+  aid('Aïd al-Fitr', 700),
+  aidAdha('Aïd al-Adha', 800),
   invites('Invités ou repas de famille', 600),
   restaurant('Restaurant', 700),
   anniversaire('Anniversaire', 500);
@@ -20,6 +21,24 @@ enum Occasion {
   final int reserveKcal;
 
   static Occasion? parse(Object? v) => Occasion.values.where((o) => o.name == v).firstOrNull;
+}
+
+/// Conseils du jour pour l'occasion, selon la santé du client. Vide si l'occasion n'en a pas.
+List<String> occasionTips(Occasion o, Profile p) {
+  if (o != Occasion.aidAdha) return const [];
+  return [
+    tr('Boulfaf (foie) : 2 à 3 brochettes, pas plus.'),
+    tr('Viande grillée ou en tajine plutôt que frite, gras visible retiré.'),
+    tr('Tête, tripes, pieds : petites portions.'),
+    tr('Une grande salade ou des légumes à chaque repas de viande, peu de pain.'),
+    tr('Beaucoup d\'eau et thé peu sucré : la viande et le sel donnent soif.'),
+    tr('Une marche de 20 minutes après le repas.'),
+    if (p.has(Condition.cholesterol)) tr('Cholestérol : évite le foie, les abats et la graisse (boulfaf, tripes, tête).'),
+    if (p.has(Condition.hypertension) || p.has(Condition.retentionEau)) tr('Tension : peu de sel sur les grillades, pas de gueddid ni de khlii.'),
+    if (p.has(Condition.renal)) tr('Maladie rénale : petites portions de viande, suis les quantités de ton médecin.'),
+    if (p.has(Condition.grossesse)) tr('Grossesse : viande bien cuite, pas de foie (trop de vitamine A).'),
+    if (p.has(Condition.reflux) || p.has(Condition.gastrite)) tr('Estomac sensible : petites portions, peu d\'épices, pas de repas lourd le soir.'),
+  ];
 }
 
 /// Baisse du lendemain (kcal) : légère, jamais sous le plancher.
