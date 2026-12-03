@@ -394,7 +394,7 @@ class _NutritionTabState extends State<_NutritionTab> {
     final auto = computeTargets(p);
     final now = computeTargets(p, overrides: o);
     final adj = adaptiveAdjustment(p.goal, c.weightPoints, now.kcal);
-    final preview = buildDayPlan(profile: p, targets: now, day: c.dayContext(DateTime.now()), dishes: c.allDishes, forcedStructure: o.mealStructure, pinned: pinned);
+    final preview = buildDayPlan(profile: p, targets: now, day: c.dayContext(DateTime.now()), dishes: c.allDishes, forcedStructure: forcedMealStructure(o, p, legacyAi: c.aiWroteTargets)?.$1, pinned: pinned);
     final compatibleCount = c.allDishes.where((d) => isCompatible(d, p)).length;
 
     return ListView(padding: const EdgeInsets.all(16), children: [
@@ -441,7 +441,9 @@ class _NutritionTabState extends State<_NutritionTab> {
                 DropdownMenuItem(value: null, child: Text(tr('Automatique (selon le jour)'))),
                 for (final s in MealStructure.values) DropdownMenuItem(value: s, child: Text(s.label)),
               ],
-              onChanged: (v) => setState(() => o.mealStructure = v),
+              onChanged: (v) => setState(() => o
+                ..mealStructure = v
+                ..mealStructureBy = v == null ? null : 'coach'),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

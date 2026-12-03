@@ -71,6 +71,31 @@ void main() {
         }
       }
     });
+    test('le nombre de repas choisi par le client est respecté', () {
+      final p = homme()
+        ..mealStructure = MealStructure.trois
+        ..conditions = [Condition.diabete];
+      // Santé : un conseil, plus une obligation.
+      final advice = suggestMealStructure(p, null);
+      expect(advice.structure, MealStructure.trois);
+      expect(advice.reason, contains('Conseil santé'));
+      // Jeûne : la structure du Ramadan reste prioritaire.
+      expect(suggestMealStructure(p, DayContext(mode: DayMode.jeune, fasting: true)).structure, MealStructure.deuxPlusSnack);
+      // Coach IA : son choix ne remplace pas celui du client (anciens réglages compris).
+      final ai = TargetOverrides(mealStructure: MealStructure.troisPlusDeuxSnacks, mealStructureBy: 'ai');
+      expect(forcedMealStructure(ai, p), isNull);
+      expect(forcedMealStructure(TargetOverrides(mealStructure: MealStructure.troisPlusDeuxSnacks), p, legacyAi: true), isNull);
+      expect(forcedMealStructure(ai, homme())?.$1, MealStructure.troisPlusDeuxSnacks);
+      // Coach humain : son choix reste prioritaire.
+      final coach = TargetOverrides(mealStructure: MealStructure.troisPlusDeuxSnacks, mealStructureBy: 'coach');
+      expect(forcedMealStructure(coach, p)?.$1, MealStructure.troisPlusDeuxSnacks);
+      expect(forcedMealStructure(TargetOverrides(mealStructure: MealStructure.troisPlusDeuxSnacks), p)?.$1, MealStructure.troisPlusDeuxSnacks);
+      final plan = buildDayPlan(profile: p, targets: computeTargets(p), day: DayContext(mode: DayMode.repos), dishes: starterDishes,
+          forcedStructure: forcedMealStructure(ai, p)?.$1);
+      expect(plan.structure, MealStructure.trois);
+      expect(plan.meals.length, 3);
+      expect(TargetOverrides.fromJson(coach.toJson()).mealStructureBy, 'coach');
+    });
   });
 
   group('Aliments et plats', () {

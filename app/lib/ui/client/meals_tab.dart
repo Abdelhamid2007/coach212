@@ -60,7 +60,7 @@ class MealsTab extends StatelessWidget {
         child: ListTile(
           leading: const Icon(Icons.restaurant),
           title: Text(plan.structure.label),
-          subtitle: Text(tr('Plan : ${total.kcal.round()} kcal · ${total.protein.round()} g prot. · ${total.carbs.round()} g gluc. · ${total.fat.round()} g lip. · sel ${total.saltG.toStringAsFixed(1)} g')),
+          subtitle: Text([if (plan.structureReason.isNotEmpty) plan.structureReason, tr('Plan : ${total.kcal.round()} kcal · ${total.protein.round()} g prot. · ${total.carbs.round()} g gluc. · ${total.fat.round()} g lip. · sel ${total.saltG.toStringAsFixed(1)} g')].join('\n')),
           trailing: IconButton(icon: const Icon(Icons.shopping_cart), tooltip: tr('Liste de courses (7 jours)'), onPressed: () => _shopping(context)),
         ),
       ),
