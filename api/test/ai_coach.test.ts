@@ -127,6 +127,12 @@ describe('garde-fous', () => {
     expect(r.after.mealStructure).toBeNull();
     expect(applyGuardrails(prop({ mealStructure: 'cinqPetits' }), { ...ctx, profile: { ...homme, conditions: ['reflux'] } }).after.mealStructure).toBe('cinqPetits');
   });
+
+  it('ne change jamais le nombre de repas choisi par le client', () => {
+    const r = applyGuardrails(prop({ mealStructure: 'troisPlusDeuxSnacks' }), { ...ctx, profile: { ...homme, mealStructure: 'trois' } });
+    expect(r.after.mealStructure).toBeNull();
+    expect(r.guards).toContain('Structure de repas gardée : choisie par le client');
+  });
 });
 
 describe('résumé et contrôles', () => {
@@ -240,6 +246,23 @@ describe('coach IA de bout en bout', () => {
     expect(plan.ai.adjustmentId).toBe(row.id);
     expect(claude.calls[0]).toContain('"pesees28j"');
     expect(claude.calls[0]).not.toContain('Sara');
+  });
+
+  it('note que le nombre de repas vient du coach IA, et le laisse au client qui l\'a choisi', async () => {
+    const { env, raw } = await setup();
+    await runAiCoach(env, 'solo', 'manual', { claude: fakeClaude({ mealStructure: 'troisPlusDeuxSnacks' }), today: TODAY });
+    const plan = JSON.parse((raw.prepare("SELECT data FROM plans WHERE user_id='solo' AND kind='targets'").get() as any).data);
+    expect(plan.overrides.mealStructure).toBe('troisPlusDeuxSnacks');
+    expect(plan.overrides.mealStructureBy).toBe('ai');
+
+    raw.exec('DELETE FROM ai_adjustments');
+    raw.prepare("UPDATE profiles SET data=? WHERE user_id='solo'").run(JSON.stringify({ ...homme, mealStructure: 'trois' }));
+    raw.exec("DELETE FROM plans WHERE user_id='solo'");
+    const claude = fakeClaude({ mealStructure: 'troisPlusDeuxSnacks' });
+    await runAiCoach(env, 'solo', 'manual', { claude, today: TODAY });
+    expect(claude.calls[0]).toContain('"repasChoisisParLeClient":"trois"');
+    const after = JSON.parse((raw.prepare("SELECT data FROM plans WHERE user_id='solo' AND kind='targets'").get() as any).data);
+    expect(after.overrides.mealStructure).toBeNull();
   });
 
   it('écrit dans la langue choisie par le client', async () => {

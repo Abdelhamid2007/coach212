@@ -201,15 +201,19 @@ MealStructureAdvice suggestMealStructure(Profile p, DayContext? day) {
   if (day?.fasting ?? false) {
     return MealStructureAdvice(MealStructure.deuxPlusSnack, tr('Jeûne : ftour, un snack dans la soirée, puis shour.'));
   }
-  if (p.has(Condition.reflux) || p.has(Condition.gastrite)) {
-    return MealStructureAdvice(MealStructure.cinqPetits, tr('Estomac sensible : petites portions plus fréquentes.'));
-  }
-  if (p.has(Condition.diabete)) {
-    return MealStructureAdvice(MealStructure.troisPlusDeuxSnacks, tr('Glycémie : repas répartis sur la journée.'));
-  }
+  // Le choix du client passe avant les règles santé : elles deviennent un conseil.
+  final health = p.has(Condition.reflux) || p.has(Condition.gastrite)
+      ? MealStructureAdvice(MealStructure.cinqPetits, tr('Estomac sensible : petites portions plus fréquentes.'))
+      : p.has(Condition.diabete)
+          ? MealStructureAdvice(MealStructure.troisPlusDeuxSnacks, tr('Glycémie : repas répartis sur la journée.'))
+          : null;
   if (p.mealStructure != null) {
+    if (health != null && health.structure != p.mealStructure) {
+      return MealStructureAdvice(p.mealStructure!, tr('Ton choix dans le profil. Conseil santé : ${health.structure.label}. ${health.reason}'));
+    }
     return MealStructureAdvice(p.mealStructure!, tr('Ton choix dans le profil.'));
   }
+  if (health != null) return health;
   if (p.goal == Goal.priseMuscle || p.goal == Goal.prisePoids) {
     return MealStructureAdvice(MealStructure.troisPlusDeuxSnacks, tr('Plus de repas pour atteindre les calories facilement.'));
   }
@@ -220,6 +224,19 @@ MealStructureAdvice suggestMealStructure(Profile p, DayContext? day) {
     return MealStructureAdvice(MealStructure.troisPlusSnack, tr('Bureau : 3 repas et un snack facile à emporter.'));
   }
   return MealStructureAdvice(MealStructure.trois, tr('3 repas équilibrés.'));
+}
+
+/// Nombre de repas imposé par le coach, ou null si l'app suit le profil.
+/// Un choix du coach IA ne remplace jamais le choix fait par le client dans son profil ;
+/// celui du coach humain reste prioritaire. [legacyAi] : ancien réglage sans auteur,
+/// écrit en dernier par le coach IA.
+(MealStructure, String)? forcedMealStructure(TargetOverrides o, Profile p, {bool legacyAi = false}) {
+  final s = o.mealStructure;
+  if (s == null) return null;
+  final byAi = o.mealStructureBy == 'ai' || (o.mealStructureBy == null && legacyAi);
+  if (!byAi) return (s, tr('Choisi par ton coach.'));
+  if (p.mealStructure != null) return null;
+  return (s, tr('Ajusté par le coach IA.'));
 }
 
 /// Créneaux et part des calories pour chaque structure.

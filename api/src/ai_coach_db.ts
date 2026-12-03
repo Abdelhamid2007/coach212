@@ -192,7 +192,12 @@ export async function bilanPhotos(env: AiEnv, uid: string, today: string) {
 export async function writeTargets(db: Db, uid: string, t: MacroTargets, adjustmentId: number | null) {
   const row = await db.prepare("SELECT data FROM plans WHERE user_id=? AND kind='targets'").bind(uid).first<any>();
   const plan = row ? JSON.parse(row.data) : {};
-  plan.overrides = { ...(plan.overrides || {}), kcal: t.kcal, proteinG: t.proteinG, fatG: t.fatG, carbsG: t.carbsG, mealStructure: t.mealStructure };
+  const prev = plan.overrides || {};
+  // Qui a fixé le nombre de repas : le coach IA s'il vient de le changer, sinon l'auteur précédent.
+  const mealStructureBy = !t.mealStructure ? null
+    : t.mealStructure !== (prev.mealStructure ?? null) ? (adjustmentId != null ? 'ai' : null)
+    : prev.mealStructureBy ?? (plan.ai ? 'ai' : 'coach');
+  plan.overrides = { ...prev, kcal: t.kcal, proteinG: t.proteinG, fatG: t.fatG, carbsG: t.carbsG, mealStructure: t.mealStructure, mealStructureBy };
   // Ajouts du coach IA au plan de repas (l'app les place dans les repas).
   plan.aiAdditions = t.additions ?? [];
   plan.ai = adjustmentId == null ? null : { adjustmentId, updatedAt: new Date().toISOString() };

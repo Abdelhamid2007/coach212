@@ -356,7 +356,7 @@ class DayContext {
 
 /// Objectifs personnalisés par le coach (null = valeur calculée).
 class TargetOverrides {
-  TargetOverrides({this.kcal, this.proteinG, this.fatG, this.carbsG, this.waterMl, this.saltG, this.steps, this.mealStructure});
+  TargetOverrides({this.kcal, this.proteinG, this.fatG, this.carbsG, this.waterMl, this.saltG, this.steps, this.mealStructure, this.mealStructureBy});
   int? kcal;
   int? proteinG;
   int? fatG;
@@ -365,10 +365,13 @@ class TargetOverrides {
   double? saltG;
   int? steps;
   MealStructure? mealStructure;
+  /// Qui a fixé [mealStructure] : 'ai' (coach IA) ou 'coach' (coach humain). Null sur les anciens réglages.
+  String? mealStructureBy;
 
   Map<String, dynamic> toJson() => {
         'kcal': kcal, 'proteinG': proteinG, 'fatG': fatG, 'carbsG': carbsG,
         'waterMl': waterMl, 'saltG': saltG, 'steps': steps, 'mealStructure': mealStructure?.name,
+        if (mealStructureBy != null) 'mealStructureBy': mealStructureBy,
       };
   factory TargetOverrides.fromJson(Map<String, dynamic>? j) => j == null
       ? TargetOverrides()
@@ -381,6 +384,7 @@ class TargetOverrides {
           saltG: (j['saltG'] as num?)?.toDouble(),
           steps: (j['steps'] as num?)?.toInt(),
           mealStructure: _enumByName(MealStructure.values, j['mealStructure']),
+          mealStructureBy: j['mealStructureBy'] as String?,
         );
 }
 

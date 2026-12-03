@@ -263,7 +263,10 @@ export function applyGuardrails(prop: Proposal, ctx: GuardContext): { after: Mac
   let ms: MealStructure | null = before.mealStructure;
   if (prop.mealStructure !== 'unchanged') {
     const blocked = ALLOWED_STRUCTURES.find(([c, ok]) => has(p, c) && !ok.includes(prop.mealStructure as MealStructure));
-    if (blocked) {
+    if (p?.mealStructure) {
+      // Le client a choisi son nombre de repas dans son profil : le coach IA ne le change pas.
+      if (prop.mealStructure !== before.mealStructure) guards.push('Structure de repas gardée : choisie par le client');
+    } else if (blocked) {
       guards.push(`Structure de repas gardée : incompatible avec ${blocked[0] === 'diabete' ? 'le diabète' : 'un estomac sensible'}`);
     } else {
       ms = prop.mealStructure;
@@ -472,6 +475,7 @@ export function buildClientSummary(r: ClientRecords, before: MacroTargets, today
       maladies: p.conditions ?? [], allergies: p.allergies ?? [], alimentsRefuses: p.refusedFoods ?? [],
       autresProblemes: clip(p.otherConditions, 300), medicaments: clip(p.medications, 300),
       ramadanEnCours: p.ramadanActive === true,
+      repasChoisisParLeClient: p.mealStructure ?? null,
     },
     depenseEstimeeKcal: Math.round(tdee(p, lastKg)),
     limitesKcal: kcalBounds(p, lastKg),
@@ -571,7 +575,7 @@ Chaque vendredi, le client envoie son bilan : 4 photos (face, dos, profil droit,
 - Recomposition : le tour de taille et les photos comptent plus que la balance.
 - Protéines : 1,6 à 2,2 g/kg (plus haut en déficit marqué). Les glucides seront recalculés à partir des calories restantes : propose surtout kcal, protéines et lipides cohérents.
 - Jamais plus de 250 kcal de changement en une semaine.
-- Structures possibles : deux, deuxPlusSnack, trois, troisPlusSnack, troisPlusDeuxSnacks, cinqPetits, ou "unchanged". Ne change pas la structure pendant le Ramadan.
+- Structures possibles : deux, deuxPlusSnack, trois, troisPlusSnack, troisPlusDeuxSnacks, cinqPetits, ou "unchanged". Ne change pas la structure pendant le Ramadan, ni quand le client a choisi son nombre de repas ("repasChoisisParLeClient" renseigné dans son profil).
 - Ajouts au plan de repas ("additions") : l'app choisit les plats et adapte les portions aux calories et aux protéines. Ajoute en plus des aliments précis quand c'est utile :
   - protéines : si le journal montre des protéines souvent sous la cible, ou si tu augmentes les protéines (ex. skyr ou yaourt grec, blanc d'œuf, thon, poulet, lben, fromage frais 0 %) ;
   - micronutriments : d'après les aliments notés ("alimentsNotes7j") et le profil (femme, sport intense, Ramadan, maladies) : fer (lentilles, foie, épinards avec un agrume), calcium (lben, raïb, jben, yaourt), fibres (légumineuses, avoine, légumes), magnésium et potassium (amandes, bananes, légumineuses), oméga-3 (sardine), vitamine C (orange, kiwi, poivron), etc.

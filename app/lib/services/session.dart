@@ -35,6 +35,8 @@ class ClientData extends ChangeNotifier {
 
   Profile? profile;
   TargetOverrides overrides = TargetOverrides();
+  /// Les dernières cibles ont été écrites par le coach IA (sert aux anciens réglages sans auteur).
+  bool aiWroteTargets = false;
   Map<String, dynamic> coachRules = {};
   /// Ajouts du coach IA au plan de repas (protéines, micronutriments).
   List<AiAddition> aiAdditions = [];
@@ -107,6 +109,7 @@ class ClientData extends ChangeNotifier {
       profile = p == null ? null : Profile.fromJson(p);
       final t = results[1] as Map<String, dynamic>?;
       overrides = TargetOverrides.fromJson(t?['overrides'] as Map<String, dynamic>?);
+      aiWroteTargets = t?['ai'] != null;
       coachRules = (t?['rules'] as Map<String, dynamic>?) ?? {};
       aiAdditions = AiAddition.listFromJson(t?['aiAdditions']);
       final n = results[2] as Map<String, dynamic>?;
@@ -230,13 +233,15 @@ class ClientData extends ChangeNotifier {
 
   DayPlan dayPlan(DateTime date) {
     final ctx = dayContext(date);
+    final forced = ctx.fasting ? null : forcedMealStructure(overrides, profile!, legacyAi: aiWroteTargets);
     return buildDayPlan(
       profile: profile!,
       targets: occasionPlanTargets(targets(date), occasionOn(date), profile!),
       day: ctx,
       dishes: allDishes,
       dayIndex: date.difference(DateTime(2024)).inDays,
-      forcedStructure: ctx.fasting ? null : overrides.mealStructure,
+      forcedStructure: forced?.$1,
+      forcedReason: forced?.$2,
       pinned: pinned,
       additions: aiAdditions,
     );

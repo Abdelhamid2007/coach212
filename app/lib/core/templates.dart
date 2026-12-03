@@ -144,6 +144,7 @@ NutritionApplication applyNutritionTemplate(NutritionTemplate t, Profile p, {Tar
     saltG: current?.saltG,
     steps: current?.steps,
     mealStructure: t.mealStructure,
+    mealStructureBy: t.mealStructure == null ? null : 'coach',
   );
   final warnings = <String>[...computed.notes];
   final byId = {for (final d in dishes) d.id: d};

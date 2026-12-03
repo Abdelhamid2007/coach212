@@ -192,8 +192,10 @@ Slot? _slotFor(AiAddition a, List<Slot> slots, bool fasting) {
 }
 
 class DayPlan {
-  DayPlan(this.structure, this.meals, this.notes);
+  DayPlan(this.structure, this.meals, this.notes, {this.structureReason = ''});
   final MealStructure structure;
+  /// D'où vient le nombre de repas (choix du client, du coach, conseil…).
+  final String structureReason;
   final List<PlannedMeal> meals;
   final List<String> notes;
   Macros get total => meals.fold(Macros.zero, (m, e) => m + e.macros);
@@ -217,6 +219,8 @@ DayPlan buildDayPlan({
   required List<Dish> dishes,
   int dayIndex = 0,
   MealStructure? forcedStructure,
+  /// Raison affichée quand la structure est imposée (par défaut : le coach).
+  String? forcedReason,
   /// Plats imposés par le coach pour certains créneaux.
   Map<Slot, List<String>> pinned = const {},
   /// Ajouts du coach IA (protéines, micronutriments).
@@ -225,6 +229,7 @@ DayPlan buildDayPlan({
   final notes = <String>[];
   final advice = suggestMealStructure(profile, day);
   final structure = forcedStructure ?? advice.structure;
+  final structureReason = forcedStructure == null ? advice.reason : (forcedReason ?? tr('Choisi par ton coach.'));
   final slots = slotsFor(structure, fasting: day.fasting);
   final compatible = dishes.where((d) => isCompatible(d, profile)).toList();
   final used = <String>{};
@@ -324,5 +329,5 @@ DayPlan buildDayPlan({
   if (total.saltG > targets.saltG) {
     notes.add(tr('Sel estimé ${total.saltG.toStringAsFixed(1)} g : au-dessus de l\'objectif (${targets.saltG} g). Saler moins à la cuisson.'));
   }
-  return DayPlan(structure, meals, notes);
+  return DayPlan(structure, meals, notes, structureReason: structureReason);
 }
