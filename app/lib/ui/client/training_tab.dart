@@ -293,7 +293,7 @@ class _SetEntry {
 }
 
 /// Séance en cours gardée sur le téléphone : reprise telle quelle si l'app se ferme (appel, batterie…).
-const kSessionDraft = 'coach212_session_draft';
+const kSessionDraft = ClientData.kSessionDraftPref;
 
 /// Minuteur en cours : repos entre deux séries, ou effort d'un exercice en temps.
 enum _Phase { rest, work }

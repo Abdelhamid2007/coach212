@@ -465,6 +465,23 @@ class ClientData extends ChangeNotifier {
     return sent;
   }
 
+  /// « Recommencer à zéro » : repas notés et cochés, séances, charges, poids et mensurations effacés
+  /// sur le serveur (voir api/src/sport_reset.ts), puis sur ce téléphone (séance en cours, séances en attente).
+  Future<void> resetSportData() async {
+    await api.resetSportData();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(kSessionDraftPref);
+    final pending = prefs.getStringList(kPendingSessions) ?? [];
+    await prefs.setStringList(kPendingSessions, [
+      for (final raw in pending)
+        if ((jsonDecode(raw) as Map)['uid'] != uid) raw,
+    ]);
+    await load();
+  }
+
+  /// Séance en cours gardée sur le téléphone (voir training_tab.dart).
+  static const kSessionDraftPref = 'coach212_session_draft';
+
   Future<void> saveProfile(Profile p) async {
     profile = p;
     notifyListeners();

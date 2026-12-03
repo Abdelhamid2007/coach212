@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 class FakeBackend {
   final users = <String, Map<String, dynamic>>{};
   final profiles = <String, Map<String, dynamic>>{};
+  var sportResets = 0;
   final records = <String, Map<String, Map<String, dynamic>>>{}; // "uid/kind" -> id -> {date,data}
   final plans = <String, Map<String, dynamic>>{};
   final splits = <String, String>{}; // système d'entraînement par client
@@ -163,6 +164,19 @@ class FakeBackend {
           forgotRequests.remove(seg[1]);
           resetCode = 'K7M2P9QX';
           return json({'code': resetCode, 'expiresAt': 0, 'name': users[seg[1]]!['name'], 'email': users[seg[1]]!['email'], 'phone': '0612345678'});
+        }
+        if (path == '/me/sport-data/reset') {
+          if (body?['confirm'] != true) return json({'error': 'Confirmation manquante'}, 400);
+          for (final k in ['food', 'session', 'measurement']) {
+            records.remove('$currentUser/$k');
+          }
+          for (final r in (records['$currentUser/daylog'] ?? {}).values) {
+            for (final f in ['mealsEaten', 'workoutDone', 'workout', 'swaps']) {
+              (r['data'] as Map).remove(f);
+            }
+          }
+          sportResets++;
+          return json({'ok': true});
         }
         if (path == '/me/account/delete') {
           if (body?['password'] != 'motdepasse1') return json({'error': 'Mot de passe incorrect'}, 401);

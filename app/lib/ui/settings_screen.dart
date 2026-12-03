@@ -17,6 +17,7 @@ import 'password_recovery.dart';
 import 'guides.dart';
 import 'client/ai_plan_screen.dart';
 import 'client/subscription_screen.dart';
+import 'client/sport_reset.dart';
 import 'client/week_plan.dart';
 import 'watch_widgets.dart';
 
@@ -260,6 +261,11 @@ class SettingsScreen extends StatelessWidget {
             },
           ),
         ),
+        // « Recommencer à zéro » : repas, séances, poids et mensurations effacés (le compte reste).
+        if (client != null) ...[
+          const SizedBox(height: 24),
+          SportResetTile(client: client!),
+        ],
         // Le compte propriétaire de Coach212 ne se supprime pas depuis l'app.
         if (!u.isAdmin) ...[
           const SizedBox(height: 24),
