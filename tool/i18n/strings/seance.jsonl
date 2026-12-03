@@ -41,3 +41,12 @@
 {"fr": "🏆 Records", "ar": "🏆 الأرقام القياسية", "en": "🏆 Records"}
 {"fr": "Le mot du Coach IA", "ar": "كلمة المدرب الذكي", "en": "A word from the AI Coach"}
 {"fr": "Fermer", "ar": "إغلاق", "en": "Close"}
+{"fr": "Changer de séance", "ar": "تغيير الحصة", "en": "Change session"}
+{"fr": "Les séances suivantes reprennent le cycle après celle que tu fais.", "ar": "الحصص القادمة تكمل الدورة بعد الحصة التي تقوم بها.", "en": "Your next sessions continue the cycle after the one you do."}
+{"fr": "Prévue aujourd'hui", "ar": "مقررة اليوم", "en": "Planned today"}
+{"fr": "Quelle séance aujourd'hui ?", "ar": "أي حصة اليوم؟", "en": "Which session today?"}
+{"fr": "Revenir", "ar": "تراجع", "en": "Undo"}
+{"fr": "Séance changée pour aujourd'hui. Prévue : {}", "ar": "تم تغيير حصة اليوم. المقررة: {0}", "en": "Session changed for today. Planned: {0}"}
+{"fr": "Séance du jour : {}", "ar": "حصة اليوم: {0}", "en": "Today's session: {0}"}
+{"fr": "Séance prévue rétablie", "ar": "تمت استعادة الحصة المقررة", "en": "Planned session restored"}
+{"fr": "{} exercices", "ar": "{0} تمارين", "en": "{0} exercises"}

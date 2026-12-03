@@ -45,7 +45,7 @@ class TrainingTab extends StatelessWidget {
     final p = client.profile!;
     final ctx = client.dayContext(date);
     final workout = client.workoutFor(date);
-    final program = client.program ?? generateProgram(p, split: client.activeSplit);
+    final program = client.activeProgram;
     final prs = client.personalRecords();
     final done = client.dayLog(isoDate(date))['workoutDone'] == true;
     final t = Theme.of(context).textTheme;
@@ -64,7 +64,29 @@ class TrainingTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(workout.name, style: t.titleLarge),
+              Row(children: [
+                Expanded(child: Text(tr(workout.name), style: t.titleLarge)),
+                if (!done && program.workouts.length > 1)
+                  TextButton.icon(
+                    key: const ValueKey('change_workout'),
+                    onPressed: () => _chooseWorkout(context, program),
+                    icon: const Icon(Icons.swap_vert, size: 18),
+                    label: Text(tr('Changer de séance')),
+                  ),
+              ]),
+              if (client.chosenWorkoutIndex(date) != null)
+                Row(children: [
+                  Expanded(
+                    child: Text(tr('Séance changée pour aujourd\'hui. Prévue : ${tr(program.workouts[client.plannedWorkoutIndex(date)].name)}'),
+                        style: t.bodySmall),
+                  ),
+                  if (!done)
+                    TextButton(
+                      key: const ValueKey('back_to_planned_workout'),
+                      onPressed: () => guard(context, () => client.chooseWorkout(date, null), success: tr('Séance prévue rétablie')),
+                      child: Text(tr('Revenir')),
+                    ),
+                ]),
               Row(children: [
                 Expanded(child: Text('${ctx.place.label} · ${_timeLabel(p, ctx)}')),
                 TextButton.icon(
@@ -189,6 +211,44 @@ class TrainingTab extends StatelessWidget {
       ],
       const SizedBox(height: 24),
     ]);
+  }
+
+  /// Choix d'une autre séance du programme pour aujourd'hui (par exemple Poussée au lieu de Jambes).
+  Future<void> _chooseWorkout(BuildContext context, Program program) async {
+    final planned = client.plannedWorkoutIndex(date);
+    final current = client.chosenWorkoutIndex(date) ?? planned;
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 16), children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+            child: Text(tr('Quelle séance aujourd\'hui ?'), style: Theme.of(ctx).textTheme.titleMedium),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(tr('Les séances suivantes reprennent le cycle après celle que tu fais.'), style: Theme.of(ctx).textTheme.bodySmall),
+          ),
+          for (var i = 0; i < program.workouts.length; i++)
+            ListTile(
+              key: ValueKey('workout_option_$i'),
+              leading: Icon(i == current ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+              title: Text(tr(program.workouts[i].name)),
+              subtitle: Text([
+                if (i == planned) tr('Prévue aujourd\'hui'),
+                tr('${program.workouts[i].exercises.length} exercices'),
+                program.workouts[i].exercises.map((e) => muscleLabels[e.exercise.muscle] ?? e.exercise.muscle.name).toSet().take(4).join(', '),
+              ].join(' · ')),
+              onTap: () => Navigator.of(ctx).pop(i),
+            ),
+        ]),
+      ),
+    );
+    if (picked == null || picked == current || !context.mounted) return;
+    await guard(context, () => client.chooseWorkout(date, program.workouts[picked].name),
+        success: picked == planned ? tr('Séance prévue rétablie') : tr('Séance du jour : ${tr(program.workouts[picked].name)}'));
   }
 
   /// Remplacement choisi avant de démarrer : pour aujourd'hui, ou gardé pour les prochaines séances.
