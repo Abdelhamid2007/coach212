@@ -8,7 +8,6 @@ import 'package:universal_ble/universal_ble.dart';
 
 import '../../core/heart_rate.dart';
 import '../../services/heart_rate_sensor.dart';
-import 'ble_explorer_screen.dart';
 
 /// Ouvre la recherche ; branche l'appareil choisi sur [monitor] s'il expose le cardio standard.
 Future<void> openHeartRateScan(BuildContext context, HeartRateMonitor monitor) =>
@@ -281,17 +280,6 @@ class _HeartRateDeviceScreenState extends State<HeartRateDeviceScreen> {
                 icon: const Icon(Icons.favorite),
                 label: Text(tr('Utiliser ce capteur pendant la séance')),
                 onPressed: _use,
-              ),
-            ),
-          if (!hasHr)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: OutlinedButton.icon(
-                key: const ValueKey('hr_explore'),
-                icon: const Icon(Icons.manage_search),
-                label: Text(tr('Explorer les signaux de la montre (avancé)')),
-                onPressed: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => BleExplorerScreen(deviceId: id, name: name, services: s))),
               ),
             ),
           const SizedBox(height: 8),

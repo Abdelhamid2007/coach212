@@ -102,16 +102,3 @@ int? heartRateZone(int bpm, int? age) {
   return 5;
 }
 
-/// Octets en hexadécimal : « 0A FF 48 ».
-String hexBytes(List<int> data) => data.map((b) => b.toRadixString(16).padLeft(2, '0').toUpperCase()).join(' ');
-
-/// « 0a ff 48 », « 0AFF48 » ou « 0x0A,0xFF » → octets ; null si le texte n'est pas de l'hexadécimal.
-List<int>? parseHex(String text) {
-  final clean = text.replaceAll(RegExp(r'0x', caseSensitive: false), '').replaceAll(RegExp(r'[\s,;:-]'), '');
-  if (clean.isEmpty || clean.length.isOdd || !RegExp(r'^[0-9a-fA-F]+$').hasMatch(clean)) return null;
-  return [for (var i = 0; i < clean.length; i += 2) int.parse(clean.substring(i, i + 2), radix: 16)];
-}
-
-/// Positions des octets égaux au cardio affiché sur la montre (±[tolerance]) : la piste pour décoder la trame.
-List<int> bpmPositions(List<int> data, int bpm, {int tolerance = 1}) =>
-    [for (var i = 0; i < data.length; i++) if ((data[i] - bpm).abs() <= tolerance) i];

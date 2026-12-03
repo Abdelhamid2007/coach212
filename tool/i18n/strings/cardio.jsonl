@@ -33,19 +33,3 @@
 {"fr": "max {}", "ar": "الأقصى {0}", "en": "max {0}"}
 {"fr": "moy. {}", "ar": "المتوسط {0}", "en": "avg {0}"}
 {"fr": "zone {}", "ar": "المنطقة {0}", "en": "zone {0}"}
-{"fr": "1. Touche « Écouter ». 2. Lance une mesure du cardio sur la montre. 3. Tape le chiffre affiché sur la montre : les trames qui le contiennent passent en vert. 4. Copie le journal et envoie-le.", "ar": "1. المس «استماع». 2. ابدأ قياس نبض القلب على الساعة. 3. اكتب الرقم الظاهر على الساعة: الإطارات التي تحتويه تصبح خضراء. 4. انسخ السجل وأرسله.", "en": "1. Tap “Listen”. 2. Start a heart rate reading on the watch. 3. Type the number shown on the watch: frames containing it turn green. 4. Copy the log and send it."}
-{"fr": "Aucun signal pour l'instant.", "ar": "لا توجد إشارات حتى الآن.", "en": "No signal yet."}
-{"fr": "BPM montre", "ar": "نبض الساعة", "en": "Watch BPM"}
-{"fr": "Copier le journal", "ar": "نسخ السجل", "en": "Copy log"}
-{"fr": "Explorer {}", "ar": "استكشاف {0}", "en": "Explore {0}"}
-{"fr": "Journal copié : colle-le dans la discussion.", "ar": "تم نسخ السجل: الصقه في المحادثة.", "en": "Log copied: paste it in the chat."}
-{"fr": "Octets (hex)", "ar": "بايتات (hex)", "en": "Bytes (hex)"}
-{"fr": "Octets invalides (ex. : AB 01 FF)", "ar": "بايتات غير صالحة (مثال: AB 01 FF)", "en": "Invalid bytes (e.g. AB 01 FF)"}
-{"fr": "Tout lire", "ar": "قراءة الكل", "en": "Read all"}
-{"fr": "À l'écoute ({})", "ar": "يستمع ({0})", "en": "Listening ({0})"}
-{"fr": "Explorer les signaux de la montre (avancé)", "ar": "استكشاف إشارات الساعة (متقدم)", "en": "Explore the watch's signals (advanced)"}
-{"fr": "Connecté", "ar": "متصل", "en": "Connected"}
-{"fr": "Connexion perdue", "ar": "انقطع الاتصال", "en": "Connection lost"}
-{"fr": "Connexion à l'appareil…", "ar": "الاتصال بالجهاز…", "en": "Connecting to the device…"}
-{"fr": "Déconnecté", "ar": "غير متصل", "en": "Disconnected"}
-{"fr": "À l'écoute de {} signaux : lance une mesure du cardio sur la montre.", "ar": "يستمع إلى {0} إشارات: ابدأ قياس نبض القلب على الساعة.", "en": "Listening to {0} signals: start a heart rate reading on the watch."}
