@@ -242,14 +242,50 @@ class ClientData extends ChangeNotifier {
     );
   }
 
+  /// Programme suivi : celui envoyé par le coach, sinon celui généré selon le profil.
+  Program get activeProgram => program ?? generateProgram(profile!, split: effectiveSplit(split, profile!));
+
+  /// Séance prévue ce jour-là dans la rotation : celle qui suit la dernière séance faite
+  /// (même si le client avait changé de séance ce jour-là), sinon selon le nombre de séances faites.
+  int plannedWorkoutIndex(DateTime date) {
+    final workouts = activeProgram.workouts;
+    if (workouts.isEmpty) return 0;
+    final before = sessions.where((s) => (s['date'] as String).compareTo(isoDate(date)) < 0).toList();
+    if (before.isNotEmpty) {
+      final last = before.reduce((a, b) => (b['date'] as String).compareTo(a['date'] as String) >= 0 ? b : a);
+      final i = _workoutIndexByName(workouts, (last['data'] as Map?)?['workout']);
+      if (i != null) return (i + 1) % workouts.length;
+    }
+    return before.length % workouts.length;
+  }
+
+  static int? _workoutIndexByName(List<Workout> workouts, Object? name) {
+    if (name is! String) return null;
+    // Séance adaptée au jeûne : « Jambes (adaptée jeûne) ».
+    final base = name.endsWith(' (adaptée jeûne)') ? name.substring(0, name.length - ' (adaptée jeûne)'.length) : name;
+    final i = workouts.indexWhere((w) => w.name == base);
+    return i < 0 ? null : i;
+  }
+
+  /// Séance choisie par le client à la place de celle prévue ce jour-là (null : celle prévue).
+  int? chosenWorkoutIndex(DateTime date) => _workoutIndexByName(activeProgram.workouts, dayLog(isoDate(date))['workout']);
+
+  /// Change la séance du jour (par exemple Poussée au lieu de Jambes). [name] null ou celle prévue : retour à la séance prévue.
+  /// Les remplacements d'exercices faits pour ce jour-là repartent de zéro.
+  Future<void> chooseWorkout(DateTime date, String? name) async {
+    final workouts = activeProgram.workouts;
+    final i = _workoutIndexByName(workouts, name);
+    final keep = i != null && i != plannedWorkoutIndex(date);
+    if ((keep ? workouts[i].name : null) == dayLog(isoDate(date))['workout']) return;
+    await updateDayLog(date, {'workout': keep ? workouts[i].name : null, 'swaps': <String, String>{}});
+  }
+
   Workout? workoutFor(DateTime date) {
     final ctx = dayContext(date);
     if (!ctx.training) return null;
-    final prog = program ?? generateProgram(profile!, split: effectiveSplit(split, profile!));
+    final prog = activeProgram;
     if (prog.workouts.isEmpty) return null;
-    // Séance suivante dans la rotation : nombre de séances déjà faites.
-    final done = sessions.where((s) => (s['date'] as String).compareTo(isoDate(date)) < 0).length;
-    final w = applySwaps(prog.workouts[done % prog.workouts.length], {...swaps, ...daySwaps(date)});
+    final w = applySwaps(prog.workouts[chosenWorkoutIndex(date) ?? plannedWorkoutIndex(date)], {...swaps, ...daySwaps(date)});
     final lighten = ctx.fasting && (coachRules['fastingLight'] ?? true) == true;
     return lighten ? adaptWorkoutForDay(w, ctx) : w;
   }

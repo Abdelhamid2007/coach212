@@ -4,6 +4,7 @@ import 'package:coach212/core/training.dart';
 import 'package:coach212/main.dart';
 import 'package:coach212/services/api.dart';
 import 'package:coach212/services/session.dart';
+import 'package:coach212/ui/client/training_tab.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -342,5 +343,88 @@ void main() {
     expect(fake.profiles['client1']!['cardio'], 'intense');
     await show(find.text('Cardio : Cardio intense'));
     expect(tester.takeException(), isNull);
+  });
+
+  group('Changer la séance du jour', () {
+    Future<ClientData> pplClient() async {
+      SharedPreferences.setMockInitialValues({'coach212_token': 'jeton'});
+      final fake = FakeBackend()..addUser('client1', 'client');
+      fake.currentUser = 'client1';
+      final data = ClientData(Api(client: fake.client, baseUrl: 'http://api'), 'client1')
+        ..profile = homme(days: 3)
+        ..program = generateProgram(homme(days: 3), split: TrainingSplit.ppl);
+      return data;
+    }
+
+    test('Jambes prévue, Poussée choisie : le cycle reprend après la séance faite', () async {
+      final data = await pplClient();
+      // Séance du jour (prévue ou choisie), que le jour soit d'entraînement ou non dans le planning.
+      String today(DateTime d) => data.activeProgram.workouts[data.chosenWorkoutIndex(d) ?? data.plannedWorkoutIndex(d)].name;
+      data.sessions.addAll([
+        {'id': 'a', 'date': '2026-12-01', 'data': {'workout': 'Poussée'}},
+        {'id': 'b', 'date': '2026-12-02', 'data': {'workout': 'Tirage'}},
+      ]);
+      final day = DateTime(2026, 12, 3);
+      expect(today(day), 'Jambes');
+      expect(data.chosenWorkoutIndex(day), isNull);
+
+      await data.chooseWorkout(day, 'Poussée');
+      expect(today(day), 'Poussée');
+      expect(data.chosenWorkoutIndex(day), 0);
+      expect(data.plannedWorkoutIndex(day), 2);
+      expect(data.dayLog('2026-12-03')['workout'], 'Poussée');
+
+      // Séance faite : la suivante est Tirage, puis Jambes.
+      data.sessions.add({'id': 'c', 'date': '2026-12-03', 'data': {'workout': 'Poussée'}});
+      expect(today(DateTime(2026, 12, 4)), 'Tirage');
+      data.sessions.add({'id': 'd', 'date': '2026-12-04', 'data': {'workout': 'Tirage'}});
+      expect(today(DateTime(2026, 12, 5)), 'Jambes');
+
+      // Retour à la séance prévue.
+      await data.chooseWorkout(day, null);
+      expect(data.chosenWorkoutIndex(day), isNull);
+      expect(today(day), 'Jambes');
+      await data.chooseWorkout(day, 'Tirage');
+      await data.chooseWorkout(day, 'Jambes');
+      expect(data.dayLog('2026-12-03')['workout'], isNull);
+    });
+
+    test('séance adaptée au jeûne reconnue, nom inconnu : rotation par nombre de séances', () async {
+      final data = await pplClient();
+      data.sessions.add({'id': 'a', 'date': '2026-12-01', 'data': {'workout': 'Tirage (adaptée jeûne)'}});
+      expect(data.plannedWorkoutIndex(DateTime(2026, 12, 2)), 2);
+      data.sessions
+        ..clear()
+        ..add({'id': 'a', 'date': '2026-12-01', 'data': {'workout': 'Ancienne séance'}});
+      expect(data.plannedWorkoutIndex(DateTime(2026, 12, 2)), 1);
+    });
+
+    testWidgets('onglet Séance : bouton « Changer de séance » puis retour à la séance prévue', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late ClientData data;
+      await tester.runAsync(() async => data = await pplClient());
+      final day = [for (var i = 0; i < 7; i++) DateTime(2026, 12, 1 + i)].firstWhere((d) => data.dayContext(d).training);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: ListenableBuilder(listenable: data, builder: (_, _) => TrainingTab(client: data, date: day)))));
+      await tester.pumpAndSettle();
+      expect(data.workoutFor(day)!.name, 'Poussée');
+
+      await tester.tap(find.byKey(const ValueKey('change_workout')));
+      await tester.pumpAndSettle();
+      expect(find.text('Quelle séance aujourd\'hui ?'), findsOneWidget);
+      expect(find.textContaining('Prévue aujourd\'hui'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('workout_option_2')));
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(data.workoutFor(day)!.name, 'Jambes');
+      expect(find.textContaining('Séance changée pour aujourd\'hui. Prévue : Poussée'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('back_to_planned_workout')));
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(data.workoutFor(day)!.name, 'Poussée');
+      expect(find.byKey(const ValueKey('back_to_planned_workout')), findsNothing);
+    });
   });
 }
