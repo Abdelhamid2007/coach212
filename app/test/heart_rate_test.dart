@@ -44,6 +44,16 @@ void main() {
     expect(heartRateZone(150, null), isNull);
   });
 
+  test('exploration : octets en hexadécimal et repérage du cardio affiché sur la montre', () {
+    expect(hexBytes([10, 255, 72]), '0A FF 48');
+    expect(parseHex('0a ff 48'), [10, 255, 72]);
+    expect(parseHex('0x0A,0xFF'), [10, 255]);
+    expect(parseHex('ABC'), isNull);
+    expect(parseHex('zz'), isNull);
+    expect(bpmPositions([0xAB, 0x01, 72, 0x00, 73], 72), [2, 4]);
+    expect(bpmPositions([1, 2, 3], 72), isEmpty);
+  });
+
   testWidgets('séance : bouton de connexion, BPM en direct, cardio enregistré avec la séance', (tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
