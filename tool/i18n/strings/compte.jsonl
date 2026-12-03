@@ -245,3 +245,27 @@
 {"fr":"max {} bpm","ar":"الأقصى {0} نبضة/د","en":"max {0} bpm"}
 {"fr":"moy. {} bpm","ar":"المتوسط {0} نبضة/د","en":"avg {0} bpm"}
 {"fr":"Auto","ar":"تلقائي","en":"Auto"}
+{"fr":"Recommencer à zéro","ar":"البدء من الصفر","en":"Start from scratch"}
+{"fr":"Effacer mes repas, séances, poids et mensurations","ar":"مسح وجباتي وحصصي ووزني وقياساتي","en":"Erase my meals, workouts, weight and measurements"}
+{"fr":"Tout effacer ?","ar":"مسح كل شيء؟","en":"Erase everything?"}
+{"fr":"Tes repas, tes séances, tes charges, ton poids et tes mensurations seront effacés pour de bon. Ce n'est pas réversible.","ar":"ستُمسح وجباتك وحصصك وأوزان التمارين ووزنك وقياساتك نهائيًا. لا يمكن التراجع عن ذلك.","en":"Your meals, workouts, loads, weight and measurements will be erased for good. This cannot be undone."}
+{"fr":"Oui, tout effacer","ar":"نعم، امسح كل شيء","en":"Yes, erase everything"}
+{"fr":"C'est fait : tu repars de zéro. Bonne reprise !","ar":"تم: أنت تبدأ من الصفر. بالتوفيق!","en":"Done: you're starting from scratch. Good luck!"}
+{"fr":"Effacement impossible pour le moment. Réessaie.","ar":"تعذّر المسح حاليًا. حاول مرة أخرى.","en":"Couldn't erase right now. Try again."}
+{"fr":"C'est définitif : les données effacées ne pourront pas être récupérées.","ar":"هذا نهائي: لا يمكن استرجاع البيانات الممسوحة.","en":"This is permanent: erased data can't be recovered."}
+{"fr":"Tes repas : le journal alimentaire et les repas cochés « mangé ».","ar":"وجباتك: سجل الأكل والوجبات المؤشَّر عليها «أُكلت».","en":"Your meals: the food log and meals checked as \"eaten\"."}
+{"fr":"Tes séances : séries, charges, records et courbes de progression.","ar":"حصصك: المجموعات والأوزان والأرقام القياسية ومنحنيات التقدم.","en":"Your workouts: sets, loads, records and progress charts."}
+{"fr":"Ton poids et tes mensurations (et le % de masse grasse calculé avec).","ar":"وزنك وقياساتك (ونسبة الدهون المحسوبة بها).","en":"Your weight and measurements (and the body fat % calculated from them)."}
+{"fr":"Ce qui est gardé","ar":"ما سيتم الاحتفاظ به","en":"What is kept"}
+{"fr":"Ton compte, ton abonnement et ton coach.","ar":"حسابك واشتراكك ومدربك.","en":"Your account, your subscription and your coach."}
+{"fr":"Ton profil, ton objectif, ton programme et ton plan de repas.","ar":"ملفك وهدفك وبرنامجك وخطة وجباتك.","en":"Your profile, goal, program and meal plan."}
+{"fr":"L'eau, les pas, le sommeil, tes photos et tes messages.","ar":"الماء والخطوات والنوم وصورك ورسائلك.","en":"Water, steps, sleep, your photos and your messages."}
+{"fr":"Je comprends que ces données seront effacées définitivement.","ar":"أفهم أن هذه البيانات ستُمسح نهائيًا.","en":"I understand this data will be erased permanently."}
+{"fr":"Effacer mes données sportives","ar":"مسح بياناتي الرياضية","en":"Erase my fitness data"}
+{"fr":"Essaie avec mon code {} ({} jours offerts) : {}","ar":"جرّب بالكود ديالي {0} ({1} أيام هدية): {2}","en":"Try it with my code {0} ({1} free days): {2}"}
+{"fr":"Chaque ami qui s'inscrit avec ton code : 1 jour de Coach IA offert pour toi et pour lui.","ar":"كل صاحب تسجّل بالكود ديالك: نهار واحد ديال الكوتش الذكي هدية ليك وليه.","en":"Each friend who signs up with your code: 1 free day of AI Coach for you and for them."}
+{"fr":"Ton code promo","ar":"كود البرومو ديالك","en":"Your promo code"}
+{"fr":"Essaie avec mon code {} (1 jour offert) : {}","ar":"جرّب بالكود ديالي {0} (نهار هدية): {1}","en":"Try it with my code {0} (1 free day): {1}"}
+{"fr":"Bravo, tu as fait du bon boulot !","ar":"برافو، درتي خدمة زوينة!","en":"Well done, you did a great job!"}
+{"fr":"Ta semaine du {} au {} :","ar":"السيمانة ديالك من {0} حتى {1}:","en":"Your week from {0} to {1}:"}
+{"fr":"Régularité : {}/100. Continue comme ça 💪","ar":"الانتظام: {0}/100. كمّل هكا 💪","en":"Consistency: {0}/100. Keep it up 💪"}

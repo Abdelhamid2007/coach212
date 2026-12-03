@@ -468,6 +468,42 @@ void main() {
     expect(find.textContaining('Ton compte et tes données ont été supprimés'), findsOneWidget);
   });
 
+  testWidgets('mon compte : recommencer à zéro efface repas, séances, poids et mensurations', (tester) async {
+    final fake = FakeBackend()..addUser('c1', 'client');
+    fake.users['c1']!['coachMode'] = 'ia';
+    fake.profiles['c1'] = Profile().toJson();
+    fake.records['c1/food'] = {'f1': {'date': '2026-11-20', 'data': {'name': 'Msemen', 'kcal': 300}}};
+    fake.records['c1/session'] = {'s1': {'date': '2026-11-20', 'data': {'workout': 'Jambes'}}};
+    fake.records['c1/measurement'] = {'2026-11-20': {'date': '2026-11-20', 'data': {'weight': 80}}};
+    fake.records['c1/daylog'] = {'2026-11-20': {'date': '2026-11-20', 'data': {'mealsEaten': ['breakfast'], 'waterMl': 1500}}};
+    final session = await startAs(tester, fake, 'c1');
+    expect(session.client!.sessions, hasLength(1));
+    await tester.tap(find.byTooltip('Mon compte'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Recommencer à zéro');
+    expect(find.textContaining('Ton compte, ton abonnement et ton coach'), findsOneWidget);
+    final button = find.widgetWithText(FilledButton, 'Effacer mes données sportives');
+    await tester.scrollUntilVisible(button, 300, scrollable: _vertical());
+    expect(tester.widget<FilledButton>(button).onPressed, isNull); // case « Je comprends » pas cochée
+    await tapText(tester, 'Je comprends que ces données seront effacées définitivement.');
+    // Annuler dans la dernière confirmation : rien n'est effacé.
+    await tapText(tester, 'Effacer mes données sportives');
+    await tapText(tester, 'Annuler');
+    expect(fake.sportResets, 0);
+    await tapText(tester, 'Effacer mes données sportives');
+    await tester.tap(find.byKey(const Key('sport-reset-confirm')));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(fake.sportResets, 1);
+    final c = session.client!;
+    expect(c.sessions, isEmpty);
+    expect(c.foodEntries, isEmpty);
+    expect(c.measurements, isEmpty);
+    expect(c.dayLog('2026-11-20'), {'waterMl': 1500});
+    expect(session.user, isNotNull);
+    expect(find.textContaining('tu repars de zéro'), findsOneWidget);
+  });
+
   testWidgets('le propriétaire ne voit pas « Supprimer mon compte »', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     fake.admins.add('coach1');

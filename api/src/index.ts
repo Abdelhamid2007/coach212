@@ -23,6 +23,7 @@ import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, set
 import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
 import { planPrices, platformPublicRoutes, platformRoutes, readSettings } from './platform';
 import { deleteAccount } from './account';
+import { resetSportData } from './sport_reset';
 import { credentialPublicRoutes, credentialRoutes, validEmail, validPassword } from './credentials';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
@@ -454,6 +455,16 @@ app.post('/me/account/delete', async (c) => {
   const done = await deleteAccount(c.env, me.sub);
   if (!done) return c.json({ error: 'Compte introuvable' }, 404);
   return c.json({ ok: true, ...done });
+});
+
+// « Recommencer à zéro » : le client efface ses repas, séances, poids et mensurations (voir src/sport_reset.ts).
+// `confirm: true` obligatoire pour qu'un appel par erreur n'efface rien.
+app.post('/me/sport-data/reset', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
+  const b = await c.req.json<any>().catch(() => ({}));
+  if (b?.confirm !== true) return bad('Confirmation manquante');
+  return c.json({ ok: true, ...(await resetSportData(c.env.DB, me.sub)) });
 });
 
 // Renouvelle le jeton (30 jours) : l'app l'appelle à l'ouverture pour rester connectée.
