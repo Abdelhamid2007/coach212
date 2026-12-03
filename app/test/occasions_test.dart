@@ -27,6 +27,30 @@ void main() {
     expect(occasionDayTargets(base, p).kcal, base.kcal);
   });
 
+  test('Aïd al-Adha : conseils viande et abats, adaptés à la santé', () {
+    expect(occasionTips(Occasion.mariage, p), isEmpty);
+    final tips = occasionTips(Occasion.aidAdha, p);
+    expect(tips.any((t) => t.contains('Boulfaf')), isTrue);
+    expect(tips.any((t) => t.startsWith('Cholestérol')), isFalse);
+    final chol = Profile.fromJson(p.toJson())..conditions = [Condition.cholesterol, Condition.grossesse];
+    final tipsChol = occasionTips(Occasion.aidAdha, chol);
+    expect(tipsChol.any((t) => t.startsWith('Cholestérol')), isTrue);
+    expect(tipsChol.any((t) => t.startsWith('Grossesse')), isTrue);
+    expect(Occasion.parse('aid'), Occasion.aid);
+  });
+
+  testWidgets('Aïd al-Adha : la carte du jour affiche les conseils', (tester) async {
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.profiles['client1'] = p.toJson();
+    await startAs(tester, fake, 'client1');
+    await tapText(tester, 'Une occasion aujourd\'hui ?');
+    await tester.tap(find.byKey(const ValueKey('occasion_aidAdha')));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+    await tester.pumpAndSettle();
+    expect(find.text('Aïd al-Adha : profite !'), findsOneWidget);
+    expect(find.textContaining('Boulfaf (foie)'), findsOneWidget);
+  });
+
   testWidgets('le client prévient d\'un mariage : objectif et repas s\'adaptent', (tester) async {
     final fake = FakeBackend()..addUser('client1', 'client');
     fake.profiles['client1'] = p.toJson();
