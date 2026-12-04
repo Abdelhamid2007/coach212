@@ -1,0 +1,47 @@
+{"fr": "Bien récupéré", "ar": "استرجاع جيد", "en": "Well recovered"}
+{"fr": "Charges proposées -10 %, pas de séries lourdes (3-5 reps), 30 s de repos en plus. Garde 2 répétitions en réserve.", "ar": "الأوزان المقترحة -10 %، بدون مجموعات ثقيلة (3-5 تكرارات)، 30 ثانية راحة إضافية. احتفظ بتكرارين احتياطيين.", "en": "Suggested loads -10%, no heavy sets (3-5 reps), 30 s more rest. Keep 2 reps in reserve."}
+{"fr": "Charges proposées -20 %, une série de moins par exercice, fractionné réduit de moitié, 30 s de repos en plus. Pas d'échec musculaire.", "ar": "الأوزان المقترحة -20 %، مجموعة أقل في كل تمرين، التمارين المتقطعة إلى النصف، 30 ثانية راحة إضافية. بدون الوصول إلى الفشل العضلي.", "en": "Suggested loads -20%, one set less per exercise, intervals cut by half, 30 s more rest. No training to failure."}
+{"fr": "Dette de sommeil : {} h manquées ces 3 dernières nuits", "ar": "دين النوم: {0} ساعات ناقصة في الليالي الثلاث الأخيرة", "en": "Sleep debt: {0} h missed over the last 3 nights"}
+{"fr": "Nuit notée « {} »", "ar": "ليلة مقيّمة « {0} »", "en": "Night rated \"{0}\""}
+{"fr": "Sommeil agité d'après ta montre", "ar": "نوم مضطرب حسب ساعتك", "en": "Restless sleep according to your watch"}
+{"fr": "Séance allégée : nuit un peu courte", "ar": "حصة مخففة: ليلة قصيرة نوعًا ما", "en": "Lighter workout: a bit of a short night"}
+{"fr": "Séance de récupération : mauvaise nuit", "ar": "حصة استرجاع: ليلة سيئة", "en": "Recovery workout: bad night"}
+{"fr": "Ta séance reste telle que prévue.", "ar": "حصتك تبقى كما هو مخطط.", "en": "Your workout stays as planned."}
+{"fr": "Tu as signalé avoir mal dormi", "ar": "أشرت إلى أنك نمت بشكل سيئ", "en": "You reported sleeping badly"}
+{"fr": "{} h de sommeil pour {} h visées", "ar": "{0} ساعات نوم من أصل {1} ساعات مستهدفة", "en": "{0} h of sleep for a {1} h goal"}
+{"fr": "Très mauvaise", "ar": "سيئة جدًا", "en": "Very bad"}
+{"fr": "Mauvaise", "ar": "سيئة", "en": "Bad"}
+{"fr": "Bonne", "ar": "جيدة", "en": "Good"}
+{"fr": "Excellente", "ar": "ممتازة", "en": "Excellent"}
+{"fr": "{} (allégée sommeil)", "ar": "{0} (مخففة بسبب النوم)", "en": "{0} (lighter, sleep)"}
+{"fr": "Mauvaise nuit : pas d'échec, charges -20 %", "ar": "ليلة سيئة: بدون فشل عضلي، الأوزان -20 %", "en": "Bad night: no failure, loads -20%"}
+{"fr": "Nuit courte : 2 répétitions en réserve", "ar": "ليلة قصيرة: تكراران احتياطيان", "en": "Short night: 2 reps in reserve"}
+{"fr": "Allégée de {} % après ta nuit.", "ar": "مخففة بنسبة {0} % بعد ليلتك.", "en": "Lowered by {0}% after your night."}
+{"fr": "7 dernières nuits", "ar": "آخر 7 ليالٍ", "en": "Last 7 nights"}
+{"fr": "Alléger ma séance", "ar": "خفف حصتي", "en": "Lighten my workout"}
+{"fr": "Bien récupéré ({}/100) : séance normale", "ar": "استرجاع جيد ({0}/100): حصة عادية", "en": "Well recovered ({0}/100): normal workout"}
+{"fr": "Combien d'heures as-tu dormi ?", "ar": "كم ساعة نمت؟", "en": "How many hours did you sleep?"}
+{"fr": "Comment as-tu dormi ?", "ar": "كيف نمت؟", "en": "How did you sleep?"}
+{"fr": "D'après ta montre : {}", "ar": "حسب ساعتك: {0}", "en": "According to your watch: {0}"}
+{"fr": "Enregistrer ma nuit", "ar": "حفظ ليلتي", "en": "Save my night"}
+{"fr": "Garder ma séance normale", "ar": "الاحتفاظ بحصتي العادية", "en": "Keep my normal workout"}
+{"fr": "Health Connect", "ar": "Health Connect", "en": "Health Connect"}
+{"fr": "Ma nuit", "ar": "ليلتي", "en": "My night"}
+{"fr": "Modifier ma nuit", "ar": "تعديل ليلتي", "en": "Edit my night"}
+{"fr": "Note ta nuit : ta séance s'allège toute seule si elle a été mauvaise.", "ar": "سجّل ليلتك: تخف حصتك تلقائيًا إذا كانت سيئة.", "en": "Log your night: your workout gets lighter on its own if it was bad."}
+{"fr": "Note tes nuits pour voir ta moyenne.", "ar": "سجّل لياليك لترى معدلك.", "en": "Log your nights to see your average."}
+{"fr": "Noter", "ar": "سجّل", "en": "Log"}
+{"fr": "Nuit enregistrée", "ar": "تم حفظ الليلة", "en": "Night saved"}
+{"fr": "Objectif {} h · coucher conseillé {}", "ar": "الهدف {0} س · وقت النوم المقترح {1}", "en": "Goal {0} h · suggested bedtime {1}"}
+{"fr": "Pas de séance aujourd'hui : profite-en pour récupérer.", "ar": "لا حصة اليوم: استغلها للاسترجاع.", "en": "No workout today: use it to recover."}
+{"fr": "Profond {} min · paradoxal {} min · léger {} min · éveillé {} min", "ar": "عميق {0} د · حالم {1} د · خفيف {2} د · مستيقظ {3} د", "en": "Deep {0} min · REM {1} min · light {2} min · awake {3} min"}
+{"fr": "Récupération {}/100 · {}", "ar": "الاسترجاع {0}/100 · {1}", "en": "Recovery {0}/100 · {1}"}
+{"fr": "Séance allégée pour aujourd'hui", "ar": "حصة مخففة لليوم", "en": "Lighter workout for today"}
+{"fr": "Séance normale gardée malgré ta nuit", "ar": "تم الاحتفاظ بالحصة العادية رغم ليلتك", "en": "Normal workout kept despite your night"}
+{"fr": "Séance normale pour aujourd'hui", "ar": "حصة عادية لليوم", "en": "Normal workout for today"}
+{"fr": "Ton coach garde ta séance telle que prévue.", "ar": "مدربك يحتفظ بحصتك كما هي مخططة.", "en": "Your coach keeps your workout as planned."}
+{"fr": "Moyenne {} h", "ar": "المعدل {0} س", "en": "Average {0} h"}
+{"fr": "pas de dette de sommeil", "ar": "لا دين نوم", "en": "no sleep debt"}
+{"fr": "dette {} h sur la semaine", "ar": "دين {0} س خلال الأسبوع", "en": "{0} h debt over the week"}
+{"fr": "Charges -10 à -20 % et une série de moins selon la nuit ; le client peut garder sa séance normale", "ar": "الأوزان من -10 إلى -20 % ومجموعة أقل حسب الليلة؛ يمكن للعميل الاحتفاظ بحصته العادية", "en": "Loads -10 to -20% and one set less depending on the night; the client can keep the normal workout"}
+{"fr": "Règle : mauvaise nuit = séance allégée", "ar": "قاعدة: ليلة سيئة = حصة مخففة", "en": "Rule: bad night = lighter workout"}

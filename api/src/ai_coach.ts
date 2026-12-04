@@ -453,6 +453,7 @@ export function buildClientSummary(r: ClientRecords, before: MacroTargets, today
       pas: typeof log.steps === 'number' ? Math.round(log.steps) : null,
       eauMl: typeof log.waterMl === 'number' ? Math.round(log.waterMl) : null,
       sommeilH: typeof log.sleepHours === 'number' ? r1(log.sleepHours) : null,
+      ...(typeof log.sleepQuality === 'number' ? { sommeilQualite5: log.sleepQuality } : {}),
       seance: log.workoutDone === true || r.sessions.some((s) => s.date === date),
       mode: log.context?.mode ?? null,
       jeune: log.context?.fasting === true,
