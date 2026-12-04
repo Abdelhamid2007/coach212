@@ -1,0 +1,24 @@
+# Compile l'APK Android quand le code natif change (Kotlin, manifeste, Gradle) : une erreur
+# est vue dans la pull request, avant que le déploiement sur main ne produise un APK cassé.
+name: Build Android
+
+on:
+  pull_request:
+    paths:
+      - 'app/android/**'
+      - 'app/pubspec.yaml'
+      - '.github/workflows/android-check.yml'
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.1, channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter build apk --debug --dart-define=APP_BUILD=1

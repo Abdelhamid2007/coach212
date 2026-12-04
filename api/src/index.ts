@@ -25,6 +25,7 @@ import { planPrices, platformPublicRoutes, platformRoutes, readSettings } from '
 import { deleteAccount } from './account';
 import { resetSportData } from './sport_reset';
 import { credentialPublicRoutes, credentialRoutes, validEmail, validPassword } from './credentials';
+import { appUpdateRoutes, type UpdateEnv } from './app_update';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
 import {
   generateAuthenticationOptions,
@@ -33,7 +34,7 @@ import {
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
 
-export interface Env {
+export interface Env extends UpdateEnv {
   DB: D1Database;
   /** Facultatif : sans R2, les photos sont stockées dans D1. */
   PHOTOS?: R2Bucket;
@@ -339,6 +340,8 @@ app.route('/', stripePublicRoutes());
 app.route('/', cmiPublicRoutes());
 // ---------- Abonnement Coach212 des coachs payé par carte : page CMI et callback de la plateforme ----------
 app.route('/', platformPublicRoutes());
+// ---------- Mise à jour de l'app Android hors Play Store (temporaire, voir app_update.ts) ----------
+app.route('/', appUpdateRoutes());
 
 // ---------- Tout ce qui suit demande un jeton ----------
 app.use('*', async (c, next) => {

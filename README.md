@@ -106,6 +106,17 @@ app/   Application Flutter (web + Android)
 5. Optionnel : `npx wrangler secret put PEXELS_KEY` (clé gratuite sur pexels.com) pour plus de photos de plats.
 6. Scan de produits (API Limpide) : ajouter `coach212:<clé>` au secret `API_KEYS` du Worker Limpide, puis dans `api/` : `npx wrangler secret put LIMPIDE_API_KEY` (ou tableau de bord Cloudflare > Workers & Pages > `coach212-api` > Settings > Variables and Secrets > type Secret). La clé reste dans le Worker, jamais dans l'app ni dans le dépôt. Le Worker appelle Limpide par la liaison de service `LIMPIDE` (`wrangler.toml`), car Cloudflare bloque un appel direct entre deux Workers du même compte (erreur 1042).
 
+## Mises à jour de l'app Android (avant le Play Store, temporaire)
+
+L'app Android vérifie elle-même s'il existe un APK plus récent et propose **« Mettre à jour »** : à l'ouverture et au retour dans l'app (au plus toutes les 3 h), et dans **Mon compte > Version** (« Rechercher une mise à jour »). Le bouton télécharge l'APK avec la progression puis ouvre l'installeur Android ; la première fois, Android demande d'autoriser l'installation depuis Coach212. « Plus tard » ne repropose pas la même version pendant 24 h. Les données restent sur le compte.
+
+- L'APK installé connaît son numéro (`--dart-define=APP_BUILD=<numéro du workflow>`, mis par `deploy.yml`) ; un build local (0) ne cherche jamais de mise à jour.
+- Le dépôt est privé : le téléphone ne lit pas GitHub. L'API lit la dernière release (`GET /app/android/latest`, cache 5 min) avec un jeton en lecture seule et redirige le téléchargement vers le lien signé de GitHub (`GET /app/android/apk`) : le jeton ne quitte jamais le serveur (`api/src/app_update.ts`).
+- **Mise en place, une seule fois** : créer un jeton GitHub *fine-grained* (github.com > Settings > Developer settings > Fine-grained tokens), accès au seul dépôt `coach212`, permission **Contents : Read-only**, puis l'ajouter dans les secrets du dépôt sous le nom `RELEASES_TOKEN`. Le déploiement le copie dans l'API (`GITHUB_RELEASES_TOKEN`). Sans lui, rien n'est proposé.
+- Seuls les APK construits après cette version savent se mettre à jour : installer une dernière fois l'APK à la main.
+
+**Couper** (passage au Play Store / App Store) : `APP_SELF_UPDATE = "off"` dans `[vars]` de `api/wrangler.toml` (plus rien n'est proposé, même aux anciens APK), et construire l'app avec `--dart-define=SELF_UPDATE=false`. **Retirer** le code ensuite : `app/lib/core/app_update.dart`, `app/lib/services/app_update.dart`, `app/lib/services/apk_installer*.dart`, `app/lib/ui/app_update.dart` (et leurs appels dans `main.dart` et `settings_screen.dart`), le canal `coach212/app_update` de `MainActivity.kt`, `UpdateFileProvider.kt`, `res/xml/update_paths.xml`, le `<provider>` et la permission `REQUEST_INSTALL_PACKAGES` du manifeste (le Play Store la refuse), `api/src/app_update.ts` et l'étape « Jeton des releases » de `deploy.yml`.
+
 ## Développement local
 
 ```bash
