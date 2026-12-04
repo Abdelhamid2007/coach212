@@ -173,6 +173,7 @@ class Notifications {
 
   String _channelName(String kind) => switch (kind) {
         'eau' => tr('Rappels eau'),
+        'ramadan' => tr('Rappels ftour et shour'),
         'seance' => tr('Rappels entraînement'),
         'pesee' => tr('Rappel pesée'),
         'coucher' => tr('Rappel coucher'),

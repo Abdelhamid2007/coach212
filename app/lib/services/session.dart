@@ -169,7 +169,8 @@ class ClientData extends ChangeNotifier {
     for (var i = -1; i < days; i++) {
       final d = DateTime(today.year, today.month, today.day + i);
       final t = targets(d);
-      list.add((d, remindersForDay(p, dayContext(d), t.waterMl, date: d, drunkMl: waterDrunk(d), fromMinutes: waterRemindersFrom(d, n))));
+      list.add((d, remindersForDay(p, dayContext(d), t.waterMl, date: d, drunkMl: waterDrunk(d), fromMinutes: waterRemindersFrom(d, n),
+          nextDayFasting: dayContext(d.add(const Duration(days: 1))).fasting)));
       if (((dayLog(isoDate(d))['waterMl'] as num?) ?? 0) >= t.waterMl) waterDone.add(d);
     }
     return timedReminders(list, now: n, wakeTime: p.wakeTime, disabledKinds: remindersOff, waterDoneDays: waterDone, city: p.city);
