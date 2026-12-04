@@ -1,13 +1,56 @@
+# Tests des pull requests, limités à ce qui a changé pour rester dans le quota gratuit de GitHub Actions.
+# Pas de relance sur main après la fusion : la pull request a déjà été testée.
 name: Tests
 
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths:
+      - 'api/**'
+      - 'app/**'
+      - 'tool/shorts/**'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read # liste des fichiers modifiés de la pull request
+
+# Un nouveau push sur la même pull request annule les tests encore en cours de l'ancien.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  api:
+  changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.f.outputs.api }}
+      app: ${{ steps.f.outputs.app }}
+      tool: ${{ steps.f.outputs.tool }}
+    steps:
+      - id: f
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            printf 'api=true\napp=true\ntool=true\n' >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename')
+          all=false; grep -q '^\.github/workflows/ci\.yml$' <<<"$files" && all=true
+          api=$all; grep -q '^api/' <<<"$files" && api=true
+          app=$all; grep -q '^app/' <<<"$files" && app=true
+          tool=$all; grep -q '^tool/shorts/' <<<"$files" && tool=true
+          printf 'api=%s\napp=%s\ntool=%s\n' "$api" "$app" "$tool" >> "$GITHUB_OUTPUT"
+
+  api:
+    needs: changes
+    if: ${{ needs.changes.outputs.api == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults: { run: { working-directory: api } }
     steps:
       - uses: actions/checkout@v4
@@ -18,7 +61,10 @@ jobs:
       - run: npm test
 
   app:
+    needs: changes
+    if: ${{ needs.changes.outputs.app == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +75,10 @@ jobs:
       - run: flutter test
 
   tool:
+    needs: changes
+    if: ${{ needs.changes.outputs.tool == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
