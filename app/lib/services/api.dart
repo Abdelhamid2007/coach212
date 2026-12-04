@@ -479,6 +479,19 @@ class Api {
     final res = await http.Response.fromStream(await _http.send(req));
     return _decode(res) as Map<String, dynamic>;
   }
+  /// « Mes analyses » : photos (4 pages max.) ou PDF d'analyses de sang, de scan DEXA ou de test InBody.
+  /// L'API renvoie les valeurs lues ; rien n'est gardé ni écrit dans le profil.
+  Future<Map<String, dynamic>> readHealthDoc(String uid, List<(Uint8List, String)> files, String kind) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$base/users/$uid/health-doc'))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..fields['kind'] = kind
+      ..fields['lang'] = appLang.name;
+    for (final (bytes, name) in files) {
+      req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: name));
+    }
+    final res = await http.Response.fromStream(await _http.send(req));
+    return _decode(res) as Map<String, dynamic>;
+  }
   /// Analyse d'un panier (20 codes-barres max) : produits, alertes et résumé.
   Future<Map<String, dynamic>> scanBasket(String uid, List<String> codes) async =>
       await post('/users/$uid/scan/batch', {'barcodes': codes}) as Map<String, dynamic>;

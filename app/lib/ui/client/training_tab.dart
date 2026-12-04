@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/alternatives.dart';
 import '../../core/countdown.dart';
+import '../../core/recovery.dart';
 import '../../core/session_summary.dart';
 import '../../core/daily.dart';
 import '../../core/models.dart';
@@ -22,6 +23,7 @@ import '../exercise_video.dart';
 import '../onboarding.dart';
 import '../strength_widgets.dart';
 import 'session_summary_screen.dart';
+import 'sleep_sheet.dart';
 import 'week_plan.dart';
 import '../exercise_animation.dart';
 import '../../core/exercise_anim.dart';
@@ -60,6 +62,7 @@ class TrainingTab extends StatelessWidget {
           ),
         )
       else ...[
+        if (!done) RecoveryCard(client: client, date: date),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -308,7 +311,14 @@ class _LiveSessionState extends State<LiveSession> {
   late final List<List<ExercisePerf>> history = [for (final e in items) exerciseHistory(widget.client.sessions, e.exerciseId)];
   late final List<Suggestion?> suggestions = [for (var i = 0; i < items.length; i++) _suggest(i)];
 
-  Suggestion? _suggest(int i) => suggestForSession(items[i], history[i].lastOrNull, widget.client.aiLoads[items[i].exerciseId]);
+  Suggestion? _suggest(int i) {
+    final s = suggestForSession(items[i], history[i].lastOrNull, widget.client.aiLoads[items[i].exerciseId]);
+    // Mauvaise nuit : charge proposée allégée (-10 % ou -20 %).
+    final factor = widget.client.appliedRecovery(widget.date)?.loadFactor ?? 1;
+    if (s == null || factor >= 1 || s.weight <= 0) return s;
+    return Suggestion(lightenLoad(s.weight, factor), s.reps,
+        '${s.reason} ${tr('Allégée de ${((1 - factor) * 100).round()} % après ta nuit.')}');
+  }
 
   /// Minuteur affiché (null : aucun).
   Countdown? countdown;

@@ -18,6 +18,7 @@ import { CHAT_DAILY_LIMIT, CHAT_MAX_CHARS, chatClient, chatJson, sendChat, sentT
 import { applyReferral, referralInfo } from './referral';
 import { aiAccess } from './ai_plan';
 import { allowedEndpoint, sendDuePushes, sendPush, vapidKeys } from './webpush';
+import { DOC_DAILY_LIMIT, healthDocClient, isPdf, MAX_IMAGE_BYTES, MAX_PAGES, MAX_PDF_BYTES, parseHealthDoc, type DocFile } from './health_doc';
 import { DAILY_LIMIT, foodPhotoClient, friendlyError, giveBackSlot, MAX_BYTES, sniffImageType, takeDailySlot } from './food_photo';
 import { acceptsCards, MAX_FEE_PERCENT, parseFeePercent, platformFeePercent, setPlatformFeePercent, stripeConfigured, stripePublicRoutes, stripeRoutes } from './stripe';
 import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
@@ -69,7 +70,8 @@ type Vars = { user: Claims };
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
 // swap : exercices remplacés par le client pour ses prochaines séances (appareil absent dans sa salle).
-const RECORD_KINDS = new Set(['measurement', 'daylog', 'food', 'checkin', 'session', 'photo', 'basket', 'swap']);
+// healthdoc : valeurs d'analyses, de scan DEXA ou de test InBody validées par le client (le document n'est pas gardé).
+const RECORD_KINDS = new Set(['measurement', 'daylog', 'food', 'checkin', 'session', 'photo', 'basket', 'swap', 'healthdoc']);
 const PLAN_KINDS = new Set(['nutrition', 'training', 'targets', 'challenges', 'loads']);
 const ID_RE = /^[A-Za-z0-9_\-:.]{1,80}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -1713,6 +1715,53 @@ app.post('/users/:uid/food-photo', async (c) => {
     await giveBackSlot(c.env.DB, uid, day);
     console.error('food-photo', e);
     return c.json({ error: friendlyError(e) }, 502);
+  }
+});
+
+// « Mes analyses » : analyses de sang, scan DEXA ou test InBody en photos (4 pages max.) ou en PDF.
+// Réservé au client lui-même. Le document n'est pas gardé ; rien n'est écrit dans le profil ici :
+// l'app montre ancien et nouveau, et le client accepte champ par champ.
+app.post('/users/:uid/health-doc', async (c) => {
+  const uid = c.req.param('uid');
+  if (c.get('user').sub !== uid) return c.json({ error: 'Accès refusé' }, 403);
+  if (!c.env.ANTHROPIC_API_KEY) return c.json({ error: "La lecture des documents n'est pas encore activée." }, 503);
+  if (!(await aiAccess(c.env.DB, uid))) return aiExpired(c);
+  const form = await c.req.formData().catch(() => null);
+  const raw = (form?.getAll('file') ?? []).filter((f) => typeof f !== 'string') as unknown as File[];
+  if (!raw.length) return bad('Document manquant');
+  if (raw.length > MAX_PAGES) return bad(`${MAX_PAGES} pages au plus : envoie seulement les pages des résultats.`);
+  const files: DocFile[] = [];
+  for (const f of raw) {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    if (isPdf(bytes)) {
+      if (raw.length > 1) return bad('Envoie le PDF seul, sans photos.');
+      if (bytes.length > MAX_PDF_BYTES) return bad('PDF trop lourd (10 Mo max.)');
+      files.push({ mediaType: 'application/pdf', data: toBase64(bytes) });
+      continue;
+    }
+    if (bytes.length > MAX_IMAGE_BYTES) return bad('Photo trop lourde (5 Mo max. par page)');
+    const type = sniffImageType(bytes);
+    if (!type) return bad('Format non pris en charge : envoie des photos (JPEG, PNG) ou un PDF.');
+    files.push({ mediaType: type, data: toBase64(bytes) });
+  }
+  const kind = String(form?.get('kind') ?? '');
+  const day = today();
+  const settings = await readSettings(c.env.DB);
+  if (await overAiBudget(c.env.DB, uid, budgetFrom(settings))) return c.json({ error: BUDGET_MESSAGE, code: 'ai_budget' }, 429);
+  if (!(await takeDailySlot(c.env.DB, uid, day, DOC_DAILY_LIMIT, 'health_doc_usage'))) {
+    return c.json({ error: `Tu as importé ${DOC_DAILY_LIMIT} documents aujourd'hui : réessaie demain.` }, 429);
+  }
+  try {
+    const read = healthDocClient(c.env.ANTHROPIC_API_KEY, modelFor(settings, 'photo'));
+    const row = await c.env.DB.prepare('SELECT lang FROM users WHERE id=?').bind(uid).first<any>();
+    const lang = parseLang(form?.get('lang') ?? row?.lang);
+    const { raw: out, model, usage } = await read(files, kind, langInstruction(lang));
+    await recordAiUsage(c.env.DB, uid, 'photo', model, usage);
+    return c.json({ ...parseHealthDoc(out, day), model });
+  } catch (e) {
+    await giveBackSlot(c.env.DB, uid, day, 'health_doc_usage');
+    console.error('health-doc', e);
+    return c.json({ error: friendlyError(e).replace('de la photo', 'du document').replace('de photo', 'de document') }, 502);
   }
 });
 

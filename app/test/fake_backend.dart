@@ -18,6 +18,9 @@ class FakeBackend {
   int aiRuns = 0;
   /// Calories d'après photo : réponse renvoyée et précisions reçues.
   Map<String, dynamic>? foodPhoto;
+  /// Réponse de /health-doc (« Mes analyses ») ; null = lecture pas activée.
+  Map<String, dynamic>? healthDoc;
+  final healthDocKinds = <String>[];
   final foodPhotoHints = <String>[];
   String? currentUser;
   /// Discussion avec le Coach IA : messages échangés et réponse renvoyée.
@@ -441,6 +444,10 @@ class FakeBackend {
         if (suspended && seg.first == 'users') return json({'error': 'Accès suspendu : abonnement à régler', 'code': 'subscription_suspended'}, 402);
         if (seg.first == 'images') return json([]);
         if (path == '/coach/ai-check') return json({'ok': true, 'model': 'claude-opus-5-5'});
+        if (seg.first == 'users' && seg.length == 3 && seg[2] == 'health-doc') {
+          healthDocKinds.add(RegExp(r'name="kind"\r\n\r\n([^\r]*)').firstMatch(latin1.decode(req.bodyBytes))?.group(1) ?? '');
+          return healthDoc == null ? json({'error': "La lecture des documents n'est pas encore activée."}, 503) : json(healthDoc);
+        }
         if (seg.first == 'users' && seg.length == 3 && seg[2] == 'food-photo') {
           foodPhotoHints.add(RegExp(r'name="hint"\r\n\r\n([^\r]*)').firstMatch(latin1.decode(req.bodyBytes))?.group(1) ?? '');
           return foodPhoto == null ? json({'error': "L'analyse de photo n'est pas encore activée."}, 503) : json(foodPhoto);

@@ -185,9 +185,11 @@ class Profile {
     this.cycleLength = 28,
     this.budget = false,
     this.ramadanActive = false,
+    this.ramadanTraining = 'apres',
     this.stepsGoal,
     Map<String, String>? foodSwaps,
     this.weekPlan,
+    this.bodyFat,
   })  : foodSwaps = foodSwaps ?? {},
         equipment = equipment ?? [Equipment.aucun],
         allergies = allergies ?? [],
@@ -240,12 +242,17 @@ class Profile {
   bool budget;
   /// Le client est actuellement en période de Ramadan (proposé en mode jeûne chaque jour).
   bool ramadanActive;
+  /// Séance pendant le Ramadan : 'apres' (1 h 30 après le ftour) ou 'avant' (finie juste avant le ftour).
+  String ramadanTraining;
   /// Cible de pas par jour choisie par le client (sinon calculée selon l'objectif et le jour).
   int? stepsGoal;
   /// Alternatives choisies par le client pour tous ses repas (aliment introuvable → remplaçant).
   Map<String, String> foodSwaps;
   /// Planning de la semaine choisi dans les réglages (null = jours répartis automatiquement).
   WeekPlan? weekPlan;
+  /// % de masse grasse mesuré (DEXA, plis cutanés, InBody) et accepté par le client : les calories
+  /// partent alors de la masse maigre (Katch-McArdle) tant que la mesure a moins de 180 jours.
+  MeasuredBodyFat? bodyFat;
 
   bool has(Condition c) => conditions.contains(c);
 
@@ -286,9 +293,11 @@ class Profile {
         'cycleLength': cycleLength,
         if (budget) 'budget': true,
         'ramadanActive': ramadanActive,
+        if (ramadanTraining != 'apres') 'ramadanTraining': ramadanTraining,
         if (stepsGoal != null) 'stepsGoal': stepsGoal,
         if (foodSwaps.isNotEmpty) 'foodSwaps': foodSwaps,
         if (weekPlan != null) 'weekPlan': weekPlan!.toJson(),
+        if (bodyFat != null) 'bodyFat': bodyFat!.toJson(),
       };
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
@@ -328,13 +337,30 @@ class Profile {
         cycleLength: ((j['cycleLength'] as num?)?.toInt() ?? 28).clamp(21, 40),
         budget: j['budget'] as bool? ?? false,
         ramadanActive: j['ramadanActive'] as bool? ?? false,
+        ramadanTraining: j['ramadanTraining'] as String? ?? 'apres',
         stepsGoal: (j['stepsGoal'] as num?)?.toInt(),
         foodSwaps: {
           for (final e in ((j['foodSwaps'] as Map?) ?? const {}).entries)
             if (e.key is String && e.value is String) e.key as String: e.value as String,
         },
         weekPlan: WeekPlan.fromJson(j['weekPlan']),
+        bodyFat: MeasuredBodyFat.fromJson(j['bodyFat']),
       );
+}
+
+/// Masse grasse mesurée : % , méthode (dexa, plis, inbody) et date du test (AAAA-MM-JJ).
+class MeasuredBodyFat {
+  const MeasuredBodyFat({required this.pct, required this.source, required this.date});
+  final double pct;
+  final String source;
+  final String date;
+
+  Map<String, dynamic> toJson() => {'pct': pct, 'source': source, 'date': date};
+
+  static MeasuredBodyFat? fromJson(Object? j) {
+    if (j is! Map || j['pct'] is! num || j['date'] is! String) return null;
+    return MeasuredBodyFat(pct: (j['pct'] as num).toDouble(), source: j['source'] as String? ?? '', date: j['date'] as String);
+  }
 }
 
 /// Contexte d'une journée : mode choisi + séance prévue.

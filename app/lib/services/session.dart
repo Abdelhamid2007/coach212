@@ -25,6 +25,7 @@ import 'biometric.dart';
 import 'health_sync.dart';
 import 'notifications.dart';
 import 'offline.dart';
+import '../core/recovery.dart';
 import '../core/wellbeing.dart';
 import 'passkey.dart';
 
@@ -165,6 +166,8 @@ class ClientData extends ChangeNotifier {
       api.plan(uid, 'loads').catchError((_) => null),
       // Abonnement Coach IA (hors ligne ou API ancienne : pas de blocage).
       api.aiPlan().then<Map<String, dynamic>?>((v) => v).catchError((_) => aiPlan),
+      // « Mes analyses » (toléré si l'API ne les a pas encore).
+      api.records(uid, 'healthdoc').catchError((_) => <Map<String, dynamic>>[]),
     ]);
     return {
       'profile': results[0],
@@ -184,6 +187,7 @@ class ClientData extends ChangeNotifier {
       'swap': results[14],
       'loads': results[15],
       'aiPlan': results[16],
+      'healthdoc': results[17],
     };
   }
 
@@ -216,6 +220,7 @@ class ClientData extends ChangeNotifier {
     checkins = _list(raw['checkin']);
     sessions = _list(raw['session']);
     photos = _list(raw['photo']);
+    healthDocs = _list(raw['healthdoc']);
     baskets = _list(raw['basket']);
     challenges = Challenge.listFromPlan(_map(raw['challenges']));
     split = TrainingSplit.values.firstWhere((s) => s.name == raw['split'], orElse: () => TrainingSplit.auto);
@@ -239,6 +244,7 @@ class ClientData extends ChangeNotifier {
         'checkin': checkins,
         'session': sessions,
         'photo': photos,
+        'healthdoc': healthDocs,
         'basket': baskets,
         'challenges': {'items': [for (final c in challenges) c.toJson()]},
         'split': split.name,
@@ -415,7 +421,8 @@ class ClientData extends ChangeNotifier {
     for (var i = -1; i < days; i++) {
       final d = DateTime(today.year, today.month, today.day + i);
       final t = targets(d);
-      list.add((d, remindersForDay(p, dayContext(d), t.waterMl, date: d, drunkMl: waterDrunk(d), fromMinutes: waterRemindersFrom(d, n))));
+      list.add((d, remindersForDay(p, dayContext(d), t.waterMl, date: d, drunkMl: waterDrunk(d), fromMinutes: waterRemindersFrom(d, n),
+          nextDayFasting: dayContext(d.add(const Duration(days: 1))).fasting)));
       if (((dayLog(isoDate(d))['waterMl'] as num?) ?? 0) >= t.waterMl) waterDone.add(d);
     }
     return timedReminders(list, now: n, wakeTime: p.wakeTime, disabledKinds: remindersOff, waterDoneDays: waterDone, city: p.city);
@@ -512,8 +519,11 @@ class ClientData extends ChangeNotifier {
 
   static int? _workoutIndexByName(List<Workout> workouts, Object? name) {
     if (name is! String) return null;
-    // Séance adaptée au jeûne : « Jambes (adaptée jeûne) ».
-    final base = name.endsWith(' (adaptée jeûne)') ? name.substring(0, name.length - ' (adaptée jeûne)'.length) : name;
+    // Séance adaptée au jeûne ou au sommeil : « Jambes (adaptée jeûne) », « Jambes (allégée sommeil) ».
+    var base = name;
+    for (final suffix in [sleepWorkoutSuffix, ' (adaptée jeûne)']) {
+      if (base.endsWith(suffix)) base = base.substring(0, base.length - suffix.length);
+    }
     final i = workouts.indexWhere((w) => w.name == base);
     return i < 0 ? null : i;
   }
@@ -538,7 +548,44 @@ class ClientData extends ChangeNotifier {
     if (prog.workouts.isEmpty) return null;
     final w = applySwaps(prog.workouts[chosenWorkoutIndex(date) ?? plannedWorkoutIndex(date)], {...swaps, ...daySwaps(date)});
     final lighten = ctx.fasting && (coachRules['fastingLight'] ?? true) == true;
-    return lighten ? adaptWorkoutForDay(w, ctx) : w;
+    final adapted = lighten ? adaptWorkoutForDay(w, ctx) : w;
+    final r = appliedRecovery(date);
+    return r == null ? adapted : adaptWorkoutForRecovery(adapted, r);
+  }
+
+  /// Nuit qui se termine ce jour-là (saisie ou importée de Health Connect).
+  SleepNight? sleepNight(DateTime date) => SleepNight.fromLog(dayLog(isoDate(date)));
+
+  /// Récupération du jour : la nuit, la dette des 3 nuits d'avant et le « mal dormi » signalé.
+  Recovery recovery(DateTime date) => assessRecovery(
+        night: sleepNight(date),
+        previous: [for (var i = 1; i <= 3; i++) sleepNight(date.subtract(Duration(days: i)))],
+        targetHours: profile?.sleepHours ?? 8,
+        reportedBadSleep: wellbeing(date)?.symptoms.contains(Symptom.malDormi) ?? false,
+      );
+
+  /// Le coach laisse l'app alléger la séance après une mauvaise nuit (oui par défaut).
+  bool get sleepLightAllowed => (coachRules['sleepLight'] ?? true) == true;
+
+  /// Le client a choisi de garder sa séance normale malgré la nuit.
+  bool sleepAdjustOff(DateTime date) => dayLog(isoDate(date))['sleepAdjust'] == 'off';
+
+  /// Récupération appliquée à la séance du jour, null si la séance reste normale.
+  Recovery? appliedRecovery(DateTime date) {
+    if (!sleepLightAllowed || sleepAdjustOff(date)) return null;
+    final r = recovery(date);
+    return r.adjusts ? r : null;
+  }
+
+  /// Le client note sa nuit (heures et ressenti). Une saisie manuelle des heures n'est plus écrasée par la synchro.
+  Future<void> saveSleep(DateTime date, {double? hours, int? quality}) async {
+    final log = dayLog(isoDate(date));
+    final changedHours = hours != null && hours != (log['sleepHours'] as num?)?.toDouble();
+    await updateDayLog(date, {
+      if (hours != null) 'sleepHours': double.parse(hours.toStringAsFixed(1)),
+      if (changedHours) 'sleepSource': 'manual',
+      'sleepQuality': ?quality,
+    });
   }
 
   List<Map<String, dynamic>> foodsOn(String date) => foodEntries.where((f) => f['date'] == date).toList();
@@ -567,6 +614,27 @@ class ClientData extends ChangeNotifier {
 
   /// Paniers vérifiés (30 derniers jours).
   List<Map<String, dynamic>> baskets = [];
+
+  /// « Mes analyses » : valeurs validées (analyses de sang, DEXA, InBody, plis cutanés), par date.
+  List<Map<String, dynamic>> healthDocs = [];
+
+  /// Garde un document validé, puis applique au profil et aux mesures ce que le client a accepté.
+  Future<void> saveHealthDoc(Map<String, dynamic> doc, {Profile? profile, Map<String, dynamic> measurement = const {}}) async {
+    final date = doc['date'] as String;
+    final id = '$date-${doc['kind']}-${DateTime.now().millisecondsSinceEpoch}';
+    healthDocs.add({'id': id, 'date': date, 'data': doc});
+    healthDocs.sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
+    notifyListeners();
+    await api.saveRecord(uid, 'healthdoc', id, date, doc);
+    if (measurement.isNotEmpty) await saveMeasurement(DateTime.parse(date), measurement);
+    if (profile != null) await saveProfile(profile);
+  }
+
+  Future<void> deleteHealthDoc(String id) async {
+    healthDocs.removeWhere((d) => d['id'] == id);
+    notifyListeners();
+    await api.deleteRecord(uid, 'healthdoc', id);
+  }
 
   Future<Map<String, dynamic>> checkBasket(List<String> codes) async {
     final r = await api.scanBasket(uid, codes);
