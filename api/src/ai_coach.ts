@@ -99,7 +99,20 @@ const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite
 const has = (p: any, c: string) => Array.isArray(p?.conditions) && p.conditions.includes(c);
 const isMale = (p: any) => p?.sex !== 'femme';
 
+/** % de masse grasse mesuré (DEXA, plis cutanés, InBody) et accepté par le client, s'il a moins de 180 jours. */
+export function measuredBodyFat(p: any, today = new Date().toISOString().slice(0, 10)): number | null {
+  const bf = p?.bodyFat;
+  const pct = Number(bf?.pct);
+  if (!Number.isFinite(pct) || pct < 3 || pct > 65 || typeof bf?.date !== 'string') return null;
+  const age = (Date.parse(today) - Date.parse(bf.date)) / 86400000;
+  return Number.isFinite(age) && age >= 0 && age <= BODY_FAT_MAX_DAYS ? pct : null;
+}
+export const BODY_FAT_MAX_DAYS = 180;
+
+/** Métabolisme de base : Katch-McArdle sur la masse maigre si la masse grasse est mesurée, sinon Mifflin-St Jeor. */
 export function bmr(p: any, weightKg = num(p?.weightKg, 75)) {
+  const bf = measuredBodyFat(p);
+  if (bf != null) return 370 + 21.6 * weightKg * (1 - bf / 100);
   const base = 10 * weightKg + 6.25 * num(p?.heightCm, 175) - 5 * num(p?.age, 30);
   return isMale(p) ? base + 5 : base - 161;
 }
@@ -453,6 +466,7 @@ export function buildClientSummary(r: ClientRecords, before: MacroTargets, today
       pas: typeof log.steps === 'number' ? Math.round(log.steps) : null,
       eauMl: typeof log.waterMl === 'number' ? Math.round(log.waterMl) : null,
       sommeilH: typeof log.sleepHours === 'number' ? r1(log.sleepHours) : null,
+      ...(typeof log.sleepQuality === 'number' ? { sommeilQualite5: log.sleepQuality } : {}),
       seance: log.workoutDone === true || r.sessions.some((s) => s.date === date),
       mode: log.context?.mode ?? null,
       jeune: log.context?.fasting === true,

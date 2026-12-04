@@ -10,6 +10,7 @@ import '../../core/ai_coach.dart';
 import '../../core/models.dart';
 import '../../core/now.dart';
 import '../../core/recap.dart';
+import '../../core/recovery.dart';
 import '../../core/occasions.dart';
 import '../../services/session.dart';
 import '../challenges.dart';
@@ -22,6 +23,7 @@ import 'scan_food.dart';
 import 'cycle_card.dart';
 import 'ramadan_card.dart';
 import 'progress_tab.dart' show bilanDue, photosNeeded, startWeeklyCheckin;
+import 'sleep_sheet.dart';
 import 'wellbeing_card.dart';
 import '../../services/sounds.dart';
 
@@ -340,13 +342,16 @@ class TodayTab extends StatelessWidget {
                   color: const Color(0xFFE6DCFF),
                   icon: Icons.bedtime_outlined,
                   value: sleep == null ? '–' : sleep.toStringAsFixed(1).replaceFirst('.', ','),
-                  unit: '/ ${p.sleepHours.toString().replaceFirst('.0', '').replaceFirst('.', ',')} h',
+                  unit: '/ ${p.sleepHours.toString().replaceFirst('.0', '').replaceFirst('.', ',')} h'
+                      '${switch (client.sleepNight(date)?.effectiveQuality) { final q? => ' ${sleepQualityEmoji(q)}', null => '' }}',
                   label: tr('Sommeil · coucher ${bedtime(p.wakeTime, p.sleepHours)}'),
+                  onTap: () => openSleepSheet(context, client, date),
                   actions: [
                     _MiniButton(
+                      key: const ValueKey('sleep_edit'),
                       icon: Icons.edit_outlined,
-                      tooltip: tr('Heures de sommeil'),
-                      onTap: () => _editNumber(context, tr('Heures de sommeil'), sleep ?? p.sleepHours, (v) => client.updateDayLog(date, {'sleepHours': v, 'sleepSource': 'manual'})),
+                      tooltip: tr('Ma nuit'),
+                      onTap: () => openSleepSheet(context, client, date),
                     ),
                   ],
                 ),
@@ -764,26 +769,10 @@ class TodayTab extends StatelessWidget {
       return client.saveProfile(updated);
     }, success: res == 0 ? tr('Cible automatique') : tr('Cible : $res pas par jour'));
   }
-
-  Future<void> _editNumber(BuildContext context, String title, double initial, Future<void> Function(double) onSave) async {
-    final ctrl = TextEditingController(text: initial == initial.roundToDouble() ? initial.toInt().toString() : initial.toString());
-    final v = await showDialog<double>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: TextField(controller: ctrl, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, double.tryParse(ctrl.text.replaceAll(',', '.'))), child: const Text('OK')),
-        ],
-      ),
-    );
-    if (v != null && context.mounted) await guard(context, () => onSave(v));
-  }
 }
 
 class _MiniButton extends StatelessWidget {
-  const _MiniButton({required this.icon, required this.tooltip, this.onTap, this.filled = false});
+  const _MiniButton({super.key, required this.icon, required this.tooltip, this.onTap, this.filled = false});
   final IconData icon;
   final String tooltip;
   final VoidCallback? onTap;
