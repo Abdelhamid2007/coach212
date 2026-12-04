@@ -1,6 +1,7 @@
 import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/home_widget.dart';
 import '../../services/session.dart';
 import '../account_deletion.dart';
 import '../ai_coach_card.dart' show aiColor;
@@ -30,11 +31,37 @@ class _ClientHomeState extends State<ClientHome> {
   @override
   void initState() {
     super.initState();
+    // Toucher une ligne du widget d'écran d'accueil ouvre l'onglet correspondant, sur aujourd'hui.
+    final asked = HomeWidgetBridge.instance.openTab.value;
+    if (asked != null) {
+      tab = asked.clamp(0, 4);
+      HomeWidgetBridge.instance.openTab.value = null;
+    }
+    HomeWidgetBridge.instance.openTab.addListener(_openFromWidget);
+    HomeWidgetBridge.instance.takeLaunchTab().then((t) {
+      if (t != null) HomeWidgetBridge.instance.openTab.value = t;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       AppScope.of(context).startHealthAutoSync();
       // Semaine passée réussie : Bravo puis invitation des amis (une fois par semaine).
       if (!widget.client.aiExpired) maybeShowWeekBravo(context, widget.client);
+    });
+  }
+
+  @override
+  void dispose() {
+    HomeWidgetBridge.instance.openTab.removeListener(_openFromWidget);
+    super.dispose();
+  }
+
+  void _openFromWidget() {
+    final t = HomeWidgetBridge.instance.openTab.value;
+    if (t == null || !mounted) return;
+    HomeWidgetBridge.instance.openTab.value = null;
+    setState(() {
+      tab = t.clamp(0, 4);
+      date = DateTime.now();
     });
   }
 

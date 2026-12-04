@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Today\'s workout, water and meals without opening the app.</string>
+    <string name="widget_empty">Open Coach212 to show your day here.</string>
+    <string name="widget_add_glass">+1 glass</string>
+    <string name="widget_sample_today">Today</string>
+    <string name="widget_sample_workout">Push at 18:30</string>
+    <string name="widget_sample_workout_detail">Tap to start</string>
+    <string name="widget_sample_meals">2 / 4 meals eaten</string>
+    <string name="widget_sample_meals_detail">Next: Snack, yogurt and almonds</string>
+</resources>

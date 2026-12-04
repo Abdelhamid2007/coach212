@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget d'écran d'accueil : couleurs Coach212 et textes affichés avant que l'app n'envoie la journée. -->
+<resources>
+    <color name="widget_ink">#0A0A0A</color>
+    <color name="widget_lime">#D4FF00</color>
+    <color name="widget_text">#FFFFFF</color>
+    <color name="widget_muted">#A6FFFFFF</color>
+    <color name="widget_water">#5AA2FF</color>
+    <string name="widget_description">Ta séance, ton eau et tes repas du jour, sans ouvrir l\'app.</string>
+    <string name="widget_empty">Ouvre Coach212 pour afficher ta journée ici.</string>
+    <string name="widget_add_glass">+1 verre</string>
+    <string name="widget_sample_today">Aujourd\'hui</string>
+    <string name="widget_sample_workout">Push à 18:30</string>
+    <string name="widget_sample_workout_detail">Touche pour démarrer</string>
+    <string name="widget_sample_meals">2 / 4 repas pris</string>
+    <string name="widget_sample_meals_detail">Ensuite : Snack, yaourt et amandes</string>
+</resources>

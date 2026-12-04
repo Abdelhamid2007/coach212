@@ -1,0 +1,26 @@
+# Vérifie que l'app Android compile (code Kotlin, ressources, manifeste) quand une PR y touche.
+# Les tests Flutter (ci.yml) ne compilent pas la partie Android : sans ce contrôle, une erreur
+# n'apparaîtrait qu'au déploiement, après la fusion.
+name: Compilation Android
+
+on:
+  pull_request:
+    paths:
+      - 'app/android/**'
+      - 'app/pubspec.yaml'
+      - 'app/pubspec.lock'
+      - '.github/workflows/android-check.yml'
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.1, channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter build apk --debug
