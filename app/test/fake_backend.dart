@@ -23,6 +23,9 @@ class FakeBackend {
   final healthDocKinds = <String>[];
   final foodPhotoHints = <String>[];
   String? currentUser;
+  /// Dernière version de l'APK (GET /app/android/latest) et nombre de vérifications.
+  Map<String, dynamic> appRelease = {'enabled': false};
+  int appReleaseChecks = 0;
   /// Discussion avec le Coach IA : messages échangés et réponse renvoyée.
   final aiChat = <Map<String, dynamic>>[];
   /// Abonnement Coach IA : actif par défaut (essai en cours, 5 jours restants).
@@ -118,6 +121,11 @@ class FakeBackend {
             http.Response.bytes(utf8.encode(jsonEncode(o)), code, headers: {'content-type': 'application/json'});
         final isJson = !(req.headers['content-type'] ?? '').startsWith('multipart/');
         final body = !isJson || req.body.isEmpty ? null : jsonDecode(req.body);
+
+        if (path == '/app/android/latest') {
+          appReleaseChecks++;
+          return json(appRelease);
+        }
 
         // ----- Identifiants -----
         String pass(String uid) => passwords[uid] ?? 'motdepasse1';
