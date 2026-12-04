@@ -3,6 +3,7 @@ import 'package:coach212/l10n/l10n.dart';
 import 'dart:math' as math;
 
 import 'models.dart';
+import 'ramadan.dart';
 import 'schedule.dart';
 import 'season.dart';
 
@@ -61,7 +62,8 @@ DayContext defaultDayContext(Profile p, DateTime date, {bool ramadan = false}) {
 }
 
 /// Créneau de séance du jour d'après le planning de la semaine (null si le client n'a pas de planning
-/// ou ne s'entraîne pas ce jour-là). Les jours de jeûne, la séance est placée au plus près de 90 min après le ftour.
+/// ou ne s'entraîne pas ce jour-là). Les jours de jeûne, la séance est placée au plus près de 90 min après le ftour
+/// (ou pour finir juste avant le ftour si le client l'a choisi).
 SlotResult? plannedSession(Profile p, DateTime date, {bool fasting = false}) {
   final plan = p.weekPlan;
   if (plan == null || !plan.trainingDays.contains(date.weekday)) return null;
@@ -73,7 +75,7 @@ SlotResult sessionSlot(Profile p, WeekPlan plan, DateTime date, {bool fasting = 
   var preferred = parseMinutes(p.preferredTrainingTime);
   if (fasting) {
     final t = fastingTimes(date, p.city);
-    if (t != null) preferred = t.maghrib.hour * 60 + t.maghrib.minute + 90;
+    if (t != null) preferred = ramadanSessionStart(RamadanTraining.parse(p.ramadanTraining), t, plan.sessionMinutes);
   }
   return placeSession(
     free: plan.freeOn(date.weekday),
@@ -114,9 +116,8 @@ String suggestedTrainingTime(Profile p, DayContext day, {DateTime? date}) {
   if (day.fasting && date != null) {
     final t = fastingTimes(date, p.city);
     if (t != null) {
-      // Séance légère 60 min avant le ftour, ou 90 min après le ftour.
-      final after = t.maghrib.add(const Duration(minutes: 90));
-      return formatMinutes(after.hour * 60 + after.minute);
+      // Séance 90 min après le ftour, ou finie 10 min avant le ftour (choix du client).
+      return formatMinutes(ramadanSessionStart(RamadanTraining.parse(p.ramadanTraining), t, p.weekPlan?.sessionMinutes ?? 60));
     }
   }
   return switch (day.mode) {
@@ -141,8 +142,9 @@ const bilanMinutes = 10 * 60;
 
 /// [drunkMl] : eau déjà bue ce jour-là. [fromMinutes] : minute (depuis 0 h du jour, au-delà de 1440 après minuit)
 /// à partir de laquelle placer les rappels d'eau ; le reste à boire est réparti sur les heures qui restent.
+/// [nextDayFasting] : le lendemain est un jour de jeûne (rappel du shour cette nuit), par défaut comme ce jour.
 List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl,
-    {DateTime? date, bool includeWeighIn = true, int drunkMl = 0, int? fromMinutes}) {
+    {DateTime? date, bool includeWeighIn = true, int drunkMl = 0, int? fromMinutes, bool? nextDayFasting}) {
   final out = <Reminder>[];
   final wake = parseMinutes(p.wakeTime);
   final bed = parseMinutes(bedtime(p.wakeTime, p.sleepHours));
@@ -168,6 +170,7 @@ List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl,
         slot == null ? tr('Séance ${day.place.label.toLowerCase()} prévue à ${formatMinutes(t)}') : tr('Séance ${day.place.label.toLowerCase()} de ${formatMinutes(t)} à ${formatMinutes(end)}'), 'seance'));
     out.add(Reminder(formatMinutes(end + 60), tr('Séance faite ?'), tr('Coche ta séance dans l\'app pour ton coach'), 'seance'));
   }
+  if (date != null) out.addAll(ramadanReminders(p, date, fasting: day.fasting, nextDayFasting: nextDayFasting ?? day.fasting));
   if (includeWeighIn && !day.fasting) {
     out.add(Reminder(formatMinutes(wake + 10), tr('Pesée du matin ⚖️'), tr('À jeun, après être passé aux toilettes'), 'pesee'));
   }
@@ -179,6 +182,24 @@ List<Reminder> remindersForDay(Profile p, DayContext day, int waterMl,
   out.add(Reminder(formatMinutes(parseMinutes(bedtime(p.wakeTime, p.sleepHours)) - 30), tr('Prépare-toi à dormir 😴'),
       tr('Couche-toi à ${bedtime(p.wakeTime, p.sleepHours)} pour ${p.sleepHours} h de sommeil'), 'coucher'));
   out.sort((a, b) => a.time.compareTo(b.time));
+  return out;
+}
+
+/// Rappels du Ramadan : ftour dans 20 min (jour de jeûne) et réveil du shour 50 min avant le fajr
+/// (veille d'un jour de jeûne, y compris la veille du premier jour).
+List<Reminder> ramadanReminders(Profile p, DateTime date, {required bool fasting, required bool nextDayFasting}) {
+  final out = <Reminder>[];
+  final t = fastingTimes(date, p.city);
+  if (fasting && t != null) {
+    out.add(Reminder(formatMinutes(t.maghrib.hour * 60 + t.maghrib.minute - 20), tr('Ftour dans 20 min 🌙'),
+        tr('Ftour à ${formatMinutes(t.maghrib.hour * 60 + t.maghrib.minute)} : dattes et eau d\'abord, puis la soupe.'), 'ramadan'));
+  }
+  final next = fastingTimes(date.add(const Duration(days: 1)), p.city);
+  if (nextDayFasting && next != null) {
+    final fajr = next.fajr.hour * 60 + next.fajr.minute;
+    out.add(Reminder(formatMinutes(fajr - 50), tr('Shour 🌙'),
+        tr('Mange et bois avant ${formatMinutes(fajr - imsakMinutes)} : protéines, avoine ou pain complet, dattes et 2 verres d\'eau.'), 'ramadan'));
+  }
   return out;
 }
 
