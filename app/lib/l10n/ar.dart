@@ -3466,4 +3466,12 @@ const arStrings = <String, String>{
   '😀  En forme': '😀  في حالة جيدة',
   '😀 En forme': '😀 في حالة جيدة',
   '🤒  Pas en forme': '🤒  لست في حالة جيدة',
+  'Hors ligne': 'بدون اتصال',
+  'Envoi en cours': 'جارٍ الإرسال',
+  '1 saisie en attente d\'envoi': 'إدخال واحد في انتظار الإرسال',
+  '{} saisies en attente d\'envoi': '{0} إدخالات في انتظار الإرسال',
+  'Séances et repas restent disponibles. Tes saisies sont gardées sur le téléphone.': 'الحصص والوجبات تبقى متاحة. إدخالاتك محفوظة في الهاتف.',
+  'Données du {} à {}': 'بيانات {0} على الساعة {1}',
+  'De retour en ligne : tout est envoyé.': 'عدت متصلاً: تم إرسال كل شيء.',
+  'Toujours pas de réseau. Nouvel essai automatique dans un instant.': 'لا توجد شبكة بعد. ستتم المحاولة تلقائياً بعد قليل.',
 };
