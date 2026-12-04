@@ -18,6 +18,8 @@ import '../ai_coach_card.dart';
 import '../coach/weekly_review_card.dart';
 import '../common.dart';
 import '../guides.dart';
+import '../../core/health_import.dart';
+import 'health_docs.dart';
 
 class ProgressTab extends StatelessWidget {
   const ProgressTab({super.key, required this.client, this.coachView = false, this.clientName = ''});
@@ -39,6 +41,12 @@ class ProgressTab extends StatelessWidget {
     final bf = [
       for (final m in client.measurements)
         if (bodyFat(m['data'] as Map) != null) (DateTime.parse(m['date'] as String), bodyFat(m['data'] as Map)!),
+    ];
+    // Masse grasse mesurée (DEXA, plis cutanés, InBody), à part de l'estimation US Navy.
+    final bfMeasured = [
+      for (final m in client.measurements)
+        for (final k in const ['bodyFat_dexa', 'bodyFat_plis', 'bodyFat_inbody'])
+          if ((m['data'] as Map)[k] is num) (DateTime.parse(m['date'] as String), ((m['data'] as Map)[k] as num).toDouble()),
     ];
     final rate = weeklyRate(points.where((p) => DateTime.now().difference(p.date).inDays <= 28).toList());
     final last = client.measurements.isEmpty ? null : client.measurements.last['data'] as Map<String, dynamic>;
@@ -92,12 +100,31 @@ class ProgressTab extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuidesScreen(profile: client.profile))),
           ),
         ),
+      // « Mes analyses » : analyses de sang, DEXA, InBody, plis cutanés (le coach les voit aussi).
+      Builder(builder: (context) {
+        final n = client.healthDocs.length;
+        return Card(
+          child: ListTile(
+            key: const Key('my-health'),
+            leading: const IconBadge(Icons.bloodtype, color: Colors.red),
+            title: Text(tr('Mes analyses')),
+            subtitle: Text(n == 0
+                ? tr('Analyses de sang, DEXA, InBody, plis cutanés')
+                : tr('$n document${n > 1 ? 's' : ''} · dernier le ${frShortDate(client.healthDocs.last['date'] as String)}')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HealthScreen(client: client, coachView: coachView))),
+          ),
+        );
+      }),
       // Coach IA (client sans coach humain, ou coach qui l'a activé) : dernier ajustement et sa raison.
       if (!coachView) AiCoachCard(client: client),
       Wrap(spacing: 8, runSpacing: 8, children: [
         if (client.currentWeight != null) InfoChip(Icons.monitor_weight, '${client.currentWeight!.toStringAsFixed(1)} kg'),
         if (rate != null) InfoChip(Icons.trending_flat, '${rate >= 0 ? '+' : ''}${rate.toStringAsFixed(2)} kg/sem.'),
         if (bf.isNotEmpty) InfoChip(Icons.percent, tr('${bf.last.$2} % MG (US Navy)')),
+        if (last != null && last['waist'] is num)
+          InfoChip(Icons.straighten, tr('Taille / hauteur ${waistToHeight((last['waist'] as num).toDouble(), prof.heightCm).toStringAsFixed(2).replaceAll('.', ',')}'),
+              color: levelColor(waistToHeightLabel(waistToHeight((last['waist'] as num).toDouble(), prof.heightCm)).$1)),
         if (first != null && last != null && first['waist'] is num && last['waist'] is num)
           InfoChip(Icons.straighten, tr('Taille ${((last['waist'] as num) - (first['waist'] as num)).toStringAsFixed(1)} cm')),
       ]),
@@ -116,9 +143,12 @@ class ProgressTab extends StatelessWidget {
           ),
         ),
       ),
-      if (bf.length >= 2) ...[
+      if (bf.length >= 2 || bfMeasured.length >= 2 || (bf.isNotEmpty && bfMeasured.isNotEmpty)) ...[
         SectionTitle(tr('% de masse grasse')),
-        Card(child: Padding(padding: const EdgeInsets.fromLTRB(8, 16, 16, 8), child: SizedBox(height: 180, child: _Chart(series: [bf], labels: const ['US Navy'])))),
+        Card(child: Padding(padding: const EdgeInsets.fromLTRB(8, 16, 16, 8), child: SizedBox(height: 180, child: _Chart(
+          series: [bf, if (bfMeasured.isNotEmpty) bfMeasured],
+          labels: [tr('US Navy'), if (bfMeasured.isNotEmpty) tr('Mesurée (DEXA, plis, InBody)')],
+        )))),
       ],
       if (client.measurements.isNotEmpty)
         Card(
@@ -171,6 +201,9 @@ class ProgressTab extends StatelessWidget {
         if (d['arm'] != null) 'bras ${d['arm']}',
         if (d['thigh'] != null) 'cuisse ${d['thigh']}',
         if (d['bodyFatNavy'] != null) tr('${d['bodyFatNavy']} % MG'),
+        for (final k in const ['dexa', 'plis', 'inbody'])
+          if (d['bodyFat_$k'] != null) '${d['bodyFat_$k']} % MG (${docKindLabel(k)})',
+        if (d['muscleKg'] != null) tr('${d['muscleKg']} kg de muscle'),
       ].join(' · ');
 
   Future<void> _addMeasurement(BuildContext context) async {

@@ -9,6 +9,7 @@ import '../settings_screen.dart';
 import 'ai_chat_screen.dart';
 import 'ai_plan_screen.dart';
 import 'meals_tab.dart';
+import 'offline_banner.dart';
 import 'progress_tab.dart';
 import 'subscription_screen.dart';
 import 'today_tab.dart';
@@ -94,6 +95,7 @@ class _ClientHomeState extends State<ClientHome> {
         ],
       ),
       body: Column(children: [
+        OfflineBanner(client: c),
         const SubscriptionBanner(),
         AiTrialBanner(client: c),
         const NoticesBanner(),

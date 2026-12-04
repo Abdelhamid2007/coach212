@@ -299,7 +299,13 @@ class Api {
       CoachSubscription.fromJson(await put('/admin/coaches/$coachId/subscription', changes))!;
 
   Future<void> setLang(String lang) => put('/me/lang', {'lang': lang});
-  Future<AppUser> me() async => AppUser.fromJson(await get('/me') as Map<String, dynamic>);
+  /// Dernière réponse de /me (gardée sur l'appareil pour démarrer sans réseau).
+  Map<String, dynamic>? lastMe;
+  Future<AppUser> me() async {
+    final j = await get('/me') as Map<String, dynamic>;
+    lastMe = j;
+    return AppUser.fromJson(j);
+  }
   Future<void> logout() => _saveToken(null);
 
   /// Supprime définitivement le compte connecté (mot de passe demandé).
@@ -470,6 +476,19 @@ class Api {
       ..fields['hint'] = hint
       ..fields['lang'] = appLang.name // noms des aliments et note dans la langue de l'app
       ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    final res = await http.Response.fromStream(await _http.send(req));
+    return _decode(res) as Map<String, dynamic>;
+  }
+  /// « Mes analyses » : photos (4 pages max.) ou PDF d'analyses de sang, de scan DEXA ou de test InBody.
+  /// L'API renvoie les valeurs lues ; rien n'est gardé ni écrit dans le profil.
+  Future<Map<String, dynamic>> readHealthDoc(String uid, List<(Uint8List, String)> files, String kind) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$base/users/$uid/health-doc'))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..fields['kind'] = kind
+      ..fields['lang'] = appLang.name;
+    for (final (bytes, name) in files) {
+      req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: name));
+    }
     final res = await http.Response.fromStream(await _http.send(req));
     return _decode(res) as Map<String, dynamic>;
   }
