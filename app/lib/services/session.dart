@@ -23,6 +23,8 @@ import '../core/training.dart';
 import 'api.dart';
 import 'biometric.dart';
 import 'health_sync.dart';
+import 'home_widget.dart';
+import '../core/home_widget.dart';
 import 'notifications.dart';
 import 'offline.dart';
 import '../core/recovery.dart';
@@ -457,6 +459,12 @@ class ClientData extends ChangeNotifier {
     dayLogs[key] = data;
     notifyListeners();
     await _send(PendingWrite(uid: uid, op: 'put', kind: 'daylog', id: key, date: key, data: data));
+  }
+
+  /// Remet une journée comme avant (enregistrement refusé ou sans réseau).
+  void restoreDayLog(String date, Map<String, dynamic> data) {
+    dayLogs[date] = data;
+    notifyListeners();
   }
 
   /// Le client signale son état (fièvre, fatigue…). Le coach est prévenu si le client a un coach.
@@ -996,11 +1004,86 @@ class AppSession extends ChangeNotifier {
       await client!.load();
       client!.addListener(_remindersChanged);
       client!.addListener(_clientChanged);
+      client!.addListener(_widgetChanged);
+      await applyWidgetWater();
     }
     startWatch();
     await scheduleReminders();
     notifyListeners();
     _syncLang();
+    unawaited(updateHomeWidget());
+  }
+
+  // ----- Widget d'écran d'accueil (Android) -----
+  // Mis à jour à l'ouverture, au retour dans l'app, quand elle passe en arrière-plan et à chaque
+  // changement de la journée. Les verres notés depuis le widget sont enregistrés ici.
+  Timer? _widgetTimer;
+
+  bool get widgetActive => watchEnabled && HomeWidgetBridge.supported;
+
+  void _widgetChanged() {
+    if (!widgetActive) return;
+    _widgetTimer?.cancel();
+    _widgetTimer = Timer(const Duration(seconds: 1), updateHomeWidget);
+  }
+
+  Future<void> updateHomeWidget() async {
+    if (!widgetActive) return;
+    HomeWidgetBridge.instance.onPendingWater = applyWidgetWater;
+    final c = client;
+    if (c == null || c.profile == null) return HomeWidgetBridge.instance.signOut();
+    try {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final key = isoDate(today);
+      final log = c.dayLog(key);
+      final workout = c.workoutFor(today);
+      final plan = c.dayPlan(today);
+      await HomeWidgetBridge.instance.update(buildWidgetSnapshot(
+        date: key,
+        workoutName: workout == null ? null : tr(workout.name),
+        workoutTime: workout == null ? null : suggestedTrainingTime(c.profile!, c.dayContext(today), date: today),
+        workoutDone: log['workoutDone'] == true,
+        waterMl: c.waterDrunk(today),
+        waterTargetMl: c.targets(today).waterMl,
+        meals: [for (final m in plan.meals) WidgetMeal(m.slot, m.dish.name)],
+        eaten: ((log['mealsEaten'] as List?) ?? const []).whereType<int>().toList(),
+      ));
+    } catch (e) {
+      debugPrint(tr('Widget non mis à jour : $e'));
+    }
+  }
+
+  bool _applyingWater = false;
+
+  /// Enregistre les verres d'eau notés avec le bouton « +1 verre » du widget.
+  /// Un verre qui n'a pas pu être envoyé (pas de réseau) reste sur le téléphone pour la prochaine fois.
+  Future<void> applyWidgetWater() async {
+    final c = client;
+    if (!widgetActive || c == null || c.profile == null || _applyingWater) return;
+    _applyingWater = true;
+    try {
+      final pending = await HomeWidgetBridge.instance.peekPendingWater();
+      final saved = <String, int>{};
+      for (final e in pending.entries) {
+        final d = DateTime.tryParse(e.key);
+        if (d == null || e.value <= 0) continue;
+        final before = Map<String, dynamic>.of(c.dayLog(e.key));
+        try {
+          await c.updateDayLog(d, {
+            'waterMl': (c.waterDrunk(d) + e.value).clamp(0, 10000),
+            'waterAt': DateTime.now().toUtc().toIso8601String(),
+          });
+          saved[e.key] = e.value;
+        } catch (_) {
+          // Pas enregistré : on remet la journée comme avant, le verre attend sur le téléphone.
+          c.restoreDayLog(e.key, before);
+        }
+      }
+      if (saved.isNotEmpty) await HomeWidgetBridge.instance.ackPendingWater(saved);
+    } finally {
+      _applyingWater = false;
+    }
   }
 
   /// Le serveur connaît la langue pour que le Coach IA et l'analyse des photos répondent dans cette langue.
@@ -1044,6 +1127,8 @@ class AppSession extends ChangeNotifier {
     _remindersTimer?.cancel();
     _remindersKey = null;
     client?.removeListener(_remindersChanged);
+    client?.removeListener(_widgetChanged);
+    _widgetTimer?.cancel();
     if (!remindersActive) return;
     try {
       await notifications.cancelReminders(signOut: signOut);
@@ -1228,6 +1313,7 @@ class AppSession extends ChangeNotifier {
     locked = false;
     quickLoginOffer = null;
     notifyListeners();
+    unawaited(updateHomeWidget());
   }
 
   /// Suppression définitive du compte : effacé sur le serveur, puis oublié sur cet appareil.
@@ -1355,7 +1441,11 @@ class AppSession extends ChangeNotifier {
   }
 
   /// Appelé quand l'app passe en arrière-plan / revient : on reverrouille après 3 min.
-  void paused() => _pausedAt = DateTime.now();
+  void paused() {
+    _pausedAt = DateTime.now();
+    unawaited(updateHomeWidget());
+  }
+
   void resumed() {
     final at = _pausedAt;
     _pausedAt = null;
@@ -1363,6 +1453,8 @@ class AppSession extends ChangeNotifier {
     // Retour dans l'app : on tente d'envoyer les saisies faites hors ligne.
     final c = client;
     if (c != null && (c.offline || c.pendingWrites > 0)) unawaited(c.sync());
+    // Verres notés depuis le widget, puis widget remis à jour (nouveau jour).
+    unawaited(applyWidgetWater().whenComplete(updateHomeWidget));
     if (user != null && biometricLock && biometric.platformSupported && at != null && DateTime.now().difference(at) > const Duration(minutes: 3)) {
       locked = true;
       notifyListeners();

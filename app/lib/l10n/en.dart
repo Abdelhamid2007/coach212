@@ -3536,4 +3536,18 @@ const enStrings = <String, String>{
   '😀  En forme': '😀  Feeling good',
   '😀 En forme': '😀 Feeling good',
   '🤒  Pas en forme': '🤒  Not feeling well',
+  // Widget d'écran d'accueil (tool/i18n/strings/widget.jsonl).
+  'Repos aujourd\'hui': 'Rest day',
+  'Pas de séance prévue': 'No workout planned',
+  'Séance faite ✓': 'Workout done ✓',
+  'Touche pour démarrer': 'Tap to start',
+  'Pas de plan de repas': 'No meal plan',
+  '{} / {} repas pris': '{0} / {1} meals eaten',
+  'Ouvre l\'app pour le créer': 'Open the app to create it',
+  'Tous tes repas sont pris, bravo !': 'All your meals are done, well done!',
+  'Ensuite : {}, {}': 'Next: {0}, {1}',
+  '+1 verre': '+1 glass',
+  'Nouvelle journée : ouvre Coach212 pour la charger.': 'New day: open Coach212 to load it.',
+  'Connecte-toi à Coach212 pour voir ta journée ici.': 'Sign in to Coach212 to see your day here.',
+  'Widget non mis à jour : {}': 'Widget not updated: {0}',
 };

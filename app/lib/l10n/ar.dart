@@ -3536,4 +3536,18 @@ const arStrings = <String, String>{
   '😀  En forme': '😀  في حالة جيدة',
   '😀 En forme': '😀 في حالة جيدة',
   '🤒  Pas en forme': '🤒  لست في حالة جيدة',
+  // Widget d'écran d'accueil (tool/i18n/strings/widget.jsonl).
+  'Repos aujourd\'hui': 'راحة اليوم',
+  'Pas de séance prévue': 'لا توجد حصة مبرمجة',
+  'Séance faite ✓': 'تمت الحصة ✓',
+  'Touche pour démarrer': 'المس للبدء',
+  'Pas de plan de repas': 'لا توجد خطة وجبات',
+  '{} / {} repas pris': '{0} / {1} وجبات',
+  'Ouvre l\'app pour le créer': 'افتح التطبيق لإنشائها',
+  'Tous tes repas sont pris, bravo !': 'تناولت كل وجباتك، أحسنت!',
+  'Ensuite : {}, {}': 'التالي: {0}، {1}',
+  '+1 verre': '+1 كوب',
+  'Nouvelle journée : ouvre Coach212 pour la charger.': 'يوم جديد: افتح Coach212 لتحميله.',
+  'Connecte-toi à Coach212 pour voir ta journée ici.': 'سجّل الدخول إلى Coach212 لترى يومك هنا.',
+  'Widget non mis à jour : {}': 'لم يتم تحديث الأداة: {0}',
 };

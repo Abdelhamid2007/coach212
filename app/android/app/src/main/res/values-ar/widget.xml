@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">حصتك وماؤك ووجباتك لليوم، دون فتح التطبيق.</string>
+    <string name="widget_empty">افتح Coach212 لعرض يومك هنا.</string>
+    <string name="widget_add_glass">+1 كوب</string>
+    <string name="widget_sample_today">اليوم</string>
+    <string name="widget_sample_workout">Push على 18:30</string>
+    <string name="widget_sample_workout_detail">المس للبدء</string>
+    <string name="widget_sample_meals">2 / 4 وجبات</string>
+    <string name="widget_sample_meals_detail">التالي: وجبة خفيفة، زبادي ولوز</string>
+</resources>

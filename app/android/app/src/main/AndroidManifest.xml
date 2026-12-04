@@ -70,6 +70,14 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- Widget d'écran d'accueil : séance, eau et repas du jour (CoachWidgetProvider.kt). -->
+        <receiver android:name=".CoachWidgetProvider" android:exported="true" android:label="Coach212">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/coach_widget_info"/>
+        </receiver>
+        <receiver android:name=".WidgetActionReceiver" android:exported="false"/>
         <!-- Mise à jour de l'app hors Play Store (temporaire) : partage de l'APK téléchargé avec l'installeur. -->
         <provider
             android:name=".UpdateFileProvider"
