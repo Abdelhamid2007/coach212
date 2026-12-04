@@ -189,6 +189,7 @@ class Profile {
     this.stepsGoal,
     Map<String, String>? foodSwaps,
     this.weekPlan,
+    this.bodyFat,
   })  : foodSwaps = foodSwaps ?? {},
         equipment = equipment ?? [Equipment.aucun],
         allergies = allergies ?? [],
@@ -249,6 +250,9 @@ class Profile {
   Map<String, String> foodSwaps;
   /// Planning de la semaine choisi dans les réglages (null = jours répartis automatiquement).
   WeekPlan? weekPlan;
+  /// % de masse grasse mesuré (DEXA, plis cutanés, InBody) et accepté par le client : les calories
+  /// partent alors de la masse maigre (Katch-McArdle) tant que la mesure a moins de 180 jours.
+  MeasuredBodyFat? bodyFat;
 
   bool has(Condition c) => conditions.contains(c);
 
@@ -293,6 +297,7 @@ class Profile {
         if (stepsGoal != null) 'stepsGoal': stepsGoal,
         if (foodSwaps.isNotEmpty) 'foodSwaps': foodSwaps,
         if (weekPlan != null) 'weekPlan': weekPlan!.toJson(),
+        if (bodyFat != null) 'bodyFat': bodyFat!.toJson(),
       };
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
@@ -339,7 +344,23 @@ class Profile {
             if (e.key is String && e.value is String) e.key as String: e.value as String,
         },
         weekPlan: WeekPlan.fromJson(j['weekPlan']),
+        bodyFat: MeasuredBodyFat.fromJson(j['bodyFat']),
       );
+}
+
+/// Masse grasse mesurée : % , méthode (dexa, plis, inbody) et date du test (AAAA-MM-JJ).
+class MeasuredBodyFat {
+  const MeasuredBodyFat({required this.pct, required this.source, required this.date});
+  final double pct;
+  final String source;
+  final String date;
+
+  Map<String, dynamic> toJson() => {'pct': pct, 'source': source, 'date': date};
+
+  static MeasuredBodyFat? fromJson(Object? j) {
+    if (j is! Map || j['pct'] is! num || j['date'] is! String) return null;
+    return MeasuredBodyFat(pct: (j['pct'] as num).toDouble(), source: j['source'] as String? ?? '', date: j['date'] as String);
+  }
 }
 
 /// Contexte d'une journée : mode choisi + séance prévue.
