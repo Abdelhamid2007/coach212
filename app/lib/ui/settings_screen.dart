@@ -184,8 +184,12 @@ class SettingsScreen extends StatelessWidget {
           Card(
             child: SwitchListTile(
               secondary: const IconBadge(Icons.directions_walk, color: stepsColor),
-              title: Text(tr('Synchro automatique des pas')),
-              subtitle: Text(tr('Toutes les 30 secondes quand l\'app est ouverte. Astuce : ouvre Samsung Health pour que ta montre envoie ses données tout de suite.')),
+              title: Text(tr('Synchro automatique Health Connect')),
+              subtitle: Text([
+                tr('Pas, poids, sommeil, calories, cardio et séances de la montre, remplis tout seuls (7 derniers jours compris). Une saisie à la main n\'est jamais écrasée.'),
+                if (s.autoHealthSync && s.lastHealthSync != null) tr('Dernière synchro : ${formatMinutes(s.lastHealthSync!.hour * 60 + s.lastHealthSync!.minute)}'),
+              ].join('\n')),
+              isThreeLine: true,
               value: s.autoHealthSync,
               onChanged: (on) => guard(context, () async {
                 if (on && !await s.health.connect()) throw Exception(tr('Autorise Coach212 dans Health Connect.'));
@@ -194,6 +198,19 @@ class SettingsScreen extends StatelessWidget {
               }),
             ),
           ),
+          if (s.autoHealthSync)
+            Card(
+              child: ListTile(
+                key: const ValueKey('health_resync_week'),
+                leading: const IconBadge(Icons.history, color: stepsColor),
+                title: Text(tr('Relire les 7 derniers jours')),
+                subtitle: Text(tr('Utile après avoir autorisé une nouvelle donnée (poids, sommeil) dans Health Connect.')),
+                onTap: () => guard(context, () async {
+                  if (!await s.health.connect()) throw Exception(tr('Autorise Coach212 dans Health Connect.'));
+                  await s.syncHealthNow(lastWeek: true);
+                }, success: tr('Health Connect synchronisé')),
+              ),
+            ),
         ],
 
         const SizedBox(height: 16),

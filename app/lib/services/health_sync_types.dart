@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:coach212/l10n/l10n.dart';
 /// Une séance enregistrée par la montre ou l'app sport du téléphone (via Health Connect).
 class HealthWorkout {
@@ -22,11 +24,23 @@ class HealthWorkout {
 }
 
 class HealthDay {
-  HealthDay({this.steps, this.activeKcal, this.totalKcal, this.sleepHours, this.weightKg, this.workoutMinutes, this.restingHr, this.maxHr, this.workouts = const [], this.device});
+  HealthDay({
+    this.steps, this.activeKcal, this.totalKcal, this.sleepHours, this.sleepStart, this.sleepEnd,
+    this.sleepDeepMin, this.sleepRemMin, this.sleepLightMin, this.sleepAwakeMin,
+    this.weightKg, this.workoutMinutes, this.restingHr, this.maxHr, this.workouts = const [], this.device,
+  });
   final int? steps;
   final double? activeKcal;
   final double? totalKcal;
+  /// Nuit qui se termine ce jour-là : durée, coucher et réveil.
   final double? sleepHours;
+  final DateTime? sleepStart;
+  final DateTime? sleepEnd;
+  /// Phases du sommeil en minutes, quand la montre les mesure.
+  final int? sleepDeepMin;
+  final int? sleepRemMin;
+  final int? sleepLightMin;
+  final int? sleepAwakeMin;
   final double? weightKg;
   final int? workoutMinutes;
   /// Fréquence cardiaque au repos (bpm) et maximum de la journée.
@@ -36,18 +50,73 @@ class HealthDay {
   /// Modèle de l'appareil qui a mesuré (ex. « Galaxy Watch6 »), si l'app source l'indique.
   final String? device;
 
+  bool get isEmpty => toJson().isEmpty;
+
   Map<String, dynamic> toJson() => {
         if (steps != null) 'steps': steps,
         if (activeKcal != null) 'activeKcal': activeKcal!.round(),
         if (totalKcal != null) 'totalKcal': totalKcal!.round(),
-        if (sleepHours != null) 'sleepHours': double.parse(sleepHours!.toStringAsFixed(1)),
-        if (weightKg != null) 'syncedWeightKg': weightKg,
+        if (sleepHours != null) ...{
+          'sleepHours': double.parse(sleepHours!.toStringAsFixed(1)),
+          'sleepSource': 'health',
+          if (sleepStart != null) 'sleepStart': _localIso(sleepStart!),
+          if (sleepEnd != null) 'sleepEnd': _localIso(sleepEnd!),
+          if (sleepDeepMin != null) 'sleepDeepMin': sleepDeepMin,
+          if (sleepRemMin != null) 'sleepRemMin': sleepRemMin,
+          if (sleepLightMin != null) 'sleepLightMin': sleepLightMin,
+          if (sleepAwakeMin != null) 'sleepAwakeMin': sleepAwakeMin,
+        },
+        if (weightKg != null) 'syncedWeightKg': double.parse(weightKg!.toStringAsFixed(1)),
         if (workoutMinutes != null) 'workoutMinutes': workoutMinutes,
         if (restingHr != null) 'restingHr': restingHr,
         if (maxHr != null) 'maxHr': maxHr,
         if (workouts.isNotEmpty) 'watchWorkouts': [for (final w in workouts) w.toJson()],
         if (device != null) 'device': device,
       };
+}
+
+String _localIso(DateTime d) => d.toLocal().toIso8601String().split('.').first;
+
+/// Clés du sommeil écrites par la synchro (le client garde la main sur une saisie manuelle).
+const sleepKeys = ['sleepHours', 'sleepSource', 'sleepStart', 'sleepEnd', 'sleepDeepMin', 'sleepRemMin', 'sleepLightMin', 'sleepAwakeMin'];
+
+/// Ce qu'il faut écrire dans le journal du jour après une lecture de Health Connect,
+/// ou null si rien n'a changé. Un sommeil saisi à la main (`sleepSource: 'manual'`) n'est pas écrasé.
+Map<String, dynamic>? healthDayChanges(Map<String, dynamic> current, Map<String, dynamic> fresh) {
+  final out = {...fresh};
+  if (current['sleepSource'] == 'manual') {
+    for (final k in sleepKeys) {
+      out.remove(k);
+    }
+  }
+  final changed = out.entries.where((e) => jsonEncode(current[e.key]) != jsonEncode(e.value));
+  return changed.isEmpty ? null : out;
+}
+
+/// Poids de la balance à enregistrer dans les mensurations du jour, ou null.
+/// Une pesée saisie à la main ce jour-là reste prioritaire ; une pesée déjà venue de Health Connect est mise à jour.
+Map<String, dynamic>? healthWeightChange(Map<String, dynamic>? dayMeasurement, double? syncedKg) {
+  if (syncedKg == null || syncedKg < 20 || syncedKg > 400) return null;
+  final kg = double.parse(syncedKg.toStringAsFixed(1));
+  final m = dayMeasurement ?? const <String, dynamic>{};
+  final existing = m['weight'];
+  if (existing is num && m['weightSource'] != 'health') return null;
+  if (existing is num && (existing - kg).abs() < 0.05) return null;
+  return {'weight': kg, 'weightSource': 'health'};
+}
+
+/// Jours à relire dans Health Connect : aujourd'hui, plus les jours manqués depuis la dernière
+/// relecture complète (7 jours au plus), pour combler un téléphone resté sans l'app.
+List<DateTime> healthDaysToSync(DateTime now, DateTime? lastFullSync, {int maxDays = 7}) {
+  final today = DateTime(now.year, now.month, now.day);
+  var back = 0;
+  if (lastFullSync == null) {
+    back = maxDays - 1;
+  } else {
+    final last = DateTime(lastFullSync.year, lastFullSync.month, lastFullSync.day);
+    back = today.difference(last).inDays.clamp(0, maxDays - 1);
+  }
+  return [for (var i = back; i >= 0; i--) today.subtract(Duration(days: i))];
 }
 
 /// Sources possibles des données d'activité, avec la marche à suivre pour les relier à Health Connect.
