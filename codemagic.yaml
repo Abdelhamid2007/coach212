@@ -1,0 +1,83 @@
+# APK Android construit sur Codemagic (secours quand le quota gratuit de GitHub Actions est épuisé).
+# Gratuit : 500 min/mois, uniquement sur la machine macOS M2 d'un compte personnel (pas de Team).
+#
+# Build seulement à la demande : pas de section « triggering », donc aucun push ne lance de build.
+# Lancer : Codemagic > coach212 > Start new build > workflow « APK Android (release) ».
+#
+# Groupe de variables « coach212 » à créer dans Codemagic (App settings > Environment variables),
+# toutes cochées « Secure » sauf API_URL :
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD : les mêmes valeurs que dans les secrets GitHub
+#   API_URL : la même valeur que la variable GitHub API_URL
+#   GITHUB_TOKEN : jeton GitHub « fine-grained » limité à ce dépôt, Contents en lecture et écriture
+#     (sert à publier la release). Le jeton RELEASES_TOKEN de l'API est en lecture seule : il ne suffit pas.
+#
+# Numéro de version : dernière release v0.1.N du dépôt + 1, pour que l'app installée voie toujours
+# la nouvelle version comme plus récente, que l'APK précédent vienne de GitHub ou de Codemagic.
+# Le workflow GitHub « Déploiement » applique la même règle.
+workflows:
+  android-apk:
+    name: APK Android (release)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      groups:
+        - coach212
+      flutter: 3.50.1
+      java: 21
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.pub-cache
+    scripts:
+      - name: Vérifier les variables
+        script: |
+          missing=""
+          for v in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD API_URL GITHUB_TOKEN; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "Variables manquantes dans le groupe coach212 :$missing"; exit 1
+          fi
+      - name: Numéro de version
+        script: |
+          set -eo pipefail
+          REPO=Abdelhamid2007/coach212
+          tags=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/releases?per_page=100" | jq -r '.[].tag_name')
+          last=$(printf '%s\n' "$tags" | sed -n 's/^v0\.1\.\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+          # Sans release lue, on s'arrête : un numéro trop bas bloquerait les mises à jour.
+          [ -n "$last" ] || { echo "Aucune release v0.1.N lue sur GitHub (jeton ?)"; exit 1; }
+          N=$((last + 1))
+          echo "Dernière release : v0.1.$last ; nouvelle : v0.1.$N"
+          echo "REPO=$REPO" >> "$CM_ENV"
+          echo "BUILD_NUMBER_APK=$N" >> "$CM_ENV"
+      - name: Clé de signature permanente
+        script: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/android/coach212-release.jks
+          printf 'storeFile=coach212-release.jks\nstorePassword=%s\nkeyAlias=coach212\nkeyPassword=%s\n' \
+            "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEYSTORE_PASSWORD" > app/android/key.properties
+      - name: Construire l'APK
+        working_directory: app
+        script: |
+          flutter pub get
+          flutter build apk --release \
+            --build-name=0.1.$BUILD_NUMBER_APK --build-number=$BUILD_NUMBER_APK \
+            --dart-define=API_URL=$API_URL --dart-define=APP_BUILD=$BUILD_NUMBER_APK
+          cp build/app/outputs/flutter-apk/app-release.apk ../Coach212.apk
+      # Brouillon d'abord, publié seulement une fois l'APK envoyé : l'API ne voit jamais une release sans APK.
+      - name: Publier la release GitHub
+        script: |
+          set -eo pipefail
+          api() { curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
+          TAG="v0.1.$BUILD_NUMBER_APK"
+          body=$(jq -n --arg tag "$TAG" --arg sha "$CM_COMMIT" \
+            '{tag_name: $tag, target_commitish: $sha, name: ("Coach212 Android " + $tag), draft: true,
+              body: "APK Android de Coach212 (construit sur Codemagic). Télécharger Coach212.apk sur le téléphone, autoriser l'"'"'installation depuis des sources inconnues, puis installer."}')
+          id=$(api -X POST "https://api.github.com/repos/$REPO/releases" -d "$body" | jq -r .id)
+          curl -fsSL -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary @Coach212.apk \
+            "https://uploads.github.com/repos/$REPO/releases/$id/assets?name=Coach212.apk" >/dev/null
+          api -X PATCH "https://api.github.com/repos/$REPO/releases/$id" -d '{"draft": false, "make_latest": "true"}' >/dev/null
+          echo "Release $TAG publiée : https://github.com/$REPO/releases/tag/$TAG"
+    artifacts:
+      - Coach212.apk

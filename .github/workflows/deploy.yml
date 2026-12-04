@@ -11,8 +11,9 @@
 #   - l'APK Android n'est PAS construit à chaque fusion. Pour publier une nouvelle version :
 #       a) onglet Actions > Déploiement > Run workflow (case « Construire et publier l'APK » cochée) ;
 #       b) ou mettre [apk] dans le titre de la pull request (ou du commit poussé sur main).
-#     L'APK reste dans ce workflow : son numéro (github.run_number) continue de croître, et l'app
-#     installée reconnaît donc toujours la nouvelle version comme plus récente.
+#     Numéro de l'APK : le plus grand entre github.run_number et (dernière release v0.1.N) + 1, car
+#     codemagic.yaml publie aussi des APK (secours quand le quota GitHub est épuisé). L'app installée
+#     reconnaît donc toujours la nouvelle version comme plus récente.
 name: Déploiement
 
 on:
@@ -150,15 +151,25 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/coach212-release.jks
           printf 'storeFile=coach212-release.jks\nstorePassword=%s\nkeyAlias=coach212\nkeyPassword=%s\n' \
             "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEYSTORE_PASSWORD" > android/key.properties
-      - run: flutter build apk --release --build-name=0.1.${{ github.run_number }} --build-number=${{ github.run_number }} --dart-define=API_URL=${{ vars.API_URL }} --dart-define=APP_BUILD=${{ github.run_number }}
+      - name: Numéro de version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_number }}
+        run: |
+          last=$(gh release list --repo "${{ github.repository }}" --limit 100 --json tagName --jq '.[].tagName' \
+            | sed -n 's/^v0\.1\.\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+          n=$RUN; [ -n "$last" ] && [ $((last + 1)) -gt "$n" ] && n=$((last + 1))
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+      - run: flutter build apk --release --build-name=0.1.${{ steps.v.outputs.n }} --build-number=${{ steps.v.outputs.n }} --dart-define=API_URL=${{ vars.API_URL }} --dart-define=APP_BUILD=${{ steps.v.outputs.n }}
       # Pas d'artefact en plus de la release : le stockage gratuit des artefacts (500 Mo) se remplirait vite.
       - name: Publier l'APK dans une release GitHub
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk Coach212.apk
-          gh release create "v0.1.${{ github.run_number }}" Coach212.apk \
+          gh release create "v0.1.${{ steps.v.outputs.n }}" Coach212.apk \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" \
-            --title "Coach212 Android v0.1.${{ github.run_number }}" \
+            --title "Coach212 Android v0.1.${{ steps.v.outputs.n }}" \
             --notes "APK Android de Coach212. Télécharger Coach212.apk sur le téléphone, autoriser l'installation depuis des sources inconnues, puis installer." \
             --latest
