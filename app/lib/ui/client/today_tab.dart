@@ -21,6 +21,7 @@ import '../watch_widgets.dart';
 import 'meals_tab.dart' show FoodPicker;
 import 'scan_food.dart';
 import 'cycle_card.dart';
+import 'ramadan_card.dart';
 import 'progress_tab.dart' show bilanDue, photosNeeded, startWeeklyCheckin;
 import 'sleep_sheet.dart';
 import 'wellbeing_card.dart';
@@ -48,8 +49,8 @@ class TodayTab extends StatelessWidget {
     final steps = (log['steps'] as num?)?.toDouble() ?? 0;
     final sleep = (log['sleepHours'] as num?)?.toDouble();
     final workout = client.workoutFor(date);
-    final fasting = ctx.fasting ? fastingTimes(date, p.city) : null;
-    final reminders = remindersForDay(p, ctx, t.waterMl, date: date, drunkMl: client.waterDrunk(date), fromMinutes: client.waterRemindersFrom(date, DateTime.now()));
+    final reminders = remindersForDay(p, ctx, t.waterMl, date: date, drunkMl: client.waterDrunk(date), fromMinutes: client.waterRemindersFrom(date, DateTime.now()),
+        nextDayFasting: client.dayContext(date.add(const Duration(days: 1))).fasting);
     final adj = adaptiveAdjustment(p.goal, client.weightPoints, t.kcal);
     final predicted = p.targetWeightKg == null ? null : predictGoalDate(client.weightPoints, p.targetWeightKg!);
     final streakDays = client.currentStreak;
@@ -445,15 +446,8 @@ class TodayTab extends StatelessWidget {
               ),
             );
           }),
-          if (fasting != null)
-            Card(
-              color: Colors.amber.withValues(alpha: 0.15),
-              child: ListTile(
-                leading: const IconBadge(Icons.nightlight_round, color: Colors.amber),
-                title: Text(tr('Shour avant ${hhmm(fasting.fajr)} · Ftour à ${hhmm(fasting.maghrib)}')),
-                subtitle: Text(tr('Horaires estimés pour ${p.city}. Vérifie avec le calendrier officiel.')),
-              ),
-            ),
+          // ---------- Ramadan : proposition du mode, nuit, eau, séance ----------
+          RamadanCard(client: client, date: date),
 
           // ---------- Défis lancés par le coach ----------
           ClientChallenges(client: client),
@@ -605,12 +599,13 @@ class TodayTab extends StatelessWidget {
                 Card(
                   child: Column(
                     children: [
-                      for (final kind in const ['eau', 'seance', 'pesee', 'bilan', 'coucher'])
+                      for (final kind in const ['eau', 'ramadan', 'seance', 'pesee', 'bilan', 'coucher'])
                         if (reminders.any((r) => r.kind == kind))
                           SwitchListTile(
                             dense: true,
                             secondary: Icon(switch (kind) {
                               'eau' => Icons.water_drop,
+                              'ramadan' => Icons.nightlight_round,
                               'seance' => Icons.fitness_center,
                               'pesee' => Icons.monitor_weight,
                               'bilan' => Icons.photo_camera,
@@ -618,6 +613,7 @@ class TodayTab extends StatelessWidget {
                             }),
                             title: Text(switch (kind) {
                               'eau' => tr('Eau'),
+                              'ramadan' => tr('Ftour et shour'),
                               'seance' => tr('Entraînement'),
                               'pesee' => tr('Pesée'),
                               'bilan' => tr('Bilan du vendredi'),

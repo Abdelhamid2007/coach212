@@ -8,6 +8,7 @@ import '../../core/models.dart';
 import '../../core/nutrition.dart';
 import '../../core/planner.dart';
 import '../../core/recovery.dart';
+import '../../core/ramadan.dart';
 import '../../core/templates.dart';
 import '../../core/training.dart';
 import '../../services/session.dart';
@@ -153,7 +154,7 @@ class _ProfileTab extends StatelessWidget {
         row(tr('Activité'), p.activity.label),
         row(tr('Travail'), tr('${p.workStart}–${p.workEnd}, bureau : ${p.officeDays.map((d) => weekdaysFr[d - 1].substring(0, 3)).join(', ')}')),
         row(tr('Sommeil'), tr('réveil ${p.wakeTime}, ${p.sleepHours} h → coucher ${bedtime(p.wakeTime, p.sleepHours)}')),
-        row(tr('Ramadan'), p.fastsRamadan ? (p.ramadanActive ? tr('Jeûne, en cours') : tr('Jeûne')) : tr('Ne jeûne pas')),
+        row(tr('Ramadan'), p.fastsRamadan ? (p.ramadanActive ? tr('Jeûne, en cours · séance ${RamadanTraining.parse(p.ramadanTraining).label.toLowerCase()}') : tr('Jeûne')) : tr('Ne jeûne pas')),
         row(tr('Niveau'), tr('${p.level.label}, ${p.trainingDaysPerWeek} séances/sem., ${p.place.label}')),
         row(tr('Matériel'), p.equipment.map((e) => e.label).join(', ')),
         row(tr('Cardio'), CardioChoice.parse(p.cardio).label),

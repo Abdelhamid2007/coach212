@@ -185,6 +185,7 @@ class Profile {
     this.cycleLength = 28,
     this.budget = false,
     this.ramadanActive = false,
+    this.ramadanTraining = 'apres',
     this.stepsGoal,
     Map<String, String>? foodSwaps,
     this.weekPlan,
@@ -240,6 +241,8 @@ class Profile {
   bool budget;
   /// Le client est actuellement en période de Ramadan (proposé en mode jeûne chaque jour).
   bool ramadanActive;
+  /// Séance pendant le Ramadan : 'apres' (1 h 30 après le ftour) ou 'avant' (finie juste avant le ftour).
+  String ramadanTraining;
   /// Cible de pas par jour choisie par le client (sinon calculée selon l'objectif et le jour).
   int? stepsGoal;
   /// Alternatives choisies par le client pour tous ses repas (aliment introuvable → remplaçant).
@@ -286,6 +289,7 @@ class Profile {
         'cycleLength': cycleLength,
         if (budget) 'budget': true,
         'ramadanActive': ramadanActive,
+        if (ramadanTraining != 'apres') 'ramadanTraining': ramadanTraining,
         if (stepsGoal != null) 'stepsGoal': stepsGoal,
         if (foodSwaps.isNotEmpty) 'foodSwaps': foodSwaps,
         if (weekPlan != null) 'weekPlan': weekPlan!.toJson(),
@@ -328,6 +332,7 @@ class Profile {
         cycleLength: ((j['cycleLength'] as num?)?.toInt() ?? 28).clamp(21, 40),
         budget: j['budget'] as bool? ?? false,
         ramadanActive: j['ramadanActive'] as bool? ?? false,
+        ramadanTraining: j['ramadanTraining'] as String? ?? 'apres',
         stepsGoal: (j['stepsGoal'] as num?)?.toInt(),
         foodSwaps: {
           for (final e in ((j['foodSwaps'] as Map?) ?? const {}).entries)

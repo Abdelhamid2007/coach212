@@ -476,6 +476,7 @@ export function buildClientSummary(r: ClientRecords, before: MacroTargets, today
       maladies: p.conditions ?? [], allergies: p.allergies ?? [], alimentsRefuses: p.refusedFoods ?? [],
       autresProblemes: clip(p.otherConditions, 300), medicaments: clip(p.medications, 300),
       ramadanEnCours: p.ramadanActive === true,
+      seanceRamadan: p.ramadanActive === true ? (p.ramadanTraining === 'avant' ? 'avant le ftour' : 'après le ftour') : null,
       repasChoisisParLeClient: p.mealStructure ?? null,
     },
     depenseEstimeeKcal: Math.round(tdee(p, lastKg)),
