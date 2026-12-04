@@ -868,9 +868,10 @@ void main() {
     fake.profiles['client1'] = Profile().toJson();
     await startAs(tester, fake, 'client1');
     await tapText(tester, 'Repas');
-    await tester.tap(find.byTooltip('Liste de courses (7 jours)'));
+    await tester.tap(find.byTooltip('Liste de courses'));
     await tester.pumpAndSettle();
-    await tapText(tester, 'Vérifier mon panier');
+    await tester.tap(find.byTooltip('Vérifier mon panier'));
+    await tester.pumpAndSettle();
     for (final c in ['6111242100206', '6111021013222', '6111111111111']) {
       await tapText(tester, 'Scanner');
       await enterBarcode(tester, c);
