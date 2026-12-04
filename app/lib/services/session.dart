@@ -608,6 +608,8 @@ class ClientData extends ChangeNotifier {
     final key = isoDate(date);
     final i = measurements.indexWhere((m) => m['date'] == key);
     final merged = {...(i >= 0 ? measurements[i]['data'] as Map<String, dynamic> : <String, dynamic>{}), ...data};
+    // Une pesée saisie à la main n'est plus celle de la balance connectée : la synchro ne l'écrase pas.
+    if (data.containsKey('weight') && !data.containsKey('weightSource')) merged.remove('weightSource');
     final p = profile!;
     if (merged['waist'] is num && merged['neck'] is num) {
       merged['bodyFatNavy'] = navyBodyFat(
@@ -1371,10 +1373,13 @@ class AppSession extends ChangeNotifier {
 
   Future<void> loginWithPasskey() async => signedIn(await api.passkeyLogin(passkeys.get));
 
-  // ----- Synchronisation Samsung Health automatique -----
+  // ----- Synchronisation Health Connect automatique (Samsung Health, montres…) -----
   Timer? _healthTimer;
   bool _syncing = false;
-  bool _healthPending = false;
+  final _healthPending = <String>{};
+  /// Dernière lecture réussie de Health Connect (affichée dans Mon compte).
+  DateTime? lastHealthSync;
+  static const _kHealthFull = 'coach212_health_full_sync';
 
   void startHealthAutoSync() {
     _healthTimer?.cancel();
@@ -1388,28 +1393,56 @@ class AppSession extends ChangeNotifier {
     _healthTimer = null;
   }
 
-  /// Lit les pas / calories du jour dans Health Connect et les envoie au coach si ça a changé.
+  /// Lit dans Health Connect les pas, calories, sommeil, poids et séances du jour (et des jours
+  /// manqués, 7 au plus, au premier passage de la journée) et les écrit si ça a changé.
   /// Sans réseau, l'envoi échoue en silence et sera refait au prochain passage.
-  Future<void> syncHealthNow() async {
+  Future<void> syncHealthNow({bool lastWeek = false}) async {
     final c = client;
     if (c == null || _syncing) return;
     _syncing = true;
     try {
-      final today = DateTime.now();
-      final d = await health.readDay(today);
-      if (d == null) return;
-      final fresh = d.toJson();
-      final current = c.dayLog(isoDate(today));
-      final changed = fresh.entries.any((e) => jsonEncode(current[e.key]) != jsonEncode(e.value));
-      if (changed || _healthPending) {
-        _healthPending = true;
-        await c.updateDayLog(today, fresh);
-        _healthPending = false;
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final lastFull = lastWeek ? null : DateTime.tryParse(prefs.getString(_kHealthFull) ?? '');
+      var allOk = true;
+      for (final day in healthDaysToSync(now, lastFull)) {
+        final d = await health.readDay(day);
+        if (d == null) {
+          allOk = false;
+          continue;
+        }
+        try {
+          await applyHealthDay(c, day, d);
+        } catch (_) {
+          allOk = false;
+        }
+      }
+      if (allOk) {
+        await prefs.setString(_kHealthFull, isoDate(now));
+        lastHealthSync = now;
+        notifyListeners();
       }
     } catch (_) {
     } finally {
       _syncing = false;
     }
+  }
+
+  /// Écrit une journée lue dans Health Connect : journal du jour (sans écraser un sommeil saisi
+  /// à la main) et poids de la balance dans la courbe (sans écraser une pesée saisie à la main).
+  Future<void> applyHealthDay(ClientData c, DateTime day, HealthDay d) async {
+    final key = isoDate(day);
+    final current = c.dayLog(key);
+    // Un envoi raté (pas de réseau) est refait en entier : le journal local est déjà à jour.
+    final changes = healthDayChanges(_healthPending.contains(key) ? {'sleepSource': current['sleepSource']} : current, d.toJson());
+    if (changes != null) {
+      _healthPending.add(key);
+      await c.updateDayLog(day, changes);
+      _healthPending.remove(key);
+    }
+    final m = c.measurements.where((m) => m['date'] == key).firstOrNull;
+    final w = healthWeightChange(m == null ? null : Map<String, dynamic>.from(m['data'] as Map), d.weightKg);
+    if (w != null) await c.saveMeasurement(day, w);
   }
 }
 

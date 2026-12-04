@@ -3108,4 +3108,12 @@ const arStrings = <String, String>{
   'Données du {} à {}': 'بيانات {0} على الساعة {1}',
   'De retour en ligne : tout est envoyé.': 'عدت متصلاً: تم إرسال كل شيء.',
   'Toujours pas de réseau. Nouvel essai automatique dans un instant.': 'لا توجد شبكة بعد. ستتم المحاولة تلقائياً بعد قليل.',
+  'Synchro automatique Health Connect': 'مزامنة تلقائية مع Health Connect',
+  'Pas, poids, sommeil, calories, cardio et séances de la montre, remplis tout seuls (7 derniers jours compris). Une saisie à la main n\'est jamais écrasée.': 'الخطوات والوزن والنوم والسعرات ونبض القلب وحصص الساعة تُملأ تلقائيًا (مع آخر 7 أيام). ما تدخله يدويًا لا يُستبدل أبدًا.',
+  'Dernière synchro : {}': 'آخر مزامنة: {0}',
+  'Relire les 7 derniers jours': 'إعادة قراءة آخر 7 أيام',
+  'Utile après avoir autorisé une nouvelle donnée (poids, sommeil) dans Health Connect.': 'مفيد بعد السماح بنوع بيانات جديد (الوزن، النوم) في Health Connect.',
+  'Health Connect synchronisé': 'تمت المزامنة مع Health Connect',
+  'Synchroniser Health Connect': 'مزامنة Health Connect',
+  'Health Connect synchronisé · synchro auto activée': 'تمت المزامنة مع Health Connect · المزامنة التلقائية مفعلة',
 };
