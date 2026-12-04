@@ -104,7 +104,10 @@ class ClientData extends ChangeNotifier {
         api.plan(uid, 'loads').catchError((_) => null),
         // Abonnement Coach IA (hors ligne ou API ancienne : pas de blocage).
         api.aiPlan().then<Map<String, dynamic>?>((v) => v).catchError((_) => aiPlan),
+        // « Mes analyses » (toléré si l'API ne les a pas encore).
+        api.records(uid, 'healthdoc').catchError((_) => <Map<String, dynamic>>[]),
       ]);
+      healthDocs = results[17] as List<Map<String, dynamic>>;
       aiPlan = results[16] as Map<String, dynamic>?;
       final p = results[0] as Map<String, dynamic>?;
       profile = p == null ? null : Profile.fromJson(p);
@@ -363,6 +366,27 @@ class ClientData extends ChangeNotifier {
 
   /// Paniers vérifiés (30 derniers jours).
   List<Map<String, dynamic>> baskets = [];
+
+  /// « Mes analyses » : valeurs validées (analyses de sang, DEXA, InBody, plis cutanés), par date.
+  List<Map<String, dynamic>> healthDocs = [];
+
+  /// Garde un document validé, puis applique au profil et aux mesures ce que le client a accepté.
+  Future<void> saveHealthDoc(Map<String, dynamic> doc, {Profile? profile, Map<String, dynamic> measurement = const {}}) async {
+    final date = doc['date'] as String;
+    final id = '$date-${doc['kind']}-${DateTime.now().millisecondsSinceEpoch}';
+    healthDocs.add({'id': id, 'date': date, 'data': doc});
+    healthDocs.sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
+    notifyListeners();
+    await api.saveRecord(uid, 'healthdoc', id, date, doc);
+    if (measurement.isNotEmpty) await saveMeasurement(DateTime.parse(date), measurement);
+    if (profile != null) await saveProfile(profile);
+  }
+
+  Future<void> deleteHealthDoc(String id) async {
+    healthDocs.removeWhere((d) => d['id'] == id);
+    notifyListeners();
+    await api.deleteRecord(uid, 'healthdoc', id);
+  }
 
   Future<Map<String, dynamic>> checkBasket(List<String> codes) async {
     final r = await api.scanBasket(uid, codes);

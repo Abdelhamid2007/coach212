@@ -3,11 +3,29 @@
 import 'package:coach212/l10n/l10n.dart';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
+
 import 'models.dart';
 import 'season.dart';
 
-/// Métabolisme de base (Mifflin-St Jeor), en kcal.
+/// Mesure de masse grasse prise en compte pour les calories : 180 jours au plus (comme l'API).
+const bodyFatMaxDays = 180;
+
+/// % de masse grasse mesuré et encore récent, sinon null.
+double? measuredBodyFat(Profile p, {DateTime? now}) {
+  final bf = p.bodyFat;
+  if (bf == null || bf.pct < 3 || bf.pct > 65) return null;
+  final d = DateTime.tryParse(bf.date);
+  if (d == null) return null;
+  final days = (now ?? clock.now()).difference(d).inDays;
+  return days >= 0 && days <= bodyFatMaxDays ? bf.pct : null;
+}
+
+/// Métabolisme de base en kcal : Katch-McArdle sur la masse maigre si la masse grasse est mesurée
+/// (DEXA, plis cutanés, InBody accepté par le client), sinon Mifflin-St Jeor.
 double bmr(Profile p) {
+  final bf = measuredBodyFat(p);
+  if (bf != null) return 370 + 21.6 * p.weightKg * (1 - bf / 100);
   final base = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age;
   return p.sex == Sex.homme ? base + 5 : base - 161;
 }
