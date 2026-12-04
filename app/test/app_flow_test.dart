@@ -80,10 +80,13 @@ void main() {
     expect(fake.profiles['client1'], isNotNull);
     expect(fake.profiles['client1']!['detailsDone'], false);
     expect(fake.records['client1/measurement'], isNotEmpty);
+    // Le vendredi après 10 h, la carte du bilan pousse le compteur plus bas : on le fait défiler.
+    await tester.scrollUntilVisible(find.text('Il te reste à manger'), 300, scrollable: _vertical());
     expect(find.text('Il te reste à manger'), findsOneWidget);
     // Pas de « déficit » sur l'écran avant les repas : le bilan est replié dans « Ma journée en détail ».
     expect(find.textContaining('éficit'), findsNothing);
     // Le reste du profil se complète plus tard depuis l'écran Jour.
+    await tester.scrollUntilVisible(find.text('Complète ton profil (2 min)'), -300, scrollable: _vertical());
     await tapText(tester, 'Complète ton profil (2 min)');
     expect(find.text('Modifier le profil'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('profile_save')));

@@ -94,6 +94,9 @@ describe('CMI : fonctions de base', () => {
   });
 });
 
+// Échéance dans 30 jours : l'abonnement de Sara reste actif quel que soit le jour du test.
+const PAID_UNTIL = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
+
 describe('CMI : parcours complet', () => {
   beforeEach(() => {
     db = testD1();
@@ -104,7 +107,7 @@ describe('CMI : parcours complet', () => {
     user('sara', 'client', 'Sara Alami', 'coach');
     run("INSERT INTO coaches (user_id,plan,status) VALUES ('coach','essai','actif')");
     run("INSERT INTO billing_plans (id,coach_id,name,price_cents) VALUES ('p1','coach','Mensuel',40000)");
-    run("INSERT INTO subscriptions (client_id,coach_id,plan_id,plan_name,price_cents,start_date,paid_until) VALUES ('sara','coach','p1','Mensuel',40000,'2026-11-01','2026-11-30')");
+    run("INSERT INTO subscriptions (client_id,coach_id,plan_id,plan_name,price_cents,start_date,paid_until) VALUES ('sara','coach','p1','Mensuel',40000,'2026-11-01',?)", PAID_UNTIL);
   });
 
   it('le coach enregistre ses identifiants : clé chiffrée, jamais renvoyée', async () => {
@@ -152,7 +155,7 @@ describe('CMI : parcours complet', () => {
     expect(reply).toBe('ACTION=POSTAUTH');
     expect((await call('/coach/cmi', 'coach', 'coach')).json).toMatchObject({ lastTest: { status: 'paid' } });
     expect((await call('/coach/cmi', 'coach', 'coach')).json.testedAt).toBeTruthy();
-    expect(one("SELECT paid_until FROM subscriptions WHERE client_id='sara'").paid_until).toBe('2026-11-30');
+    expect(one("SELECT paid_until FROM subscriptions WHERE client_id='sara'").paid_until).toBe(PAID_UNTIL);
     expect(one("SELECT store_key_enc FROM cmi_orders WHERE id=?", t.json.id).store_key_enc).toBe(null);
   });
 
@@ -171,12 +174,12 @@ describe('CMI : parcours complet', () => {
     // Hash signé avec une autre clé, ou montant modifié : refusé.
     expect(await cmiCallback({ ...base, ProcReturnCode: '00', Response: 'Approved' }, 'pirate')).toBe('FAILURE');
     expect(await cmiCallback({ ...base, amount: '1.00', ProcReturnCode: '00', Response: 'Approved' })).toBe('FAILURE');
-    expect(one("SELECT paid_until FROM subscriptions WHERE client_id='sara'").paid_until).toBe('2026-11-30');
+    expect(one("SELECT paid_until FROM subscriptions WHERE client_id='sara'").paid_until).toBe(PAID_UNTIL);
 
     expect(await cmiCallback({ ...base, ProcReturnCode: '00', Response: 'Approved' })).toBe('ACTION=POSTAUTH');
     expect(await cmiCallback({ ...base, ProcReturnCode: '00', Response: 'Approved' })).toBe('ACTION=POSTAUTH');
     const paidUntil = one("SELECT paid_until FROM subscriptions WHERE client_id='sara'").paid_until;
-    expect(paidUntil > '2026-11-30').toBe(true);
+    expect(paidUntil > PAID_UNTIL).toBe(true);
     expect(one("SELECT period_end FROM payments WHERE provider='cmi'").period_end).toBe(paidUntil);
     expect(one("SELECT COUNT(*) n FROM payments WHERE provider='cmi' AND method='cmi' AND status='paid'").n).toBe(1);
     expect(one("SELECT status, trans_id FROM cmi_orders WHERE id=?", co.json.id)).toMatchObject({ status: 'paid', trans_id: 'T9' });
@@ -192,7 +195,7 @@ describe('CMI : parcours complet', () => {
     const reply = await cmiCallback({ oid: co.json.id, clientid: '600000000', amount: '800.00', currency: '504', ProcReturnCode: '51', Response: 'Declined', ErrMsg: 'Fonds insuffisants' });
     expect(reply).toBe('APPROVED');
     expect(one("SELECT status, proc_code, error FROM cmi_orders WHERE id=?", co.json.id)).toMatchObject({ status: 'failed', proc_code: '51', error: 'Fonds insuffisants' });
-    expect(one("SELECT paid_until FROM subscriptions WHERE client_id='sara'").paid_until).toBe('2026-11-30');
+    expect(one("SELECT paid_until FROM subscriptions WHERE client_id='sara'").paid_until).toBe(PAID_UNTIL);
   });
 
   it('client sans abonnement au moment du paiement : pas d\'encaissement, le coach est prévenu', async () => {

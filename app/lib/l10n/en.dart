@@ -3153,4 +3153,12 @@ const enStrings = <String, String>{
   '😀  En forme': '😀  Feeling good',
   '😀 En forme': '😀 Feeling good',
   '🤒  Pas en forme': '🤒  Not feeling well',
+  'Synchro automatique Health Connect': 'Automatic Health Connect sync',
+  'Pas, poids, sommeil, calories, cardio et séances de la montre, remplis tout seuls (7 derniers jours compris). Une saisie à la main n\'est jamais écrasée.': 'Steps, weight, sleep, calories, heart rate and watch workouts filled in automatically (last 7 days included). Anything you enter by hand is never overwritten.',
+  'Dernière synchro : {}': 'Last sync: {0}',
+  'Relire les 7 derniers jours': 'Re-read the last 7 days',
+  'Utile après avoir autorisé une nouvelle donnée (poids, sommeil) dans Health Connect.': 'Useful after allowing a new data type (weight, sleep) in Health Connect.',
+  'Health Connect synchronisé': 'Health Connect synced',
+  'Synchroniser Health Connect': 'Sync Health Connect',
+  'Health Connect synchronisé · synchro auto activée': 'Health Connect synced · auto sync on',
 };
