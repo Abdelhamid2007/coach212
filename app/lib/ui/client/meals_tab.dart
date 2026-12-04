@@ -16,6 +16,7 @@ import 'recipe_sheet.dart';
 import 'shared_meal_sheet.dart';
 import 'scan.dart';
 import 'scan_food.dart';
+import 'shopping_page.dart';
 import '../../services/sounds.dart';
 
 String fmtG(double g) => g >= 10 ? '${g.round()} g' : '${g.toStringAsFixed(g == g.roundToDouble() ? 0 : 1)} g';
@@ -61,7 +62,7 @@ class MealsTab extends StatelessWidget {
           leading: const Icon(Icons.restaurant),
           title: Text(plan.structure.label),
           subtitle: Text([if (plan.structureReason.isNotEmpty) plan.structureReason, tr('Plan : ${total.kcal.round()} kcal · ${total.protein.round()} g prot. · ${total.carbs.round()} g gluc. · ${total.fat.round()} g lip. · sel ${total.saltG.toStringAsFixed(1)} g')].join('\n')),
-          trailing: IconButton(icon: const Icon(Icons.shopping_cart), tooltip: tr('Liste de courses (7 jours)'), onPressed: () => _shopping(context)),
+          trailing: IconButton(icon: const Icon(Icons.shopping_cart), tooltip: tr('Liste de courses'), onPressed: () => _shopping(context)),
         ),
       ),
       Card(
@@ -220,51 +221,13 @@ class MealsTab extends StatelessWidget {
   }
 
   void _shopping(BuildContext context) {
-    final totals = <String, double>{};
-    var cost = 0.0;
-    for (var d = 0; d < 7; d++) {
-      final day = date.add(Duration(days: d));
-      final meals = _mealsWithSwaps(client.dayPlan(day), client.dayLog(isoDate(day)));
-      for (final m in meals) {
-        for (final i in m.ingredients) {
-          cost += ingredientCostDh(i.foodId, i.grams);
-          if (i.foodId == 'sel' || i.foodId == 'epices') continue;
-          totals[i.food.name] = (totals[i.food.name] ?? 0) + i.grams;
-        }
-      }
-    }
-    final sorted = totals.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('Liste de courses (7 jours)')),
-        content: SizedBox(
-          width: 400,
-          child: ListView(shrinkWrap: true, children: [
-            ListTile(
-              key: const Key('shopping-cost'),
-              dense: true,
-              leading: const Icon(Icons.payments_outlined),
-              title: Text(tr('Budget estimé : ${fmtDh(cost)}')),
-              subtitle: Text(tr('Soit ${fmtDh(cost / 7)} par jour. Prix moyens, ils varient selon la ville et la saison.')),
-            ),
-            for (final e in sorted)
-              ListTile(dense: true, title: Text(e.key), trailing: Text(e.value >= 1000 ? '${(e.value / 1000).toStringAsFixed(2)} kg' : fmtG(e.value))),
-          ]),
-        ),
-        actions: [
-          TextButton.icon(
-            icon: const Icon(Icons.fact_check),
-            label: Text(tr('Vérifier mon panier')),
-            onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => BasketPage(client: client)));
-            },
-          ),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Fermer'))),
-        ],
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ShoppingPage(
+        client: client,
+        from: date,
+        mealsOn: (day) => [for (final m in _mealsWithSwaps(client.dayPlan(day), client.dayLog(isoDate(day)))) m.ingredients],
       ),
-    );
+    ));
   }
 }
 

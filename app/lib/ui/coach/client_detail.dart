@@ -7,6 +7,8 @@ import '../../core/daily.dart';
 import '../../core/models.dart';
 import '../../core/nutrition.dart';
 import '../../core/planner.dart';
+import '../../core/recovery.dart';
+import '../../core/ramadan.dart';
 import '../../core/templates.dart';
 import '../../core/training.dart';
 import '../../services/session.dart';
@@ -152,7 +154,7 @@ class _ProfileTab extends StatelessWidget {
         row(tr('Activité'), p.activity.label),
         row(tr('Travail'), tr('${p.workStart}–${p.workEnd}, bureau : ${p.officeDays.map((d) => weekdaysFr[d - 1].substring(0, 3)).join(', ')}')),
         row(tr('Sommeil'), tr('réveil ${p.wakeTime}, ${p.sleepHours} h → coucher ${bedtime(p.wakeTime, p.sleepHours)}')),
-        row(tr('Ramadan'), p.fastsRamadan ? (p.ramadanActive ? tr('Jeûne, en cours') : tr('Jeûne')) : tr('Ne jeûne pas')),
+        row(tr('Ramadan'), p.fastsRamadan ? (p.ramadanActive ? tr('Jeûne, en cours · séance ${RamadanTraining.parse(p.ramadanTraining).label.toLowerCase()}') : tr('Jeûne')) : tr('Ne jeûne pas')),
         row(tr('Niveau'), tr('${p.level.label}, ${p.trainingDaysPerWeek} séances/sem., ${p.place.label}')),
         row(tr('Matériel'), p.equipment.map((e) => e.label).join(', ')),
         row(tr('Cardio'), CardioChoice.parse(p.cardio).label),
@@ -193,7 +195,9 @@ class _JournalTab extends StatelessWidget {
             DataCell(Text('${eaten.saltG.toStringAsFixed(1)} / ${t.saltG}', style: TextStyle(color: eaten.saltG > t.saltG ? Colors.red : null))),
             DataCell(Text('${(((log['waterMl'] as num?) ?? 0) / 1000).toStringAsFixed(1)} / ${(t.waterMl / 1000).toStringAsFixed(1)} L')),
             DataCell(Text('${log['steps'] ?? '–'} / ${t.steps}')),
-            DataCell(Text(log['sleepHours'] != null ? '${log['sleepHours']} h' : '–')),
+            DataCell(Text(log['sleepHours'] == null
+                ? '–'
+                : '${log['sleepHours']} h${switch (SleepNight.fromLog(log)?.effectiveQuality) { final q? => ' ${sleepQualityEmoji(q)}', null => '' }}')),
             DataCell(Text(log['totalKcal'] != null ? '${log['totalKcal']}' : (log['activeKcal'] != null ? '${log['activeKcal']} actif' : '–'))),
             DataCell(ctx.training ? Icon(log['workoutDone'] == true ? Icons.check_circle : Icons.cancel, color: log['workoutDone'] == true ? Colors.green : Colors.red, size: 18) : const Text('repos')),
           ]);
@@ -341,6 +345,7 @@ class _NutritionTabState extends State<_NutritionTab> {
   late Map<Slot, List<String>> pinned = {for (final e in widget.client.pinned.entries) e.key: [...e.value]};
   late final notes = TextEditingController(text: widget.client.nutritionNotes);
   late bool fastingLight = (widget.client.coachRules['fastingLight'] ?? true) == true;
+  late bool sleepLight = (widget.client.coachRules['sleepLight'] ?? true) == true;
   bool saving = false;
   /// Change après l'application d'un modèle pour recréer les champs.
   int rev = 0;
@@ -369,7 +374,7 @@ class _NutritionTabState extends State<_NutritionTab> {
     final c = widget.client;
     setState(() => saving = true);
     await guard(context, () async {
-      await c.api.savePlan(c.uid, 'targets', {'overrides': o.toJson(), 'rules': {'fastingLight': fastingLight}});
+      await c.api.savePlan(c.uid, 'targets', {'overrides': o.toJson(), 'rules': {...widget.client.coachRules, 'fastingLight': fastingLight, 'sleepLight': sleepLight}});
       await c.api.savePlan(c.uid, 'nutrition', {'pinned': {for (final e in pinned.entries) e.key.name: e.value}, 'notes': notes.text});
       await c.load();
     }, success: tr('Plan nutrition enregistré'));
@@ -451,6 +456,14 @@ class _NutritionTabState extends State<_NutritionTab> {
               subtitle: Text(tr('Une série de moins, pas de charges très lourdes')),
               value: fastingLight,
               onChanged: (v) => setState(() => fastingLight = v),
+            ),
+            SwitchListTile(
+              key: const ValueKey('rule_sleep_light'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr('Règle : mauvaise nuit = séance allégée')),
+              subtitle: Text(tr('Charges -10 à -20 % et une série de moins selon la nuit ; le client peut garder sa séance normale')),
+              value: sleepLight,
+              onChanged: (v) => setState(() => sleepLight = v),
             ),
           ]),
         ),

@@ -1,0 +1,70 @@
+{"fr": "Liste de courses", "ar": "قائمة المشتريات", "en": "Shopping list"}
+{"fr": "Liste copiée", "ar": "تم نسخ القائمة", "en": "List copied"}
+{"fr": "Budget estimé ({}) : {}", "ar": "الميزانية التقديرية ({0}): {1}", "en": "Estimated budget ({0}): {1}"}
+{"fr": "Liste de courses Coach212 ({} jours)", "ar": "قائمة مشتريات Coach212 ({0} أيام)", "en": "Coach212 shopping list ({0} days)"}
+{"fr": "Au supermarché : environ {}.", "ar": "في السوبرماركت: حوالي {0}.", "en": "At the supermarket: about {0}."}
+{"fr": "Au souk : environ {}.", "ar": "في السوق: حوالي {0}.", "en": "At the souk: about {0}."}
+{"fr": "Aucun repas prévu sur cette période.", "ar": "لا توجد وجبات مبرمجة في هذه الفترة.", "en": "No meals planned for this period."}
+{"fr": "Coche ce que tu as acheté ou ce que tu as déjà à la maison. Viandes et poissons sont donnés en poids cru à acheter.", "ar": "أشّر على ما اشتريته أو ما لديك في المنزل. اللحوم والأسماك معطاة بالوزن النيء للشراء.", "en": "Tick what you bought or already have at home. Meat and fish are given as raw weight to buy."}
+{"fr": "Dans ton placard : {}. Vérifie qu'il en reste.", "ar": "في خزانتك: {0}. تأكد أنه ما زال لديك.", "en": "In your cupboard: {0}. Check you still have some."}
+{"fr": "Prix moyens au Maroc, ils varient selon la ville et la saison.", "ar": "أسعار متوسطة في المغرب، تختلف حسب المدينة والموسم.", "en": "Average prices in Morocco, they vary by city and season."}
+{"fr": "Reste à acheter : {} articles, {}.", "ar": "يتبقى للشراء: {0} منتجات، {1}.", "en": "Left to buy: {0} items, {1}."}
+{"fr": "Tout décocher", "ar": "إلغاء تحديد الكل", "en": "Untick all"}
+{"fr": "poids cru", "ar": "وزن نيء", "en": "raw weight"}
+{"fr": "{} repas", "ar": "{0} وجبات", "en": "{0} meals"}
+{"fr": "{} repas sur {} jours, soit {} par jour.", "ar": "{0} وجبات على {1} أيام، أي {2} في اليوم.", "en": "{0} meals over {1} days, i.e. {2} per day."}
+{"fr": "Souk et hanout", "ar": "السوق والحانوت", "en": "Souk and corner shop"}
+{"fr": "Supermarché", "ar": "السوبرماركت", "en": "Supermarket"}
+{"fr": "Viandes et volailles", "ar": "اللحوم والدواجن", "en": "Meat and poultry"}
+{"fr": "Poissons et fruits de mer", "ar": "الأسماك وفواكه البحر", "en": "Fish and seafood"}
+{"fr": "Œufs et laitages", "ar": "البيض ومشتقات الحليب", "en": "Eggs and dairy"}
+{"fr": "Pain", "ar": "الخبز", "en": "Bread"}
+{"fr": "Céréales, féculents et légumineuses", "ar": "الحبوب والنشويات والقطاني", "en": "Grains, starches and pulses"}
+{"fr": "Conserves et tranches", "ar": "المعلبات والشرائح", "en": "Tins and sliced meats"}
+{"fr": "Huiles, fruits secs et graines", "ar": "الزيوت والفواكه الجافة والبذور", "en": "Oils, nuts and seeds"}
+{"fr": "Divers", "ar": "متفرقات", "en": "Other"}
+{"fr": "Souk ou marchand de légumes", "ar": "السوق أو بائع الخضر", "en": "Souk or greengrocer"}
+{"fr": "Souk ou marchand de fruits", "ar": "السوق أو بائع الفواكه", "en": "Souk or fruit seller"}
+{"fr": "Boucher ou volailler", "ar": "الجزار أو بائع الدجاج", "en": "Butcher or poultry shop"}
+{"fr": "Marché au poisson", "ar": "سوق السمك", "en": "Fish market"}
+{"fr": "Hanout ou supermarché", "ar": "الحانوت أو السوبرماركت", "en": "Corner shop or supermarket"}
+{"fr": "Boulangerie ou ferran", "ar": "المخبزة أو الفران", "en": "Bakery or ferran"}
+{"fr": "Hanout, attar ou supermarché", "ar": "الحانوت أو العطار أو السوبرماركت", "en": "Corner shop, attar or supermarket"}
+{"fr": "Attar, souk ou supermarché", "ar": "العطار أو السوق أو السوبرماركت", "en": "Attar, souk or supermarket"}
+{"fr": "3 jours", "ar": "3 أيام", "en": "3 days"}
+{"fr": "7 jours", "ar": "7 أيام", "en": "7 days"}
+{"fr": "Jusqu'à dimanche", "ar": "حتى يوم الأحد", "en": "Until Sunday"}
+{"fr": "œuf", "ar": "بيضة", "en": "egg"}
+{"fr": "œufs", "ar": "بيضات", "en": "eggs"}
+{"fr": "œuf (blanc seulement)", "ar": "بيضة (البياض فقط)", "en": "egg (white only)"}
+{"fr": "œufs (blancs seulement)", "ar": "بيضات (البياض فقط)", "en": "eggs (whites only)"}
+{"fr": "banane", "ar": "موزة", "en": "banana"}
+{"fr": "bananes", "ar": "موزات", "en": "bananas"}
+{"fr": "orange", "ar": "برتقالة", "en": "orange"}
+{"fr": "oranges", "ar": "برتقالات", "en": "oranges"}
+{"fr": "pomme", "ar": "تفاحة", "en": "apple"}
+{"fr": "pommes", "ar": "تفاحات", "en": "apples"}
+{"fr": "avocat", "ar": "أفوكادو", "en": "avocado"}
+{"fr": "avocats", "ar": "حبات أفوكادو", "en": "avocados"}
+{"fr": "kiwi", "ar": "كيوي", "en": "kiwi"}
+{"fr": "kiwis", "ar": "حبات كيوي", "en": "kiwis"}
+{"fr": "pot", "ar": "علبة", "en": "pot"}
+{"fr": "pots", "ar": "علب", "en": "pots"}
+{"fr": "portion", "ar": "قطعة", "en": "portion"}
+{"fr": "portions", "ar": "قطع", "en": "portions"}
+{"fr": "boîte", "ar": "علبة", "en": "tin"}
+{"fr": "boîtes", "ar": "علب", "en": "tins"}
+{"fr": "pain", "ar": "خبزة", "en": "loaf"}
+{"fr": "pains", "ar": "خبزات", "en": "loaves"}
+{"fr": "pain (khobz)", "ar": "خبزة", "en": "loaf (khobz)"}
+{"fr": "pains (khobz)", "ar": "خبزات", "en": "loaves (khobz)"}
+{"fr": "msemen", "ar": "مسمن", "en": "msemen"}
+{"fr": "msemens", "ar": "مسمن", "en": "msemen"}
+{"fr": "baghrir", "ar": "بغرير", "en": "baghrir"}
+{"fr": "baghrirs", "ar": "بغرير", "en": "baghrir"}
+{"fr": "harcha", "ar": "حرشة", "en": "harcha"}
+{"fr": "harchas", "ar": "حرشات", "en": "harcha"}
+{"fr": "botte", "ar": "ربطة", "en": "bunch"}
+{"fr": "bottes", "ar": "ربطات", "en": "bunches"}
+{"fr": "cube", "ar": "مكعب", "en": "cube"}
+{"fr": "cubes", "ar": "مكعبات", "en": "cubes"}
