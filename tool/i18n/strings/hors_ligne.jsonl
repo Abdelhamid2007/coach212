@@ -1,0 +1,8 @@
+{"fr": "Hors ligne", "ar": "بدون اتصال", "en": "Offline"}
+{"fr": "Envoi en cours", "ar": "جارٍ الإرسال", "en": "Sending"}
+{"fr": "1 saisie en attente d'envoi", "ar": "إدخال واحد في انتظار الإرسال", "en": "1 entry waiting to be sent"}
+{"fr": "{} saisies en attente d'envoi", "ar": "{0} إدخالات في انتظار الإرسال", "en": "{0} entries waiting to be sent"}
+{"fr": "Séances et repas restent disponibles. Tes saisies sont gardées sur le téléphone.", "ar": "الحصص والوجبات تبقى متاحة. إدخالاتك محفوظة في الهاتف.", "en": "Workouts and meals stay available. Your entries are kept on your phone."}
+{"fr": "Données du {} à {}", "ar": "بيانات {0} على الساعة {1}", "en": "Data from {0} at {1}"}
+{"fr": "De retour en ligne : tout est envoyé.", "ar": "عدت متصلاً: تم إرسال كل شيء.", "en": "Back online: everything has been sent."}
+{"fr": "Toujours pas de réseau. Nouvel essai automatique dans un instant.", "ar": "لا توجد شبكة بعد. ستتم المحاولة تلقائياً بعد قليل.", "en": "Still no network. Trying again automatically in a moment."}

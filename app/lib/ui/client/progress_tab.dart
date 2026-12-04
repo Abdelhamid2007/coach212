@@ -4,9 +4,11 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
+import '../../core/month_report.dart' show reportMonths;
 import '../../core/recap.dart';
 import '../voice_dictation.dart';
 import 'cycle_card.dart';
+import 'month_report_screen.dart';
 import '../../core/ai_coach.dart';
 import '../../core/daily.dart';
 import '../../core/nutrition.dart';
@@ -55,7 +57,9 @@ class ProgressTab extends StatelessWidget {
       // ---------- Récap du mois ----------
       Builder(builder: (context) {
         final r = monthRecap(now: DateTime.now(), measurements: client.measurements, sessions: client.sessions, foods: client.foodEntries);
-        if (r.isEmpty) return const SizedBox.shrink();
+        // Bilan à partager : pour le client, dès qu'un mois a des données.
+        final canShare = !coachView && reportMonths(now: DateTime.now(), measurements: client.measurements, sessions: client.sessions, foods: client.foodEntries, photos: client.photos).isNotEmpty;
+        if (r.isEmpty && !canShare) return const SizedBox.shrink();
         String signed(double v, String unit) => '${v > 0 ? '+' : ''}${v.toStringAsFixed(1).replaceAll('.', ',')} $unit';
         return Card(
           key: const Key('month-recap'),
@@ -64,7 +68,7 @@ class ProgressTab extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tr('Mon mois (30 derniers jours)'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
-              Wrap(spacing: 8, runSpacing: 8, children: [
+              if (!r.isEmpty) Wrap(spacing: 8, runSpacing: 8, children: [
                 if (r.kgChange != null) InfoChip(Icons.monitor_weight, signed(r.kgChange!, 'kg')),
                 if (r.waistChange != null) InfoChip(Icons.straighten, tr('Taille ${signed(r.waistChange!, 'cm')}')),
                 InfoChip(Icons.fitness_center, tr('${r.sessions} séances')),
@@ -73,6 +77,15 @@ class ProgressTab extends StatelessWidget {
               ]),
               const SizedBox(height: 8),
               Text(tr('Compare tes photos avant / après plus bas.'), style: Theme.of(context).textTheme.bodySmall),
+              if (canShare) ...[
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  key: const Key('open-month-report'),
+                  icon: const Icon(Icons.ios_share),
+                  label: Text(tr('Créer mon bilan du mois à partager')),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MonthReportScreen(client: client))),
+                ),
+              ],
             ]),
           ),
         );
