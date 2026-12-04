@@ -8,7 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../core/daily.dart';
 import '../services/session.dart';
 import '../services/sounds.dart';
+import '../services/app_update.dart';
 import 'account_deletion.dart';
+import 'app_update.dart';
 import 'admin/owner_dashboard.dart';
 import 'coach/brand_cards.dart';
 import 'common.dart';
@@ -268,6 +270,8 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OnboardingScreen(client: client!, editing: true))),
             ),
           ),
+        // Mise à jour de l'APK Android (hors Play Store, temporaire).
+        if (AppUpdates.instance.supported) AppVersionCard(api: s.api),
         Card(
           child: ListTile(
             leading: const IconBadge(Icons.logout, color: Colors.red),

@@ -4,6 +4,7 @@ import 'l10n/l10n.dart';
 
 import 'services/api.dart';
 import 'services/session.dart';
+import 'ui/app_update.dart';
 import 'ui/auth_screen.dart';
 import 'ui/client/client_home.dart';
 import 'ui/client/subscription_screen.dart';
@@ -80,15 +81,30 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.resumed) {
       s.resumed();
       s.startHealthAutoSync();
+      _checkUpdate();
     }
   }
 
   bool _offering = false;
+  bool _updateChecked = false;
+
+  /// Nouvelle version de l'APK (Android hors Play Store) : proposée à l'ouverture et au retour dans l'app.
+  void _checkUpdate() {
+    final s = AppScope.of(context);
+    if (s.starting || s.locked || s.quickLoginOffer != null) return;
+    maybeOfferUpdate(context, s.api);
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     if (s.starting) return const _Splash();
+    if (!_updateChecked && !s.locked && s.quickLoginOffer == null) {
+      _updateChecked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkUpdate();
+      });
+    }
     final user = s.user;
     if (user == null) return const AuthScreen();
     if (s.locked) return const LockScreen();
