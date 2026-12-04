@@ -1,4 +1,4 @@
-// Import d'un test InBody (ou d'une autre balance à bio-impédance) ou d'analyses médicales.
+// Import « Mes analyses » : analyses de sang, scan DEXA ou test InBody (balance à bio-impédance).
 // Le client envoie des photos (jusqu'à 4 pages) ou un PDF ; Claude lit le document et renvoie les
 // valeurs telles qu'elles sont imprimées. Ici, on vérifie les bornes et on convertit les analyses
 // dans une unité unique (g/L, %, mUI/L…) avec des règles fixes : les seuils qui proposent une mise
@@ -20,7 +20,7 @@ export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 export const MAX_LABS = 60;
 
-export type DocKind = 'inbody' | 'analyses' | 'autre';
+export type DocKind = 'analyses' | 'dexa' | 'inbody' | 'autre';
 export type DocFile = { mediaType: (typeof IMAGE_TYPES)[number] | 'application/pdf'; data: string };
 
 /** Composition corporelle (0 = absent du document). */
@@ -41,6 +41,10 @@ export interface BodyValues {
   bmi: number;
   /** Score InBody sur 100. */
   score: number;
+  /** Graisse viscérale mesurée en grammes (VAT, scan DEXA). */
+  vatG: number;
+  /** Densité osseuse : T-score du corps entier ou du rachis (DEXA), 99 = absent. */
+  boneTScore: number;
 }
 
 /** Marqueurs reconnus, avec leur unité de référence (celle des laboratoires marocains). */
@@ -96,7 +100,7 @@ export interface HealthDoc {
   note: string;
 }
 
-const BODY_KEYS = ['weightKg', 'heightCm', 'age', 'bodyFatPct', 'fatMassKg', 'muscleKg', 'leanMassKg', 'waterL', 'visceralFat', 'bmrKcal', 'bmi', 'score'] as const;
+const BODY_KEYS = ['weightKg', 'heightCm', 'age', 'bodyFatPct', 'fatMassKg', 'muscleKg', 'leanMassKg', 'waterL', 'visceralFat', 'bmrKcal', 'bmi', 'score', 'vatG', 'boneTScore'] as const;
 /** Bornes plausibles : une valeur en dehors est une erreur de lecture, on l'ignore. */
 const BODY_BOUNDS: Record<(typeof BODY_KEYS)[number], [number, number]> = {
   weightKg: [25, 300],
@@ -111,6 +115,8 @@ const BODY_BOUNDS: Record<(typeof BODY_KEYS)[number], [number, number]> = {
   bmrKcal: [700, 4000],
   bmi: [10, 70],
   score: [30, 110],
+  vatG: [5, 8000],
+  boneTScore: [-6, 6],
 };
 
 export const HEALTH_SCHEMA = {
@@ -119,7 +125,7 @@ export const HEALTH_SCHEMA = {
   required: ['readable', 'kind', 'date', 'source', 'body', 'labs', 'note'],
   properties: {
     readable: { type: 'boolean' },
-    kind: { type: 'string', enum: ['inbody', 'analyses', 'autre'] },
+    kind: { type: 'string', enum: ['analyses', 'dexa', 'inbody', 'autre'] },
     date: { type: 'string' },
     source: { type: 'string' },
     body: {
@@ -149,15 +155,16 @@ export const HEALTH_SCHEMA = {
 } as const;
 
 export const SYSTEM_PROMPT = `Tu lis des documents de santé pour Coach212, une app de coaching sportif et nutrition au Maroc. On t'envoie la photo (une ou plusieurs pages) ou le PDF de l'un de ces documents :
+- un compte rendu de scan DEXA (absorptiométrie biphotonique, « composition corporelle » ou « densitométrie osseuse ») ;
 - un ticket de composition corporelle : InBody (270, 370, 570, 770…), Tanita, Omron ou une autre balance à bio-impédance ;
 - des analyses de sang d'un laboratoire (bilan lipidique, glycémie, HbA1c, TSH, vitamine D, ferritine, NFS, créatinine…).
 
 Ta tâche est de RECOPIER les valeurs imprimées, avec soin. Tu ne calcules rien, tu n'interprètes rien, tu ne poses aucun diagnostic.
 
-1. "kind" : inbody pour toute balance à bio-impédance, analyses pour des analyses de laboratoire, autre sinon.
+1. "kind" : dexa pour un scan DEXA, inbody pour toute balance à bio-impédance, analyses pour des analyses de laboratoire, autre sinon.
 2. "date" : date du test ou du prélèvement, au format AAAA-MM-JJ ("" si absente). Attention : les dates sont écrites jour/mois/année au Maroc.
 3. "source" : modèle de l'appareil ou nom du laboratoire, court ("" si absent).
-4. "body" : valeurs de composition corporelle, 0 si absentes. weightKg (poids), heightCm (taille), age, bodyFatPct (% de masse grasse, PBF), fatMassKg (masse grasse, BFM), muscleKg (masse musculaire squelettique, SMM ; pas la masse maigre), leanMassKg (masse maigre ou FFM), waterL (eau corporelle totale, TBW), visceralFat (niveau de graisse viscérale), bmrKcal (métabolisme de base), bmi (IMC), score (score InBody). Convertis seulement les livres en kg (÷ 2,2046) et les pouces en cm (× 2,54). Si le ticket montre plusieurs tests (historique), prends le plus récent.
+4. "body" : valeurs de composition corporelle, 0 si absentes. weightKg (poids), heightCm (taille), age, bodyFatPct (% de masse grasse, PBF), fatMassKg (masse grasse, BFM), muscleKg (masse musculaire squelettique, SMM ; pas la masse maigre), leanMassKg (masse maigre ou FFM), waterL (eau corporelle totale, TBW), visceralFat (niveau de graisse viscérale), bmrKcal (métabolisme de base), bmi (IMC), score (score InBody), vatG (graisse viscérale en grammes, VAT du DEXA ; si seul le volume en cm³ est donné, recopie-le), boneTScore (T-score de densité osseuse du corps entier, sinon du rachis lombaire ; 99 si absent, attention au signe moins). Sur un DEXA, prends les totaux du corps entier (« Total »). Convertis seulement les livres en kg (÷ 2,2046) et les pouces en cm (× 2,54). Si le ticket montre plusieurs tests (historique), prends le plus récent.
 5. "labs" : une ligne par résultat d'analyse. "value" et "unit" exactement comme imprimés (si deux unités sont imprimées, prends la première colonne de résultat). "ref" : les valeurs de référence imprimées. "flag" : bas ou haut seulement si le document marque la valeur hors normes (astérisque, gras, flèche, H/L) ou si elle sort clairement des valeurs de référence imprimées, sinon "". "key" : glucose (glycémie à jeun), hba1c (hémoglobine glyquée), cholesterol (cholestérol total), ldl, hdl, triglycerides, tsh, vitaminD (25-OH vitamine D), ferritin, hemoglobin, creatinine (créatinine sanguine), egfr (DFG / clairance estimée), uricAcid (acide urique), alt (ALAT / TGP), ast (ASAT / TGO), crp, vitaminB12, insulin (insulinémie à jeun), sinon autre. "name" : nom court.
 6. "note" : une phrase en français simple si une valeur était difficile à lire (photo floue, page coupée), sinon "".
 
@@ -243,9 +250,9 @@ export function parseHealthDoc(raw: any, today: string): HealthDoc {
   for (const k of BODY_KEYS) {
     const x = Number(raw.body?.[k]);
     const [lo, hi] = BODY_BOUNDS[k];
-    body[k] = Number.isFinite(x) && x >= lo && x <= hi ? Math.round(x * 10) / 10 : 0;
+    body[k] = Number.isFinite(x) && x >= lo && x <= hi ? Math.round(x * 10) / 10 : (k === 'boneTScore' ? 99 : 0);
   }
-  const labs: LabValue[] = [];
+    const labs: LabValue[] = [];
   for (const l of Array.isArray(raw.labs) ? raw.labs : []) {
     const name = text(l?.name, 60);
     const value = Number(l?.value);
@@ -262,15 +269,15 @@ export function parseHealthDoc(raw: any, today: string): HealthDoc {
     });
     if (labs.length >= MAX_LABS) break;
   }
-  const hasBody = BODY_KEYS.some((k) => body[k] > 0);
-  const kind: DocKind = raw.kind === 'inbody' || raw.kind === 'analyses' ? raw.kind : 'autre';
+  const hasBody = BODY_KEYS.some((k) => k !== 'boneTScore' && body[k] > 0);
+  const kind: DocKind = ['analyses', 'dexa', 'inbody'].includes(raw.kind) ? raw.kind : 'autre';
   const readable = raw.readable !== false && (hasBody || labs.length > 0);
   return {
     readable,
     kind: readable ? (kind === 'autre' ? (labs.length ? 'analyses' : 'inbody') : kind) : 'autre',
     date: cleanDate(raw.date, today),
     source: text(raw.source, 60),
-    body: readable ? body : Object.fromEntries(BODY_KEYS.map((k) => [k, 0])) as unknown as BodyValues,
+    body: readable ? body : (Object.fromEntries(BODY_KEYS.map((k) => [k, k === 'boneTScore' ? 99 : 0])) as unknown as BodyValues),
     labs: readable ? labs : [],
     note: text(raw.note, 400),
   };
@@ -283,7 +290,8 @@ export function healthDocClient(apiKey: string, model = DEFAULT_MODEL, fetchFn?:
   const client = new Anthropic({ apiKey, ...(fetchFn ? { fetch: fetchFn } : {}), maxRetries: 2 });
   return async (files, kindHint, langNote = '') => {
     const hint = kindHint === 'inbody' ? 'Le client dit que c\'est un test de composition corporelle (InBody ou similaire).'
-      : kindHint === 'analyses' ? 'Le client dit que ce sont des analyses médicales.' : 'Le client n\'a pas précisé le type de document.';
+      : kindHint === 'dexa' ? 'Le client dit que c\'est un scan DEXA.'
+      : kindHint === 'analyses' ? 'Le client dit que ce sont des analyses de sang.' : 'Le client n\'a pas précisé le type de document.';
     const res = await client.beta.messages.create({
       model,
       max_tokens: 16000,
