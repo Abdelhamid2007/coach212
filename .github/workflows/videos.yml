@@ -4,12 +4,13 @@ on:
   pull_request:
     paths: [app/lib/core/training.dart, app/lib/core/exercise_shorts.dart, tool/check_videos.sh, .github/workflows/videos.yml]
   schedule:
-    - cron: '0 6 * * 1'
+    - cron: '0 6 1 * *' # le 1er du mois (une fois par semaine coûtait trop de minutes)
   workflow_dispatch:
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: tool/check_videos.sh

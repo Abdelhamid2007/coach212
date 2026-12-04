@@ -105,7 +105,8 @@ app/   Application Flutter (web + Android)
 3. Dans GitHub, **Settings > Secrets and variables > Actions** :
    - secrets `CLOUDFLARE_API_TOKEN` (jeton avec droits Workers, D1, R2, Pages) et `CLOUDFLARE_ACCOUNT_ID` ;
    - variable `API_URL` = l'adresse du Worker (ex. `https://coach212-api.<sous-domaine>.workers.dev`).
-4. Chaque push sur `main` lance les tests, déploie l'API, publie le site sur Cloudflare Pages (`https://coach212.pages.dev`) et produit l'APK Android (onglet **Actions**, artefact `coach212-android`).
+4. Chaque push sur `main` déploie seulement ce qui a changé : l'API si `api/` change, le site sur Cloudflare Pages (`https://coach212.pages.dev`) si `app/` change. Les tests tournent sur les pull requests (seulement les parties modifiées), pas de nouveau sur `main`.
+   **APK Android, sur demande seulement** (pour tenir dans les 2 000 minutes gratuites par mois de GitHub Actions) : onglet **Actions > Déploiement > Run workflow**, case « Construire et publier l'APK » cochée (cocher aussi « Redéployer l'API et le site » pour tout relancer) ; ou mettre `[apk]` dans le titre de la pull request avant de la fusionner. L'APK est publié dans une release GitHub et l'app installée propose la mise à jour.
 5. Optionnel : `npx wrangler secret put PEXELS_KEY` (clé gratuite sur pexels.com) pour plus de photos de plats.
 6. Scan de produits (API Limpide) : ajouter `coach212:<clé>` au secret `API_KEYS` du Worker Limpide, puis dans `api/` : `npx wrangler secret put LIMPIDE_API_KEY` (ou tableau de bord Cloudflare > Workers & Pages > `coach212-api` > Settings > Variables and Secrets > type Secret). La clé reste dans le Worker, jamais dans l'app ni dans le dépôt. Le Worker appelle Limpide par la liaison de service `LIMPIDE` (`wrangler.toml`), car Cloudflare bloque un appel direct entre deux Workers du même compte (erreur 1042).
 
