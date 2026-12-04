@@ -1,0 +1,43 @@
+{"fr": "janvier", "ar": "يناير", "en": "January"}
+{"fr": "février", "ar": "فبراير", "en": "February"}
+{"fr": "avril", "ar": "أبريل", "en": "April"}
+{"fr": "juillet", "ar": "يوليوز", "en": "July"}
+{"fr": "septembre", "ar": "شتنبر", "en": "September"}
+{"fr": "octobre", "ar": "أكتوبر", "en": "October"}
+{"fr": "novembre", "ar": "نونبر", "en": "November"}
+{"fr": "décembre", "ar": "دجنبر", "en": "December"}
+{"fr": "Mon bilan de {} avec Coach212 : {} 💪", "ar": "الحصيلة ديالي ف{0} مع Coach212: {1} 💪", "en": "My {0} recap with Coach212: {1} 💪"}
+{"fr": "Mon bilan de {} avec Coach212 💪", "ar": "الحصيلة ديالي ف{0} مع Coach212 💪", "en": "My {0} recap with Coach212 💪"}
+{"fr": "Publication", "ar": "منشور", "en": "Post"}
+{"fr": "Story", "ar": "ستوري", "en": "Story"}
+{"fr": "APRÈS", "ar": "من بعد", "en": "AFTER"}
+{"fr": "AVANT", "ar": "من قبل", "en": "BEFORE"}
+{"fr": "BILAN DU MOIS", "ar": "حصيلة الشهر", "en": "MONTHLY RECAP"}
+{"fr": "Coach IA, repas marocains et séances", "ar": "Coach IA، ماكلة مغربية وحصص", "en": "AI coach, Moroccan meals and workouts"}
+{"fr": "D'entraînement", "ar": "ديال التمرين", "en": "Of training"}
+{"fr": "Jours suivis", "ar": "أيام متابعة", "en": "Days tracked"}
+{"fr": "Message copié", "ar": "تنسخات الرسالة", "en": "Message copied"}
+{"fr": "Mon bilan du mois", "ar": "حصيلة الشهر ديالي", "en": "My monthly recap"}
+{"fr": "Mon code : 1 jour offert", "ar": "الكود ديالي: نهار فابور", "en": "My code: 1 free day"}
+{"fr": "Mon code : {} jours offerts", "ar": "الكود ديالي: {0} أيام فابور", "en": "My code: {0} free days"}
+{"fr": "Mon code de parrainage", "ar": "كود الدعوة ديالي", "en": "My referral code"}
+{"fr": "Partage impossible : {}", "ar": "ما قدرناش نبارطاجيو: {0}", "en": "Couldn't share: {0}"}
+{"fr": "Partager l'image (Instagram, WhatsApp…)", "ar": "بارطاجي الصورة (Instagram، WhatsApp…)", "en": "Share the image (Instagram, WhatsApp…)"}
+{"fr": "Pas de photos à comparer pour ce mois (il en faut une avant et une pendant le mois).", "ar": "ما كايناش تصاور نقارنو هاد الشهر (خاص وحدة قبل ووحدة فالشهر).", "en": "No photos to compare this month (you need one before and one during the month)."}
+{"fr": "Pas encore de séance, de pesée ni de repas notés ce mois-ci : l'image affichera tes premiers pas.", "ar": "مازال ما سجلتي حتى حصة ولا وزن ولا ماكلة هاد الشهر: الصورة غادي تبين الخطوات الأولى ديالك.", "en": "No workout, weigh-in or meal logged this month yet: the image will show your first steps."}
+{"fr": "Photos avant / après", "ar": "تصاور قبل / من بعد", "en": "Before / after photos"}
+{"fr": "Record", "ar": "رقم قياسي", "en": "Record"}
+{"fr": "Records", "ar": "أرقام قياسية", "en": "Records"}
+{"fr": "Sans code, l'image renvoie vers {}.", "ar": "بلا كود، الصورة كاتوجه ل{0}.", "en": "Without a code, the image points to {0}."}
+{"fr": "Soulevés", "ar": "مرفوعين", "en": "Lifted"}
+{"fr": "Séances", "ar": "حصص", "en": "Workouts"}
+{"fr": "Tes amis gagnent 1 jour de Coach IA offert, toi aussi.", "ar": "صحابك كايربحو نهار ديال Coach IA فابور، وانت تاني.", "en": "Your friends get 1 free day of AI coach, and so do you."}
+{"fr": "Tes amis gagnent {} jours de Coach IA offerts, toi aussi.", "ar": "صحابك كايربحو {0} أيام ديال Coach IA فابور، وانت تاني.", "en": "Your friends get {0} free days of AI coach, and so do you."}
+{"fr": "Tu choisis : elles ne sont partagées que si tu envoies l'image.", "ar": "انت اللي كاتختار: ما كاتبارطاجاوش غير إلا صيفطتي الصورة.", "en": "Your choice: they're only shared if you send the image."}
+{"fr": "de tour de taille ce mois-ci", "ar": "من دورة الكرش هاد الشهر", "en": "off the waist this month"}
+{"fr": "jours suivis ce mois-ci", "ar": "أيام متابعة هاد الشهر", "en": "days tracked this month"}
+{"fr": "sur la balance ce mois-ci", "ar": "فالميزان هاد الشهر", "en": "on the scale this month"}
+{"fr": "séance ce mois-ci", "ar": "حصة هاد الشهر", "en": "workout this month"}
+{"fr": "séances ce mois-ci", "ar": "حصص هاد الشهر", "en": "workouts this month"}
+{"fr": "{} (en cours)", "ar": "{0} (جاري)", "en": "{0} (in progress)"}
+{"fr": "Créer mon bilan du mois à partager", "ar": "صاوب حصيلة الشهر باش نبارطاجيها", "en": "Create my monthly recap to share"}
