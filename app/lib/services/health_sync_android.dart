@@ -15,6 +15,10 @@ class HealthSync {
     HealthDataType.ACTIVE_ENERGY_BURNED,
     HealthDataType.TOTAL_CALORIES_BURNED,
     HealthDataType.SLEEP_SESSION,
+    HealthDataType.SLEEP_DEEP,
+    HealthDataType.SLEEP_REM,
+    HealthDataType.SLEEP_LIGHT,
+    HealthDataType.SLEEP_AWAKE,
     HealthDataType.WEIGHT,
     HealthDataType.WORKOUT,
     HealthDataType.HEART_RATE,
@@ -56,10 +60,20 @@ class HealthSync {
       double sum(HealthDataType t) => points
           .where((p) => p.type == t && !p.dateFrom.isBefore(start))
           .fold(0.0, (a, p) => a + ((p.value as NumericHealthValue?)?.numericValue.toDouble() ?? 0));
-      final sleepMin = points
+      // Nuit du jour : sessions de sommeil qui se terminent entre minuit et 14 h.
+      final nights = points
           .where((p) => p.type == HealthDataType.SLEEP_SESSION && p.dateTo.isAfter(start) && p.dateTo.isBefore(start.add(const Duration(hours: 14))))
-          .fold(0, (a, p) => a + p.dateTo.difference(p.dateFrom).inMinutes);
-      final weights = points.where((p) => p.type == HealthDataType.WEIGHT && !p.dateFrom.isBefore(start)).toList();
+          .toList()
+        ..sort((a, b) => a.dateFrom.compareTo(b.dateFrom));
+      final sleepMin = nights.fold(0, (a, p) => a + p.dateTo.difference(p.dateFrom).inMinutes);
+      int? stageMin(HealthDataType t) {
+        final m = points
+            .where((p) => p.type == t && nights.any((n) => !p.dateFrom.isBefore(n.dateFrom) && !p.dateFrom.isAfter(n.dateTo)))
+            .fold(0, (a, p) => a + p.dateTo.difference(p.dateFrom).inMinutes);
+        return m > 0 ? m : null;
+      }
+      final weights = points.where((p) => p.type == HealthDataType.WEIGHT && !p.dateFrom.isBefore(start)).toList()
+        ..sort((a, b) => a.dateFrom.compareTo(b.dateFrom));
       final workoutMin = points
           .where((p) => p.type == HealthDataType.WORKOUT && !p.dateFrom.isBefore(start))
           .fold(0, (a, p) => a + p.dateTo.difference(p.dateFrom).inMinutes);
@@ -95,6 +109,12 @@ class HealthSync {
         activeKcal: active > 0 ? active : null,
         totalKcal: total > 0 ? total : null,
         sleepHours: sleepMin > 0 ? sleepMin / 60 : null,
+        sleepStart: nights.isEmpty ? null : nights.first.dateFrom,
+        sleepEnd: nights.isEmpty ? null : nights.last.dateTo,
+        sleepDeepMin: stageMin(HealthDataType.SLEEP_DEEP),
+        sleepRemMin: stageMin(HealthDataType.SLEEP_REM),
+        sleepLightMin: stageMin(HealthDataType.SLEEP_LIGHT),
+        sleepAwakeMin: stageMin(HealthDataType.SLEEP_AWAKE),
         weightKg: weights.isEmpty ? null : (weights.last.value as NumericHealthValue).numericValue.toDouble(),
         workoutMinutes: workoutMin > 0 ? workoutMin : null,
         restingHr: resting.isEmpty ? null : num0(resting.last).round(),

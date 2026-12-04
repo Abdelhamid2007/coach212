@@ -346,7 +346,7 @@ class TodayTab extends StatelessWidget {
                     _MiniButton(
                       icon: Icons.edit_outlined,
                       tooltip: tr('Heures de sommeil'),
-                      onTap: () => _editNumber(context, tr('Heures de sommeil'), sleep ?? p.sleepHours, (v) => client.updateDayLog(date, {'sleepHours': v})),
+                      onTap: () => _editNumber(context, tr('Heures de sommeil'), sleep ?? p.sleepHours, (v) => client.updateDayLog(date, {'sleepHours': v, 'sleepSource': 'manual'})),
                     ),
                   ],
                 ),
@@ -508,20 +508,19 @@ class TodayTab extends StatelessWidget {
                     subtitle: Text(sleep == null ? tr('Sommeil de la nuit : non renseigné') : tr('Sommeil de la nuit : ${sleep.toStringAsFixed(1)} h (objectif ${p.sleepHours} h)')),
                     trailing: s.health.supported
                         ? IconButton(
-                            tooltip: tr('Synchroniser Samsung Health'),
+                            tooltip: tr('Synchroniser Health Connect'),
                             icon: Icon(s.autoHealthSync ? Icons.sync : Icons.sync_disabled, color: s.autoHealthSync ? stepsColor : null),
                             onPressed: () => guard(context, () async {
                               final ok = await s.health.connect();
                               if (!ok) throw Exception(tr('Autorise Coach212 dans Health Connect (Samsung Health > Paramètres > Health Connect).'));
                               final d = await s.health.readDay(date);
-                              if (d == null) throw Exception(tr('Aucune donnée trouvée pour ce jour.'));
-                              await client.updateDayLog(date, d.toJson());
-                              if (d.weightKg != null) await client.saveMeasurement(date, {'weight': d.weightKg});
+                              if (d == null || d.isEmpty) throw Exception(tr('Aucune donnée trouvée pour ce jour.'));
+                              await s.applyHealthDay(client, date, d);
                               if (!s.autoHealthSync) {
                                 await s.setAutoHealthSync(true);
                                 s.startHealthAutoSync();
                               }
-                            }, success: tr('Samsung Health synchronisé · synchro auto activée')),
+                            }, success: tr('Health Connect synchronisé · synchro auto activée')),
                           )
                         : null,
                   ),
