@@ -24,6 +24,7 @@ import 'api.dart';
 import 'biometric.dart';
 import 'health_sync.dart';
 import 'notifications.dart';
+import 'offline.dart';
 import '../core/wellbeing.dart';
 import 'passkey.dart';
 
@@ -71,79 +72,324 @@ class ClientData extends ChangeNotifier {
 
   List<Dish> get allDishes => [...coachDishes, ...starterDishes];
 
-  Future<void> load() async {
-    loading = true;
-    error = null;
-    suspended = false;
-    notifyListeners();
+  /// Garde une copie des données sur l'appareil pour ouvrir l'app sans réseau (client connecté).
+  bool offlineCache = false;
+  /// Réessaie tout seul toutes les 30 s tant que le réseau manque ou que des saisies attendent.
+  bool autoRetry = false;
+  /// Pas de réseau au dernier essai : l'app montre la copie gardée sur l'appareil.
+  bool offline = false;
+  /// Saisies (journal, repas, eau, poids, séances…) faites sans réseau et pas encore envoyées.
+  int pendingWrites = 0;
+  int _queuedWrites = 0;
+  /// Date de la copie affichée hors ligne.
+  DateTime? offlineSince;
+  Timer? _retryTimer;
+  bool _syncing = false;
+
+  /// Données brutes reçues du serveur qui ne changent pas sur l'appareil (plans, plats du coach…).
+  Map<String, dynamic> _rawPlans = {};
+
+  Future<void> load({bool silent = false}) async {
+    if (!silent) {
+      loading = true;
+      error = null;
+      suspended = false;
+      notifyListeners();
+    }
     try {
-      final from = isoDate(DateTime.now().subtract(const Duration(days: 120)));
-      final results = await Future.wait([
-        api.profile(uid),
-        api.plan(uid, 'targets'),
-        api.plan(uid, 'nutrition'),
-        api.plan(uid, 'training'),
-        api.dishes(),
-        api.records(uid, 'measurement'),
-        api.records(uid, 'daylog', from: from),
-        api.records(uid, 'food', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))),
-        api.records(uid, 'checkin'),
-        // Un an de séances pour les courbes de charge et les records.
-        api.records(uid, 'session', from: isoDate(DateTime.now().subtract(const Duration(days: 365)))),
-        api.records(uid, 'photo'),
-        // Toléré si l'API n'a pas encore les paniers.
-        api.records(uid, 'basket', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))).catchError((_) => <Map<String, dynamic>>[]),
-        // Toléré si l'API n'a pas encore les défis.
-        api.plan(uid, 'challenges').catchError((_) => null),
-        // Toléré si l'API n'a pas encore le choix du système d'entraînement.
-        api.trainingSplit(uid).catchError((_) => TrainingSplit.auto),
-        // Toléré si l'API n'a pas encore les remplacements d'exercices.
-        api.records(uid, 'swap').catchError((_) => <Map<String, dynamic>>[]),
-        // Toléré si l'API n'a pas encore les charges du coach IA.
-        api.plan(uid, 'loads').catchError((_) => null),
-        // Abonnement Coach IA (hors ligne ou API ancienne : pas de blocage).
-        api.aiPlan().then<Map<String, dynamic>?>((v) => v).catchError((_) => aiPlan),
-      ]);
-      aiPlan = results[16] as Map<String, dynamic>?;
-      final p = results[0] as Map<String, dynamic>?;
-      profile = p == null ? null : Profile.fromJson(p);
-      final t = results[1] as Map<String, dynamic>?;
-      overrides = TargetOverrides.fromJson(t?['overrides'] as Map<String, dynamic>?);
-      aiWroteTargets = t?['ai'] != null;
-      coachRules = (t?['rules'] as Map<String, dynamic>?) ?? {};
-      aiAdditions = AiAddition.listFromJson(t?['aiAdditions']);
-      final n = results[2] as Map<String, dynamic>?;
-      pinned = {
-        for (final e in ((n?['pinned'] as Map<String, dynamic>?) ?? {}).entries)
-          if (Slot.values.any((s) => s.name == e.key)) Slot.values.byName(e.key): (e.value as List).cast<String>(),
-      };
-      nutritionNotes = n?['notes'] as String? ?? '';
-      final tr = results[3] as Map<String, dynamic>?;
-      program = tr == null ? null : Program.fromJson(tr);
-      coachDishes = (results[4] as List<Map<String, dynamic>>).map(Dish.fromJson).toList();
-      measurements = results[5] as List<Map<String, dynamic>>;
-      dayLogs = {for (final r in results[6] as List<Map<String, dynamic>>) r['date'] as String: (r['data'] as Map<String, dynamic>)};
-      foodEntries = results[7] as List<Map<String, dynamic>>;
-      checkins = results[8] as List<Map<String, dynamic>>;
-      sessions = results[9] as List<Map<String, dynamic>>;
-      photos = results[10] as List<Map<String, dynamic>>;
-      baskets = results[11] as List<Map<String, dynamic>>;
-      challenges = Challenge.listFromPlan(results[12] as Map<String, dynamic>?);
-      split = results[13] as TrainingSplit;
-      final sw = (results[14] as List<Map<String, dynamic>>).where((r) => r['id'] == swapRecordId).firstOrNull;
-      aiLoads = AiLoad.mapFromJson(results[15]);
-      swaps = {
-        for (final e in (((sw?['data'] as Map?)?['swaps'] as Map?) ?? const {}).entries)
-          if (e.key is String && e.value is String) e.key as String: e.value as String,
-      };
+      // Saisies faites hors ligne : envoyées avant de relire, pour que le serveur soit à jour.
+      try {
+        await _flushWrites();
+      } catch (e) {
+        if (isNetworkError(e)) rethrow;
+      }
+      final raw = await _fetch().timeout(offlineLoadTimeout);
+      _apply(raw);
+      offline = false;
+      offlineSince = null;
+      error = null;
+      suspended = false;
+      await _overlayPending();
+      _persist();
     } catch (e) {
-      error = e.toString();
-      suspended = e is ApiException && e.status == 402;
+      final cached = isNetworkError(e) ? await OfflineStore.loadSnapshot(uid) : null;
+      if (cached != null && (!silent || profile == null)) {
+        try {
+          _apply(cached);
+          await _overlayPending();
+          offline = true;
+          offlineSince = DateTime.tryParse('${cached['savedAt'] ?? ''}');
+          error = null;
+        } catch (_) {
+          error = e.toString();
+        }
+      } else if (silent && isNetworkError(e)) {
+        offline = true;
+      } else if (!silent || !isNetworkError(e)) {
+        error = e.toString();
+        suspended = e is ApiException && e.status == 402;
+      }
     }
     loading = false;
+    await _countPending();
     notifyListeners();
+    _scheduleRetry();
     // Séances finies hors ligne : envoyées dès que le réseau revient.
-    if (error == null) unawaited(flushPendingSessions().catchError((_) => 0));
+    if (error == null && !offline) unawaited(flushPendingSessions().catchError((_) => 0));
+  }
+
+  Future<Map<String, dynamic>> _fetch() async {
+    final from = isoDate(DateTime.now().subtract(const Duration(days: 120)));
+    final results = await Future.wait([
+      api.profile(uid),
+      api.plan(uid, 'targets'),
+      api.plan(uid, 'nutrition'),
+      api.plan(uid, 'training'),
+      api.dishes(),
+      api.records(uid, 'measurement'),
+      api.records(uid, 'daylog', from: from),
+      api.records(uid, 'food', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))),
+      api.records(uid, 'checkin'),
+      // Un an de séances pour les courbes de charge et les records.
+      api.records(uid, 'session', from: isoDate(DateTime.now().subtract(const Duration(days: 365)))),
+      api.records(uid, 'photo'),
+      // Toléré si l'API n'a pas encore les paniers.
+      api.records(uid, 'basket', from: isoDate(DateTime.now().subtract(const Duration(days: 30)))).catchError((_) => <Map<String, dynamic>>[]),
+      // Toléré si l'API n'a pas encore les défis.
+      api.plan(uid, 'challenges').catchError((_) => null),
+      // Toléré si l'API n'a pas encore le choix du système d'entraînement.
+      api.trainingSplit(uid).catchError((_) => TrainingSplit.auto),
+      // Toléré si l'API n'a pas encore les remplacements d'exercices.
+      api.records(uid, 'swap').catchError((_) => <Map<String, dynamic>>[]),
+      // Toléré si l'API n'a pas encore les charges du coach IA.
+      api.plan(uid, 'loads').catchError((_) => null),
+      // Abonnement Coach IA (hors ligne ou API ancienne : pas de blocage).
+      api.aiPlan().then<Map<String, dynamic>?>((v) => v).catchError((_) => aiPlan),
+    ]);
+    return {
+      'profile': results[0],
+      'targets': results[1],
+      'nutrition': results[2],
+      'training': results[3],
+      'dishes': results[4],
+      'measurement': results[5],
+      'daylog': results[6],
+      'food': results[7],
+      'checkin': results[8],
+      'session': results[9],
+      'photo': results[10],
+      'basket': results[11],
+      'challenges': results[12],
+      'split': (results[13] as TrainingSplit).name,
+      'swap': results[14],
+      'loads': results[15],
+      'aiPlan': results[16],
+    };
+  }
+
+  static List<Map<String, dynamic>> _list(Object? v) => [for (final r in (v as List? ?? const [])) _map(r)!];
+  static Map<String, dynamic>? _map(Object? v) => v is Map<String, dynamic> ? v : (v as Map?)?.cast<String, dynamic>();
+
+  /// Remplit les données à partir de la réponse du serveur ou de la copie gardée sur l'appareil.
+  void _apply(Map<String, dynamic> raw) {
+    _rawPlans = {for (final k in const ['targets', 'nutrition', 'training', 'dishes', 'loads']) k: raw[k]};
+    aiPlan = _map(raw['aiPlan']);
+    final p = _map(raw['profile']);
+    profile = p == null ? null : Profile.fromJson(p);
+    final t = _map(raw['targets']);
+    overrides = TargetOverrides.fromJson(_map(t?['overrides']));
+    aiWroteTargets = t?['ai'] != null;
+    coachRules = _map(t?['rules']) ?? {};
+    aiAdditions = AiAddition.listFromJson(t?['aiAdditions']);
+    final n = _map(raw['nutrition']);
+    pinned = {
+      for (final e in (_map(n?['pinned']) ?? {}).entries)
+        if (Slot.values.any((s) => s.name == e.key)) Slot.values.byName(e.key): (e.value as List).cast<String>(),
+    };
+    nutritionNotes = n?['notes'] as String? ?? '';
+    final tr = _map(raw['training']);
+    program = tr == null ? null : Program.fromJson(tr);
+    coachDishes = _list(raw['dishes']).map(Dish.fromJson).toList();
+    measurements = _list(raw['measurement']);
+    dayLogs = {for (final r in _list(raw['daylog'])) r['date'] as String: _map(r['data']) ?? {}};
+    foodEntries = _list(raw['food']);
+    checkins = _list(raw['checkin']);
+    sessions = _list(raw['session']);
+    photos = _list(raw['photo']);
+    baskets = _list(raw['basket']);
+    challenges = Challenge.listFromPlan(_map(raw['challenges']));
+    split = TrainingSplit.values.firstWhere((s) => s.name == raw['split'], orElse: () => TrainingSplit.auto);
+    final sw = _list(raw['swap']).where((r) => r['id'] == swapRecordId).firstOrNull;
+    aiLoads = AiLoad.mapFromJson(raw['loads']);
+    swaps = {
+      for (final e in (((sw?['data'] as Map?)?['swaps'] as Map?) ?? const {}).entries)
+        if (e.key is String && e.value is String) e.key as String: e.value as String,
+    };
+  }
+
+  /// Copie actuelle des données, au format de la réponse du serveur.
+  Map<String, dynamic> _snapshot() => {
+        ..._rawPlans,
+        'savedAt': DateTime.now().toIso8601String(),
+        'profile': profile?.toJson(),
+        'aiPlan': aiPlan,
+        'measurement': measurements,
+        'daylog': [for (final e in dayLogs.entries) {'id': e.key, 'date': e.key, 'data': e.value}],
+        'food': foodEntries,
+        'checkin': checkins,
+        'session': sessions,
+        'photo': photos,
+        'basket': baskets,
+        'challenges': {'items': [for (final c in challenges) c.toJson()]},
+        'split': split.name,
+        'swap': [
+          {'id': swapRecordId, 'data': {'swaps': swaps}},
+        ],
+      };
+
+  bool _persisting = false;
+  bool _persistAgain = false;
+
+  /// Enregistre la copie sur l'appareil (une écriture à la fois, la dernière version gagne).
+  void _persist() {
+    if (!offlineCache || profile == null) return;
+    if (_persisting) {
+      _persistAgain = true;
+      return;
+    }
+    _persisting = true;
+    () async {
+      do {
+        _persistAgain = false;
+        try {
+          await OfflineStore.saveSnapshot(uid, _snapshot());
+        } catch (_) {}
+      } while (_persistAgain);
+      _persisting = false;
+    }();
+  }
+
+  /// Réapplique les saisies pas encore envoyées sur les données reçues (elles sont plus récentes).
+  Future<void> _overlayPending() async {
+    for (final w in await OfflineStore.queue()) {
+      if (w.uid != uid) continue;
+      final d = w.data ?? const <String, dynamic>{};
+      if (w.op == 'profile') {
+        profile = Profile.fromJson(d);
+      } else if (w.op == 'del') {
+        _recordList(w.kind)?.removeWhere((r) => r['id'] == w.id);
+      } else if (w.kind == 'daylog') {
+        dayLogs[w.id] = d;
+      } else if (w.kind == 'swap') {
+        swaps = {for (final e in ((d['swaps'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'};
+      } else if (_recordList(w.kind) case final list?) {
+        list.removeWhere((r) => r['id'] == w.id);
+        list.add({'id': w.id, 'date': w.date, 'data': d});
+        list.sort((a, b) => '${a['date']}'.compareTo('${b['date']}'));
+      }
+    }
+  }
+
+  List<Map<String, dynamic>>? _recordList(String kind) => switch (kind) {
+        'food' => foodEntries,
+        'measurement' => measurements,
+        'checkin' => checkins,
+        'session' => sessions,
+        'basket' => baskets,
+        _ => null,
+      };
+
+  Future<void> _countPending() async {
+    final before = pendingWrites;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final sessionsWaiting = (prefs.getStringList(kPendingSessions) ?? const []).where((r) => (jsonDecode(r) as Map)['uid'] == uid).length;
+      _queuedWrites = await OfflineStore.count(uid);
+      pendingWrites = _queuedWrites + sessionsWaiting;
+    } catch (_) {}
+    if (before != pendingWrites) notifyListeners();
+  }
+
+  /// Envoie une saisie ; sans réseau, elle est gardée sur l'appareil et partira au retour du réseau.
+  /// Une erreur du serveur (accès refusé, abonnement…) remonte comme avant.
+  Future<void> _send(PendingWrite w) async {
+    _persist();
+    // Des saisies attendent déjà : celle-ci passe après, pour garder l'ordre.
+    if (offline || _queuedWrites > 0) {
+      await _queue(w);
+      if (!offline) unawaited(sync());
+      return;
+    }
+    try {
+      await w.send(api).timeout(offlineWriteTimeout);
+    } catch (e) {
+      if (!isNetworkError(e)) rethrow;
+      await _queue(w);
+    }
+  }
+
+  Future<void> _queue(PendingWrite w) async {
+    await OfflineStore.enqueue(w);
+    if (!offline) {
+      offline = true;
+      offlineSince ??= DateTime.now();
+    }
+    await _countPending();
+    notifyListeners();
+    _scheduleRetry();
+  }
+
+  Future<void> _flushWrites() async {
+    await OfflineStore.flush(api, uid);
+    await _countPending();
+  }
+
+  /// Retour du réseau : envoie les saisies en attente puis recharge les données (sans écran de chargement).
+  /// Renvoie vrai si l'app est de nouveau en ligne.
+  Future<bool> sync() async {
+    if (_syncing) return !offline;
+    _syncing = true;
+    try {
+      if (offline) {
+        await load(silent: true);
+      } else {
+        try {
+          await _flushWrites();
+          if (pendingWrites > 0) await flushPendingSessions();
+        } catch (e) {
+          if (isNetworkError(e)) offline = true;
+        }
+        await _countPending();
+        notifyListeners();
+        _scheduleRetry();
+      }
+    } finally {
+      _syncing = false;
+    }
+    return !offline;
+  }
+
+  void _scheduleRetry() {
+    final need = autoRetry && (offline || pendingWrites > 0);
+    if (!need) {
+      _retryTimer?.cancel();
+      _retryTimer = null;
+    } else {
+      _retryTimer ??= Timer.periodic(const Duration(seconds: 30), (_) => sync());
+    }
+  }
+
+  /// Plus de nouvel essai automatique (déconnexion, autre compte).
+  void stopRetry() {
+    autoRetry = false;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+  }
+
+  @override
+  void dispose() {
+    stopRetry();
+    super.dispose();
   }
 
   // ----- Journée -----
@@ -203,7 +449,7 @@ class ClientData extends ChangeNotifier {
     final data = {...dayLog(key), ...changes};
     dayLogs[key] = data;
     notifyListeners();
-    await api.saveRecord(uid, 'daylog', key, key, data);
+    await _send(PendingWrite(uid: uid, op: 'put', kind: 'daylog', id: key, date: key, data: data));
   }
 
   /// Le client signale son état (fièvre, fatigue…). Le coach est prévenu si le client a un coach.
@@ -316,7 +562,7 @@ class ClientData extends ChangeNotifier {
     };
     foodEntries.add({'id': id, 'date': isoDate(date), 'data': data});
     notifyListeners();
-    await api.saveRecord(uid, 'food', id, isoDate(date), data);
+    await _send(PendingWrite(uid: uid, op: 'put', kind: 'food', id: id, date: isoDate(date), data: data));
   }
 
   /// Paniers vérifiés (30 derniers jours).
@@ -346,7 +592,7 @@ class ClientData extends ChangeNotifier {
   Future<void> deleteFood(String id) async {
     foodEntries.removeWhere((f) => f['id'] == id);
     notifyListeners();
-    await api.deleteRecord(uid, 'food', id);
+    await _send(PendingWrite(uid: uid, op: 'del', kind: 'food', id: id));
   }
 
   // ----- Progression -----
@@ -377,7 +623,7 @@ class ClientData extends ChangeNotifier {
       measurements.sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
     }
     notifyListeners();
-    await api.saveRecord(uid, 'measurement', key, key, merged);
+    await _send(PendingWrite(uid: uid, op: 'put', kind: 'measurement', id: key, date: key, data: merged));
   }
 
   Future<void> saveCheckin(DateTime date, Map<String, dynamic> data) async {
@@ -385,7 +631,7 @@ class ClientData extends ChangeNotifier {
     checkins.removeWhere((c) => c['id'] == key);
     checkins.add({'id': key, 'date': key, 'data': data});
     notifyListeners();
-    await api.saveRecord(uid, 'checkin', key, key, data);
+    await _send(PendingWrite(uid: uid, op: 'put', kind: 'checkin', id: key, date: key, data: data));
   }
 
   static const swapRecordId = 'exercices';
@@ -398,7 +644,7 @@ class ClientData extends ChangeNotifier {
       swaps[original] = replacement;
     }
     notifyListeners();
-    await api.saveRecord(uid, 'swap', swapRecordId, isoDate(DateTime.now()), {'swaps': swaps});
+    await _send(PendingWrite(uid: uid, op: 'put', kind: 'swap', id: swapRecordId, date: isoDate(DateTime.now()), data: {'swaps': {...swaps}}));
   }
 
   /// Remplacements valables seulement ce jour-là (appareil occupé, séance à la maison…).
@@ -426,18 +672,20 @@ class ClientData extends ChangeNotifier {
     final id = '${isoDate(date)}_${DateTime.now().millisecondsSinceEpoch}';
     sessions.add({'id': id, 'date': isoDate(date), 'data': data});
     Sounds.play(Sfx.celebrate); // séance terminée
+    _persist();
     try {
-      await api.saveRecord(uid, 'session', id, isoDate(date), data);
+      await api.saveRecord(uid, 'session', id, isoDate(date), data).timeout(offlineWriteTimeout);
       await updateDayLog(date, {'workoutDone': true});
       return true;
     } catch (e) {
-      if (e is ApiException) rethrow;
-      dayLogs[isoDate(date)] = {...dayLog(isoDate(date)), 'workoutDone': true};
+      if (!isNetworkError(e)) rethrow;
       final prefs = await SharedPreferences.getInstance();
       final list = prefs.getStringList(kPendingSessions) ?? [];
       list.add(jsonEncode({'uid': uid, 'id': id, 'date': isoDate(date), 'data': data}));
       await prefs.setStringList(kPendingSessions, list);
-      notifyListeners();
+      final key = isoDate(date);
+      dayLogs[key] = {...dayLog(key), 'workoutDone': true};
+      await _queue(PendingWrite(uid: uid, op: 'put', kind: 'daylog', id: key, date: key, data: dayLogs[key]));
       return false;
     }
   }
@@ -456,17 +704,20 @@ class ClientData extends ChangeNotifier {
         continue;
       }
       try {
-        await api.saveRecord(uid, 'session', r['id'] as String, r['date'] as String, (r['data'] as Map).cast<String, dynamic>());
-        final date = DateTime.parse(r['date'] as String);
-        await updateDayLog(date, {'workoutDone': true});
+        await api.saveRecord(uid, 'session', r['id'] as String, r['date'] as String, (r['data'] as Map).cast<String, dynamic>()).timeout(offlineWriteTimeout);
         if (!sessions.any((x) => x['id'] == r['id'])) sessions.add({'id': r['id'], 'date': r['date'], 'data': r['data']});
         sent++;
+        if (dayLog(r['date'] as String)['workoutDone'] != true) await updateDayLog(DateTime.parse(r['date'] as String), {'workoutDone': true});
       } catch (_) {
         keep.add(raw);
       }
     }
     await prefs.setStringList(kPendingSessions, keep);
-    if (sent > 0) notifyListeners();
+    await _countPending();
+    if (sent > 0) {
+      _persist();
+      notifyListeners();
+    }
     return sent;
   }
 
@@ -481,6 +732,8 @@ class ClientData extends ChangeNotifier {
       for (final raw in pending)
         if ((jsonDecode(raw) as Map)['uid'] != uid) raw,
     ]);
+    // Saisies hors ligne effacées elles aussi (repas, séances, poids) ; l'eau, les pas et le reste restent.
+    await OfflineStore.drop(uid, (w) => const {'food', 'session', 'measurement'}.contains(w.kind));
     await load();
   }
 
@@ -490,7 +743,7 @@ class ClientData extends ChangeNotifier {
   Future<void> saveProfile(Profile p) async {
     profile = p;
     notifyListeners();
-    await api.saveProfile(uid, p.toJson());
+    await _send(PendingWrite(uid: uid, op: 'profile', data: p.toJson()));
   }
 
   /// Meilleures performances par exercice (1RM estimé).
@@ -593,6 +846,34 @@ class AppSession extends ChangeNotifier {
   static const _kHealth = 'coach212_health_auto';
   static const _kSource = 'coach212_health_source';
   static const _kRemembered = 'coach212_remembered';
+  /// Dernière réponse de /me, pour ouvrir l'app sans réseau.
+  static const _kMe = 'coach212_me_cache';
+
+  /// L'app a démarré sans réseau, avec le compte gardé sur l'appareil.
+  bool startedOffline = false;
+
+  AppUser? _cachedMe(SharedPreferences prefs) {
+    final raw = prefs.getString(_kMe);
+    if (raw == null) return null;
+    try {
+      final u = AppUser.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      // Seulement le compte mémorisé sur cet appareil.
+      return remembered == null || remembered!.id == u.id ? u : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Le réseau revient après un démarrage hors ligne : on relit le compte (abonnement, coach…).
+  void _clientChanged() {
+    if (!startedOffline || client == null || client!.offline) return;
+    startedOffline = false;
+    api.me().then((u) async {
+      user = u;
+      await _remember();
+      notifyListeners();
+    }).catchError((_) {});
+  }
 
   Future<void> start() async {
     final prefs = await SharedPreferences.getInstance();
@@ -617,9 +898,17 @@ class AppSession extends ChangeNotifier {
         user = await api.me();
         await _remember();
         await _afterLogin();
-      } catch (_) {
-        await api.logout();
-        locked = false;
+      } catch (e) {
+        // Pas de réseau : on ouvre l'app avec le compte gardé sur l'appareil (mode hors ligne).
+        final cached = isNetworkError(e) ? _cachedMe(prefs) : null;
+        if (cached != null) {
+          user = cached;
+          startedOffline = true;
+          await _afterLogin();
+        } else {
+          await api.logout();
+          locked = false;
+        }
       }
     }
     starting = false;
@@ -628,11 +917,15 @@ class AppSession extends ChangeNotifier {
 
   Future<void> _afterLogin() async {
     await _cancelReminders();
+    client?.stopRetry();
     client = null;
     if (user != null && user!.hasClientSpace) {
-      client = ClientData(api, user!.id);
+      client = ClientData(api, user!.id)
+        ..offlineCache = true
+        ..autoRetry = watchEnabled;
       await client!.load();
       client!.addListener(_remindersChanged);
+      client!.addListener(_clientChanged);
     }
     startWatch();
     await scheduleReminders();
@@ -837,6 +1130,7 @@ class AppSession extends ChangeNotifier {
   Future<void> _remember() async {
     final u = user;
     if (u == null) return;
+    if (api.lastMe != null) await (await SharedPreferences.getInstance()).setString(_kMe, jsonEncode(api.lastMe));
     try {
       await api.refreshToken();
     } catch (_) {}
@@ -850,6 +1144,11 @@ class AppSession extends ChangeNotifier {
 
   /// Déconnexion « douce » : le compte reste mémorisé et l'empreinte reste proposée.
   Future<void> logout() async {
+    // Téléphone partagé : la copie hors ligne et le compte gardé partent avec la déconnexion.
+    final uid = user?.id;
+    if (uid != null) await OfflineStore.clearSnapshot(uid);
+    await (await SharedPreferences.getInstance()).remove(_kMe);
+    client?.stopRetry();
     stopHealthAutoSync();
     stopWatch();
     await _cancelReminders(signOut: true);
@@ -991,6 +1290,9 @@ class AppSession extends ChangeNotifier {
     final at = _pausedAt;
     _pausedAt = null;
     scheduleReminders(); // nouveau jour, ou rappels effacés par le téléphone
+    // Retour dans l'app : on tente d'envoyer les saisies faites hors ligne.
+    final c = client;
+    if (c != null && (c.offline || c.pendingWrites > 0)) unawaited(c.sync());
     if (user != null && biometricLock && biometric.platformSupported && at != null && DateTime.now().difference(at) > const Duration(minutes: 3)) {
       locked = true;
       notifyListeners();

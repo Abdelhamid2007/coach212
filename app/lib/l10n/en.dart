@@ -3100,4 +3100,12 @@ const enStrings = <String, String>{
   '😀  En forme': '😀  Feeling good',
   '😀 En forme': '😀 Feeling good',
   '🤒  Pas en forme': '🤒  Not feeling well',
+  'Hors ligne': 'Offline',
+  'Envoi en cours': 'Sending',
+  '1 saisie en attente d\'envoi': '1 entry waiting to be sent',
+  '{} saisies en attente d\'envoi': '{0} entries waiting to be sent',
+  'Séances et repas restent disponibles. Tes saisies sont gardées sur le téléphone.': 'Workouts and meals stay available. Your entries are kept on your phone.',
+  'Données du {} à {}': 'Data from {0} at {1}',
+  'De retour en ligne : tout est envoyé.': 'Back online: everything has been sent.',
+  'Toujours pas de réseau. Nouvel essai automatique dans un instant.': 'Still no network. Trying again automatically in a moment.',
 };
