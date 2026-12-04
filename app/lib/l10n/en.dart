@@ -3114,4 +3114,12 @@ const enStrings = <String, String>{
   'Nouvelle journée : ouvre Coach212 pour la charger.': 'New day: open Coach212 to load it.',
   'Connecte-toi à Coach212 pour voir ta journée ici.': 'Sign in to Coach212 to see your day here.',
   'Widget non mis à jour : {}': 'Widget not updated: {0}',
+  'Synchro automatique Health Connect': 'Automatic Health Connect sync',
+  'Pas, poids, sommeil, calories, cardio et séances de la montre, remplis tout seuls (7 derniers jours compris). Une saisie à la main n\'est jamais écrasée.': 'Steps, weight, sleep, calories, heart rate and watch workouts filled in automatically (last 7 days included). Anything you enter by hand is never overwritten.',
+  'Dernière synchro : {}': 'Last sync: {0}',
+  'Relire les 7 derniers jours': 'Re-read the last 7 days',
+  'Utile après avoir autorisé une nouvelle donnée (poids, sommeil) dans Health Connect.': 'Useful after allowing a new data type (weight, sleep) in Health Connect.',
+  'Health Connect synchronisé': 'Health Connect synced',
+  'Synchroniser Health Connect': 'Sync Health Connect',
+  'Health Connect synchronisé · synchro auto activée': 'Health Connect synced · auto sync on',
 };
