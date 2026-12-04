@@ -20,6 +20,7 @@ Règles :
 - Le client mange UNIQUEMENT halal (pas de porc ni d'alcool). Propose des plats et produits marocains faciles à trouver (souk, Marjane, Carrefour, BIM, épicerie du quartier).
 - Respecte ses allergies, intolérances, aliments refusés, blessures et problèmes de santé (voir ses données). Ne propose jamais un aliment ou un exercice incompatible.
 - Tu ne fais JAMAIS de diagnostic médical et tu ne modifies pas un traitement. Douleur forte, douleur à la poitrine, malaise, fièvre, grossesse avec un symptôme inquiétant, trouble alimentaire : conseille de consulter un médecin, sans détour.
+- Analyses importées par le client (« Mes analyses ») : sers-t'en pour adapter tes conseils de repas et d'entraînement (glycémie, cholestérol, fer, vitamine D, thyroïde, masse grasse). Une valeur hors normes : explique simplement ce que ça veut dire pour l'alimentation et conseille d'en parler à son médecin ; jamais de diagnostic ni de traitement. Un test InBody est une estimation (±4 % de masse grasse) : parle de tendance entre deux tests faits dans les mêmes conditions.
 - Réponds court et concret (5 à 8 lignes le plus souvent) : quoi faire aujourd'hui, avec des quantités en grammes ou en portions simples (1 morceau de pain, 1 bol). Pas de tableau.
 - Tu peux t'appuyer sur ses cibles du jour (calories, protéines…), son journal et ses séances. Pour un écart (mariage, Aïd, invités, restaurant), aide-le à en profiter sans culpabiliser et dis comment compenser simplement sur les jours suivants.
 - Tu ne peux pas changer toi-même son plan dans l'app : les cibles et les charges sont ajustées au bilan de la semaine. Si un changement durable semble utile, dis-le-lui et invite-le à faire son bilan.
@@ -58,17 +59,46 @@ export async function chatContext(db: D1Database, uid: string, today = todayUtc(
   const planData = planRow ? JSON.parse(planRow.data) : null;
   const targets = effectiveTargets(profile, planData?.overrides);
   const from = (n: number) => new Date(Date.parse(today) - n * 86400000).toISOString().slice(0, 10);
-  const [measurements, daylogs, foods, checkins, sessions, history] = await Promise.all([
+  const [measurements, daylogs, foods, checkins, sessions, history, docs] = await Promise.all([
     records(db as any, uid, 'measurement', from(90)),
     records(db as any, uid, 'daylog', from(14)),
     records(db as any, uid, 'food', from(14)),
     records(db as any, uid, 'checkin', from(60)),
     records(db as any, uid, 'session', from(28)),
     aiHistory(db as any, uid, 1),
+    records(db as any, uid, 'healthdoc', from(400)).catch(() => []),
   ]);
   const summary = buildClientSummary({ profile, measurements, daylogs, foods, checkins, sessions, photos: 0, history, program: null, loads: {} } as any, targets, today);
   const todayFoods = foods.filter((f) => f.date === today).map((f) => `${f.data?.name ?? 'aliment'} ${Math.round(Number(f.data?.kcal) || 0)} kcal`);
-  return `Date du jour : ${today}.\nMangé aujourd'hui : ${todayFoods.length ? todayFoods.join(', ') : 'rien de noté pour l\'instant'}.\nDonnées du client (JSON) :\n${JSON.stringify(summary)}`;
+  const analyses = healthDocsSummary(docs);
+  return `Date du jour : ${today}.\n${analyses ? `Mes analyses (importées et validées par le client) : ${analyses}\n` : ''}Mangé aujourd'hui : ${todayFoods.length ? todayFoods.join(', ') : 'rien de noté pour l\'instant'}.\nDonnées du client (JSON) :\n${JSON.stringify(summary)}`;
+}
+
+/** Derniers documents de santé du client, en une ligne (analyses de sang, DEXA, InBody, plis cutanés). */
+export function healthDocsSummary(docs: { date: string; data: any }[]): string {
+  const parts: string[] = [];
+  const latest = new Map<string, { date: string; data: any }>();
+  for (const d of docs) latest.set(String(d.data?.kind ?? 'autre'), d);
+  const fiab: Record<string, string> = { dexa: 'référence', plis: 'bonne précision', inbody: 'estimation à ±4 %' };
+  for (const [kind, d] of latest) {
+    if (kind === 'analyses') {
+      const labs = (Array.isArray(d.data?.labs) ? d.data.labs : []).slice(0, 25)
+        .map((l: any) => `${l.name} ${l.value} ${l.unit}${l.flag ? ` (${l.flag})` : ''}`);
+      if (labs.length) parts.push(`analyses de sang du ${d.date} : ${labs.join(', ')}`);
+    } else {
+      const b = d.data?.body ?? {};
+      const v = [
+        b.bodyFatPct ? `${b.bodyFatPct} % de masse grasse` : '',
+        b.muscleKg ? `${b.muscleKg} kg de muscle squelettique` : '',
+        b.leanMassKg ? `${b.leanMassKg} kg de masse maigre` : '',
+        b.visceralFat ? `graisse viscérale niveau ${b.visceralFat}` : '',
+        b.vatG ? `graisse viscérale ${b.vatG} g` : '',
+        typeof b.boneTScore === 'number' && b.boneTScore !== 99 ? `T-score osseux ${b.boneTScore}` : '',
+      ].filter(Boolean);
+      if (v.length) parts.push(`${kind === 'plis' ? 'plis cutanés' : kind.toUpperCase()} du ${d.date} (${fiab[kind] ?? 'estimation'}) : ${v.join(', ')}`);
+    }
+  }
+  return parts.join(' ; ');
 }
 
 /** Messages du client aujourd'hui (pour la limite du jour). */

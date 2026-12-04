@@ -155,20 +155,23 @@ export function sniffImageType(b: Uint8Array): (typeof IMAGE_TYPES)[number] | nu
 }
 
 /** Compte une analyse pour aujourd'hui ; false si le client a atteint la limite du jour. */
-export async function takeDailySlot(db: D1Database, userId: string, day: string, limit = DAILY_LIMIT): Promise<boolean> {
-  const row = await db.prepare('SELECT n FROM food_photo_usage WHERE user_id=? AND day=?').bind(userId, day).first<any>();
+/** Tables de compteurs du jour : photos de repas, documents de santé. */
+export type UsageTable = 'food_photo_usage' | 'health_doc_usage';
+
+export async function takeDailySlot(db: D1Database, userId: string, day: string, limit = DAILY_LIMIT, table: UsageTable = 'food_photo_usage'): Promise<boolean> {
+  const row = await db.prepare(`SELECT n FROM ${table} WHERE user_id=? AND day=?`).bind(userId, day).first<any>();
   if ((row?.n ?? 0) >= limit) return false;
   await db.batch([
-    db.prepare(`INSERT INTO food_photo_usage (user_id, day, n) VALUES (?,?,1)
+    db.prepare(`INSERT INTO ${table} (user_id, day, n) VALUES (?,?,1)
       ON CONFLICT(user_id, day) DO UPDATE SET n = n + 1`).bind(userId, day),
-    db.prepare('DELETE FROM food_photo_usage WHERE day < ?').bind(day),
+    db.prepare(`DELETE FROM ${table} WHERE day < ?`).bind(day),
   ]);
   return true;
 }
 
 /** Rend l'analyse si l'appel échoue (le client ne perd pas un essai pour une panne). */
-export async function giveBackSlot(db: D1Database, userId: string, day: string) {
-  await db.prepare('UPDATE food_photo_usage SET n = MAX(n - 1, 0) WHERE user_id=? AND day=?').bind(userId, day).run();
+export async function giveBackSlot(db: D1Database, userId: string, day: string, table: UsageTable = 'food_photo_usage') {
+  await db.prepare(`UPDATE ${table} SET n = MAX(n - 1, 0) WHERE user_id=? AND day=?`).bind(userId, day).run();
 }
 
 /** Message d'erreur lisible pour le client. */
