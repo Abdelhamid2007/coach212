@@ -299,7 +299,13 @@ class Api {
       CoachSubscription.fromJson(await put('/admin/coaches/$coachId/subscription', changes))!;
 
   Future<void> setLang(String lang) => put('/me/lang', {'lang': lang});
-  Future<AppUser> me() async => AppUser.fromJson(await get('/me') as Map<String, dynamic>);
+  /// Dernière réponse de /me (gardée sur l'appareil pour démarrer sans réseau).
+  Map<String, dynamic>? lastMe;
+  Future<AppUser> me() async {
+    final j = await get('/me') as Map<String, dynamic>;
+    lastMe = j;
+    return AppUser.fromJson(j);
+  }
   Future<void> logout() => _saveToken(null);
 
   /// Supprime définitivement le compte connecté (mot de passe demandé).
