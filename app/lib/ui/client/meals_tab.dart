@@ -17,6 +17,7 @@ import 'shared_meal_sheet.dart';
 import 'scan.dart';
 import 'scan_food.dart';
 import 'shopping_page.dart';
+import 'food_budget.dart';
 import '../../services/sounds.dart';
 
 String fmtG(double g) => g >= 10 ? '${g.round()} g' : '${g.toStringAsFixed(g == g.roundToDouble() ? 0 : 1)} g';
@@ -66,16 +67,13 @@ class MealsTab extends StatelessWidget {
         ),
       ),
       Card(
-        child: SwitchListTile(
-          key: const Key('budget-switch'),
-          secondary: const Icon(Icons.savings_outlined),
-          title: Text(tr('Petit budget')),
-          subtitle: Text(tr('Environ ${fmtDh(meals.fold(0.0, (s, m) => s + mealCostDh(m.ingredients)))} pour les repas du jour (prix moyens au Maroc).')),
-          value: client.profile!.budget,
-          onChanged: (v) {
-            final p = Profile.fromJson(client.profile!.toJson())..budget = v;
-            guard(context, () => client.saveProfile(p), success: v ? tr('Plan petit budget : plats les moins chers en priorité') : tr('Plan normal'));
-          },
+        child: ListTile(
+          key: const Key('budget-tile'),
+          leading: const Icon(Icons.savings_outlined),
+          title: Text(tr('Budget repas : ${foodBudgetLabel(client.profile!.foodBudgetDh)}')),
+          subtitle: Text(tr('Environ ${fmtDh(meals.fold(0.0, (s, m) => s + mealCostInCity(m.ingredients, client.profile!.city)))} pour les repas du jour (prix de ${client.profile!.city}).')),
+          trailing: const Icon(Icons.edit_outlined),
+          onTap: () => showFoodBudgetSheet(context, client),
         ),
       ),
       if (client.nutritionNotes.isNotEmpty)
