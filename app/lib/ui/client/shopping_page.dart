@@ -52,7 +52,7 @@ class _ShoppingPageState extends State<ShoppingPage> {
     final days = _period.daysFrom(_from);
     return buildShoppingList([
       for (var d = 0; d < days; d++) ...widget.mealsOn(DateTime(_from.year, _from.month, _from.day + d)),
-    ], days: days);
+    ], days: days, city: widget.client.profile?.city);
   }
 
   void _toggle(String id) {
@@ -80,6 +80,8 @@ class _ShoppingPageState extends State<ShoppingPage> {
     final list = _build();
     final left = list.items.where((i) => !_done.contains(i.food.id)).length;
     final total = list.total(_place);
+    final city = widget.client.profile?.city ?? 'Casablanca';
+    final budget = widget.client.profile?.dailyFoodBudget;
     final remaining = list.total(_place, skip: _done);
     final other = ShopPlace.values.firstWhere((p) => p != _place);
     return Scaffold(
@@ -133,7 +135,8 @@ class _ShoppingPageState extends State<ShoppingPage> {
               other == ShopPlace.supermarche
                   ? tr('Au supermarché : environ ${fmtDh(list.total(other))}.')
                   : tr('Au souk : environ ${fmtDh(list.total(other))}.'),
-              tr('Prix moyens au Maroc, ils varient selon la ville et la saison.'),
+              if (budget != null) tr('Ton budget : ${fmtDh(budget.toDouble())} par jour.'),
+              tr('Prix estimés pour $city, ils varient selon la saison.'),
             ].join('\n')),
           ),
         ),

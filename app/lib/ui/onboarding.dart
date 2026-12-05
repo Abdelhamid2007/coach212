@@ -9,6 +9,7 @@ import '../core/nutrition.dart';
 import '../services/session.dart';
 import 'common.dart';
 import 'guides.dart';
+import 'client/food_budget.dart';
 import 'settings_screen.dart' show pickFacePhoto;
 
 class OnboardingScreen extends StatefulWidget {
@@ -127,6 +128,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               onSelected: (on) => setState(() => on ? selected.add(v) : selected.remove(v)),
             ),
         ],
+      );
+
+  /// Budget repas par jour : l'ancien interrupteur « Petit budget » est remplacé par le montant.
+  Widget _budgetPicker() => FoodBudgetPicker(
+        key: ValueKey('budget-${p.city}'),
+        value: p.foodBudgetDh,
+        city: p.city,
+        onChanged: (v) => setState(() => p
+          ..foodBudgetDh = v
+          ..budget = false),
       );
 
   /// Nombre de séances par semaine : le planning de la semaine (s'il existe) suit.
@@ -365,6 +376,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: 8),
           TextField(controller: refused, decoration: InputDecoration(labelText: tr('Aliments que tu ne manges pas (séparés par des virgules)'), hintText: tr('ex. sardine, foie, aubergine'))),
+          const SizedBox(height: 16),
+          _budgetPicker(),
           const SizedBox(height: 6),
           Text(tr('Toute la nutrition est halal et basée sur des produits vendus au Maroc.'), style: t.bodySmall),
         ]),
@@ -459,6 +472,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           _chips(Condition.values, p.conditions, (c) => c.label),
           const SizedBox(height: 8),
           _chips(Allergen.values, p.allergies, (a) => a.label),
+          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          _budgetPicker(),
           const SizedBox(height: 12),
           Text(tr('Horaires, matériel, repas, blessures : tu compléteras ton profil plus tard, en 2 minutes.'), style: t.bodySmall),
           Text(tr('Ces adaptations ne remplacent pas l\'avis d\'un médecin.'), style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic)),

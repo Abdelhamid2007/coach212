@@ -235,8 +235,20 @@ DayPlan buildDayPlan({
   final used = <String>{};
   final meals = <PlannedMeal>[];
 
+  // Budget repas du jour (prix du souk de la ville) : réparti entre les repas comme les calories,
+  // ce qui n'est pas dépensé sur un repas reste disponible pour les suivants.
+  final limit = profile.dailyFoodBudget?.toDouble();
+  final cityFactor = cityPriceFactor(profile.city);
+  // Coût du plat déjà ajusté aux calories et aux protéines du repas (les protéines coûtent le plus cher).
+  final proteinPerKcal = targets.kcal > 0 ? targets.proteinG / targets.kcal : 0.0;
+  double estCost(Dish d, double kcal) => mealCostDh(fitDish(d, kcal, kcal * proteinPerKcal)) * cityFactor;
+  var budgetLeft = limit ?? 0.0;
+  var shareLeft = slots.fold(0.0, (a, s) => a + s.$2);
+
   // Un snack ne dépasse pas 1,6 fois sa portion de base : le surplus va aux repas principaux.
   final chosen = <(Slot, Dish, double)>[];
+  // Plats possibles pour chaque repas choisi (vide si le coach l'impose), pour tenir le budget.
+  final pools = <List<Dish>>[];
   for (var n = 0; n < slots.length; n++) {
     final (slot, share) = slots[n];
     var candidates = compatible.where((d) => d.slots.contains(slot) && !used.contains(d.id)).toList();
@@ -258,59 +270,106 @@ DayPlan buildDayPlan({
     }
     // Les plats du coach passent en premier, puis rotation selon le jour.
     candidates.sort((a, b) => (b.custom ? 1 : 0) - (a.custom ? 1 : 0));
-    // Petit budget : on garde la moitié la moins chère (à calories égales), plats du coach compris.
-    if (profile.budget && candidates.length > 2 && (pins == null || pins.isEmpty)) {
+    final kcal = targets.kcal * share;
+    final pinnedSlot = pins != null && pins.isNotEmpty;
+    final pool = pinnedSlot ? const <Dish>[] : List<Dish>.of(candidates);
+    if (limit != null && !pinnedSlot) {
+      // Budget en DH : seulement les plats dont le coût tient dans la part de ce repas
+      // (marge de 10 % : les protéines reprises d'un repas à l'autre font monter le coût) ;
+      // si aucun ne tient, les deux moins chers.
+      final slotBudget = shareLeft > 0 ? budgetLeft * share / shareLeft * 0.9 : 0.0;
+      final affordable = candidates.where((d) => estCost(d, kcal) <= slotBudget).toList();
+      if (affordable.isNotEmpty) {
+        candidates = affordable;
+      } else {
+        candidates.sort((a, b) => estCost(a, kcal).compareTo(estCost(b, kcal)));
+        candidates = candidates.take(2).toList();
+      }
+    } else if (profile.budget && candidates.length > 2 && !pinnedSlot) {
+      // Ancien réglage « Petit budget » : on garde la moitié la moins chère (à calories égales), plats du coach compris.
       candidates.sort((a, b) => dishCostPer500Kcal(a).compareTo(dishCostPer500Kcal(b)));
       candidates = candidates.take((candidates.length / 2).ceil().clamp(2, candidates.length)).toList();
     }
     final dish = candidates[(dayIndex * 3 + n * 7) % candidates.length];
     used.add(dish.id);
-    chosen.add((slot, dish, targets.kcal * share));
+    chosen.add((slot, dish, kcal));
+    pools.add(pool);
+    budgetLeft -= estCost(dish, kcal);
+    shareLeft -= share;
   }
-  var surplus = 0.0;
-  final capped = <double>[];
-  for (final (slot, dish, kcal) in chosen) {
-    final max = slot == Slot.snack ? dish.macros.kcal * 1.6 : double.infinity;
-    capped.add(kcal > max ? max : kcal);
-    surplus += kcal > max ? kcal - max : 0;
-  }
-  final mainTotal = [for (var i = 0; i < chosen.length; i++) if (chosen[i].$1 != Slot.snack) capped[i]].fold(0.0, (a, b) => a + b);
-  final kcals = <double>[];
-  for (var i = 0; i < chosen.length; i++) {
-    var kcal = capped[i];
-    if (chosen[i].$1 != Slot.snack && mainTotal > 0) kcal += surplus * kcal / mainTotal;
-    kcals.add(kcal);
-  }
-  // Ajouts du coach IA : chacun dans son repas (le premier des repas possibles s'il en manque un).
-  final chosenSlots = [for (final c in chosen) c.$1];
-  final addsBySlot = <Slot, List<AiAddition>>{};
-  for (final a in additions) {
-    final s = _slotFor(a, chosenSlots, day.fasting);
-    if (s != null) (addsBySlot[s] ??= []).add(a);
-  }
-  // Les protéines du jour sont réparties comme les calories.
-  final totalKcal = kcals.fold(0.0, (a, b) => a + b);
-  final proteins = [for (final k in kcals) totalKcal > 0 ? targets.proteinG * k / totalKcal : 0.0];
-  List<AiAddition> addsAt(int i) => chosenSlots.indexOf(chosen[i].$1) == i ? addsBySlot[chosen[i].$1] ?? const <AiAddition>[] : const <AiAddition>[];
-  var fitted = [for (var i = 0; i < chosen.length; i++) fitMeal(chosen[i].$1, chosen[i].$2, kcals[i], proteins[i], addsAt(i), profile)];
-  // Un repas sans aliment protéiné (ex. fruit et noix) n'atteint pas sa part : les repas qui le peuvent la reprennent.
-  for (var round = 0; round < 2; round++) {
-    var missing = 0.0;
-    final receivers = <int>[];
-    for (var i = 0; i < fitted.length; i++) {
-      final got = fitted[i].macros.protein;
-      if (got < proteins[i] * 0.9) {
-        missing += proteins[i] - got;
-        proteins[i] = got;
-      } else if (chosen[i].$1 != Slot.snack) {
-        receivers.add(i);
+  // Grammages de chaque repas : calories (snacks plafonnés), protéines et ajouts du coach IA.
+  List<PlannedMeal> fitAll() {
+    var surplus = 0.0;
+    final capped = <double>[];
+    for (final (slot, dish, kcal) in chosen) {
+      final max = slot == Slot.snack ? dish.macros.kcal * 1.6 : double.infinity;
+      capped.add(kcal > max ? max : kcal);
+      surplus += kcal > max ? kcal - max : 0;
+    }
+    final mainTotal = [for (var i = 0; i < chosen.length; i++) if (chosen[i].$1 != Slot.snack) capped[i]].fold(0.0, (a, b) => a + b);
+    final kcals = <double>[];
+    for (var i = 0; i < chosen.length; i++) {
+      var kcal = capped[i];
+      if (chosen[i].$1 != Slot.snack && mainTotal > 0) kcal += surplus * kcal / mainTotal;
+      kcals.add(kcal);
+    }
+    // Ajouts du coach IA : chacun dans son repas (le premier des repas possibles s'il en manque un).
+    final chosenSlots = [for (final c in chosen) c.$1];
+    final addsBySlot = <Slot, List<AiAddition>>{};
+    for (final a in additions) {
+      final s = _slotFor(a, chosenSlots, day.fasting);
+      if (s != null) (addsBySlot[s] ??= []).add(a);
+    }
+    // Les protéines du jour sont réparties comme les calories.
+    final totalKcal = kcals.fold(0.0, (a, b) => a + b);
+    final proteins = [for (final k in kcals) totalKcal > 0 ? targets.proteinG * k / totalKcal : 0.0];
+    List<AiAddition> addsAt(int i) => chosenSlots.indexOf(chosen[i].$1) == i ? addsBySlot[chosen[i].$1] ?? const <AiAddition>[] : const <AiAddition>[];
+    final fitted = [for (var i = 0; i < chosen.length; i++) fitMeal(chosen[i].$1, chosen[i].$2, kcals[i], proteins[i], addsAt(i), profile)];
+    // Un repas sans aliment protéiné (ex. fruit et noix) n'atteint pas sa part : les repas qui le peuvent la reprennent.
+    for (var round = 0; round < 2; round++) {
+      var missing = 0.0;
+      final receivers = <int>[];
+      for (var i = 0; i < fitted.length; i++) {
+        final got = fitted[i].macros.protein;
+        if (got < proteins[i] * 0.9) {
+          missing += proteins[i] - got;
+          proteins[i] = got;
+        } else if (chosen[i].$1 != Slot.snack) {
+          receivers.add(i);
+        }
+      }
+      if (missing < 5 || receivers.isEmpty) break;
+      final room = receivers.fold(0.0, (a, i) => a + kcals[i]);
+      for (final i in receivers) {
+        proteins[i] += missing * kcals[i] / room;
+        fitted[i] = fitMeal(chosen[i].$1, chosen[i].$2, kcals[i], proteins[i], addsAt(i), profile);
       }
     }
-    if (missing < 5 || receivers.isEmpty) break;
-    final room = receivers.fold(0.0, (a, i) => a + kcals[i]);
-    for (final i in receivers) {
-      proteins[i] += missing * kcals[i] / room;
-      fitted[i] = fitMeal(chosen[i].$1, chosen[i].$2, kcals[i], proteins[i], addsAt(i), profile);
+    return fitted;
+  }
+
+  var fitted = fitAll();
+  // Budget dépassé après l'ajustement des protéines : le repas le plus cher passe à un plat moins cher.
+  if (limit != null) {
+    final tried = <int>{};
+    for (var round = 0; round < 4; round++) {
+      final costs = [for (final m in fitted) mealCostInCity(m.ingredients, profile.city)];
+      if (costs.fold(0.0, (a, b) => a + b) <= limit * 1.03) break;
+      var worst = -1;
+      for (var i = 0; i < costs.length; i++) {
+        if (!tried.contains(i) && pools[i].isNotEmpty && (worst < 0 || costs[i] > costs[worst])) worst = i;
+      }
+      if (worst < 0) break;
+      tried.add(worst);
+      final (slot, dish, kcal) = chosen[worst];
+      final options = pools[worst].where((d) => d.id == dish.id || !used.contains(d.id)).toList()
+        ..sort((a, b) => estCost(a, kcal).compareTo(estCost(b, kcal)));
+      if (options.isEmpty || options.first.id == dish.id) continue;
+      used
+        ..remove(dish.id)
+        ..add(options.first.id);
+      chosen[worst] = (slot, options.first, kcal);
+      fitted = fitAll();
     }
   }
   meals.addAll(fitted);
@@ -323,6 +382,12 @@ DayPlan buildDayPlan({
   ];
   if (active.isNotEmpty) notes.add(tr('Alternatives choisies : ${active.join(', ')}.'));
 
+  if (limit != null) {
+    final cost = meals.fold(0.0, (a, m) => a + mealCostInCity(m.ingredients, profile.city));
+    if (cost > limit * 1.1) {
+      notes.add(tr('Budget serré : ce plan coûte environ ${fmtDh(cost)} à ${profile.city} pour un budget de ${fmtDh(limit)}. Les plats les moins chers passent en priorité.'));
+    }
+  }
   if (profile.has(Condition.reflux)) notes.add(tr('Reflux : dîner léger, au moins 3 h avant le coucher.'));
   if (day.fasting) notes.add(tr('Jeûne : boire régulièrement entre le ftour et le shour.'));
   final total = meals.fold(Macros.zero, (m, e) => m + e.macros);

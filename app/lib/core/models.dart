@@ -184,6 +184,7 @@ class Profile {
     this.lastPeriodStart,
     this.cycleLength = 28,
     this.budget = false,
+    this.foodBudgetDh,
     this.ramadanActive = false,
     this.ramadanTraining = 'apres',
     this.stepsGoal,
@@ -240,6 +241,12 @@ class Profile {
   int cycleLength;
   /// Petit budget : le plan privilégie les plats les moins chers.
   bool budget;
+  /// Budget repas par jour (DH) : le plan choisit des plats dont le coût au souk de [city] tient dedans.
+  /// null = pas encore demandé, 0 = pas de limite.
+  int? foodBudgetDh;
+
+  /// Budget repas à respecter (null si pas de limite ou pas encore renseigné).
+  int? get dailyFoodBudget => foodBudgetDh != null && foodBudgetDh! > 0 ? foodBudgetDh : null;
   /// Le client est actuellement en période de Ramadan (proposé en mode jeûne chaque jour).
   bool ramadanActive;
   /// Séance pendant le Ramadan : 'apres' (1 h 30 après le ftour) ou 'avant' (finie juste avant le ftour).
@@ -292,6 +299,7 @@ class Profile {
         'lastPeriodStart': lastPeriodStart,
         'cycleLength': cycleLength,
         if (budget) 'budget': true,
+        if (foodBudgetDh != null) 'foodBudgetDh': foodBudgetDh,
         'ramadanActive': ramadanActive,
         if (ramadanTraining != 'apres') 'ramadanTraining': ramadanTraining,
         if (stepsGoal != null) 'stepsGoal': stepsGoal,
@@ -336,6 +344,7 @@ class Profile {
         lastPeriodStart: j['lastPeriodStart'] as String?,
         cycleLength: ((j['cycleLength'] as num?)?.toInt() ?? 28).clamp(21, 40),
         budget: j['budget'] as bool? ?? false,
+        foodBudgetDh: (j['foodBudgetDh'] as num?)?.round().clamp(0, 5000),
         ramadanActive: j['ramadanActive'] as bool? ?? false,
         ramadanTraining: j['ramadanTraining'] as String? ?? 'apres',
         stepsGoal: (j['stepsGoal'] as num?)?.toInt(),

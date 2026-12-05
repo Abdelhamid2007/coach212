@@ -491,6 +491,9 @@ export function buildClientSummary(r: ClientRecords, before: MacroTargets, today
       ramadanEnCours: p.ramadanActive === true,
       seanceRamadan: p.ramadanActive === true ? (p.ramadanTraining === 'avant' ? 'avant le ftour' : 'après le ftour') : null,
       repasChoisisParLeClient: p.mealStructure ?? null,
+      ville: typeof p.city === 'string' ? p.city : null,
+      // Budget repas par jour en DH (null = non renseigné, 0 = pas de limite) : conseils et produits dans ce budget.
+      budgetRepasDhParJour: typeof p.foodBudgetDh === 'number' ? p.foodBudgetDh : null,
     },
     depenseEstimeeKcal: Math.round(tdee(p, lastKg)),
     limitesKcal: kcalBounds(p, lastKg),

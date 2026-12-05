@@ -21,6 +21,7 @@ import '../watch_widgets.dart';
 import 'meals_tab.dart' show FoodPicker;
 import 'scan_food.dart';
 import 'cycle_card.dart';
+import 'food_budget.dart';
 import 'ramadan_card.dart';
 import 'progress_tab.dart' show bilanDue, photosNeeded, startWeeklyCheckin;
 import 'sleep_sheet.dart';
@@ -395,6 +396,9 @@ class TodayTab extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           WellbeingCard(client: client, date: date, onMessageCoach: onMessageCoach),
+          // ---------- Budget repas pas encore donné (clients déjà inscrits) ----------
+          if (isoDate(date) == isoDate(DateTime.now()) && p.foodBudgetDh == null) FoodBudgetAskCard(client: client),
+
           // ---------- Occasion spéciale : mariage, Aïd, invités… ----------
           Builder(builder: (context) {
             final occ = client.occasionOn(date);

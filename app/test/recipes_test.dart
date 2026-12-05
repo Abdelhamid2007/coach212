@@ -39,24 +39,85 @@ void main() {
     expect(cheap, lessThan(normal * 0.9));
   });
 
+  group('budget repas par jour', () {
+    double dayCost(Profile p, int day) {
+      final plan = buildDayPlan(profile: p, targets: computeTargets(p), day: DayContext(mode: DayMode.bureau), dishes: starterDishes, dayIndex: day);
+      return plan.meals.fold(0.0, (a, m) => a + mealCostInCity(m.ingredients, p.city));
+    }
+
+    Profile client({int? budget, String city = 'Casablanca'}) => Profile()
+      ..sex = Sex.homme
+      ..weightKg = 85
+      ..heightCm = 178
+      ..age = 32
+      ..city = city
+      ..foodBudgetDh = budget;
+
+    test('le plan reste dans le budget choisi (prix de la ville)', () {
+      for (final budget in [30, 50, 80]) {
+        for (var day = 0; day < 7; day++) {
+          expect(dayCost(client(budget: budget), day), lessThanOrEqualTo(budget * 1.1), reason: '$budget DH, jour $day');
+        }
+      }
+    });
+
+    test('un budget plus petit donne un plan moins cher, sans changer les calories', () {
+      var small = 0.0, free = 0.0;
+      for (var day = 0; day < 7; day++) {
+        small += dayCost(client(budget: 30), day);
+        free += dayCost(client(budget: 0), day);
+        final p = client(budget: 30);
+        final kcal = buildDayPlan(profile: p, targets: computeTargets(p), day: DayContext(mode: DayMode.bureau), dishes: starterDishes, dayIndex: day).total.kcal;
+        expect(kcal, closeTo(computeTargets(p).kcal, computeTargets(p).kcal * 0.15));
+      }
+      expect(small, lessThan(free * 0.7));
+    });
+
+    test('pas de limite ou pas renseigné : même plan qu\'avant', () {
+      for (var day = 0; day < 7; day++) {
+        expect(dayCost(client(budget: 0), day), dayCost(client(), day));
+      }
+    });
+
+    test('budget impossible : plats les moins chers et note', () {
+      final p = client(budget: 5);
+      final plan = buildDayPlan(profile: p, targets: computeTargets(p), day: DayContext(mode: DayMode.bureau), dishes: starterDishes);
+      expect(plan.notes.any((n) => n.startsWith('Budget serré')), isTrue);
+    });
+
+    test('prix selon la ville et sauvegarde du profil', () {
+      expect(cityPriceFactor('Casablanca'), greaterThan(cityPriceFactor('Béni Mellal')));
+      expect(cityPriceFactor('Paris'), greaterThan(2));
+      expect(cityPriceFactor('Ville inconnue'), 1);
+      expect(Profile.fromJson(client(budget: 45).toJson()).foodBudgetDh, 45);
+      expect(Profile.fromJson(client(budget: 0).toJson()).dailyFoodBudget, isNull);
+      expect(Profile.fromJson(client().toJson()).foodBudgetDh, isNull);
+    });
+  });
+
   test('affichage des prix', () {
     expect(fmtDh(4.5), '4,5 DH');
     expect(fmtDh(5), '5 DH');
     expect(fmtDh(23.4), '23 DH');
   });
 
-  testWidgets('recette pas à pas et petit budget depuis l\'onglet Repas', (tester) async {
+  testWidgets('budget repas depuis l\'onglet Repas, puis recette pas à pas', (tester) async {
     final fake = FakeBackend()..addUser('client1', 'client');
     fake.profiles['client1'] = (Profile()..sex = Sex.homme..weightKg = 85..heightCm = 178..age = 32).toJson();
     await startAs(tester, fake, 'client1');
     await tapText(tester, 'Repas');
-    final sw = find.byKey(const Key('budget-switch'));
-    await tester.ensureVisible(sw);
+    final tile = find.byKey(const Key('budget-tile'));
+    await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
-    await tester.tap(sw);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('food-budget-50')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('food-budget-save')));
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
     await tester.pumpAndSettle();
-    expect(fake.profiles['client1']!['budget'], true);
+    expect(fake.profiles['client1']!['foodBudgetDh'], 50);
+    expect(find.text('Budget repas : 50 DH par jour'), findsOneWidget);
 
     final btn = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('recipe_')).first;
     await tester.ensureVisible(btn);
@@ -65,5 +126,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Étapes'), findsOneWidget);
     expect(find.byKey(const Key('recipe-cost')), findsOneWidget);
+  });
+
+  testWidgets('client déjà inscrit : carte « budget repas » sur Jour, sans bloquer', (tester) async {
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.profiles['client1'] = Profile().toJson();
+    await startAs(tester, fake, 'client1');
+    final card = find.byKey(const Key('food-budget-ask'));
+    await tester.scrollUntilVisible(card, 300, scrollable: find.byType(Scrollable).first);
+    expect(card, findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('food-budget-open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('food-budget-open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('food-budget-custom')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('food-budget-amount')), '65');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('food-budget-save')));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+    await tester.pumpAndSettle();
+    expect(fake.profiles['client1']!['foodBudgetDh'], 65);
+    expect(find.byKey(const Key('food-budget-ask')), findsNothing);
   });
 }

@@ -149,7 +149,7 @@ class ShoppingItem {
   double grams = 0;
   /// Nombre de repas qui l'utilisent.
   int meals = 0;
-  /// Prix au souk / hanout (DH).
+  /// Prix au souk / hanout de la ville (DH).
   double costDh = 0;
 
   Aisle get aisle => aisleOf(food.id);
@@ -218,7 +218,9 @@ class ShoppingList {
 }
 
 /// Liste de courses pour les repas donnés (un élément par repas).
-ShoppingList buildShoppingList(Iterable<List<Ingredient>> meals, {int days = 7}) {
+/// Les prix suivent le souk de [city] (ville du profil).
+ShoppingList buildShoppingList(Iterable<List<Ingredient>> meals, {int days = 7, String? city}) {
+  final cityFactor = city == null ? 1.0 : cityPriceFactor(city);
   final byId = <String, ShoppingItem>{};
   final pantry = <String, Food>{};
   var count = 0;
@@ -233,7 +235,7 @@ ShoppingList buildShoppingList(Iterable<List<Ingredient>> meals, {int days = 7})
       }
       final item = byId.putIfAbsent(i.foodId, () => ShoppingItem(i.food));
       item.grams += i.grams;
-      item.costDh += ingredientCostDh(i.foodId, i.grams);
+      item.costDh += ingredientCostDh(i.foodId, i.grams) * cityFactor;
       if (seen.add(i.foodId)) item.meals++;
     }
   }

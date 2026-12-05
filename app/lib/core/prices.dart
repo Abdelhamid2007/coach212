@@ -47,5 +47,24 @@ double dishCostPer500Kcal(Dish d) {
   return kcal <= 0 ? 0 : mealCostDh(d.ingredients) * 500 / kcal;
 }
 
+/// Niveau des prix au souk de la ville, comparé à la moyenne marocaine des prix ci-dessus.
+/// Grandes villes et Sud un peu plus chers, villes de l'intérieur un peu moins.
+/// Villes de la diaspora : panier équivalent converti en dirhams (ESTIMATIONS, fin 2026).
+const cityPriceFactors = <String, double>{
+  'Casablanca': 1.1, 'Rabat': 1.1, 'Tanger': 1.05, 'Marrakech': 1.05, 'Agadir': 1.05, 'Kénitra': 1.0,
+  'Tétouan': 1.0, 'Nador': 1.0, 'Fès': 0.95, 'Meknès': 0.95, 'Oujda': 0.95, 'El Jadida': 0.95, 'Safi': 0.95,
+  'Béni Mellal': 0.9, 'Errachidia': 0.95, 'Ouarzazate': 1.0, 'Laâyoune': 1.1, 'Dakhla': 1.15,
+  'Paris': 2.4, 'Lyon': 2.2, 'Marseille': 2.2, 'Bruxelles': 2.3, 'Amsterdam': 2.4, 'Madrid': 1.9, 'Barcelone': 2.0,
+  'Milan': 2.2, 'Londres': 2.5, 'Montréal': 2.4, 'Dubaï': 2.2, 'Doha': 2.3, 'Riyad': 1.9,
+};
+
+double cityPriceFactor(String city) => cityPriceFactors[city] ?? 1.0;
+
+/// Coût d'un repas au souk de la ville du client (DH).
+double mealCostInCity(List<Ingredient> ingredients, String city) => mealCostDh(ingredients) * cityPriceFactor(city);
+
+/// Budget repas par jour proposé dans le profil (DH).
+const foodBudgetPresets = [30, 50, 80, 120];
+
 /// Affichage : « 12 DH ».
 String fmtDh(double dh) => '${dh < 10 ? dh.toStringAsFixed(1).replaceAll('.0', '').replaceAll('.', ',') : dh.round()} DH';

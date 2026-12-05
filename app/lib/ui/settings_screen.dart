@@ -21,6 +21,7 @@ import 'client/ai_plan_screen.dart';
 import 'client/subscription_screen.dart';
 import 'client/sport_reset.dart';
 import 'client/week_plan.dart';
+import 'client/food_budget.dart';
 import 'watch_widgets.dart';
 
 /// Choisit une photo de visage (caméra frontale ou galerie), réduite pour rester légère.
@@ -258,6 +259,20 @@ class SettingsScreen extends StatelessWidget {
               subtitle: Text(weekPlanSummary(client!.profile!) ?? tr('Tes jours, tes heures libres, les prières : l\'app place tes séances')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => openWeekPlan(context, client!),
+            ),
+          ),
+        if (client != null)
+          ListenableBuilder(
+            listenable: client!,
+            builder: (context, _) => Card(
+              child: ListTile(
+                key: const ValueKey('settings_food_budget'),
+                leading: const IconBadge(Icons.savings_outlined, color: mint),
+                title: Text(tr('Mon budget repas')),
+                subtitle: Text(tr('${foodBudgetLabel(client!.profile?.foodBudgetDh)} · prix de ${client!.profile?.city ?? 'Casablanca'}')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showFoodBudgetSheet(context, client!),
+              ),
             ),
           ),
         if (client != null)
