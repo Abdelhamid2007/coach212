@@ -21,6 +21,7 @@ import '../watch_widgets.dart';
 import 'meals_tab.dart' show FoodPicker;
 import 'scan_food.dart';
 import 'cycle_card.dart';
+import '../../core/energy.dart';
 import 'food_budget.dart';
 import 'ramadan_card.dart';
 import 'progress_tab.dart' show bilanDue, photosNeeded, startWeeklyCheckin;
@@ -70,7 +71,9 @@ class TodayTab extends StatelessWidget {
     );
 
     // Bilan énergétique : dépense réelle (Samsung Health) ou estimée.
-    final burned = (log['totalKcal'] as num?)?.toDouble() ?? ((log['activeKcal'] as num?) != null ? t.tdee / p.activity.factor * 1.1 + (log['activeKcal'] as num).toDouble() : null);
+    // Les séances faites dans l'app et les pas sont ajoutés, sans compter deux fois ce que la montre a mesuré.
+    final burn = dayBurn(p, log, client.sessions.where((x) => x['date'] == key));
+    final burned = burn?.total;
     final realDeficit = (burned ?? t.tdee.toDouble()) - eaten.kcal;
     final plannedDeficit = t.tdee - t.kcal;
 
@@ -487,6 +490,17 @@ class TodayTab extends StatelessWidget {
                               _Stat(realDeficit >= 0 ? tr('Déficit réel') : tr('Surplus réel'), '${realDeficit.abs().round()}'),
                             ],
                           ),
+                          if (burn != null && (burn.sessionKcal > 0 || burn.stepsKcal > 0)) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              key: const Key('burn-detail'),
+                              [
+                                if (burn.sessionKcal > 0) tr('Séance faite : ~${burn.sessionKcal.round()} kcal'),
+                                if (burn.stepsKcal > 0) tr('Pas : ~${burn.stepsKcal.round()} kcal'),
+                              ].join(' · '),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
                           const SizedBox(height: 6),
                           Text(
                             tr(plannedDeficit >= 0 ? 'Déficit prévu : $plannedDeficit kcal' : 'Surplus prévu : ${-plannedDeficit} kcal'),

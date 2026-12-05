@@ -3573,4 +3573,8 @@ const enStrings = <String, String>{
   '😀  En forme': '😀  Feeling good',
   '😀 En forme': '😀 Feeling good',
   '🤒  Pas en forme': '🤒  Not feeling well',
+  'Séance faite : ~{} kcal': 'Workout done: ~{0} kcal',
+  'Pas : ~{} kcal': 'Steps: ~{0} kcal',
+  '~{} kcal': '~{0} kcal',
+  'Calories brûlées (estimation)': 'Calories burned (estimate)',
 };

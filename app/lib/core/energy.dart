@@ -1,0 +1,78 @@
+// Calories brûlées : séances faites dans l'app, pas du jour et total « Dépensé » de la journée.
+// Estimations simples (équivalents métaboliques, MET), calculées sur le téléphone.
+import 'models.dart';
+import 'nutrition.dart';
+import 'training.dart';
+
+/// Musculation avec temps de repos (MET moyen d'une séance).
+const _strengthMet = 5.0;
+/// Cardio en temps (vélo, tapis, jumping jacks, fractionné…).
+const _cardioMet = 7.0;
+/// Une séance plus longue que ça : chrono oublié, on ne compte pas au-delà.
+const _maxSessionMin = 150;
+
+/// Calories en plus du repos pour [minutes] à [met] : le métabolisme de base est déjà compté à part.
+double _netKcal(double met, double kg, double minutes) => (met - 1) * kg * minutes / 60;
+
+/// Calories brûlées pendant une séance enregistrée (données de `saveSession`), en plus du repos.
+double sessionKcal(Map data, double weightKg) {
+  final sets = ((data['sets'] as List?) ?? const []).whereType<Map>().toList();
+  if (sets.isEmpty || weightKg <= 0) return 0;
+  var cardioSec = 0;
+  for (final s in sets) {
+    final ex = exerciseById[s['exerciseId']];
+    if (ex?.muscle == Muscle.cardio) cardioSec += (s['seconds'] as num?)?.toInt() ?? 0;
+  }
+  var minutes = (data['durationMin'] as num?)?.toDouble() ?? 0;
+  // Pas de durée (ancienne séance, chrono à zéro) : environ 2 min 30 par série, repos compris.
+  if (minutes <= 0) minutes = sets.length * 2.5;
+  minutes = minutes.clamp(0, _maxSessionMin).toDouble();
+  final cardioMin = (cardioSec / 60).clamp(0, minutes).toDouble();
+  return _netKcal(_strengthMet, weightKg, minutes - cardioMin) + _netKcal(_cardioMet, weightKg, cardioMin);
+}
+
+/// Calories brûlées par la marche, en plus du repos : marche à ~100 pas/min, 3,5 MET,
+/// soit ~0,03 kcal par pas pour 70 kg (~300 kcal pour 10 000 pas).
+double stepsKcal(num steps, double weightKg) => steps <= 0 || weightKg <= 0 ? 0 : steps * 0.00042 * weightKg;
+
+/// Dépense de la journée et ce qui la compose.
+class DayBurn {
+  const DayBurn({required this.total, this.sessionKcal = 0, this.stepsKcal = 0, this.fromHealth = false});
+  /// Total de la journée (kcal), métabolisme de base compris.
+  final double total;
+  /// Séances faites dans l'app, ajoutées au total (0 si la montre les a déjà comptées).
+  final double sessionKcal;
+  /// Pas estimés par l'app (0 si le téléphone donne déjà les calories).
+  final double stepsKcal;
+  /// Le total vient de Health Connect (Samsung Health, montre…).
+  final bool fromHealth;
+}
+
+/// Dépense de la journée, null s'il n'y a rien de mesuré (on affiche alors la dépense estimée habituelle).
+/// - Health Connect donne les calories : on les prend, et on ajoute les séances faites dans l'app
+///   seulement si la montre n'a enregistré aucune séance ce jour-là (sinon elles seraient comptées deux fois).
+///   Les pas y sont déjà comptés.
+/// - Sinon : métabolisme de base + digestion, plus les pas et les séances estimés.
+DayBurn? dayBurn(Profile p, Map log, Iterable<Map> daySessions) {
+  final kg = p.weightKg;
+  final base = bmr(p) * 1.1;
+  final watchCounted = ((log['watchWorkouts'] as List?)?.isNotEmpty ?? false) || ((log['workoutMinutes'] as num?) ?? 0) > 0;
+  final sessions = daySessions.fold(0.0, (a, s) => a + sessionKcal((s['data'] as Map?) ?? const {}, kg));
+  final total = (log['totalKcal'] as num?)?.toDouble();
+  final active = (log['activeKcal'] as num?)?.toDouble();
+  if (total != null || active != null) {
+    final added = watchCounted ? 0.0 : sessions;
+    return DayBurn(total: (total ?? base + active!) + added, sessionKcal: added, fromHealth: true);
+  }
+  final steps = (log['steps'] as num?) ?? 0;
+  if (steps <= 0 && sessions <= 0) return null;
+  final walk = stepsKcal(steps, kg);
+  if (steps <= 0) {
+    // Séance faite mais pas de pas connus : la dépense habituelle compte déjà une activité moyenne,
+    // on ne descend jamais en dessous.
+    final t = tdee(p);
+    final withSession = bmr(p) * 1.2 + sessions;
+    return DayBurn(total: withSession > t ? withSession : t, sessionKcal: sessions);
+  }
+  return DayBurn(total: base + walk + sessions, sessionKcal: sessions, stepsKcal: walk);
+}
