@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/alternatives.dart';
 import '../../core/countdown.dart';
+import '../../core/energy.dart';
 import '../../core/recovery.dart';
 import '../../core/session_summary.dart';
 import '../../core/daily.dart';
@@ -704,7 +705,7 @@ class _LiveSessionState extends State<LiveSession> {
   }
 
   /// Chiffres de la séance pour l'écran de fin.
-  SessionStats _stats() {
+  SessionStats _stats({int kcal = 0}) {
     final done = [for (final l in sets) ...l.where((s) => s.done)];
     final records = <String, String>{};
     for (var i = 0; i < items.length; i++) {
@@ -723,6 +724,7 @@ class _LiveSessionState extends State<LiveSession> {
       records: [for (final e in records.entries) '${e.key} : ${e.value}'],
       heartRateAvg: hr.stats.average,
       heartRateMax: hr.stats.max,
+      kcal: kcal,
     );
   }
 
@@ -774,6 +776,9 @@ class _LiveSessionState extends State<LiveSession> {
     };
     final records = sets.expand((l) => l).where((s) => s.done && s.record != null).map((s) => s.exerciseId).toSet().length;
     if (records > 0) data['records'] = records;
+    // Calories estimées (durée, cardio, poids) : affichées en fin de séance et ajoutées au « Dépensé » du jour.
+    // Poids inconnu (profil pas encore chargé) : 70 kg par défaut.
+    final kcal = sessionKcal(data, widget.client.profile?.weightKg ?? 70).round();
     // Cardio mesuré par le capteur Bluetooth (moyenne, min, max).
     final heart = hr.stats.toJson();
     if (heart != null) data['heartRate'] = heart;
@@ -793,7 +798,7 @@ class _LiveSessionState extends State<LiveSession> {
         : records > 0
             ? tr('Séance enregistrée 💪 $records record${records > 1 ? 's' : ''} battu${records > 1 ? 's' : ''} !')
             : tr('Séance enregistrée 💪');
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SessionSummaryScreen(workout: widget.workout.name, stats: _stats(), status: status)));
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SessionSummaryScreen(workout: widget.workout.name, stats: _stats(kcal: kcal), status: status)));
   }
 
   /// Cellule d'une série en temps : durée visée, minuteur en cours ou durée faite.

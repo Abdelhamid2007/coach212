@@ -13,6 +13,7 @@ class SessionStats {
     this.records = const [],
     this.heartRateAvg,
     this.heartRateMax,
+    this.kcal = 0,
   });
 
   final Duration duration;
@@ -29,6 +30,8 @@ class SessionStats {
   /// Cardio moyen et maximum (capteur Bluetooth), null sans capteur.
   final int? heartRateAvg;
   final int? heartRateMax;
+  /// Calories brûlées estimées (en plus du repos), ajoutées au « Dépensé » du jour.
+  final int kcal;
 
   double get completion => setsPlanned == 0 ? 0 : setsDone / setsPlanned;
 }

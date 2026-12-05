@@ -3573,4 +3573,8 @@ const arStrings = <String, String>{
   '😀  En forme': '😀  في حالة جيدة',
   '😀 En forme': '😀 في حالة جيدة',
   '🤒  Pas en forme': '🤒  لست في حالة جيدة',
+  'Séance faite : ~{} kcal': 'الحصة المنجزة: ~{0} سعرة',
+  'Pas : ~{} kcal': 'الخطوات: ~{0} سعرة',
+  '~{} kcal': '~{0} سعرة',
+  'Calories brûlées (estimation)': 'السعرات المحروقة (تقدير)',
 };

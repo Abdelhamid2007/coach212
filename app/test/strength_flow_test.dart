@@ -70,6 +70,8 @@ void main() {
     expect(find.text('1 000 kg'), findsOneWidget); // 62,5 kg × 8 × 2
     expect(find.descendant(of: find.byType(ListTile), matching: find.textContaining('Squat barre : ')), findsOneWidget);
     expect(find.textContaining('1 record battu'), findsWidgets);
+    // Calories estimées (chrono à zéro : ~2 min 30 par série) : affichées et ajoutées au « Dépensé » du jour.
+    expect(find.byKey(const ValueKey('summary_kcal')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('summary_close')));
     await tester.pumpAndSettle();
     expect(find.text('Accueil'), findsOneWidget);
