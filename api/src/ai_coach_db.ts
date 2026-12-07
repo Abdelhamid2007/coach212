@@ -3,6 +3,7 @@
 import { modelFor, recordAiUsage } from './ai_usage';
 import { readSettings } from './platform';
 import { aiAccess } from './ai_plan';
+import { adminEmails } from './owner';
 import { langInstruction, parseLang } from './lang';
 import {
   AiCoachError,
@@ -344,7 +345,7 @@ export async function runWeeklyAiCoach(env: AiEnv, opts: { claude?: ClaudeFn; to
       try {
         if (await isClientSuspended(env.DB, u.id)) continue;
         // Essai fini sans abonnement : pas d'analyse (le client la retrouve dès qu'il s'abonne).
-        if (!(await aiAccess(env.DB, u.id))) continue;
+        if (!(await aiAccess(env.DB, u.id, () => isOwnerAccount(env, u.id)))) continue;
         await runAiCoach(env, u.id, 'cron', opts);
         done++;
       } catch (e) {
@@ -359,4 +360,11 @@ export async function runWeeklyAiCoach(env: AiEnv, opts: { claude?: ClaudeFn; to
   };
   await Promise.all([worker(), worker(), worker()]);
   return { done, errors };
+}
+
+/** Propriétaire de Coach212 (is_admin ou ADMIN_EMAILS) : jamais concerné par la fin d'essai. */
+async function isOwnerAccount(env: any, uid: string) {
+  const u = await env.DB.prepare('SELECT email,is_admin FROM users WHERE id=?').bind(uid).first();
+  if (!u) return false;
+  return !!u.is_admin || adminEmails(env).includes(String(u.email).toLowerCase());
 }
