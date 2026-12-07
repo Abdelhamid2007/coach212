@@ -517,6 +517,7 @@ const arStrings = <String, String>{
   'Bois plus que d\'habitude': 'اشرب أكثر من المعتاد',
   'Bois un verre d\'eau 💧': 'اشرب كأس ماء 💧',
   'Bois {} verres d\'eau 💧': 'اشرب {0} كؤوس ماء 💧',
+  'Bon après-midi': 'نهارك سعيد',
   'Bon ftour ! Shour avant {}': 'فطور شهي! السحور قبل {0}',
   'Bon repère santé': 'مؤشر صحي جيد',
   'Bon retour,': 'مرحبا بعودتك،',

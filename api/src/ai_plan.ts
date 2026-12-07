@@ -65,16 +65,24 @@ export function aiPlanState(u: AiPlanRow, today: string) {
   };
 }
 
-export async function aiPlanFor(db: Db, userId: string, today = day(new Date())) {
+/** État affiché au propriétaire de Coach212 : accès illimité, jamais d'essai ni de bandeau « S'abonner ». */
+export function ownerAiPlan(today: string) {
+  return { trialUntil: today, paidUntil: null, accessUntil: today, active: true, paid: true, daysLeft: null, owner: true };
+}
+
+/** `isOwner` : le compte est-il le propriétaire de Coach212 (is_admin ou ADMIN_EMAILS) ? Il n'a jamais d'essai. */
+export async function aiPlanFor(db: Db, userId: string, isOwner?: () => Promise<boolean>, today = day(new Date())) {
   const u = await db.prepare('SELECT created_at, ai_trial_start, ai_paid_until, bonus_days, coach_id, role FROM users WHERE id=?').bind(userId).first<any>();
   if (!u || u.role !== 'client') return null;
+  if (isOwner && (await isOwner())) return ownerAiPlan(today);
   return aiPlanState(u, today);
 }
 
-/** Le client peut-il utiliser le Coach IA (chat, analyse des photos, analyse de la semaine) ? */
-export async function aiAccess(db: Db, userId: string) {
+/** Le client peut-il utiliser le Coach IA (chat, analyse des photos, analyse de la semaine) ? Le propriétaire : toujours. */
+export async function aiAccess(db: Db, userId: string, isOwner?: () => Promise<boolean>) {
   const s = await aiPlanFor(db, userId);
-  return s == null || s.active;
+  if (s == null || s.active) return true;
+  return !!isOwner && (await isOwner());
 }
 
 /** Nouvelle échéance après un paiement de `months` mois : à la suite de l'accès en cours, sinon à partir d'aujourd'hui. */

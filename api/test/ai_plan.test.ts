@@ -36,6 +36,21 @@ describe('abonnement Coach IA', () => {
     expect(extendAiPlan({ ai_trial_start: '2026-10-01', ai_paid_until: '2026-12-10' }, 12, '2026-12-03')).toBe('2027-12-10');
   });
 
+  it('le propriétaire de Coach212 n\'a jamais d\'essai ni de blocage', async () => {
+    const DB = fakeD1();
+    const raw = (DB as any).raw as DatabaseSync;
+    raw.exec(`INSERT INTO users (id,email,name,pass_hash,role,coach_mode,ai_trial_start) VALUES ('own1','Patron@t.ma','Patron','x','client','ia','2026-01-01')`);
+    raw.exec(`INSERT INTO users (id,email,name,pass_hash,role,coach_mode,ai_trial_start,is_admin) VALUES ('own2','b@t.ma','Admin','x','client','ia','2026-01-01',1)`);
+    const env = { DB, JWT_SECRET: 's', ANTHROPIC_API_KEY: 'k', ADMIN_EMAILS: 'patron@t.ma' } as any;
+    for (const id of ['own1', 'own2']) {
+      const token = await signJwt({ sub: id, role: 'client', coach: null }, 's');
+      const res = await app.request('https://api.test/me/ai-plan', { headers: { Authorization: `Bearer ${token}` } }, env);
+      expect((await res.json()) as any).toMatchObject({ active: true, paid: true, daysLeft: null, owner: true });
+      const chat = await app.request('https://api.test/me/ai-chat', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Salut' }) }, env);
+      expect(chat.status).not.toBe(402);
+    }
+  });
+
   it('essai fini : le chat est bloqué (402), puis débloqué par le paiement', async () => {
     const DB = fakeD1();
     const raw = (DB as any).raw as DatabaseSync;

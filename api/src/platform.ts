@@ -173,7 +173,7 @@ export function platformRoutes(isAdmin: (c: any, uid: string) => Promise<boolean
   // ----- Client : abonnement Coach IA (essai gratuit puis carte) -----
   r.get('/me/ai-plan', async (c) => {
     const me = c.get('user');
-    const state = await aiPlanFor(c.env.DB, me.sub);
+    const state = await aiPlanFor(c.env.DB, me.sub, () => isAdmin(c, me.sub));
     if (!state) return c.json({ error: 'Réservé aux clients' }, 403);
     const settings = await readSettings(c.env.DB);
     const providers = planProviders(c.env, settings, await isAdmin(c, me.sub));

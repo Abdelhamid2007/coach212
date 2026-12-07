@@ -82,7 +82,7 @@ class TodayTab extends StatelessWidget {
     final loggedMeals = client.foodsOn(key).length;
     final first = s.user!.name.split(' ').first;
     final hour = DateTime.now().hour;
-    final hello = hour < 5 ? tr('Bonne nuit') : (hour < 18 ? tr('Bonjour') : tr('Bonsoir'));
+    final hello = hour < 5 ? tr('Bonne nuit') : hour < 12 ? tr('Bonjour') : hour < 18 ? tr('Bon après-midi') : tr('Bonsoir');
 
     return RefreshIndicator(
       // Tirer vers le bas : montre synchronisée et données rechargées (plan, journal, ajustements du Coach IA).

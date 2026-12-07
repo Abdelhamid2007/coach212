@@ -517,6 +517,7 @@ const enStrings = <String, String>{
   'Bois plus que d\'habitude': 'Drink more than usual',
   'Bois un verre d\'eau 💧': 'Drink a glass of water 💧',
   'Bois {} verres d\'eau 💧': 'Drink {0} glasses of water 💧',
+  'Bon après-midi': 'Good afternoon',
   'Bon ftour ! Shour avant {}': 'Enjoy your ftour! Suhoor before {0}',
   'Bon repère santé': 'Healthy marker',
   'Bon retour,': 'Welcome back,',

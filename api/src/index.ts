@@ -1329,7 +1329,7 @@ app.post('/users/:uid/ai-coach/run', async (c) => {
   const u = await c.env.DB.prepare('SELECT role, coach_id, ai_coach FROM users WHERE id=?').bind(uid).first<any>();
   if (u?.role !== 'client') return bad('Réservé aux clients');
   if (!aiActive(u)) return c.json({ error: "Le coach IA n'est pas activé pour ce client" }, 403);
-  if (!(await aiAccess(c.env.DB, uid))) return aiExpired(c);
+  if (!(await aiAccess(c.env.DB, uid, () => isAdmin(c, uid)))) return aiExpired(c);
   // Un client sans coach peut relancer l'analyse une fois par semaine ; le coach, quand il veut (10 min d'écart).
   const wait = me.role === 'coach' ? "-10 minutes" : `-${CLIENT_RUN_DAYS} days`;
   const recent = await c.env.DB.prepare(`SELECT 1 FROM ai_adjustments WHERE user_id=? AND status<>'error' AND created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now',?)`).bind(uid, wait).first();
@@ -1666,7 +1666,7 @@ app.post('/me/ai-chat', async (c) => {
   const me = c.get('user');
   if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
   if (!c.env.ANTHROPIC_API_KEY) return c.json({ error: "Le Coach IA n'est pas encore branché." }, 503);
-  if (!(await aiAccess(c.env.DB, me.sub))) return aiExpired(c);
+  if (!(await aiAccess(c.env.DB, me.sub, () => isAdmin(c, me.sub)))) return aiExpired(c);
   const b = await c.req.json<any>().catch(() => ({}));
   const text = String(b?.text ?? '').trim();
   if (!text) return bad('Message vide');
@@ -1691,7 +1691,7 @@ app.post('/users/:uid/food-photo', async (c) => {
   const uid = c.req.param('uid');
   if (c.get('user').sub !== uid) return c.json({ error: 'Accès refusé' }, 403);
   if (!c.env.ANTHROPIC_API_KEY) return c.json({ error: "L'analyse de photo n'est pas encore activée." }, 503);
-  if (!(await aiAccess(c.env.DB, uid))) return aiExpired(c);
+  if (!(await aiAccess(c.env.DB, uid, () => isAdmin(c, uid)))) return aiExpired(c);
   const form = await c.req.formData().catch(() => null);
   const file = form?.get('file') as unknown as File | null;
   if (!file || typeof file === 'string') return bad('Photo manquante');
@@ -1728,7 +1728,7 @@ app.post('/users/:uid/health-doc', async (c) => {
   const uid = c.req.param('uid');
   if (c.get('user').sub !== uid) return c.json({ error: 'Accès refusé' }, 403);
   if (!c.env.ANTHROPIC_API_KEY) return c.json({ error: "La lecture des documents n'est pas encore activée." }, 503);
-  if (!(await aiAccess(c.env.DB, uid))) return aiExpired(c);
+  if (!(await aiAccess(c.env.DB, uid, () => isAdmin(c, uid)))) return aiExpired(c);
   const form = await c.req.formData().catch(() => null);
   const raw = (form?.getAll('file') ?? []).filter((f) => typeof f !== 'string') as unknown as File[];
   if (!raw.length) return bad('Document manquant');
