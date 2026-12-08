@@ -62,7 +62,7 @@ void main() {
     final today = isoDate(DateTime.now());
     expect(fake.records['client1/daylog']![today]!['data']['occasion'], 'mariage');
     expect(find.text('Mariage : profite !'), findsOneWidget);
-    // Le bouton peut être sous le bas de l'écran de test (cartes au-dessus) : on le fait défiler.
+    // Le bouton peut se trouver sous la barre d'onglets selon les cartes du jour : on le fait défiler à l'écran.
     await tester.ensureVisible(find.byTooltip('Retirer l\'occasion'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Retirer l\'occasion'));
