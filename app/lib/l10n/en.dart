@@ -3578,4 +3578,12 @@ const enStrings = <String, String>{
   'Pas : ~{} kcal': 'Steps: ~{0} kcal',
   '~{} kcal': '~{0} kcal',
   'Calories brûlées (estimation)': 'Calories burned (estimate)',
+  'Supprimer la photo': 'Delete photo',
+  'Supprimer cette photo ?': 'Delete this photo?',
+  'Elle est effacée définitivement de ton compte et ton coach ne la verra plus. Tes autres photos, ton poids et tes bilans ne changent pas.': 'It is permanently removed from your account and your coach will no longer see it. Your other photos, weight and check-ins stay the same.',
+  'Photo supprimée': 'Photo deleted',
+  'Mes photos': 'My photos',
+  'Aucune photo pour le moment.': 'No photos yet.',
+  'Touche la corbeille pour supprimer une photo.': 'Tap the bin to delete a photo.',
+  'Gérer mes photos ({})': 'Manage my photos ({0})',
 };

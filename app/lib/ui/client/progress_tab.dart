@@ -166,7 +166,16 @@ class ProgressTab extends StatelessWidget {
         ),
       if (!coachView) Padding(padding: const EdgeInsets.only(top: 12), child: CycleSettingsCard(client: client)),
       SectionTitle(tr('Photos'), trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.add_a_photo), label: Text(tr('Semaine ${weekPhotos.length}/4')), onPressed: () => _addPhoto(context))),
-      _PhotoCompare(client: client),
+      _PhotoCompare(client: client, canDelete: !coachView),
+      if (!coachView && client.photos.isNotEmpty)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            icon: const Icon(Icons.photo_library_outlined),
+            label: Text(tr('Gérer mes photos (${client.photos.length})')),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MyPhotosScreen(client: client))),
+          ),
+        ),
       SectionTitle(tr('Bilans hebdomadaires'), trailing: coachView ? null : FilledButton.tonalIcon(icon: const Icon(Icons.edit_note), label: Text(tr('Faire mon bilan')), onPressed: () => _checkin(context))),
       if (!coachView && client.profile != null)
         Padding(
@@ -545,8 +554,9 @@ class _Chart extends StatelessWidget {
 }
 
 class _PhotoCompare extends StatefulWidget {
-  const _PhotoCompare({required this.client});
+  const _PhotoCompare({required this.client, this.canDelete = false});
   final ClientData client;
+  final bool canDelete;
   @override
   State<_PhotoCompare> createState() => _PhotoCompareState();
 }
@@ -587,7 +597,17 @@ class _PhotoCompareState extends State<_PhotoCompare> {
                     aspectRatio: 3 / 4,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: Image.network((p['data'] as Map)['url'] as String, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: Icon(Icons.broken_image))),
+                      child: Stack(fit: StackFit.expand, children: [
+                        Image.network((p['data'] as Map)['url'] as String, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: Icon(Icons.broken_image))),
+                        if (widget.canDelete)
+                          Positioned(
+                            top: 6,
+                            right: 6,
+                            child: PhotoDeleteButton(onPressed: () async {
+                              if (await deleteProgressPhoto(context, widget.client, p) && mounted) setState(() {});
+                            }),
+                          ),
+                      ]),
                     ),
                   ),
                   const SizedBox(height: 4),
