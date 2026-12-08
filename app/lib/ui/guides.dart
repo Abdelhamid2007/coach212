@@ -454,6 +454,10 @@ class _WeeklyPhotosScreenState extends State<WeeklyPhotosScreen> {
     if (mounted) setState(() => busy = null);
   }
 
+  Future<void> _delete(Map<String, dynamic> photo) async {
+    if (await deleteProgressPhoto(context, widget.client, photo) && mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final done = photosThisWeek(widget.client);
@@ -489,7 +493,13 @@ class _WeeklyPhotosScreenState extends State<WeeklyPhotosScreen> {
           childAspectRatio: 0.72,
           children: [
             for (final v in BodyView.values)
-              _PhotoSlot(view: v, photo: done[v], busy: busy == v, onTap: busy == null ? () => _take(v) : null),
+              _PhotoSlot(
+                view: v,
+                photo: done[v],
+                busy: busy == v,
+                onTap: busy == null ? () => _take(v) : null,
+                onDelete: busy == null && done[v] != null ? () => _delete(done[v]!) : null,
+              ),
           ],
         ),
         const SizedBox(height: 20),
@@ -504,11 +514,12 @@ class _WeeklyPhotosScreenState extends State<WeeklyPhotosScreen> {
 }
 
 class _PhotoSlot extends StatelessWidget {
-  const _PhotoSlot({required this.view, required this.photo, required this.busy, this.onTap});
+  const _PhotoSlot({required this.view, required this.photo, required this.busy, this.onTap, this.onDelete});
   final BodyView view;
   final Map<String, dynamic>? photo;
   final bool busy;
   final VoidCallback? onTap;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -524,6 +535,7 @@ class _PhotoSlot extends StatelessWidget {
             Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => Center(child: BodyFigure(view: view, height: 150)))
           else
             Center(child: Padding(padding: const EdgeInsets.only(bottom: 30), child: BodyFigure(view: view, height: 150))),
+          if (url != null && onDelete != null) Positioned(top: 6, right: 6, child: PhotoDeleteButton(onPressed: onDelete!)),
           Positioned(
             left: 8,
             right: 8,
@@ -544,4 +556,127 @@ class _PhotoSlot extends StatelessWidget {
       ),
     );
   }
+}
+
+
+// ---------------------------------------------------------------------------
+// Suppression des photos de progression
+// ---------------------------------------------------------------------------
+
+/// Petit bouton « corbeille » posé sur une photo.
+class PhotoDeleteButton extends StatelessWidget {
+  const PhotoDeleteButton({super.key, required this.onPressed});
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.black.withValues(alpha: 0.55),
+        shape: const CircleBorder(),
+        child: IconButton(
+          tooltip: tr('Supprimer la photo'),
+          visualDensity: VisualDensity.compact,
+          iconSize: 20,
+          icon: const Icon(Icons.delete_outline, color: Colors.white),
+          onPressed: onPressed,
+        ),
+      );
+}
+
+/// Demande confirmation puis supprime la photo (serveur + téléphone). Renvoie true si elle a été supprimée.
+Future<bool> deleteProgressPhoto(BuildContext context, ClientData client, Map<String, dynamic> photo) async {
+  final data = photo['data'] as Map;
+  final url = data['url'] as String?;
+  final view = BodyView.fromPose(data['pose'] as String?);
+  final date = DateTime.tryParse(photo['date'] as String? ?? '');
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(tr('Supprimer cette photo ?')),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (url != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              height: 160,
+              child: AspectRatio(aspectRatio: 3 / 4, child: Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: Icon(Icons.broken_image)))),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Text([if (view != null) view.label, if (date != null) frDate(date, weekday: false)].join(' · '), style: const TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Text(tr('Elle est effacée définitivement de ton compte et ton coach ne la verra plus. Tes autres photos, ton poids et tes bilans ne changent pas.')),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+        FilledButton(key: const Key('photo-delete-confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Supprimer'))),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return false;
+  var done = false;
+  await guard(context, () async {
+    await client.deletePhoto(photo['id'] as String);
+    done = true;
+  }, success: tr('Photo supprimée'));
+  return done;
+}
+
+/// Toutes les photos de progression du client, de la plus récente à la plus ancienne, chacune supprimable.
+class MyPhotosScreen extends StatelessWidget {
+  const MyPhotosScreen({super.key, required this.client});
+  final ClientData client;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: client,
+        builder: (context, _) {
+          final byDate = <String, List<Map<String, dynamic>>>{};
+          for (final p in client.photos) {
+            byDate.putIfAbsent(p['date'] as String, () => []).add(p);
+          }
+          final dates = byDate.keys.toList()..sort((a, b) => b.compareTo(a));
+          return Scaffold(
+            appBar: AppBar(title: Text(tr('Mes photos'))),
+            body: dates.isEmpty
+                ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(tr('Aucune photo pour le moment.'), textAlign: TextAlign.center)))
+                : ListView(padding: const EdgeInsets.all(16), children: [
+                    Text(tr('Touche la corbeille pour supprimer une photo.'), style: Theme.of(context).textTheme.bodySmall),
+                    for (final d in dates) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16, bottom: 8),
+                        child: Text(frDate(DateTime.parse(d)), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      ),
+                      GridView.count(
+                        crossAxisCount: 4,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 3 / 4,
+                        children: [
+                          for (final p in byDate[d]!)
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Stack(fit: StackFit.expand, children: [
+                                Image.network((p['data'] as Map)['url'] as String? ?? '', fit: BoxFit.cover, errorBuilder: (_, _, _) => const Center(child: Icon(Icons.broken_image))),
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Container(
+                                    color: Colors.black54,
+                                    padding: const EdgeInsets.symmetric(vertical: 2),
+                                    child: Text(BodyView.fromPose((p['data'] as Map)['pose'] as String?)?.label ?? '',
+                                        textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11)),
+                                  ),
+                                ),
+                                Positioned(top: 2, right: 2, child: PhotoDeleteButton(onPressed: () => deleteProgressPhoto(context, client, p))),
+                              ]),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ]),
+          );
+        },
+      );
 }

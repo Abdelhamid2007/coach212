@@ -638,6 +638,14 @@ class ClientData extends ChangeNotifier {
     if (profile != null) await saveProfile(profile);
   }
 
+  /// Supprime une photo de progression : l'image (R2 ou D1) et sa fiche sont effacées sur le serveur,
+  /// puis retirées du téléphone. En cas d'erreur réseau, la photo reste affichée.
+  Future<void> deletePhoto(String id) async {
+    await api.deleteRecord(uid, 'photo', id);
+    photos.removeWhere((p) => p['id'] == id);
+    notifyListeners();
+  }
+
   Future<void> deleteHealthDoc(String id) async {
     healthDocs.removeWhere((d) => d['id'] == id);
     notifyListeners();

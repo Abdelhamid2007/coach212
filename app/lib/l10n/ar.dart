@@ -3578,4 +3578,12 @@ const arStrings = <String, String>{
   'Pas : ~{} kcal': 'الخطوات: ~{0} سعرة',
   '~{} kcal': '~{0} سعرة',
   'Calories brûlées (estimation)': 'السعرات المحروقة (تقدير)',
+  'Supprimer la photo': 'مسح التصويرة',
+  'Supprimer cette photo ?': 'نمسحو هاد التصويرة؟',
+  'Elle est effacée définitivement de ton compte et ton coach ne la verra plus. Tes autres photos, ton poids et tes bilans ne changent pas.': 'غادي تتمسح نهائيا من الحساب ديالك والكوتش ديالك ما بقاش غادي يشوفها. التصاور الأخرين، الوزن والحصائل ديالك ما كيتبدلوش.',
+  'Photo supprimée': 'التصويرة تمسحات',
+  'Mes photos': 'التصاور ديالي',
+  'Aucune photo pour le moment.': 'ما كاين حتى تصويرة دابا.',
+  'Touche la corbeille pour supprimer une photo.': 'ضغط على السلة باش تمسح شي تصويرة.',
+  'Gérer mes photos ({})': 'تسيير التصاور ديالي ({0})',
 };
