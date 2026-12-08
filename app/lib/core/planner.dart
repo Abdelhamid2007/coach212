@@ -371,6 +371,7 @@ DayPlan buildDayPlan({
       chosen[worst] = (slot, options.first, kcal);
       fitted = fitAll();
     }
+    fitted = cheaperIngredients(fitted, limit, profile, notes);
   }
   meals.addAll(fitted);
   if (additions.isNotEmpty) {
@@ -385,7 +386,7 @@ DayPlan buildDayPlan({
   if (limit != null) {
     final cost = meals.fold(0.0, (a, m) => a + mealCostInCity(m.ingredients, profile.city));
     if (cost > limit * 1.1) {
-      notes.add(tr('Budget serré : ce plan coûte environ ${fmtDh(cost)} à ${profile.city} pour un budget de ${fmtDh(limit)}. Les plats les moins chers passent en priorité.'));
+      notes.add(tr('Budget serré : en gardant tes protéines, le plan le moins cher coûte environ ${fmtDh(cost)} à ${profile.city} (ton budget : ${fmtDh(limit)}).'));
     }
   }
   if (profile.has(Condition.reflux)) notes.add(tr('Reflux : dîner léger, au moins 3 h avant le coucher.'));
@@ -395,4 +396,67 @@ DayPlan buildDayPlan({
     notes.add(tr('Sel estimé ${total.saltG.toStringAsFixed(1)} g : au-dessus de l\'objectif (${targets.saltG} g). Saler moins à la cuisson.'));
   }
   return DayPlan(structure, meals, notes, structureReason: structureReason);
+}
+
+/// Budget encore dépassé avec les plats les moins chers : les sources de protéines chères passent à un
+/// équivalent moins cher (blanc de poulet → cuisse, sardine, œufs…) à protéines égales. Si le remplaçant
+/// apporte plus de calories, les féculents et matières grasses du repas baissent d'autant : calories et
+/// protéines du jour restent les mêmes. Les choix du client et les ajouts du coach IA sont gardés.
+List<PlannedMeal> cheaperIngredients(List<PlannedMeal> meals, double limit, Profile profile, List<String> notes) {
+  final factor = cityPriceFactor(profile.city);
+  final out = [...meals];
+  final done = <String>[];
+  double total() => out.fold(0.0, (a, m) => a + mealCostDh(m.ingredients) * factor);
+  // Seuls les féculents et les matières grasses baissent pour compenser (les légumes restent).
+  bool flexible(Ingredient i) =>
+      i.aiReason == null && i.replaces == null && const {FoodGroup.feculents, FoodGroup.grasses}.contains(foodGroups[i.foodId]);
+
+  /// Le repas avec l'aliment n° [ii] remplacé, calories ramenées à celles d'avant (null si impossible).
+  List<Ingredient>? swapped(List<Ingredient> ings, int ii, FoodAlternative a) {
+    final rest = [for (var k = 0; k < ings.length; k++) if (k != ii && flexible(ings[k])) macrosOf(ings[k].food, ings[k].grams).kcal].fold(0.0, (x, y) => x + y);
+    final extra = a.kcalDelta;
+    // Au plus la moitié des féculents et matières grasses enlevée ; une baisse de calories reste telle quelle.
+    if (extra > 0 && (rest <= 0 || extra > rest * 0.5)) return null;
+    final k = extra > 0 ? (rest - extra) / rest : 1.0;
+    return [
+      for (var n = 0; n < ings.length; n++)
+        n == ii
+            ? Ingredient(a.food.id, a.grams, replaces: ings[n].foodId, originalGrams: ings[n].grams)
+            : flexible(ings[n]) && k < 1
+                ? Ingredient(ings[n].foodId, _round(ings[n].grams * k))
+                : ings[n],
+    ];
+  }
+
+  for (var round = 0; round < 20 && total() > limit * 1.03; round++) {
+    // Le remplacement qui fait gagner le plus.
+    var best = 0.0;
+    (int, List<Ingredient>, Ingredient)? pick;
+    for (var mi = 0; mi < out.length; mi++) {
+      final ings = out[mi].ingredients;
+      final before = mealCostDh(ings);
+      for (var ii = 0; ii < ings.length; ii++) {
+        final i = ings[ii];
+        // Seules les sources de protéines (le poste le plus cher) changent : le plat garde sa base.
+        if (i.replaces != null || i.aiReason != null || foodGroups[i.foodId] != FoodGroup.proteines) continue;
+        for (final a in alternativesFor(i.foodId, i.grams, profile)) {
+          if (!a.sameGroup || a.key != KeyNutrient.proteines) continue;
+          final next = swapped(ings, ii, a);
+          if (next == null) continue;
+          final saving = before - mealCostDh(next);
+          if (saving > best && saving >= ingredientCostDh(i.foodId, i.grams) * 0.08) {
+            best = saving;
+            pick = (mi, next, next[ii]);
+          }
+        }
+      }
+    }
+    if (pick == null) break;
+    final (mi, next, ing) = pick;
+    final m = out[mi];
+    out[mi] = PlannedMeal(m.slot, m.dish, next, m.targetKcal, targetProteinG: m.targetProteinG, additions: m.additions);
+    done.add('${ing.replacedFood!.name} → ${ing.food.name}');
+  }
+  if (done.isNotEmpty) notes.add(tr('Pour ton budget : ${done.toSet().join(', ')}.'));
+  return out;
 }

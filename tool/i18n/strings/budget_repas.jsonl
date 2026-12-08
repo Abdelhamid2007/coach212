@@ -1,24 +1,25 @@
-{"fr":"Budget serré : ce plan coûte environ {} à {} pour un budget de {}. Les plats les moins chers passent en priorité.","ar":"ميزانية ضيقة: هذا البرنامج يكلف حوالي {0} في {1} مقابل ميزانية {2}. الأطباق الأرخص لها الأولوية.","en":"Tight budget: this plan costs about {0} in {1} for a budget of {2}. The cheapest dishes come first."}
-{"fr":"Autre montant","ar":"مبلغ آخر","en":"Other amount"}
-{"fr":"Budget enregistré","ar":"تم حفظ الميزانية","en":"Budget saved"}
-{"fr":"Budget enregistré : tes repas tiennent dans {} par jour","ar":"تم حفظ الميزانية: وجباتك لا تتجاوز {0} في اليوم","en":"Budget saved: your meals fit in {0} a day"}
-{"fr":"Budget repas","ar":"ميزانية الوجبات","en":"Food budget"}
-{"fr":"Budget très serré : le plan prend les plats les moins chers, sans baisser tes protéines.","ar":"ميزانية ضيقة جداً: البرنامج يختار الأطباق الأرخص دون تقليل البروتين.","en":"Very tight budget: the plan picks the cheapest dishes without lowering your protein."}
-{"fr":"Combien peux-tu dépenser par jour pour tes repas ?","ar":"كم يمكنك أن تصرف يومياً على وجباتك؟","en":"How much can you spend on your meals each day?"}
-{"fr":"DH","ar":"درهم","en":"DH"}
-{"fr":"Montant par jour","ar":"المبلغ في اليوم","en":"Amount per day"}
-{"fr":"Pas de limite","ar":"بدون حد","en":"No limit"}
-{"fr":"Quel est ton budget repas par jour ?","ar":"ما هي ميزانيتك اليومية للوجبات؟","en":"What is your daily food budget?"}
-{"fr":"Ton plan choisit des plats qui tiennent dans ce budget, aux prix de {} (montant en dirhams).","ar":"برنامجك يختار أطباقاً لا تتجاوز هذه الميزانية، بأسعار {0} (المبلغ بالدرهم).","en":"Your plan picks dishes that fit this budget, at {0} prices (amount in dirhams)."}
-{"fr":"Ton plan choisit des plats qui tiennent dans ce budget, aux prix du souk à {}.","ar":"برنامجك يختار أطباقاً لا تتجاوز هذه الميزانية، بأسعار السوق في {0}.","en":"Your plan picks dishes that fit this budget, at market prices in {0}."}
-{"fr":"Ton plan choisit des plats qui tiennent dans ce budget.","ar":"برنامجك يختار أطباقاً لا تتجاوز هذه الميزانية.","en":"Your plan picks dishes that fit this budget."}
-{"fr":"Ton plan de repas s'adapte à ce que tu peux dépenser, aux prix de {}.","ar":"برنامج وجباتك يتكيف مع ما يمكنك صرفه، بأسعار {0}.","en":"Your meal plan adapts to what you can spend, at {0} prices."}
-{"fr":"{} par jour","ar":"{0} في اليوم","en":"{0} a day"}
-{"fr":"À renseigner","ar":"غير محدد","en":"Not set"}
-{"fr":"Budget repas : {}","ar":"ميزانية الوجبات: {0}","en":"Food budget: {0}"}
-{"fr":"Environ {} pour les repas du jour (prix de {}).","ar":"حوالي {0} لوجبات اليوم (أسعار {1}).","en":"About {0} for today's meals ({1} prices)."}
-{"fr":"Prix estimés pour {}, ils varient selon la saison.","ar":"أسعار تقديرية لـ {0}، تتغير حسب الموسم.","en":"Estimated prices for {0}; they vary with the season."}
-{"fr":"Ton budget : {} par jour.","ar":"ميزانيتك: {0} في اليوم.","en":"Your budget: {0} a day."}
-{"fr":"Mon budget repas","ar":"ميزانية وجباتي","en":"My food budget"}
-{"fr":"{} · prix de {}","ar":"{0} · أسعار {1}","en":"{0} · {1} prices"}
-{"fr":"Pas maintenant","ar":"ليس الآن","en":"Not now"}
+{"fr": "Autre montant", "ar": "مبلغ آخر", "en": "Other amount"}
+{"fr": "Budget enregistré", "ar": "تم حفظ الميزانية", "en": "Budget saved"}
+{"fr": "Budget enregistré : tes repas tiennent dans {} par jour", "ar": "تم حفظ الميزانية: وجباتك لا تتجاوز {0} في اليوم", "en": "Budget saved: your meals fit in {0} a day"}
+{"fr": "Budget repas", "ar": "ميزانية الوجبات", "en": "Food budget"}
+{"fr": "Budget très serré : le plan prend les plats les moins chers, sans baisser tes protéines.", "ar": "ميزانية ضيقة جداً: البرنامج يختار الأطباق الأرخص دون تقليل البروتين.", "en": "Very tight budget: the plan picks the cheapest dishes without lowering your protein."}
+{"fr": "Combien peux-tu dépenser par jour pour tes repas ?", "ar": "كم يمكنك أن تصرف يومياً على وجباتك؟", "en": "How much can you spend on your meals each day?"}
+{"fr": "DH", "ar": "درهم", "en": "DH"}
+{"fr": "Montant par jour", "ar": "المبلغ في اليوم", "en": "Amount per day"}
+{"fr": "Pas de limite", "ar": "بدون حد", "en": "No limit"}
+{"fr": "Quel est ton budget repas par jour ?", "ar": "ما هي ميزانيتك اليومية للوجبات؟", "en": "What is your daily food budget?"}
+{"fr": "Ton plan choisit des plats qui tiennent dans ce budget, aux prix de {} (montant en dirhams).", "ar": "برنامجك يختار أطباقاً لا تتجاوز هذه الميزانية، بأسعار {0} (المبلغ بالدرهم).", "en": "Your plan picks dishes that fit this budget, at {0} prices (amount in dirhams)."}
+{"fr": "Ton plan choisit des plats qui tiennent dans ce budget, aux prix du souk à {}.", "ar": "برنامجك يختار أطباقاً لا تتجاوز هذه الميزانية، بأسعار السوق في {0}.", "en": "Your plan picks dishes that fit this budget, at market prices in {0}."}
+{"fr": "Ton plan choisit des plats qui tiennent dans ce budget.", "ar": "برنامجك يختار أطباقاً لا تتجاوز هذه الميزانية.", "en": "Your plan picks dishes that fit this budget."}
+{"fr": "Ton plan de repas s'adapte à ce que tu peux dépenser, aux prix de {}.", "ar": "برنامج وجباتك يتكيف مع ما يمكنك صرفه، بأسعار {0}.", "en": "Your meal plan adapts to what you can spend, at {0} prices."}
+{"fr": "{} par jour", "ar": "{0} في اليوم", "en": "{0} a day"}
+{"fr": "À renseigner", "ar": "غير محدد", "en": "Not set"}
+{"fr": "Budget repas : {}", "ar": "ميزانية الوجبات: {0}", "en": "Food budget: {0}"}
+{"fr": "Environ {} pour les repas du jour (prix de {}).", "ar": "حوالي {0} لوجبات اليوم (أسعار {1}).", "en": "About {0} for today's meals ({1} prices)."}
+{"fr": "Prix estimés pour {}, ils varient selon la saison.", "ar": "أسعار تقديرية لـ {0}، تتغير حسب الموسم.", "en": "Estimated prices for {0}; they vary with the season."}
+{"fr": "Ton budget : {} par jour.", "ar": "ميزانيتك: {0} في اليوم.", "en": "Your budget: {0} a day."}
+{"fr": "Mon budget repas", "ar": "ميزانية وجباتي", "en": "My food budget"}
+{"fr": "{} · prix de {}", "ar": "{0} · أسعار {1}", "en": "{0} · {1} prices"}
+{"fr": "Pas maintenant", "ar": "ليس الآن", "en": "Not now"}
+{"fr": "Budget serré : en gardant tes protéines, le plan le moins cher coûte environ {} à {} (ton budget : {}).", "ar": "ميزانية ضيقة: مع الحفاظ على البروتين، أرخص برنامج يكلف حوالي {0} في {1} (ميزانيتك: {2}).", "en": "Tight budget: keeping your protein, the cheapest plan costs about {0} in {1} (your budget: {2})."}
+{"fr": "Pour ton budget : {}.", "ar": "من أجل ميزانيتك: {0}.", "en": "For your budget: {0}."}

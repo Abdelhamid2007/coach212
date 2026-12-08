@@ -79,6 +79,27 @@ void main() {
       }
     });
 
+    test('reflux, sans lactose, beaucoup de protéines : protéines moins chères, mêmes protéines et calories', () {
+      final p = client(budget: 30)
+        ..goal = Goal.priseMuscle
+        ..weightKg = 80
+        ..heightCm = 180
+        ..age = 35
+        ..conditions = [Condition.reflux]
+        ..allergies = [Allergen.lactose];
+      final free = Profile.fromJson({...p.toJson(), 'foodBudgetDh': 0});
+      final t = computeTargets(p);
+      for (var day = 0; day < 7; day++) {
+        final plan = buildDayPlan(profile: p, targets: t, day: DayContext(mode: DayMode.bureau), dishes: starterDishes, dayIndex: day);
+        final cost = plan.meals.fold(0.0, (a, m) => a + mealCostInCity(m.ingredients, p.city));
+        expect(cost, lessThanOrEqualTo(30 * 1.1), reason: 'jour $day : $cost DH');
+        expect(cost, lessThan(dayCost(free, day)));
+        expect(plan.total.protein, greaterThanOrEqualTo(t.proteinG * 0.9), reason: 'jour $day');
+        expect(plan.total.kcal, closeTo(t.kcal, t.kcal * 0.1), reason: 'jour $day');
+        expect(plan.notes.any((n) => n.startsWith('Pour ton budget')), isTrue);
+      }
+    });
+
     test('budget impossible : plats les moins chers et note', () {
       final p = client(budget: 5);
       final plan = buildDayPlan(profile: p, targets: computeTargets(p), day: DayContext(mode: DayMode.bureau), dishes: starterDishes);
