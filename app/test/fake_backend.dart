@@ -8,6 +8,7 @@ class FakeBackend {
   final users = <String, Map<String, dynamic>>{};
   final profiles = <String, Map<String, dynamic>>{};
   var sportResets = 0;
+  var fullResets = 0;
   final records = <String, Map<String, Map<String, dynamic>>>{}; // "uid/kind" -> id -> {date,data}
   final plans = <String, Map<String, dynamic>>{};
   final splits = <String, String>{}; // système d'entraînement par client
@@ -175,6 +176,13 @@ class FakeBackend {
           forgotRequests.remove(seg[1]);
           resetCode = 'K7M2P9QX';
           return json({'code': resetCode, 'expiresAt': 0, 'name': users[seg[1]]!['name'], 'email': users[seg[1]]!['email'], 'phone': '0612345678'});
+        }
+        if (path == '/me/reset') {
+          if (body?['confirm'] != 'TOUT') return json({'error': 'Confirmation manquante'}, 400);
+          records.removeWhere((k, _) => k.startsWith('$currentUser/'));
+          profiles.remove(currentUser);
+          fullResets++;
+          return json({'ok': true});
         }
         if (path == '/me/sport-data/reset') {
           if (body?['confirm'] != true) return json({'error': 'Confirmation manquante'}, 400);

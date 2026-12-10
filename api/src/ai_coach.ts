@@ -494,6 +494,16 @@ export function buildClientSummary(r: ClientRecords, before: MacroTargets, today
       ville: typeof p.city === 'string' ? p.city : null,
       // Budget repas par jour en DH (null = non renseigné, 0 = pas de limite) : conseils et produits dans ce budget.
       budgetRepasDhParJour: typeof p.foodBudgetDh === 'number' ? p.foodBudgetDh : null,
+      // Hygiène de vie du questionnaire d'accueil : sommeil réel (h), ressenti 1-5, fatigue 0-3, stress 1-5,
+      // heures et type de travail, verres d'eau, signes d'un manque possible cochés (jamais un diagnostic).
+      hygieneDeVie: p.lifestyle && typeof p.lifestyle === 'object'
+        ? {
+            sommeilH: p.lifestyle.sleepActual ?? null, ressentiReveil: p.lifestyle.sleepQuality ?? null,
+            fatigueJournee: p.lifestyle.fatigue ?? null, stress: p.lifestyle.stress ?? null,
+            heuresTravail: p.lifestyle.workHours ?? null, travail: p.lifestyle.workType ?? null,
+            verresEau: p.lifestyle.waterGlasses ?? null, signes: Array.isArray(p.lifestyle.signs) ? p.lifestyle.signs.slice(0, 12) : [],
+          }
+        : null,
     },
     depenseEstimeeKcal: Math.round(tdee(p, lastKg)),
     limitesKcal: kcalBounds(p, lastKg),

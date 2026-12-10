@@ -343,6 +343,17 @@ class MindLog extends ChangeNotifier {
   int bestDigits = 0;
   bool loaded = false;
 
+  /// « Recommencer à zéro » : minutes, séries et records effacés de l'appareil.
+  Future<void> clearAll() async {
+    secondsByDay.clear();
+    sessions = 0;
+    bestReactionMs = null;
+    bestDigits = 0;
+    loaded = true;
+    await (await SharedPreferences.getInstance()).remove(_key);
+    notifyListeners();
+  }
+
   Future<void> load() async {
     if (loaded) return;
     try {

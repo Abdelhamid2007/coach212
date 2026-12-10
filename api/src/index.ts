@@ -25,6 +25,7 @@ import { cardProvider, cmiPublicRoutes, cmiRoutes } from './cmi';
 import { planPrices, platformPublicRoutes, platformRoutes, readSettings } from './platform';
 import { deleteAccount } from './account';
 import { resetSportData } from './sport_reset';
+import { resetAllData } from './full_reset';
 import { credentialPublicRoutes, credentialRoutes, validEmail, validPassword } from './credentials';
 import { appUpdateRoutes, type UpdateEnv } from './app_update';
 import { LimpideError, MAX_BATCH, productAlert, profileToLimpide, scanBatch, scanOne, summarizeBasket } from './limpide';
@@ -470,6 +471,17 @@ app.post('/me/sport-data/reset', async (c) => {
   const b = await c.req.json<any>().catch(() => ({}));
   if (b?.confirm !== true) return bad('Confirmation manquante');
   return c.json({ ok: true, ...(await resetSportData(c.env.DB, me.sub)) });
+});
+
+// « Recommencer à zéro » complet : le client efface tout (profil compris) et refait le questionnaire
+// d'accueil (voir src/full_reset.ts). `confirm: 'TOUT'` obligatoire. L'ancienne route ci-dessus
+// reste pour les anciennes versions de l'app.
+app.post('/me/reset', async (c) => {
+  const me = c.get('user');
+  if (me.role !== 'client') return c.json({ error: 'Réservé aux clients' }, 403);
+  const b = await c.req.json<any>().catch(() => ({}));
+  if (b?.confirm !== 'TOUT') return bad('Confirmation manquante');
+  return c.json({ ok: true, ...(await resetAllData(c.env, me.sub)) });
 });
 
 // Renouvelle le jeton (30 jours) : l'app l'appelle à l'ouverture pour rester connectée.
