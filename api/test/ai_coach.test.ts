@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, onTestFinished } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { app } from '../src/index';
@@ -420,6 +420,12 @@ describe('bilan du vendredi : photos et charges', () => {
   });
 
   it('routes : consentement du client et analyse en arrière-plan', async () => {
+    // La route part de la date du jour : on la fixe au jour des données de test (pesées des 14 derniers jours).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(`${TODAY}T10:00:00Z`));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const { call, solo, client } = await setup(true);
     expect((await call('/users/solo/ai-coach/photo-consent', { method: 'PUT', body: JSON.stringify({ consent: true }) })).status).toBe(403);
     expect((await call('/users/solo/ai-coach/photo-consent', { method: 'PUT', body: JSON.stringify({ consent: true }) }, client)).status).toBe(403);

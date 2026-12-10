@@ -67,18 +67,45 @@ void main() {
     final fake = FakeBackend()..addUser('client1', 'client');
     await startAs(tester, fake, 'client1');
 
-    // Questionnaire express : 3 écrans, puis le plan s'affiche.
-    expect(find.text('Bienvenue sur Coach212'), findsOneWidget);
-    for (var i = 0; i < 2; i++) {
-      await tapText(tester, 'Continuer');
+    // Questionnaire d'accueil interactif : une question par écran, puis le plan s'affiche.
+    expect(find.byKey(const Key('onboarding')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sex-femme')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('welcome-next')));
+    await tester.pumpAndSettle();
+    // Âge : la règle se fait glisser, les boutons ajustent d'un an.
+    expect(find.text('Quel âge as-tu ?'), findsOneWidget);
+    await tester.drag(find.byKey(const ValueKey('ruler-age')), const Offset(-80, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add).hitTestable());
+    await tester.pumpAndSettle();
+    while (find.text('Voir mon plan').evaluate().isEmpty) {
+      if (find.text('Ton énergie et ton stress').evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(const ValueKey('fatigue-3')));
+        await tester.pumpAndSettle();
+      }
+      if (find.text('Tes habitudes').evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.byKey(const ValueKey('sign-soleil')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('sign-soleil')));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('welcome-next')));
+      await tester.pumpAndSettle();
     }
-    expect(find.text('Santé et sport'), findsOneWidget);
-    await tapText(tester, 'Voir mon plan');
+    expect(find.byKey(const Key('lifestyle-score')), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Vitamine D'), 200, scrollable: _vertical());
+    expect(find.text('Vitamine D'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('welcome-next')));
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
 
     expect(fake.profiles['client1'], isNotNull);
     expect(fake.profiles['client1']!['detailsDone'], false);
+    expect(fake.profiles['client1']!['sex'], 'femme');
+    expect(fake.profiles['client1']!['age'], greaterThan(30));
+    expect(fake.profiles['client1']!['lifestyle']['fatigue'], 3);
+    expect(fake.profiles['client1']!['lifestyle']['signs'], ['soleil']);
     expect(fake.records['client1/measurement'], isNotEmpty);
     // Le vendredi après 10 h, la carte du bilan pousse le compteur plus bas : on le fait défiler.
     await tester.scrollUntilVisible(find.text('Il te reste à manger'), 300, scrollable: _vertical());
@@ -495,7 +522,7 @@ void main() {
     expect(find.textContaining('Ton compte et tes données ont été supprimés'), findsOneWidget);
   });
 
-  testWidgets('mon compte : recommencer à zéro efface repas, séances, poids et mensurations', (tester) async {
+  testWidgets('mon compte : recommencer à zéro efface tout, profil compris, puis rouvre l\'accueil', (tester) async {
     final fake = FakeBackend()..addUser('c1', 'client');
     fake.users['c1']!['coachMode'] = 'ia';
     fake.profiles['c1'] = Profile().toJson();
@@ -508,27 +535,29 @@ void main() {
     await tester.tap(find.byTooltip('Mon compte'));
     await tester.pumpAndSettle();
     await tapText(tester, 'Recommencer à zéro');
-    expect(find.textContaining('Ton compte, ton abonnement et ton coach'), findsOneWidget);
-    final button = find.widgetWithText(FilledButton, 'Effacer mes données sportives');
+    expect(find.textContaining('Ton dossier personnel'), findsOneWidget);
+    final button = find.widgetWithText(FilledButton, 'Tout effacer et recommencer');
     await tester.scrollUntilVisible(button, 300, scrollable: _vertical());
     expect(tester.widget<FilledButton>(button).onPressed, isNull); // case « Je comprends » pas cochée
-    await tapText(tester, 'Je comprends que ces données seront effacées définitivement.');
+    await tapText(tester, 'Je comprends que tout sera effacé définitivement, profil compris.');
     // Annuler dans la dernière confirmation : rien n'est effacé.
-    await tapText(tester, 'Effacer mes données sportives');
+    await tapText(tester, 'Tout effacer et recommencer');
     await tapText(tester, 'Annuler');
-    expect(fake.sportResets, 0);
-    await tapText(tester, 'Effacer mes données sportives');
+    expect(fake.fullResets, 0);
+    await tapText(tester, 'Tout effacer et recommencer');
     await tester.tap(find.byKey(const Key('sport-reset-confirm')));
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
-    expect(fake.sportResets, 1);
+    expect(fake.fullResets, 1);
     final c = session.client!;
+    expect(c.profile, isNull);
     expect(c.sessions, isEmpty);
     expect(c.foodEntries, isEmpty);
     expect(c.measurements, isEmpty);
-    expect(c.dayLog('2026-11-20'), {'waterMl': 1500});
+    expect(c.dayLog('2026-11-20'), isEmpty);
     expect(session.user, isNotNull);
-    expect(find.textContaining('tu repars de zéro'), findsOneWidget);
+    // Le questionnaire d'accueil s'ouvre comme pour un nouvel inscrit.
+    expect(find.byKey(const Key('onboarding')), findsOneWidget);
   });
 
   testWidgets('le propriétaire ne voit pas « Supprimer mon compte »', (tester) async {

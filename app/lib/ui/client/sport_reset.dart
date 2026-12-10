@@ -1,4 +1,5 @@
-// « Recommencer à zéro » (Mon compte) : le client efface ses repas, séances, poids et mensurations.
+// « Recommencer à zéro » (Mon compte) : le client efface toutes ses données, profil compris, et
+// refait le questionnaire d'accueil comme un nouvel inscrit (voir api/src/full_reset.ts).
 import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,7 @@ class SportResetTile extends StatelessWidget {
           key: const ValueKey('settings_sport_reset'),
           leading: const IconBadge(Icons.restart_alt, color: Colors.deepOrange),
           title: Text(tr('Recommencer à zéro')),
-          subtitle: Text(tr('Effacer mes repas, séances, poids et mensurations')),
+          subtitle: Text(tr('Tout effacer, profil compris, et refaire mon dossier')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SportResetScreen(client: client))),
         ),
@@ -44,7 +45,7 @@ class _SportResetScreenState extends State<SportResetScreen> {
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 36),
         title: Text(tr('Tout effacer ?')),
-        content: Text(tr('Tes repas, tes séances, tes charges, ton poids et tes mensurations seront effacés pour de bon. Ce n\'est pas réversible.')),
+        content: Text(tr('Ton profil et toutes tes données seront effacés pour de bon, puis tu referas ton dossier comme au premier jour. Ce n\'est pas réversible.')),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Annuler'))),
           FilledButton(
@@ -62,9 +63,9 @@ class _SportResetScreenState extends State<SportResetScreen> {
       error = null;
     });
     try {
-      await widget.client.resetSportData();
+      await widget.client.resetAllData();
       nav.popUntil((r) => r.isFirst);
-      messenger.showSnackBar(SnackBar(content: Text(tr('C\'est fait : tu repars de zéro. Bonne reprise !'))));
+      messenger.showSnackBar(SnackBar(content: Text(tr('C\'est fait : tout est effacé. Refaisons ton dossier !'))));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -107,9 +108,12 @@ class _SportResetScreenState extends State<SportResetScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              line(Icons.badge_outlined, tr('Ton dossier personnel : profil, objectif, santé, habitudes et questionnaire.'), color: Colors.red),
               line(Icons.restaurant, tr('Tes repas : le journal alimentaire et les repas cochés « mangé ».'), color: Colors.red),
               line(Icons.fitness_center, tr('Tes séances : séries, charges, records et courbes de progression.'), color: Colors.red),
-              line(Icons.monitor_weight_outlined, tr('Ton poids et tes mensurations (et le % de masse grasse calculé avec).'), color: Colors.red),
+              line(Icons.monitor_weight_outlined, tr('Ton poids, tes mensurations, tes photos de progression et tes analyses.'), color: Colors.red),
+              line(Icons.water_drop_outlined, tr('L\'eau, les pas, le sommeil, les bilans et le calme noté.'), color: Colors.red),
+              line(Icons.event_note, tr('Ton programme, ton plan de repas et ta discussion avec le Coach IA.'), color: Colors.red),
             ]),
           ),
         ),
@@ -118,9 +122,8 @@ class _SportResetScreenState extends State<SportResetScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              line(Icons.person_outline, tr('Ton compte, ton abonnement et ton coach.')),
-              line(Icons.edit_note, tr('Ton profil, ton objectif, ton programme et ton plan de repas.')),
-              line(Icons.water_drop_outlined, tr('L\'eau, les pas, le sommeil, tes photos et tes messages.')),
+              line(Icons.person_outline, tr('Ton compte (email, mot de passe, photo de visage) et ton abonnement.')),
+              line(Icons.chat_bubble_outline, tr('Ton coach et vos messages.')),
             ]),
           ),
         ),
@@ -134,7 +137,7 @@ class _SportResetScreenState extends State<SportResetScreen> {
                 controlAffinity: ListTileControlAffinity.leading,
                 value: understood,
                 onChanged: busy ? null : (v) => setState(() => understood = v ?? false),
-                title: Text(tr('Je comprends que ces données seront effacées définitivement.')),
+                title: Text(tr('Je comprends que tout sera effacé définitivement, profil compris.')),
               ),
               if (error != null)
                 Padding(
@@ -149,7 +152,7 @@ class _SportResetScreenState extends State<SportResetScreen> {
                   icon: busy
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const Icon(Icons.restart_alt),
-                  label: Text(tr('Effacer mes données sportives')),
+                  label: Text(tr('Tout effacer et recommencer')),
                   onPressed: understood && !busy ? submit : null,
                 ),
               ),
