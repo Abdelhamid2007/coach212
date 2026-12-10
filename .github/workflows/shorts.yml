@@ -30,6 +30,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 7
           name: shorts
           path: |
             tool/shorts/exercise_shorts.json
