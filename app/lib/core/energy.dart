@@ -1,5 +1,6 @@
 // Calories brûlées : séances faites dans l'app, pas du jour et total « Dépensé » de la journée.
 // Estimations simples (équivalents métaboliques, MET), calculées sur le téléphone.
+import 'activity.dart';
 import 'models.dart';
 import 'nutrition.dart';
 import 'training.dart';
@@ -37,13 +38,15 @@ double stepsKcal(num steps, double weightKg) => steps <= 0 || weightKg <= 0 ? 0 
 
 /// Dépense de la journée et ce qui la compose.
 class DayBurn {
-  const DayBurn({required this.total, this.sessionKcal = 0, this.stepsKcal = 0, this.fromHealth = false});
+  const DayBurn({required this.total, this.sessionKcal = 0, this.stepsKcal = 0, this.activityKcal = 0, this.fromHealth = false});
   /// Total de la journée (kcal), métabolisme de base compris.
   final double total;
   /// Séances faites dans l'app, ajoutées au total (0 si la montre les a déjà comptées).
   final double sessionKcal;
   /// Pas estimés par l'app (0 si le téléphone donne déjà les calories).
   final double stepsKcal;
+  /// Activités suivies dans l'app (course, vélo…), en plus de ce que leurs pas comptent déjà.
+  final double activityKcal;
   /// Le total vient de Health Connect (Samsung Health, montre…).
   final bool fromHealth;
 }
@@ -58,21 +61,23 @@ DayBurn? dayBurn(Profile p, Map log, Iterable<Map> daySessions) {
   final base = bmr(p) * 1.1;
   final watchCounted = ((log['watchWorkouts'] as List?)?.isNotEmpty ?? false) || ((log['workoutMinutes'] as num?) ?? 0) > 0;
   final sessions = daySessions.fold(0.0, (a, s) => a + sessionKcal((s['data'] as Map?) ?? const {}, kg));
+  final moves = activitiesExtraKcal(log, kg, stepsKcal);
   final total = (log['totalKcal'] as num?)?.toDouble();
   final active = (log['activeKcal'] as num?)?.toDouble();
   if (total != null || active != null) {
     final added = watchCounted ? 0.0 : sessions;
-    return DayBurn(total: (total ?? base + active!) + added, sessionKcal: added, fromHealth: true);
+    final addedMoves = watchCounted ? 0.0 : moves;
+    return DayBurn(total: (total ?? base + active!) + added + addedMoves, sessionKcal: added, activityKcal: addedMoves, fromHealth: true);
   }
   final steps = (log['steps'] as num?) ?? 0;
-  if (steps <= 0 && sessions <= 0) return null;
+  if (steps <= 0 && sessions <= 0 && moves <= 0) return null;
   final walk = stepsKcal(steps, kg);
   if (steps <= 0) {
     // Séance faite mais pas de pas connus : la dépense habituelle compte déjà une activité moyenne,
     // on ne descend jamais en dessous.
     final t = tdee(p);
-    final withSession = bmr(p) * 1.2 + sessions;
-    return DayBurn(total: withSession > t ? withSession : t, sessionKcal: sessions);
+    final withSession = bmr(p) * 1.2 + sessions + moves;
+    return DayBurn(total: withSession > t ? withSession : t, sessionKcal: sessions, activityKcal: moves);
   }
-  return DayBurn(total: base + walk + sessions, sessionKcal: sessions, stepsKcal: walk);
+  return DayBurn(total: base + walk + sessions + moves, sessionKcal: sessions, stepsKcal: walk, activityKcal: moves);
 }

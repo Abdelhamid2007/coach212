@@ -1,13 +1,18 @@
 package ma.coach212.coach212
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
@@ -39,6 +44,25 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
 
+        // Podomètre pendant une activité suivie (lib/services/step_counter.dart).
+        val steps = StepCounter(this)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, StepCounter.EVENTS).setStreamHandler(steps)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, StepCounter.METHOD).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "request" -> when {
+                    !steps.available -> result.success(false)
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> result.success(true)
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED -> result.success(true)
+                    else -> {
+                        pendingSteps?.success(false)
+                        pendingSteps = result
+                        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), StepCounter.REQUEST_CODE)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         // Pont avec le widget d'écran d'accueil (lib/services/home_widget.dart).
         val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HomeWidgetStore.CHANNEL)
         channel = ch
@@ -63,6 +87,17 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
     }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == StepCounter.REQUEST_CODE) {
+            pendingSteps?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            pendingSteps = null
+        }
+    }
+
+    /** Réponse en attente de l'autorisation « Activité physique ». */
+    private var pendingSteps: MethodChannel.Result? = null
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         channel = null
