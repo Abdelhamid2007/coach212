@@ -29,6 +29,7 @@ import 'notifications.dart';
 import 'offline.dart';
 import '../core/recovery.dart';
 import '../core/wellbeing.dart';
+import '../core/mind.dart' show MindLog;
 import 'passkey.dart';
 
 /// Données d'un client, utilisées par l'espace client et par le coach qui consulte un client.
@@ -820,6 +821,37 @@ class ClientData extends ChangeNotifier {
     ]);
     // Saisies hors ligne effacées elles aussi (repas, séances, poids) ; l'eau, les pas et le reste restent.
     await OfflineStore.drop(uid, (w) => const {'food', 'session', 'measurement'}.contains(w.kind));
+    await load();
+  }
+
+  /// « Recommencer à zéro » complet : tout est effacé sur le serveur (profil, journal, séances, photos,
+  /// programme, plans, Coach IA ; voir api/src/full_reset.ts), puis sur ce téléphone. Le profil
+  /// redevient vide : l'app rouvre le questionnaire d'accueil.
+  Future<void> resetAllData() async {
+    await api.resetAllData();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(kSessionDraftPref);
+    final pending = prefs.getStringList(kPendingSessions) ?? [];
+    await prefs.setStringList(kPendingSessions, [
+      for (final raw in pending)
+        if ((jsonDecode(raw) as Map)['uid'] != uid) raw,
+    ]);
+    await OfflineStore.drop(uid, (_) => true);
+    await OfflineStore.clearSnapshot(uid);
+    // Données gardées sur le téléphone : liste de courses, calme, rappels déjà vus ou repoussés.
+    for (final k in prefs.getKeys().toList()) {
+      final local = k == 'coach212_mind' ||
+          k == 'coach212_week_bravo' ||
+          k == 'coach212_budget_repas_plus_tard' ||
+          k == 'coach212_badges_seen_$uid' ||
+          k.startsWith('coach212_ramadan_later_') ||
+          (k.startsWith('coach212_courses_') && k != 'coach212_courses_lieu');
+      if (local) await prefs.remove(k);
+    }
+    await MindLog.instance.clearAll();
+    profile = null;
+    program = null;
+    notifyListeners();
     await load();
   }
 

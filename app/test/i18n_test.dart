@@ -51,6 +51,22 @@ void main() {
   }
 
   for (final lang in [AppLang.ar, AppLang.en]) {
+    testWidgets('questionnaire d\'accueil en ${lang.name} : tous les écrans s\'affichent', (tester) async {
+      final fake = FakeBackend()..addUser('client1', 'client');
+      await startAs(tester, fake, 'client1', prefs: {'coach212_lang': lang.name});
+      while (find.text(tr('Voir mon plan')).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const Key('welcome-next')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+      await tester.tap(find.byKey(const Key('welcome-next')));
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(fake.profiles['client1']?['lifestyle'], isNotNull);
+    });
+  }
+
+  for (final lang in [AppLang.ar, AppLang.en]) {
     testWidgets('coach en ${lang.name} : fiche client et onglets', (tester) async {
       final fake = FakeBackend()..addUser('coach1', 'coach');
       fake.addUser('client1', 'client', coachId: 'coach1');
