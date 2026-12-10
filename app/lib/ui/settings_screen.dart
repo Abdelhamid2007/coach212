@@ -297,7 +297,7 @@ class SettingsScreen extends StatelessWidget {
             },
           ),
         ),
-        // « Recommencer à zéro » : repas, séances, poids et mensurations effacés (le compte reste).
+        // « Recommencer à zéro » : tout est effacé, profil compris (le compte reste), puis questionnaire d'accueil.
         if (client != null) ...[
           const SizedBox(height: 24),
           SportResetTile(client: client!),

@@ -11,6 +11,7 @@ import 'common.dart';
 import 'guides.dart';
 import 'client/food_budget.dart';
 import 'settings_screen.dart' show pickFacePhoto;
+import 'welcome/welcome_flow.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.client, this.editing = false, this.initialStep = 0});
@@ -404,88 +405,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ];
   }
 
-  /// Questionnaire express (3 écrans) : le plan s'affiche tout de suite, le reste se complète plus tard.
-  List<Step> get expressSteps {
-    final t = Theme.of(context).textTheme;
-    return [
-      Step(
-        title: Text(tr('Toi')),
-        isActive: step >= 0,
-        content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SegmentedButton<Sex>(
-            segments: [ButtonSegment(value: Sex.homme, label: Text(tr('Homme'))), ButtonSegment(value: Sex.femme, label: Text(tr('Femme')))],
-            selected: {p.sex},
-            onSelectionChanged: (v) => setState(() => p.sex = v.first),
-          ),
-          _num(tr('Âge'), p.age, (v) => p.age = v.round(), suffix: 'ans'),
-          _num(tr('Taille'), p.heightCm, (v) => p.heightCm = v, suffix: 'cm'),
-          _num(tr('Poids actuel'), p.weightKg, (v) => p.weightKg = v, suffix: 'kg'),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: cities.containsKey(p.city) ? p.city : 'Casablanca',
-            decoration: InputDecoration(labelText: tr('Ville (heure locale, prières et jeûne)')),
-            items: [
-              for (final e in cities.entries)
-                DropdownMenuItem(value: e.key, child: Text(e.value.country == 'Maroc' ? e.key : '${e.key} (${tr(e.value.country)})')),
-            ],
-            onChanged: (v) => setState(() => p.city = v!),
-          ),
-        ]),
-      ),
-      Step(
-        title: Text(tr('Objectif')),
-        isActive: step >= 1,
-        content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          RadioGroup<Goal>(
-            groupValue: p.goal,
-            onChanged: (v) => setState(() => p.goal = v!),
-            child: Column(children: [
-              for (final g in Goal.values)
-                RadioListTile<Goal>(value: g, title: Text(g.label), subtitle: Text(goalDescriptions[g]!), contentPadding: EdgeInsets.zero, dense: true),
-            ]),
-          ),
-          _num(tr('Poids cible (facultatif)'), p.targetWeightKg ?? 0, (v) => p.targetWeightKg = v > 0 ? v : null, suffix: 'kg'),
-        ]),
-      ),
-      Step(
-        title: Text(tr('Santé et sport')),
-        isActive: step >= 2,
-        content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tr('Où t\'entraînes-tu ?'), style: t.titleSmall),
-          const SizedBox(height: 6),
-          SegmentedButton<TrainingPlace>(
-            segments: [ButtonSegment(value: TrainingPlace.salle, label: Text(tr('Salle'))), ButtonSegment(value: TrainingPlace.maison, label: Text(tr('Maison')))],
-            selected: {p.place == TrainingPlace.aucun ? TrainingPlace.maison : p.place},
-            onSelectionChanged: (v) => setState(() => p.place = v.first),
-          ),
-          const SizedBox(height: 12),
-          Text(tr('Ton niveau'), style: t.titleSmall),
-          const SizedBox(height: 6),
-          SegmentedButton<Level>(
-            segments: [for (final l in Level.values) ButtonSegment(value: l, label: Text(l.label))],
-            selected: {p.level},
-            onSelectionChanged: (v) => setState(() => p.level = v.first),
-          ),
-          const SizedBox(height: 16),
-          Text(tr('Un problème de santé ou une allergie ? (facultatif)'), style: t.titleSmall),
-          const SizedBox(height: 6),
-          _chips(Condition.values, p.conditions, (c) => c.label),
-          const SizedBox(height: 8),
-          _chips(Allergen.values, p.allergies, (a) => a.label),
-          const SizedBox(height: 12),
-          const SizedBox(height: 16),
-          _budgetPicker(),
-          const SizedBox(height: 12),
-          Text(tr('Horaires, matériel, repas, blessures : tu compléteras ton profil plus tard, en 2 minutes.'), style: t.bodySmall),
-          Text(tr('Ces adaptations ne remplacent pas l\'avis d\'un médecin.'), style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
-        ]),
-      ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
-    final all = widget.editing ? steps : expressSteps;
+    // Nouveau client (ou après « Recommencer à zéro ») : questionnaire interactif, une question par écran.
+    if (!widget.editing) return WelcomeFlow(client: widget.client);
+    final all = steps;
     final last = step == all.length - 1;
     return Scaffold(
       appBar: AppBar(

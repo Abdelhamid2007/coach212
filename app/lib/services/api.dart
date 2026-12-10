@@ -312,6 +312,8 @@ class Api {
   Future<void> deleteAccount(String password) => post('/me/account/delete', {'password': password});
   /// « Recommencer à zéro » : efface repas, séances, poids et mensurations du client connecté.
   Future<void> resetSportData() => post('/me/sport-data/reset', {'confirm': true});
+  /// « Recommencer à zéro » complet : tout est effacé, profil compris (le compte reste).
+  Future<void> resetAllData() => post('/me/reset', {'confirm': 'TOUT'});
   Future<void> dismissNotice(int id) => delete('/me/notices/$id');
 
   // ----- Identifiants -----
