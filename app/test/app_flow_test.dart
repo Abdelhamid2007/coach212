@@ -139,8 +139,17 @@ void main() {
 
     // Repas
     await tapText(tester, 'Repas');
-    expect(find.text('J\'ai mangé ça'), findsWidgets);
-    await tapText(tester, 'J\'ai mangé ça');
+    // L'assiette se compose avec le garde-manger, puis « J'ai mangé ça ».
+    final chicken = find.byKey(const ValueKey('pantry-poulet_blanc'));
+    await tester.scrollUntilVisible(chicken, 300, scrollable: _vertical());
+    await tester.pumpAndSettle();
+    await tester.tap(chicken);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('plate-eaten')), -300, scrollable: _vertical());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plate-eaten')));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 20)));
+    await tester.pumpAndSettle();
     expect(fake.records['client1/food'], hasLength(1));
 
     // Séance, Progrès, Coach
@@ -157,47 +166,62 @@ void main() {
     expect(find.text('Ton Coach IA'), findsOneWidget);
   });
 
-  testWidgets('client : alternative à un aliment introuvable', (tester) async {
+  testWidgets('client : compose son assiette, règle une portion et prend un équivalent', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     fake.addUser('client1', 'client', coachId: 'coach1');
     fake.profiles['client1'] = Profile().toJson();
     await startAs(tester, fake, 'client1');
     await tapText(tester, 'Repas');
-    final chip = find.byType(ActionChip).first;
-    await tester.ensureVisible(chip);
+    // Objectifs du jour calculés par l'app, assiette vide au départ.
+    expect(find.text('TES OBJECTIFS DU JOUR'), findsOneWidget);
+    expect(find.textContaining('Assiette vide'), findsOneWidget);
+    final chicken = find.byKey(const ValueKey('pantry-poulet_blanc'));
+    await tester.scrollUntilVisible(chicken, 300, scrollable: _vertical());
     await tester.pumpAndSettle();
-    await tester.tap(chip);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Pas de '), findsOneWidget);
-    expect(find.textContaining('la quantité est recalculée'), findsOneWidget);
-
-    // Pour tous les repas : enregistré dans le profil.
-    await tester.tap(find.text('Tous mes repas'));
-    await tester.pumpAndSettle();
-    final firstAlt = find.descendant(of: find.byType(ListTile), matching: find.byType(Text)).first;
-    final altName = (tester.widget<Text>(firstAlt)).data!;
-    await tester.tap(firstAlt);
-    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
-    await tester.pumpAndSettle();
-    final swaps = (fake.profiles['client1']!['foodSwaps'] as Map).cast<String, String>();
-    expect(swaps, hasLength(1));
-    expect(find.textContaining('$altName (au lieu de'), findsWidgets);
-
-    // Pour ce repas seulement : on revient à l'aliment d'origine, le choix permanent reste.
-    final swapped = find.ancestor(of: find.textContaining('$altName (au lieu de').first, matching: find.byType(ActionChip));
-    await tester.ensureVisible(swapped);
-    await tester.pumpAndSettle();
-    await tester.tap(swapped);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ce repas'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Revenir à'));
-    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
+    await tester.tap(chicken);
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
     await tester.pumpAndSettle();
     final today = isoDate(DateTime.now());
-    final perMeal = fake.records['client1/daylog']![today]!['data']['foodSwaps'] as Map;
-    expect(perMeal.values.any((m) => (m as Map)[swaps.keys.first] == swaps.keys.first), isTrue);
-    expect(fake.profiles['client1']!['foodSwaps'], swaps);
+    Map plates() => fake.records['client1/daylog']![today]!['data']['plates'] as Map;
+    expect(plates().values.first, [{'f': 'poulet_blanc', 'g': 120.0}]);
+
+    // Glisser le riz sur l'assiette.
+    await tester.enterText(find.byKey(const Key('pantry-search')), 'riz');
+    await tester.pumpAndSettle();
+    final rice = find.byKey(const ValueKey('pantry-riz_cru'));
+    await tester.ensureVisible(rice);
+    await tester.pumpAndSettle();
+    final plate = find.byKey(const Key('plate'));
+    final g = await tester.startGesture(tester.getCenter(rice));
+    await tester.pump(const Duration(milliseconds: 300));
+    await g.moveBy(const Offset(0, -40));
+    await tester.pump();
+    expect(find.byKey(const Key('drop-bubble')), findsOneWidget);
+    await g.moveTo(tester.getCenter(find.byKey(const Key('drop-bubble'))));
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('plate-item-riz_cru')), -300, scrollable: _vertical());
+    await tester.pumpAndSettle();
+    expect(plate, findsOneWidget);
+
+    // Portion : +10 g, puis un équivalent du poulet.
+    await tester.ensureVisible(find.byKey(const ValueKey('plate-item-poulet_blanc')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plate-item-poulet_blanc')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('portion-plus')));
+    await tester.pumpAndSettle();
+    expect(find.text('130 g'), findsWidgets);
+    expect(find.text('Pas trouvé ? Même apport avec :'), findsOneWidget);
+    await tester.tap(find.text('Escalope de dinde'));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+    await tester.pumpAndSettle();
+    final items = (plates().values.first as List).map((e) => (e as Map)['f']).toList();
+    expect(items, containsAll(['dinde', 'riz_cru']));
+    expect(items, isNot(contains('poulet_blanc')));
   });
 
   testWidgets('client : jour de jeûne', (tester) async {
@@ -209,8 +233,8 @@ void main() {
     expect(find.textContaining('Ftour à'), findsOneWidget);
     await tapText(tester, 'Repas');
     expect(find.text('FTOUR'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('SHOUR'), 300, scrollable: _vertical());
-    expect(find.text('SHOUR'), findsOneWidget);
+    expect(find.text('Shour'), findsOneWidget);
+    expect(find.text('Déjeuner'), findsNothing);
   });
 
   testWidgets('coach : liste, fiche client et onglets', (tester) async {

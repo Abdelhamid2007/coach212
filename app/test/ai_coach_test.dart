@@ -229,7 +229,18 @@ void main() {
     await startAs(tester, fake, 'client1');
     await tapText(tester, 'Repas');
     await settle(tester);
-    await tester.scrollUntilVisible(find.textContaining('Ajouté par ton coach IA'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Ajouté par ton coach IA : 150 g Yaourt type grec / skyr. Pour atteindre tes protéines.'), findsOneWidget);
+    // Le conseil arrive dans « Pour compléter » du snack, et dans les idées de plats.
+    await tester.tap(find.text('Snack').first);
+    await settle(tester);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('hint-yaourt_grec')), 300,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+    expect(find.byKey(const ValueKey('hint-yaourt_grec')), findsOneWidget);
+    expect(find.text('Conseil de ton coach IA : Pour atteindre tes protéines.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('plate-idea')), -300,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('plate-idea')));
+    await settle(tester);
+    expect(find.text('Ajouté par ton coach IA : 150 g Yaourt type grec / skyr. Pour atteindre tes protéines.'), findsWidgets);
   });
 }

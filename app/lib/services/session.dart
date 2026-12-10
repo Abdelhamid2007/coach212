@@ -19,6 +19,7 @@ import '../core/models.dart';
 import '../core/nutrition.dart';
 import '../core/occasions.dart';
 import '../core/planner.dart';
+import '../core/plate.dart';
 import '../core/training.dart';
 import 'api.dart';
 import 'biometric.dart';
@@ -1086,7 +1087,7 @@ class AppSession extends ChangeNotifier {
         workoutDone: log['workoutDone'] == true,
         waterMl: c.waterDrunk(today),
         waterTargetMl: c.targets(today).waterMl,
-        meals: [for (final m in plan.meals) WidgetMeal(m.slot, m.dish.name)],
+        meals: [for (final m in dayMealsSummary([for (final m in plan.meals) (m.slot, m.targetKcal)], log['plates'])) WidgetMeal(m.$1, m.$2)],
         eaten: ((log['mealsEaten'] as List?) ?? const []).whereType<int>().toList(),
       ));
     } catch (e) {
