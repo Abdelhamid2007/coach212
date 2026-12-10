@@ -44,6 +44,17 @@ class HealthSync {
     return _health.requestAuthorization(_types, permissions: _types.map((_) => HealthDataAccess.READ).toList());
   }
 
+  /// Pas entre deux instants (activité suivie sans podomètre lisible), null si indisponible.
+  Future<int?> stepsBetween(DateTime start, DateTime end) async {
+    if (!supported) return null;
+    try {
+      await _configure();
+      return await _health.getTotalStepsInInterval(start, end);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<HealthDay?> readDay(DateTime day) async {
     if (!supported) return null;
     await _configure();

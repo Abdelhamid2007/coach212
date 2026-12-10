@@ -1,0 +1,46 @@
+{"fr": "Bouger maintenant", "ar": "تحرّك الآن", "en": "Move now"}
+{"fr": "Marche, course, vélo… chrono, pas et calories", "ar": "مشي، جري، دراجة… الوقت والخطوات والسعرات", "en": "Walk, run, bike… timer, steps and calories"}
+{"fr": "{} activité(s) · {} min · {} kcal", "ar": "{0} نشاط · {1} د · {2} سعرة", "en": "{0} activity(ies) · {1} min · {2} kcal"}
+{"fr": "Go", "ar": "انطلق", "en": "Go"}
+{"fr": "Qu'est-ce que tu fais ?", "ar": "ماذا تمارس الآن؟", "en": "What are you doing?"}
+{"fr": "Choisis ton activité : l'app suit le temps et tes pas, et calcule les calories selon ce que tu fais.", "ar": "اختر نشاطك: يتتبع التطبيق الوقت وخطواتك ويحسب السعرات حسب ما تمارسه.", "en": "Pick your activity: the app tracks time and your steps, and works out calories for what you're doing."}
+{"fr": "Allure mesurée avec tes pas · ~{} kcal / 30 min", "ar": "السرعة تُقاس بخطواتك · ~{0} سعرة / 30 د", "en": "Pace measured from your steps · ~{0} kcal / 30 min"}
+{"fr": "~{} kcal / 30 min à cette intensité", "ar": "~{0} سعرة / 30 د بهذه الشدة", "en": "~{0} kcal / 30 min at this intensity"}
+{"fr": "C'est parti", "ar": "يلا نبداو", "en": "Let's go"}
+{"fr": "Activité supprimée", "ar": "تم حذف النشاط", "en": "Activity deleted"}
+{"fr": "~{} kcal/30 min", "ar": "~{0} سعرة/30 د", "en": "~{0} kcal/30 min"}
+{"fr": "Marche normale", "ar": "مشي عادي", "en": "Normal walk"}
+{"fr": "Marche rapide", "ar": "مشي سريع", "en": "Brisk walk"}
+{"fr": "Course", "ar": "جري", "en": "Running"}
+{"fr": "Vélo", "ar": "دراجة", "en": "Cycling"}
+{"fr": "Vélo d'appartement", "ar": "دراجة ثابتة", "en": "Stationary bike"}
+{"fr": "Randonnée", "ar": "رحلة مشي جبلية", "en": "Hiking"}
+{"fr": "Escaliers", "ar": "الدرج", "en": "Stairs"}
+{"fr": "Natation", "ar": "سباحة", "en": "Swimming"}
+{"fr": "Corde à sauter", "ar": "نط الحبل", "en": "Jump rope"}
+{"fr": "Football", "ar": "كرة القدم", "en": "Football"}
+{"fr": "Danse", "ar": "رقص", "en": "Dancing"}
+{"fr": "Elliptique", "ar": "جهاز إهليلجي", "en": "Elliptical"}
+{"fr": "Tranquille", "ar": "هادئ", "en": "Easy"}
+{"fr": "Modéré", "ar": "متوسط", "en": "Moderate"}
+{"fr": "À fond", "ar": "بأقصى جهد", "en": "All out"}
+{"fr": "{} pas", "ar": "{0} خطوة", "en": "{0} steps"}
+{"fr": "En cours", "ar": "جارٍ", "en": "In progress"}
+{"fr": "kcal", "ar": "سعرة", "en": "kcal"}
+{"fr": "effort (MET)", "ar": "الجهد (MET)", "en": "effort (MET)"}
+{"fr": "km/h", "ar": "كم/س", "en": "km/h"}
+{"fr": "pas/min", "ar": "خطوة/د", "en": "steps/min"}
+{"fr": "kcal/h", "ar": "سعرة/س", "en": "kcal/h"}
+{"fr": "Bravo ! {} kcal brûlées", "ar": "برافو! {0} سعرة محروقة", "en": "Well done! {0} kcal burned"}
+{"fr": "Calories selon l'activité et l'intensité", "ar": "السعرات حسب النشاط والشدة", "en": "Calories based on activity and intensity"}
+{"fr": "Pas comptés par le téléphone", "ar": "الخطوات يحسبها الهاتف", "en": "Steps counted by the phone"}
+{"fr": "Pas lus dans Health Connect", "ar": "الخطوات مقروءة من Health Connect", "en": "Steps read from Health Connect"}
+{"fr": "Pas estimés : corrige-les à la fin", "ar": "خطوات تقديرية: صحّحها في النهاية", "en": "Estimated steps: correct them at the end"}
+{"fr": "Activité trop courte", "ar": "النشاط قصير جدًا", "en": "Activity too short"}
+{"fr": "Bien joué !", "ar": "أحسنت!", "en": "Nice work!"}
+{"fr": "durée", "ar": "المدة", "en": "duration"}
+{"fr": "kcal brûlées", "ar": "سعرة محروقة", "en": "kcal burned"}
+{"fr": "MET", "ar": "MET", "en": "MET"}
+{"fr": "pas estimés · corrige si besoin", "ar": "خطوات تقديرية · صحّح إن لزم", "en": "estimated steps · correct if needed"}
+{"fr": "Calories en plus de ton métabolisme de base, ajoutées au « Dépensé » du jour.", "ar": "سعرات فوق الأيض الأساسي، تُضاف إلى «المصروف» اليوم.", "en": "Calories on top of your resting metabolism, added to today's \"Burned\"."}
+{"fr": "Activités : ~{} kcal", "ar": "الأنشطة: ~{0} سعرة", "en": "Activities: ~{0} kcal"}

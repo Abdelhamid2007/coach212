@@ -26,6 +26,7 @@ import 'food_budget.dart';
 import 'ramadan_card.dart';
 import 'progress_tab.dart' show bilanDue, photosNeeded, startWeeklyCheckin;
 import 'sleep_sheet.dart';
+import 'activity_screen.dart' show MoveTodayCard;
 import 'wellbeing_card.dart';
 import '../../services/sounds.dart';
 
@@ -378,6 +379,9 @@ class TodayTab extends StatelessWidget {
           const SizedBox(height: 9),
           // ---------- Respiration & concentration (rubrique à part des séances) ----------
           const MindTodayCard(),
+          const SizedBox(height: 9),
+          // ---------- Activité en cours : marche, course, vélo… ----------
+          MoveTodayCard(client: client, date: date),
           const SizedBox(height: 10),
 
           // ---------- Noter un repas en un geste ----------
@@ -490,13 +494,14 @@ class TodayTab extends StatelessWidget {
                               _Stat(realDeficit >= 0 ? tr('Déficit réel') : tr('Surplus réel'), '${realDeficit.abs().round()}'),
                             ],
                           ),
-                          if (burn != null && (burn.sessionKcal > 0 || burn.stepsKcal > 0)) ...[
+                          if (burn != null && (burn.sessionKcal > 0 || burn.stepsKcal > 0 || burn.activityKcal > 0)) ...[
                             const SizedBox(height: 6),
                             Text(
                               key: const Key('burn-detail'),
                               [
                                 if (burn.sessionKcal > 0) tr('Séance faite : ~${burn.sessionKcal.round()} kcal'),
                                 if (burn.stepsKcal > 0) tr('Pas : ~${burn.stepsKcal.round()} kcal'),
+                                if (burn.activityKcal > 0) tr('Activités : ~${burn.activityKcal.round()} kcal'),
                               ].join(' · '),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),

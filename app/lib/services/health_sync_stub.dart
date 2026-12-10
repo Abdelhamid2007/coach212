@@ -5,5 +5,6 @@ export 'health_sync_types.dart';
 class HealthSync {
   bool get supported => false;
   Future<bool> connect() async => false;
+  Future<int?> stepsBetween(DateTime start, DateTime end) async => null;
   Future<HealthDay?> readDay(DateTime day) async => null;
 }
