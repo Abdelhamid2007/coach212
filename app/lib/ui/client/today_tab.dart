@@ -9,6 +9,7 @@ import '../../core/daily.dart';
 import '../../core/ai_coach.dart';
 import '../../core/models.dart';
 import '../../core/now.dart';
+import '../../core/plate.dart';
 import '../../core/recap.dart';
 import '../../core/recovery.dart';
 import '../../core/occasions.dart';
@@ -183,7 +184,7 @@ class TodayTab extends StatelessWidget {
                 final plan = client.dayPlan(date);
                 final a = nextAction(
                   now: DateTime.now(),
-                  meals: [for (final m in plan.meals) NowMeal(m.slot, m.dish.name, m.macros.kcal.round())],
+                  meals: [for (final m in dayMealsSummary([for (final m in plan.meals) (m.slot, m.targetKcal)], log['plates'])) NowMeal(m.$1, m.$2, m.$3)],
                   eaten: ((log['mealsEaten'] as List?) ?? const []).cast<int>(),
                   workoutName: workout == null ? null : tr(workout.name),
                   workoutTime: workout == null ? null : suggestedTrainingTime(p, ctx, date: date),

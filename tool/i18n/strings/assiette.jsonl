@@ -1,0 +1,60 @@
+{"fr": "Féculents", "ar": "النشويات", "en": "Starches"}
+{"fr": "Graines & huiles", "ar": "بذور وزيوت", "en": "Seeds & oils"}
+{"fr": "Extras", "ar": "إضافات", "en": "Extras"}
+{"fr": "Fibres", "ar": "ألياف", "en": "Fiber"}
+{"fr": "Calcium", "ar": "كالسيوم", "en": "Calcium"}
+{"fr": "Fer", "ar": "حديد", "en": "Iron"}
+{"fr": "Magnésium", "ar": "مغنيسيوم", "en": "Magnesium"}
+{"fr": "Potassium", "ar": "بوتاسيوم", "en": "Potassium"}
+{"fr": "Zinc", "ar": "زنك", "en": "Zinc"}
+{"fr": "Vitamine C", "ar": "فيتامين C", "en": "Vitamin C"}
+{"fr": "Vitamine D", "ar": "فيتامين D", "en": "Vitamin D"}
+{"fr": "Vitamine B12", "ar": "فيتامين B12", "en": "Vitamin B12"}
+{"fr": "glucides", "ar": "النشويات", "en": "carbs"}
+{"fr": "lipides", "ar": "الدهون", "en": "fat"}
+{"fr": "G {} g", "ar": "ن {0} غ", "en": "C {0} g"}
+{"fr": "L {} g", "ar": "د {0} غ", "en": "F {0} g"}
+{"fr": "+{} g de protéines, pas cher", "ar": "+{0} غ بروتين، بثمن رخيص", "en": "+{0} g protein, cheap"}
+{"fr": "Il manque {} g de protéines", "ar": "ينقص {0} غ من البروتين", "en": "{0} g of protein missing"}
+{"fr": "Il manque {} g de glucides", "ar": "ينقص {0} غ من النشويات", "en": "{0} g of carbs missing"}
+{"fr": "Il manque {} g de lipides", "ar": "ينقص {0} غ من الدهون", "en": "{0} g of fat missing"}
+{"fr": "Fibres et vitamines", "ar": "ألياف وفيتامينات", "en": "Fiber and vitamins"}
+{"fr": "Riche en : {}", "ar": "غني بـ: {0}", "en": "Rich in: {0}"}
+{"fr": "à composer", "ar": "للتحضير", "en": "to build"}
+{"fr": "TES OBJECTIFS DU JOUR", "ar": "أهدافك اليوم", "en": "YOUR TARGETS TODAY"}
+{"fr": "Calculés pour toi. Les assiettes, c'est toi qui les composes.", "ar": "محسوبة لك. أما الصحون فأنت من يركّبها.", "en": "Calculated for you. You build the plates."}
+{"fr": "/ {} kcal", "ar": "/ {0} سعرة", "en": "/ {0} kcal"}
+{"fr": "Tes assiettes : ≈ {} · pas de limite de budget", "ar": "صحونك: ≈ {0} · بدون حد للميزانية", "en": "Your plates: ≈ {0} · no budget limit"}
+{"fr": "Tes assiettes : ≈ {} sur {} par jour", "ar": "صحونك: ≈ {0} من {1} في اليوم", "en": "Your plates: ≈ {0} of {1} a day"}
+{"fr": "Lâche ici !", "ar": "أفلت هنا!", "en": "Drop it here!"}
+{"fr": "Assiette vide.\nTouche ou glisse des aliments ici.", "ar": "الصحن فارغ.\nالمس الأطعمة أو اسحبها إلى هنا.", "en": "Empty plate.\nTap or drag foods here."}
+{"fr": "Mangé ✓ · {} kcal", "ar": "تم الأكل ✓ · {0} سعرة", "en": "Eaten ✓ · {0} kcal"}
+{"fr": "{} / {} kcal", "ar": "{0} / {1} سعرة", "en": "{0} / {1} kcal"}
+{"fr": "Objectif : {} kcal · {} g de protéines · {} g de glucides · {} g de lipides", "ar": "الهدف: {0} سعرة · {1} غ بروتين · {2} غ نشويات · {3} غ دهون", "en": "Target: {0} kcal · {1} g protein · {2} g carbs · {3} g fat"}
+{"fr": "{} kcal de trop : réduis une portion.", "ar": "{0} سعرة زائدة: قلّل حصة.", "en": "{0} kcal too many: cut a portion."}
+{"fr": "{} kcal de trop, surtout en {} : réduis une portion.", "ar": "{0} سعرة زائدة، خصوصاً من {1}: قلّل حصة.", "en": "{0} kcal too many, mostly {1}: cut a portion."}
+{"fr": "Encore {} g de {}.", "ar": "باقي {0} غ من {1}.", "en": "{0} g of {1} to go."}
+{"fr": "Encore {} g de {} et {} g de {}.", "ar": "باقي {0} غ من {1} و{2} غ من {3}.", "en": "{0} g of {1} and {2} g of {3} to go."}
+{"fr": "Un peu trop de {} (+{} g).", "ar": "قليل من الزيادة في {0} (+{1} غ).", "en": "A bit too much {0} (+{1} g)."}
+{"fr": "Assiette équilibrée, bravo !", "ar": "صحن متوازن، برافو!", "en": "Balanced plate, well done!"}
+{"fr": "Pas trouvé ? Même apport avec :", "ar": "لم تجده؟ نفس القيمة مع:", "en": "Can't find it? Same intake with:"}
+{"fr": "{} {} % du jour", "ar": "{0} {1}% من اليوم", "en": "{0} {1}% of the day"}
+{"fr": "Vitamines et minéraux", "ar": "الفيتامينات والمعادن", "en": "Vitamins and minerals"}
+{"fr": "Repères pour un adulte (ANSES / EFSA), selon ton profil. Valeurs des aliments : moyennes, à titre indicatif.", "ar": "مراجع لشخص بالغ (ANSES / EFSA) حسب ملفك. قيم الأطعمة متوسطة وللاستئناس فقط.", "en": "Adult reference intakes (ANSES / EFSA) for your profile. Food values are averages, for guidance only."}
+{"fr": "Sel (maximum)", "ar": "الملح (الحد الأقصى)", "en": "Salt (maximum)"}
+{"fr": "Où en trouver :", "ar": "أين تجده:", "en": "Where to find it:"}
+{"fr": "Le soleil en fournit l'essentiel : 15 à 20 min bras découverts, la plupart des jours.", "ar": "الشمس توفر معظمه: 15 إلى 20 دقيقة بذراعين مكشوفين أغلب الأيام.", "en": "Sunlight provides most of it: 15 to 20 min with bare arms, most days."}
+{"fr": "Idée", "ar": "فكرة", "en": "Idea"}
+{"fr": "Comme hier", "ar": "مثل البارحة", "en": "Same as yesterday"}
+{"fr": "Vider", "ar": "إفراغ", "en": "Clear"}
+{"fr": "POUR COMPLÉTER", "ar": "للإكمال", "en": "TO COMPLETE IT"}
+{"fr": "Mangé, noté dans ton journal", "ar": "تم الأكل، مسجل في يومياتك", "en": "Eaten, saved in your log"}
+{"fr": "Garde-manger", "ar": "المخزن", "en": "Pantry"}
+{"fr": "Touche un aliment pour l'ajouter, ou maintiens-le et glisse-le sur l'assiette.", "ar": "المس طعاماً لإضافته، أو اضغط عليه مطولاً واسحبه إلى الصحن.", "en": "Tap a food to add it, or hold it and drag it onto the plate."}
+{"fr": "Chercher dans le garde-manger", "ar": "ابحث في المخزن", "en": "Search the pantry"}
+{"fr": "Dépose dans : {}", "ar": "ضعه في: {0}", "en": "Drop into: {0}"}
+{"fr": "Ce repas est déjà noté comme mangé.", "ar": "هذه الوجبة مسجلة كمأكولة.", "en": "This meal is already logged as eaten."}
+{"fr": "Idées pour : {}", "ar": "أفكار لـ: {0}", "en": "Ideas for: {0}"}
+{"fr": "Déjà ajustées à tes objectifs. Mets-en une dans ton assiette puis change ce que tu veux.", "ar": "معدّلة حسب أهدافك. ضع واحدة في صحنك ثم غيّر ما تريد.", "en": "Already fitted to your targets. Put one on your plate, then change anything you like."}
+{"fr": "Dans mon assiette", "ar": "في صحني", "en": "On my plate"}
+{"fr": "Conseil de ton coach IA : {}", "ar": "نصيحة مدربك الذكي: {0}", "en": "Tip from your AI coach: {0}"}

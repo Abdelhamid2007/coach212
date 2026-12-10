@@ -1,5 +1,8 @@
-// Onglet « Repas » : plan du jour avec grammages, remplacement d'un plat ou d'un aliment (alternatives),
-// journal alimentaire, liste de courses.
+// Onglet « Repas » : objectifs du jour calculés par l'app, assiettes composées par le client
+// (garde-manger en images, glisser-déposer), journal alimentaire, liste de courses.
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:coach212/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +10,7 @@ import '../../core/food_alternatives.dart';
 import '../../core/dishes.dart';
 import '../../core/foods.dart';
 import '../../core/models.dart';
+import '../../core/plate.dart';
 import '../../core/planner.dart';
 import '../../core/prices.dart';
 import '../../core/recipes.dart';
@@ -18,86 +22,189 @@ import 'scan.dart';
 import 'scan_food.dart';
 import 'shopping_page.dart';
 import 'food_budget.dart';
+import 'plate_widgets.dart';
 import '../../services/sounds.dart';
 
 String fmtG(double g) => g >= 10 ? '${g.round()} g' : '${g.toStringAsFixed(g == g.roundToDouble() ? 0 : 1)} g';
 
-class MealsTab extends StatelessWidget {
+/// Onglet « Repas » : l'app donne les objectifs (calories, macros, vitamines et minéraux) ;
+/// le client compose chaque assiette en touchant ou en glissant les aliments du garde-manger.
+class MealsTab extends StatefulWidget {
   const MealsTab({super.key, required this.client, required this.date});
   final ClientData client;
   final DateTime date;
+  @override
+  State<MealsTab> createState() => _MealsTabState();
+}
 
-  List<PlannedMeal> _mealsWithSwaps(DayPlan plan, Map<String, dynamic> log) {
-    final swaps = (log['swaps'] as Map?)?.cast<String, String>() ?? {};
-    final foodSwaps = (log['foodSwaps'] as Map?) ?? const {};
+class _MealsTabState extends State<MealsTab> {
+  int? _selected;
+  Map<int, List<PlateItem>>? _local;
+  Timer? _save;
+  bool _dragging = false;
+  Pantry _pantry = Pantry.proteines;
+  String _q = '';
+
+  ClientData get client => widget.client;
+  DateTime get date => widget.date;
+
+  @override
+  void didUpdateWidget(MealsTab old) {
+    super.didUpdateWidget(old);
+    if (isoDate(old.date) != isoDate(date)) {
+      _flush(old.date);
+      _local = null;
+      _selected = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _flush(date);
+    super.dispose();
+  }
+
+  /// Idées de plats du plan (avec les alternatives choisies pour tous les repas), pour s'inspirer.
+  List<PlannedMeal> _ideas(DateTime day) {
     final p = client.profile!;
     return [
-      for (var i = 0; i < plan.meals.length; i++)
-        () {
-          final m = plan.meals[i];
-          final swapId = swaps['$i'];
-          final swap = swapId == null ? null : client.allDishes.where((d) => d.id == swapId).firstOrNull;
-          final meal = swap == null
-              ? m
-              : m.withDish(swap, p);
-          // Les choix « ce repas seulement » passent après les choix permanents.
-          return meal.withFoodSwaps(readSwaps(foodSwaps['$i']), p);
-        }(),
+      for (final m in client.dayPlan(day).meals)
+        PlannedMeal(m.slot, m.dish, applyFoodSwaps(m.ingredients, const {}, p), m.targetKcal, targetProteinG: m.targetProteinG, additions: m.additions),
     ];
+  }
+
+  Map<int, List<PlateItem>> _plates(Map<String, dynamic> log) => _local ?? readPlates(log['plates']);
+
+  void _set(Map<int, List<PlateItem>> plates) {
+    setState(() => _local = plates);
+    _save?.cancel();
+    _save = Timer(const Duration(milliseconds: 600), () => _flush(date));
+  }
+
+  void _flush(DateTime day) {
+    _save?.cancel();
+    _save = null;
+    final plates = _local;
+    if (plates == null) return;
+    _local = null;
+    client.updateDayLog(day, {'plates': writePlates(plates)}).catchError((_) {});
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = client.profile!;
     final key = isoDate(date);
     final log = client.dayLog(key);
-    final plan = client.dayPlan(date);
-    final meals = _mealsWithSwaps(plan, log);
-    final eatenSlots = ((log['mealsEaten'] as List?) ?? []).cast<int>();
+    final targets = client.targets(date);
+    final ideas = _ideas(date);
+    final totalShare = ideas.fold(0, (s, m) => s + m.targetKcal);
+    final goals = mealGoals(targets, [for (final m in ideas) (m.slot, totalShare <= 0 ? 1.0 : m.targetKcal / totalShare)], dailyBudgetDh: p.dailyFoodBudget);
+    final plates = _plates(log);
+    final eaten = ((log['mealsEaten'] as List?) ?? []).whereType<int>().toList();
+    final int sel = (_selected ?? _defaultMeal(goals, eaten)).clamp(0, math.max(0, goals.length - 1)).toInt();
+    final items = plates[sel] ?? const <PlateItem>[];
+    final all = [for (final e in plates.entries) if (e.key < goals.length) ...e.value];
+    final total = plateMacros(all);
+    final dayMicros = plateMicros(all);
+    final microGoals = microTargets(p);
     final journal = client.foodsOn(key);
-    final total = meals.fold(Macros.zero, (m, e) => m + e.macros);
-    final t = Theme.of(context).textTheme;
+    final goal = goals.isEmpty ? null : goals[sel];
+    final isEaten = eaten.contains(sel);
+    final cost = plateCostDh(items, p.city);
+    final inPlate = {for (final i in items) i.foodId};
+    final hints = goal == null || isEaten
+        ? const <PlateIdea>[]
+        : [
+            // Conseils du coach IA pour ce repas d'abord.
+            for (final a in ideas[sel].additions)
+              if (!inPlate.contains(a.foodId) && foodById.containsKey(a.foodId)) PlateIdea(a.foodId, a.grams, tr('Conseil de ton coach IA : ${a.reason}')),
+            ...plateIdeas(items, goal, p, dayMicros: dayMicros).where((h) => !ideas[sel].additions.any((a) => a.foodId == h.foodId)),
+          ];
 
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.restaurant),
-          title: Text(plan.structure.label),
-          subtitle: Text([if (plan.structureReason.isNotEmpty) plan.structureReason, tr('Plan : ${total.kcal.round()} kcal · ${total.protein.round()} g prot. · ${total.carbs.round()} g gluc. · ${total.fat.round()} g lip. · sel ${total.saltG.toStringAsFixed(1)} g')].join('\n')),
-          trailing: IconButton(icon: const Icon(Icons.shopping_cart), tooltip: tr('Liste de courses'), onPressed: () => _shopping(context)),
-        ),
-      ),
-      Card(
-        child: ListTile(
-          key: const Key('budget-tile'),
-          leading: const Icon(Icons.savings_outlined),
-          title: Text(tr('Budget repas : ${foodBudgetLabel(client.profile!.foodBudgetDh)}')),
-          subtitle: Text(tr('Environ ${fmtDh(meals.fold(0.0, (s, m) => s + mealCostInCity(m.ingredients, client.profile!.city)))} pour les repas du jour (prix de ${client.profile!.city}).')),
-          trailing: const Icon(Icons.edit_outlined),
-          onTap: () => showFoodBudgetSheet(context, client),
-        ),
+    final list = ListView(padding: const EdgeInsets.all(16), children: [
+      TargetsHero(
+        targets: targets,
+        total: total,
+        micros: dayMicros,
+        microGoals: microGoals,
+        costDh: plateCostDh(all, p.city),
+        budgetDh: p.dailyFoodBudget,
+        onShopping: () => _shopping(context),
+        onBudget: () => showFoodBudgetSheet(context, client),
+        onMicros: () => showMicrosSheet(context, micros: dayMicros, goals: microGoals, total: total, targets: targets, profile: p),
       ),
       if (client.nutritionNotes.isNotEmpty)
-        Card(color: brand.withValues(alpha: 0.08), child: ListTile(leading: const Icon(Icons.sticky_note_2), title: Text(tr('Note du coach')), subtitle: Text(client.nutritionNotes))),
-      for (final n in plan.notes) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text('• $n', style: t.bodySmall)),
-      for (var i = 0; i < meals.length; i++)
-        _MealCard(
-          meal: meals[i],
-          eaten: eatenSlots.contains(i),
-          onEaten: () => guard(context, () async {
-            final m = meals[i];
-            await client.logFood(date, name: m.logName, macros: m.macros, slot: m.slot.name, dishId: m.dish.id);
-            await client.updateDayLog(date, {'mealsEaten': [...eatenSlots, i]});
-          }, success: tr('Repas ajouté au journal'), sound: eatenSlots.length + 1 >= meals.length ? Sfx.celebrate : Sfx.check),
-          onSwap: () => _swap(context, i, meals[i], log),
-          onFood: (ing) => _swapFood(context, i, ing, log),
+        Card(margin: const EdgeInsets.only(top: 12), color: brand.withValues(alpha: 0.08), child: ListTile(leading: const Icon(Icons.sticky_note_2), title: Text(tr('Note du coach')), subtitle: Text(client.nutritionNotes))),
+      const SizedBox(height: 14),
+      MealStrip(goals: goals, plates: plates, selected: sel, eaten: eaten, onSelect: (i) => setState(() => _selected = i)),
+      if (goal != null) ...[
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(
+            child: Text(goal.slot.label.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1, fontSize: 16)),
+          ),
+          if (!isEaten) ...[
+            _ToolButton(key: const Key('plate-idea'), icon: Icons.lightbulb_outline, label: tr('Idée'), onTap: () => _ideaSheet(context, sel, ideas[sel], plates)),
+            if (_yesterday(sel).isNotEmpty)
+              _ToolButton(key: const Key('plate-yesterday'), icon: Icons.history, label: tr('Comme hier'), onTap: () => _set({...plates, sel: _yesterday(sel)})),
+            if (items.isNotEmpty) _ToolButton(key: const Key('plate-clear'), icon: Icons.delete_sweep_outlined, label: tr('Vider'), onTap: () => _set({...plates, sel: []})),
+          ],
+        ]),
+        const SizedBox(height: 8),
+        PlateStage(
+          items: items,
+          goal: goal,
+          eaten: isEaten,
+          onDrop: (id) => _add(plates, sel, id),
+          onTapItem: (i) => _editItem(context, plates, sel, i, microGoals),
         ),
+        const SizedBox(height: 14),
+        MealGauges(items: items, goal: goal, costDh: cost),
+        if (hints.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(tr('POUR COMPLÉTER'), style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.8, fontSize: 12)),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 86,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final h in hints)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Draggable<String>(
+                    data: h.foodId,
+                    affinity: Axis.vertical,
+                    onDragStarted: () => setState(() => _dragging = true),
+                    onDragEnd: (_) => setState(() => _dragging = false),
+                    feedback: Material(color: Colors.transparent, child: FoodSticker(h.foodId, size: 80)),
+                    child: _HintChip(key: ValueKey('hint-${h.foodId}'), idea: h, onTap: () => _add(plates, sel, h.foodId, grams: h.grams)),
+                  ),
+                ),
+            ]),
+          ),
+        ],
+        const SizedBox(height: 12),
+        if (isEaten)
+          Center(child: Chip(avatar: const Icon(Icons.check, color: mint), label: Text(tr('Mangé, noté dans ton journal'))))
+        else
+          SizedBox(
+            height: 54,
+            child: FilledButton.icon(
+              key: const Key('plate-eaten'),
+              style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+              onPressed: items.isEmpty ? null : () => _eaten(context, plates, sel, goal, eaten),
+              icon: const Icon(Icons.check),
+              label: Text(tr('J\'ai mangé ça'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, color: items.isEmpty ? null : ink)),
+            ),
+          ),
+        _pantrySection(context, plates, sel, isEaten),
+      ],
       SectionTitle(tr('Journal du jour')),
       LogButton(
         key: const Key('log-add-food'),
         icon: Icons.add,
         title: tr('Ajouter un aliment'),
         subtitle: tr('À la main, au gramme près'),
-        onTap: () => _addFood(context),
+        onTap: () => showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => FoodPicker(client: client, date: date)),
       ),
       LogButton(
         key: const Key('log-scan'),
@@ -113,7 +220,7 @@ class MealsTab extends StatelessWidget {
         filled: false,
         onTap: () => openSharedMealSheet(context, client, date),
       ),
-      if (journal.isEmpty) Padding(padding: EdgeInsets.all(8), child: Text(tr('Rien de noté pour le moment.'))),
+      if (journal.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(tr('Rien de noté pour le moment.'))),
       for (final f in journal)
         Card(
           child: ListTile(
@@ -121,10 +228,10 @@ class MealsTab extends StatelessWidget {
             leading: f['data']['scan'] is Map
                 ? ScanBadge(scan: f['data']['scan'] as Map)
                 : f['data']['photo'] is Map && f['data']['photo']['shared'] != null
-                    ? Tooltip(message: tr('Plat partagé ou repas dehors (estimé)'), child: Icon(Icons.groups_outlined))
-                : f['data']['photo'] is Map
-                    ? Tooltip(message: tr('Estimé d\'après une photo'), child: Icon(Icons.photo_camera_outlined))
-                    : null,
+                    ? Tooltip(message: tr('Plat partagé ou repas dehors (estimé)'), child: const Icon(Icons.groups_outlined))
+                    : f['data']['photo'] is Map
+                        ? Tooltip(message: tr('Estimé d\'après une photo'), child: const Icon(Icons.photo_camera_outlined))
+                        : null,
             title: Text(tr(f['data']['name'] as String)),
             subtitle: Text(tr('${f['data']['kcal']} kcal · P ${f['data']['protein']} · G ${f['data']['carbs']} · L ${f['data']['fat']}${f['data']['grams'] != null ? ' · ${f['data']['photo'] is Map && f['data']['photo']['unit'] == 'ml' ? '${(f['data']['grams'] as num).round()} ml' : fmtG((f['data']['grams'] as num).toDouble())}' : ''}${f['data']['photo'] is Map ? ' · estimé' : ''}')),
             trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => guard(context, () => client.deleteFood(f['id'] as String))),
@@ -132,187 +239,305 @@ class MealsTab extends StatelessWidget {
         ),
       const SizedBox(height: 24),
     ]);
+
+    return Stack(children: [
+      list,
+      // Pendant un glisser, l'assiette du repas reste à portée de doigt en haut de l'écran.
+      if (_dragging && goal != null)
+        Positioned(
+          top: 12,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: DragTarget<String>(
+              onAcceptWithDetails: (d) => _add(plates, sel, d.data),
+              builder: (context, cand, _) => AnimatedContainer(
+                key: const Key('drop-bubble'),
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                decoration: BoxDecoration(
+                  color: cand.isNotEmpty ? lime : ink,
+                  borderRadius: BorderRadius.circular(99),
+                  boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 16, offset: Offset(0, 6))],
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.restaurant, color: cand.isNotEmpty ? ink : lime),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(tr('Dépose dans : ${goal.slot.label}'), overflow: TextOverflow.ellipsis, style: TextStyle(color: cand.isNotEmpty ? ink : Colors.white, fontWeight: FontWeight.w800))),
+                ]),
+              ),
+            ),
+          ),
+        ),
+    ]);
   }
 
-  Future<void> _swap(BuildContext context, int index, PlannedMeal meal, Map<String, dynamic> log) async {
+  /// Repas proposé à l'ouverture : le premier pas encore mangé.
+  int _defaultMeal(List<MealGoal> goals, List<int> eaten) {
+    for (var i = 0; i < goals.length; i++) {
+      if (!eaten.contains(i)) return i;
+    }
+    return 0;
+  }
+
+  List<PlateItem> _yesterday(int i) {
+    final y = date.subtract(const Duration(days: 1));
+    return readPlates(client.dayLog(isoDate(y))['plates'])[i] ?? const [];
+  }
+
+  void _add(Map<int, List<PlateItem>> plates, int sel, String foodId, {double? grams}) {
+    final log = client.dayLog(isoDate(date));
+    if (((log['mealsEaten'] as List?) ?? const []).contains(sel)) {
+      toast(context, tr('Ce repas est déjà noté comme mangé.'));
+      return;
+    }
+    final look = lookOf(foodId);
+    final items = [...?plates[sel]];
+    final i = items.indexWhere((x) => x.foodId == foodId);
+    if (i >= 0) {
+      items[i] = items[i].withGrams(items[i].grams + (grams ?? look.portion));
+    } else {
+      items.add(PlateItem(foodId, grams ?? look.portion));
+    }
+    Sounds.play(Sfx.tap);
+    _set({...plates, sel: items});
+  }
+
+  Future<void> _editItem(BuildContext context, Map<int, List<PlateItem>> plates, int sel, int i, Map<Micro, double> microGoals) async {
+    final items = [...?plates[sel]];
+    final r = await showPortionSheet(context, items[i], client.profile!, microGoals);
+    if (r == null || !mounted) return;
+    final current = _plates(client.dayLog(isoDate(date)));
+    final now = [...?current[sel]];
+    final at = now.indexWhere((x) => x.foodId == items[i].foodId);
+    if (at < 0) return;
+    if (r.grams <= 0) {
+      now.removeAt(at);
+    } else if (r.foodId != now[at].foodId) {
+      // Remplacé par un équivalent : fusionné s'il est déjà dans l'assiette.
+      now.removeAt(at);
+      final j = now.indexWhere((x) => x.foodId == r.foodId);
+      if (j >= 0) {
+        now[j] = now[j].withGrams(now[j].grams + r.grams);
+      } else {
+        now.insert(at, PlateItem(r.foodId, r.grams));
+      }
+    } else {
+      now[at] = now[at].withGrams(r.grams);
+    }
+    _set({...current, sel: now});
+  }
+
+  Future<void> _eaten(BuildContext context, Map<int, List<PlateItem>> plates, int sel, MealGoal goal, List<int> eaten) async {
+    final items = plates[sel] ?? const <PlateItem>[];
+    _flush(date);
+    await guard(context, () async {
+      await client.logFood(date, name: plateLogName(items), macros: plateMacros(items), slot: goal.slot.name, grams: items.fold<double>(0, (s, i) => s + i.grams));
+      await client.updateDayLog(date, {'mealsEaten': [...eaten, sel]});
+    }, success: tr('Repas ajouté au journal'), sound: eaten.length + 1 >= plates.length ? Sfx.celebrate : Sfx.check);
+  }
+
+  Widget _pantrySection(BuildContext context, Map<int, List<PlateItem>> plates, int sel, bool eaten) {
     final p = client.profile!;
-    final options = client.allDishes
-        .where((d) => d.id != meal.dish.id && (d.slots.contains(meal.slot) || (meal.slot == Slot.shour && d.slots.contains(Slot.petitDej))) && isCompatible(d, p))
+    final inPlate = {for (final i in plates[sel] ?? const <PlateItem>[]) i.foodId: i.grams};
+    final q = _q.trim().toLowerCase();
+    final shown = foods.where((f) {
+      if (!foodLooks.containsKey(f.id)) return false;
+      if (q.isNotEmpty) return f.name.toLowerCase().contains(q) || f.nameFr.toLowerCase().contains(q);
+      return lookOf(f.id).pantry == _pantry;
+    }).toList()
+      // Aliments compatibles avec la santé d'abord.
+      ..sort((a, b) => (foodAllowed(a.id, p) ? 0 : 1).compareTo(foodAllowed(b.id, p) ? 0 : 1));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SectionTitle(tr('Garde-manger')),
+      Text(tr('Touche un aliment pour l\'ajouter, ou maintiens-le et glisse-le sur l\'assiette.'), style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 8),
+      TextField(
+        key: const Key('pantry-search'),
+        decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('Chercher dans le garde-manger'), isDense: true),
+        onChanged: (v) => setState(() => _q = v),
+      ),
+      const SizedBox(height: 8),
+      if (q.isEmpty)
+        SizedBox(
+          height: 40,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final c in Pantry.values)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  key: ValueKey('pantry-tab-${c.name}'),
+                  label: Text(c.label),
+                  selected: c == _pantry,
+                  avatar: FoodSticker(foodLooks.entries.firstWhere((e) => e.value.pantry == c).key, size: 20),
+                  selectedColor: Color(c.color),
+                  labelStyle: TextStyle(fontWeight: FontWeight.w700, color: c == _pantry ? ink : null),
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _pantry = c),
+                ),
+              ),
+          ]),
+        ),
+      const SizedBox(height: 10),
+      LayoutBuilder(builder: (context, c) {
+        final cols = math.max(3, (c.maxWidth / 88).floor());
+        final w = (c.maxWidth - (cols - 1) * 8) / cols;
+        return Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final f in shown)
+            SizedBox(
+              width: w,
+              height: 118,
+              child: PantryTile(
+                food: f,
+                inPlateGrams: inPlate[f.id],
+                warning: foodIncompatibilities(f, p).firstOrNull,
+                onAdd: () => _add(plates, sel, f.id),
+                onDragStart: () => setState(() => _dragging = true),
+                onDragEnd: () => setState(() => _dragging = false),
+              ),
+            ),
+        ]);
+      }),
+    ]);
+  }
+
+  /// Idées de plats pour ce repas, déjà ajustées aux objectifs : le client peut s'en servir comme point de départ.
+  Future<void> _ideaSheet(BuildContext context, int sel, PlannedMeal idea, Map<int, List<PlateItem>> plates) async {
+    final p = client.profile!;
+    final others = client.allDishes
+        .where((d) => d.id != idea.dish.id && (d.slots.contains(idea.slot) || (idea.slot == Slot.shour && d.slots.contains(Slot.petitDej))) && isCompatible(d, p))
+        .take(8)
+        .map((d) => idea.withDish(d, p))
         .toList();
-    final chosen = await showModalBottomSheet<Dish>(
+    final chosen = await showModalBottomSheet<PlannedMeal>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.7,
-        builder: (_, scroll) => ListView(controller: scroll, children: [
-          Padding(padding: const EdgeInsets.all(16), child: Text(tr('Remplacer : ${meal.slot.label}'), style: Theme.of(ctx).textTheme.titleMedium)),
-          for (final d in options)
-            ListTile(
-              leading: DishPhoto(dish: d, size: 48),
-              title: Text(d.name),
-              subtitle: Text(tr('Ajusté à ${meal.targetKcal} kcal')),
-              onTap: () => Navigator.pop(ctx, d),
-            ),
+        initialChildSize: 0.75,
+        builder: (ctx, scroll) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
+          Text(tr('Idées pour : ${idea.slot.label}'), style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          Text(tr('Déjà ajustées à tes objectifs. Mets-en une dans ton assiette puis change ce que tu veux.'), style: Theme.of(ctx).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          for (final m in [idea, ...others]) _IdeaCard(meal: m, cost: mealCostInCity(m.ingredients, p.city), onUse: () => Navigator.pop(ctx, m)),
         ]),
       ),
     );
-    if (chosen != null && context.mounted) {
-      final swaps = {...((log['swaps'] as Map?) ?? {}), '$index': chosen.id};
-      // Nouveau plat : les alternatives choisies pour l'ancien plat de ce repas ne s'appliquent plus.
-      final foodSwaps = {...((log['foodSwaps'] as Map?) ?? {})}..remove('$index');
-      await guard(context, () => client.updateDayLog(date, {'swaps': swaps, 'foodSwaps': foodSwaps}));
+    if (chosen == null || !mounted) return;
+    final merged = <String, double>{};
+    for (final i in chosen.ingredients) {
+      if (i.foodId == 'sel' || i.grams <= 0) continue;
+      merged[i.foodId] = (merged[i.foodId] ?? 0) + i.grams;
     }
-  }
-
-  /// Le client ne trouve pas un aliment : il choisit une alternative pour ce repas ou pour tous ses repas.
-  Future<void> _swapFood(BuildContext context, int index, Ingredient ing, Map<String, dynamic> log) async {
-    final p = client.profile!;
-    final origin = ing.replaces ?? ing.foodId;
-    final grams = ing.originalGrams ?? ing.grams;
-    final choice = await showModalBottomSheet<(String, bool)>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => FoodAlternativesSheet(
-        original: foodById[origin]!,
-        grams: grams,
-        current: ing.foodId,
-        alternatives: alternativesFor(origin, grams, p),
-        permanent: p.foodSwaps[origin],
-      ),
-    );
-    if (choice == null || !context.mounted) return;
-    final (to, always) = choice;
-    final all = {...((log['foodSwaps'] as Map?) ?? {})};
-    final meal = readSwaps(all['$index']);
-    if (always) {
-      meal.remove(origin);
-      final updated = Profile.fromJson(p.toJson());
-      if (to == origin) {
-        updated.foodSwaps.remove(origin);
-      } else {
-        updated.foodSwaps[origin] = to;
-      }
-      // Pour aujourd'hui, les choix « ce repas seulement » du même aliment sont remplacés par le choix permanent.
-      for (final k in all.keys.toList()) {
-        final m = readSwaps(all[k])..remove(origin);
-        all[k] = m;
-      }
-      await guard(context, () async {
-        await client.saveProfile(updated);
-        await client.updateDayLog(date, {'foodSwaps': all});
-      }, success: to == origin ? tr('Retour à ${foodById[origin]!.name} dans tous les repas') : tr('${foodById[to]!.name} dans tous les repas'));
-    } else {
-      // Revenir à l'aliment d'origine alors qu'un choix permanent existe : on le note pour ce repas.
-      if (to == origin && !p.foodSwaps.containsKey(origin)) {
-        meal.remove(origin);
-      } else {
-        meal[origin] = to;
-      }
-      all['$index'] = meal;
-      await guard(context, () => client.updateDayLog(date, {'foodSwaps': all}));
-    }
-  }
-
-  Future<void> _addFood(BuildContext context) async {
-    await showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => FoodPicker(client: client, date: date));
+    _set({...plates, sel: [for (final e in merged.entries) PlateItem(e.key, e.value)]});
   }
 
   void _shopping(BuildContext context) {
+    _flush(date);
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => ShoppingPage(
         client: client,
         from: date,
-        mealsOn: (day) => [for (final m in _mealsWithSwaps(client.dayPlan(day), client.dayLog(isoDate(day)))) m.ingredients],
+        // Assiettes composées ; pour un repas pas encore composé, l'idée du plan.
+        mealsOn: (day) {
+          final plates = readPlates(client.dayLog(isoDate(day))['plates']);
+          final ideas = _ideas(day);
+          return [
+            for (var i = 0; i < ideas.length; i++)
+              plates[i]?.isNotEmpty == true ? [for (final x in plates[i]!) Ingredient(x.foodId, x.grams)] : ideas[i].ingredients,
+          ];
+        },
       ),
     ));
   }
 }
 
-class _MealCard extends StatelessWidget {
-  const _MealCard({required this.meal, required this.eaten, required this.onEaten, required this.onSwap, required this.onFood});
-  final PlannedMeal meal;
-  final bool eaten;
-  final VoidCallback onEaten;
-  final VoidCallback onSwap;
-  final void Function(Ingredient) onFood;
+class _ToolButton extends StatelessWidget {
+  const _ToolButton({super.key, required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(left: 6),
+        child: ActionChip(
+          avatar: Icon(icon, size: 16),
+          label: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          visualDensity: VisualDensity.compact,
+          onPressed: onTap,
+        ),
+      );
+}
 
+class _HintChip extends StatelessWidget {
+  const _HintChip({super.key, required this.idea, required this.onTap});
+  final PlateIdea idea;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final f = foodById[idea.foodId]!;
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Container(
+        width: 176,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Color(lookOf(f.id).pantry.color), width: 2),
+        ),
+        child: Row(children: [
+          FoodSticker(f.id, size: 46),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('+ ${fmtG(idea.grams)} ${f.name.replaceAll(RegExp(r' \(.*\)'), '')}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, height: 1.15)),
+              Text(idea.reason, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: Theme.of(context).hintColor, height: 1.15)),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _IdeaCard extends StatelessWidget {
+  const _IdeaCard({required this.meal, required this.cost, required this.onUse});
+  final PlannedMeal meal;
+  final double cost;
+  final VoidCallback onUse;
   @override
   Widget build(BuildContext context) {
     final m = meal.macros;
-    final t = Theme.of(context).textTheme;
     return Card(
-      margin: const EdgeInsets.only(top: 12),
+      margin: const EdgeInsets.only(top: 10),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            DishPhoto(dish: meal.dish, size: 72),
-            const SizedBox(width: 12),
+          Row(children: [
+            DishPhoto(dish: meal.dish, size: 56),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(meal.slot.label.toUpperCase(), style: t.labelSmall?.copyWith(color: stepsColor, fontWeight: FontWeight.bold)),
-                Text(meal.dish.name, style: t.titleSmall),
+                Text(meal.dish.name, style: const TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 MacroPills(kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat),
-                const SizedBox(height: 2),
-                Text(tr('≈ ${fmtDh(mealCostDh(meal.ingredients))} · ${recipeFor(meal.dish).minutes} min'), style: t.bodySmall?.copyWith(color: Theme.of(context).hintColor)),
               ]),
             ),
           ]),
-          const SizedBox(height: 8),
-          Wrap(spacing: 6, runSpacing: 4, children: [
-            for (final i in meal.ingredients)
-              if (hasAlternatives(i.replaces ?? i.foodId) && !eaten)
-                ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: tr('Alternatives à ${(i.replacedFood ?? i.food).name}'),
-                  label: Text(
-                    i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : tr('${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})'),
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  avatar: i.aiReason != null
-                      ? const Icon(Icons.auto_awesome, size: 14, color: Color(0xFF7B61FF))
-                      : Icon(i.replaces == null ? Icons.swap_horiz : Icons.published_with_changes, size: 14, color: i.replaces == null ? null : brand),
-                  side: i.replaces == null ? null : BorderSide(color: brand),
-                  onPressed: () => onFood(i),
-                )
-              else
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(
-                    i.replaces == null ? '${fmtG(i.grams)} ${i.food.name}' : tr('${fmtG(i.grams)} ${i.food.name} (au lieu de ${i.replacedFood?.name})'),
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  avatar: i.aiReason != null
-                      ? const Icon(Icons.auto_awesome, size: 14, color: Color(0xFF7B61FF))
-                      : i.food.salty
-                          ? const Icon(Icons.grain, size: 14, color: Colors.orange)
-                          : null,
-                ),
-          ]),
-          // Ajouts du coach IA : pourquoi cet aliment est là.
+          const SizedBox(height: 6),
           for (final i in meal.ingredients.where((i) => i.aiReason != null))
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(tr('Ajouté par ton coach IA : ${fmtG(i.grams)} ${i.food.name}. ${i.aiReason}'), style: t.bodySmall?.copyWith(color: const Color(0xFF7B61FF))),
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(tr('Ajouté par ton coach IA : ${fmtG(i.grams)} ${i.food.name}. ${i.aiReason}'), style: const TextStyle(fontSize: 12, color: Color(0xFF7B61FF))),
             ),
-          if (!eaten && meal.ingredients.any((i) => hasAlternatives(i.replaces ?? i.foodId)))
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(tr('Un aliment introuvable ? Touche-le pour choisir une alternative.'), style: t.bodySmall?.copyWith(color: Theme.of(context).hintColor)),
-            ),
-          Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
-            TextButton.icon(
-              key: ValueKey('recipe_${meal.dish.id}'),
-              onPressed: () => openRecipeSheet(context, meal),
-              icon: const Icon(Icons.menu_book_outlined),
-              label: Text(tr('Recette')),
-            ),
-            TextButton.icon(onPressed: onSwap, icon: const Icon(Icons.swap_horiz), label: Text(tr('Remplacer'))),
-            eaten
-                ? Chip(avatar: Icon(Icons.check, color: Colors.green), label: Text(tr('Mangé')))
-                : FilledButton.tonalIcon(onPressed: onEaten, icon: const Icon(Icons.check), label: Text(tr('J\'ai mangé ça'))),
+          Wrap(spacing: 2, children: [
+            for (final i in meal.ingredients.where((i) => i.foodId != 'sel')) Tooltip(message: '${fmtG(i.grams)} ${i.food.name}', child: FoodSticker(i.foodId, size: 30)),
+          ]),
+          Text(tr('≈ ${fmtDh(cost)} · ${recipeFor(meal.dish).minutes} min'), style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+          Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+            TextButton(key: ValueKey('recipe_${meal.dish.id}'), onPressed: () => openRecipeSheet(context, meal), child: Text(tr('Recette'))),
+            FilledButton.tonal(key: ValueKey('idea-use-${meal.dish.id}'), onPressed: onUse, child: Text(tr('Dans mon assiette'), style: Theme.of(context).textTheme.labelLarge)),
           ]),
         ]),
       ),
@@ -320,99 +545,6 @@ class _MealCard extends StatelessWidget {
   }
 }
 
-/// Choix d'une alternative à un aliment. Renvoie (aliment choisi, pour tous les repas).
-class FoodAlternativesSheet extends StatefulWidget {
-  const FoodAlternativesSheet({super.key, required this.original, required this.grams, required this.current, required this.alternatives, this.permanent});
-  final Food original;
-  final double grams;
-  /// Aliment affiché actuellement dans le repas.
-  final String current;
-  final List<FoodAlternative> alternatives;
-  /// Remplaçant déjà choisi pour tous les repas.
-  final String? permanent;
-  @override
-  State<FoodAlternativesSheet> createState() => _FoodAlternativesSheetState();
-}
-
-class _FoodAlternativesSheetState extends State<FoodAlternativesSheet> {
-  late bool always = widget.permanent != null;
-
-  String _delta(double kcal) {
-    final d = kcal.round();
-    return d.abs() < 10 ? tr('mêmes calories') : '${d > 0 ? '+' : ''}$d kcal';
-  }
-
-  Widget _tile(FoodAlternative a) => ListTile(
-        selected: a.food.id == widget.current,
-        title: Text(a.food.name),
-        subtitle: Text([
-          fmtG(a.grams),
-          tr('P ${a.macros.protein.round()} · G ${a.macros.carbs.round()} · L ${a.macros.fat.round()}${a.macros.fiber >= 3 ? ' · fibres ${a.macros.fiber.round()}' : ''}'),
-          _delta(a.kcalDelta),
-          if (!a.sameGroup) '${sourceLabel(a.key)}, ${a.key.label}',
-          ?a.food.unit,
-        ].join(' · ')),
-        trailing: a.food.id == widget.current ? const Icon(Icons.check) : null,
-        onTap: () => Navigator.pop(context, (a.food.id, always)),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final o = widget.original;
-    final key = foodGroups[o.id]?.key;
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.75,
-      builder: (ctx, scroll) => ListView(controller: scroll, padding: const EdgeInsets.only(bottom: 24), children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(tr('Pas de ${o.name.toLowerCase()} ?'), style: t.titleMedium),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            tr('Choisis une alternative : la quantité est recalculée pour garder ${key?.label ?? 'les mêmes apports'} que ${fmtG(widget.grams)} de ${o.name.toLowerCase()}. '
-            'Seuls les aliments compatibles avec ta santé et tes allergies sont proposés.'),
-            style: t.bodySmall,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: SegmentedButton<bool>(
-            segments: [
-              ButtonSegment(value: false, label: Text(tr('Ce repas')), icon: Icon(Icons.today)),
-              ButtonSegment(value: true, label: Text(tr('Tous mes repas')), icon: Icon(Icons.repeat)),
-            ],
-            selected: {always},
-            onSelectionChanged: (v) => setState(() => always = v.first),
-          ),
-        ),
-        if (widget.current != o.id || (always && widget.permanent != null))
-          ListTile(
-            leading: const Icon(Icons.undo),
-            title: Text(tr('Revenir à ${o.name}')),
-            subtitle: Text(tr('${fmtG(widget.grams)} · ${macrosOf(o, widget.grams).kcal.round()} kcal')),
-            onTap: () => Navigator.pop(context, (o.id, always)),
-          ),
-        if (widget.alternatives.isEmpty)
-          Padding(padding: const EdgeInsets.all(16), child: Text(tr('Aucune alternative compatible avec ton profil. Demande à ton Coach IA.'))),
-        for (final a in widget.alternatives.where((a) => a.sameGroup)) _tile(a),
-        if (widget.alternatives.any((a) => !a.sameGroup)) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Text(tr('Produits du commerce marocain'), style: t.titleSmall),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
-            child: Text(tr('Même apport en protéines, glucides, lipides ou fibres. Valeurs moyennes : vérifie l\'étiquette.'), style: t.bodySmall),
-          ),
-          for (final a in widget.alternatives.where((a) => !a.sameGroup)) _tile(a),
-        ],
-      ]),
-    );
-  }
-}
 
 class FoodPicker extends StatefulWidget {
   const FoodPicker({super.key, required this.client, required this.date});

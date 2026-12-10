@@ -138,8 +138,12 @@ void main() {
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
     await tester.pumpAndSettle();
     expect(fake.profiles['client1']!['foodBudgetDh'], 50);
-    expect(find.text('Budget repas : 50 DH par jour'), findsOneWidget);
+    expect(find.textContaining('sur 50 DH par jour'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('plate-idea')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plate-idea')));
+    await tester.pumpAndSettle();
     final btn = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('recipe_')).first;
     await tester.ensureVisible(btn);
     await tester.pumpAndSettle();
