@@ -369,5 +369,61 @@
   "name": "Treadmill",
   "meta": "",
   "video": "/media/ex/treadmill.mp4"
+ },
+ "nuque_isometrique": {
+  "slug": "isometric-neck-hold-front-and-back",
+  "match": "exact",
+  "name": "Isometric Neck Hold (Front and Back)",
+  "meta": "",
+  "video": "/media/ex/isometric_neck_exercise_front_and_back.mp4"
+ },
+ "chat_vache": {
+  "slug": "cat-stretch",
+  "match": "exact",
+  "name": "Cat Stretch",
+  "meta": "",
+  "video": "/media/ex/cat_stretch.mp4"
+ },
+ "posture_enfant": {
+  "slug": "childs-pose",
+  "match": "exact",
+  "name": "Child's Pose",
+  "meta": "",
+  "video": "/media/ex/childs_pose.mp4"
+ },
+ "etirement_psoas": {
+  "slug": "kneeling-hip-flexor-stretch",
+  "match": "exact",
+  "name": "Kneeling Hip Flexor Stretch",
+  "meta": "",
+  "video": "/media/ex/kneeling_hip_flexor.mp4"
+ },
+ "etirement_ischios": {
+  "slug": "hamstring-stretch",
+  "match": "exact",
+  "name": "Hamstring Stretch",
+  "meta": "",
+  "video": "/media/ex/hamstring_stretch.mp4"
+ },
+ "coquillage": {
+  "slug": "clamshell",
+  "match": "exact",
+  "name": "Clamshell",
+  "meta": "",
+  "video": "/media/ex/clamshell.mp4"
+ },
+ "gainage_lateral": {
+  "slug": "side-plank",
+  "match": "exact",
+  "name": "Side Plank",
+  "meta": "",
+  "video": "/media/ex/side_plank.mp4"
+ },
+ "cercles_bras": {
+  "slug": "arm-circles",
+  "match": "exact",
+  "name": "Arm Circles",
+  "meta": "",
+  "video": "/media/ex/arm_circles.mp4"
  }
 }

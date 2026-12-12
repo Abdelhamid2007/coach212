@@ -751,6 +751,15 @@ class ClientData extends ChangeNotifier {
     if (swaps[original] != kept) await setSwap(original, kept);
   }
 
+  /// Séance de posture finie : notée dans le journal du jour (clé `posture`), à part des séances du programme
+  /// (la séance du jour n'est pas cochée). Sans réseau, la journée est gardée et renvoyée au retour du réseau.
+  Future<void> savePosture(DateTime date, String program, {required int minutes, required int sets}) async {
+    final list = [...(dayLog(isoDate(date))['posture'] as List? ?? const [])];
+    list.add({'program': program, 'min': minutes, 'sets': sets});
+    Sounds.play(Sfx.celebrate);
+    await updateDayLog(date, {'posture': list});
+  }
+
   /// Séances finies sans réseau : gardées sur le téléphone puis envoyées au retour du réseau.
   static const kPendingSessions = 'coach212_pending_sessions';
 
@@ -832,6 +841,7 @@ class ClientData extends ChangeNotifier {
     await api.resetAllData();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(kSessionDraftPref);
+    await prefs.remove(kPostureDraftPref);
     final pending = prefs.getStringList(kPendingSessions) ?? [];
     await prefs.setStringList(kPendingSessions, [
       for (final raw in pending)
@@ -858,6 +868,8 @@ class ClientData extends ChangeNotifier {
 
   /// Séance en cours gardée sur le téléphone (voir training_tab.dart).
   static const kSessionDraftPref = 'coach212_session_draft';
+  /// Séance de posture en cours (à part : elle n'écrase pas la séance du programme laissée en cours).
+  static const kPostureDraftPref = 'coach212_posture_draft';
 
   Future<void> saveProfile(Profile p) async {
     profile = p;
