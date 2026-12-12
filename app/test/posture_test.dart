@@ -5,7 +5,10 @@ import 'package:coach212/core/models.dart';
 import 'package:coach212/core/posture.dart';
 import 'package:coach212/core/training.dart';
 import 'package:coach212/ui/client/scan.dart';
+import 'package:coach212/ui/client/training_tab.dart';
 import 'package:coach212/ui/exercise_animation.dart';
+import 'package:coach212/services/api.dart';
+import 'package:coach212/services/session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,7 +32,7 @@ void main() {
       }
     });
 
-    test('les exercices de posture ne vont jamais dans les séances générées', () {
+    test('séances générées : 2 exercices de posture au début, après l\'échauffement', () {
       final posture = {for (final e in exercises.where((e) => e.muscle == Muscle.posture)) e.id};
       expect(posture, hasLength(17));
       for (final place in TrainingPlace.values) {
@@ -39,11 +42,26 @@ void main() {
               ..place = place
               ..trainingDaysPerWeek = days;
             for (final w in generateProgram(p, split: split).workouts) {
-              expect(w.exercises.map((e) => e.exerciseId).toSet().intersection(posture), isEmpty, reason: '$place $split $days ${w.name}');
+              final ids = w.exercises.map((e) => e.exerciseId).toList();
+              final at = [for (var i = 0; i < ids.length; i++) if (posture.contains(ids[i])) i];
+              expect(at, hasLength(2), reason: '$place $split $days ${w.name}');
+              // Juste au début, ou juste après l'échauffement cardio.
+              final start = w.exercises.first.exercise.muscle == Muscle.cardio ? 1 : 0;
+              expect(at, [start, start + 1], reason: '$place $split $days ${w.name} $ids');
             }
           }
         }
       }
+    });
+
+    test('posture de la séance selon la séance et le profil', () {
+      final p = Profile()..trainingDaysPerWeek = 4..place = TrainingPlace.salle;
+      final prog = generateProgram(p, split: TrainingSplit.upperLower);
+      List<String> postureOf(Workout w) => [for (final e in w.exercises) if (e.exercise.muscle == Muscle.posture) e.exerciseId];
+      expect(postureOf(prog.workouts[0]), ['anges_mur', 'chat_vache']); // haut du corps
+      expect(postureOf(prog.workouts[1]), ['etirement_psoas', 'bascule_bassin']); // bas du corps
+      p.lifestyle = Lifestyle(workType: WorkType.assis);
+      expect(postureOf(generateProgram(p, split: TrainingSplit.upperLower).workouts[0]), ['menton_rentre', 'serrer_omoplates']);
     });
 
     test('remplacer un exercice de posture propose un geste proche, sans matériel', () {
@@ -126,5 +144,19 @@ void main() {
     await tester.scrollUntilVisible(find.byKey(const ValueKey('posture_week')), -300);
     expect(find.byKey(const ValueKey('posture_week')), findsOneWidget);
     expect(find.textContaining('1 séance de posture'), findsOneWidget);
+  });
+
+  testWidgets('séance de muscu : les exercices de posture n\'ont ni charge ni record', (tester) async {
+    final fake = FakeBackend()..addUser('client1', 'client');
+    fake.currentUser = 'client1';
+    final client = ClientData(Api(client: fake.client, baseUrl: 'http://api'), 'client1');
+    final workout = Workout('Haut du corps', [ProgramExercise('anges_mur', 2, '10', 20), ProgramExercise('pompes', 2, '8-12', 60)]);
+    await tester.pumpWidget(MaterialApp(home: LiveSession(client: client, date: DateTime(2026, 12, 12), workout: workout)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('kg_0_0')), findsNothing);
+    expect(find.byKey(const ValueKey('kg_1_0')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('done_0_0')));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.emoji_events), findsNothing);
   });
 }

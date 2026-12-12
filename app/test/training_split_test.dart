@@ -17,7 +17,9 @@ Profile homme({TrainingPlace place = TrainingPlace.salle, int days = 4, List<Equ
   ..equipment = eq
   ..trainingDaysPerWeek = days;
 
-Set<Muscle> muscles(Workout w) => {for (final e in w.exercises) e.exercise.muscle};
+/// Muscles travaillés (sans les 2 exercices de posture du début de séance).
+Set<Muscle> muscles(Workout w) => {for (final e in w.exercises) if (e.exercise.muscle != Muscle.posture) e.exercise.muscle};
+String firstStrength(Workout w) => w.exercises.firstWhere((e) => e.exercise.muscle != Muscle.posture).exerciseId;
 
 void main() {
   group('Systèmes d\'entraînement', () {
@@ -41,7 +43,7 @@ void main() {
       // 6 séances par semaine : variantes A et B avec d'autres exercices.
       final six = generateProgram(homme(days: 6), split: TrainingSplit.ppl);
       expect(six.workouts.map((w) => w.name), ['Poussée A', 'Tirage A', 'Jambes A', 'Poussée B', 'Tirage B', 'Jambes B']);
-      expect(six.workouts[0].exercises.first.exerciseId, isNot(six.workouts[3].exercises.first.exerciseId));
+      expect(firstStrength(six.workouts[0]), isNot(firstStrength(six.workouts[3])));
     });
 
     test('Push / Pull / Legs + Bras', () {

@@ -319,11 +319,14 @@ class _LiveSessionState extends State<LiveSession> {
 
   bool get posture => widget.postureProgram != null;
 
+  /// Exercice sans charge ni record : séance de posture, ou exercice de posture placé dans une séance de muscu.
+  bool _bodyOnly(int i) => posture || items[i].exercise.muscle == Muscle.posture;
+
   /// Posture : ni dernière perf ni records (mouvements de mobilité, pas de charge).
   List<ExercisePerf> _history(String exerciseId) => posture ? <ExercisePerf>[] : exerciseHistory(widget.client.sessions, exerciseId);
 
   Suggestion? _suggest(int i) {
-    if (posture) return null;
+    if (_bodyOnly(i)) return null;
     final s = suggestForSession(items[i], history[i].lastOrNull, widget.client.aiLoads[items[i].exerciseId]);
     // Mauvaise nuit : charge proposée allégée (-10 % ou -20 %).
     final factor = widget.client.appliedRecovery(widget.date)?.loadFactor ?? 1;
@@ -493,7 +496,7 @@ class _LiveSessionState extends State<LiveSession> {
   /// Pré-remplit chaque série avec la proposition (ou la dernière performance) : il suffit de cocher.
   void _prefill(int i) {
     if (items[i].duration != null) return;
-    if (posture) {
+    if (_bodyOnly(i)) {
       for (final s in sets[i]) {
         s.reps.text = s.lastReps = '${repCount(items[i].reps)}';
       }
@@ -566,10 +569,10 @@ class _LiveSessionState extends State<LiveSession> {
     if (countdown != null && phase == _Phase.work && timerItem == i && timerSet == j) _stopTimer();
     setState(() {
       entry.done = v;
-      entry.record = v && timed == null && !posture ? _recordsBefore(i, j).beatenBy(entry.log) : null;
+      entry.record = v && timed == null && !_bodyOnly(i) ? _recordsBefore(i, j).beatenBy(entry.log) : null;
       // Les séries suivantes se comparent au nouveau record.
       for (var k = j + 1; k < sets[i].length; k++) {
-        if (sets[i][k].done && timed == null && !posture) sets[i][k].record = _recordsBefore(i, k).beatenBy(sets[i][k].log);
+        if (sets[i][k].done && timed == null && !_bodyOnly(i)) sets[i][k].record = _recordsBefore(i, k).beatenBy(sets[i][k].log);
       }
     });
     if (v && entry.record != null) {
@@ -1078,7 +1081,7 @@ class _LiveSessionState extends State<LiveSession> {
               if (items[i].duration != null)
                 Expanded(child: _timedCell(i, j))
               else ...[
-                if (!posture) ...[
+                if (!_bodyOnly(i)) ...[
                 Expanded(
                   child: TextField(
                     key: ValueKey('kg_${i}_$j'),

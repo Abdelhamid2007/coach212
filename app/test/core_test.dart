@@ -284,14 +284,17 @@ void main() {
       final p = homme()..place = TrainingPlace.salle..trainingDaysPerWeek = 4..goal = Goal.force;
       final prog = generateProgram(p);
       expect(prog.workouts.length, 4);
-      expect(prog.workouts.first.exercises.first.reps, '3-5');
+      // Après les 2 exercices de posture du début de séance.
+      final strength = prog.workouts.first.exercises.where((e) => e.exercise.muscle != Muscle.posture);
+      expect(strength.first.reps, '3-5');
     });
     test('séance adaptée au jeûne', () {
       final p = homme()..place = TrainingPlace.salle..goal = Goal.force;
       final w = generateProgram(p).workouts.first;
       final a = adaptWorkoutForDay(w, DayContext(mode: DayMode.jeune, fasting: true));
-      expect(a.exercises.first.sets, w.exercises.first.sets - 1);
-      expect(a.exercises.first.reps, '6-8');
+      final i = w.exercises.indexWhere((e) => e.exercise.muscle != Muscle.posture);
+      expect(a.exercises[i].sets, w.exercises[i].sets - 1);
+      expect(a.exercises[i].reps, '6-8');
     });
     test('1RM', () => expect(estimated1RM(100, 5), closeTo(116.7, 0.1)));
   });
