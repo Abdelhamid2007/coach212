@@ -1,4 +1,5 @@
 import 'package:coach212/core/alternatives.dart';
+import 'package:coach212/core/exercise_anim.dart';
 import 'package:coach212/core/lifestyle.dart';
 import 'package:coach212/core/models.dart';
 import 'package:coach212/core/posture.dart';
@@ -22,6 +23,7 @@ void main() {
         expect(p.workout.exercises.length, inInclusiveRange(4, 8), reason: p.id);
         for (final e in p.workout.exercises) {
           expect(e.exercise.equipment, isEmpty, reason: '${p.id} ${e.exerciseId}');
+          expect(hasAnimation(e.exerciseId), isTrue, reason: 'animation locale : ${e.exerciseId}');
         }
         expect(p.minutes, inInclusiveRange(4, 15), reason: '${p.id} : ${p.minutes} min');
       }

@@ -37,7 +37,7 @@ const posturePrograms = <PostureProgram>[
       'Assouplir le haut du dos et renforcer les muscles qui le redressent.', [
     ('cercles_bras', 1, '30 s', 0, 'Échauffement'),
     ('chat_vache', 2, '8', 20, ''),
-    ('extension_thoracique', 2, '10', 30, ''),
+    ('chien_tete_bas', 2, '30 s', 20, 'Pousse le sol, dos long'),
     ('ytw_sol', 2, '6', 45, ''),
     ('superman', 2, '10', 45, 'Regard vers le sol, nuque longue'),
     ('posture_enfant', 1, '45 s', 0, 'Retour au calme'),
@@ -45,7 +45,7 @@ const posturePrograms = <PostureProgram>[
   PostureProgram('epaules_avant', 'Épaules en avant', 'Épaules enroulées vers l\'avant, poitrine fermée.',
       'Ouvrir la poitrine et renforcer le haut du dos pour ramener les épaules.', [
     ('cercles_bras', 1, '30 s', 0, 'Échauffement'),
-    ('etirement_pecs_porte', 2, '30 s', 15, _side),
+    ('planche_inversee', 2, '20 s', 30, 'Poitrine ouverte, omoplates serrées'),
     ('serrer_omoplates', 2, '10', 30, ''),
     ('anges_mur', 2, '10', 45, ''),
     ('livre_ouvert', 2, '8', 20, _side),
@@ -72,7 +72,7 @@ const posturePrograms = <PostureProgram>[
       'Une routine courte qui remet tout en place, à faire même en tenue de travail.', [
     ('menton_rentre', 2, '10', 20, ''),
     ('serrer_omoplates', 2, '10', 20, ''),
-    ('etirement_pecs_porte', 1, '30 s', 0, ''),
+    ('chien_tete_bas', 1, '30 s', 0, ''),
     ('chat_vache', 1, '8', 0, ''),
     ('etirement_psoas', 2, '30 s', 10, _side),
     ('gainage_lateral', 2, '20 s', 30, _side),

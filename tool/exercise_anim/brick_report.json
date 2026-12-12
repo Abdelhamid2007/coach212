@@ -425,5 +425,68 @@
   "name": "Arm Circles",
   "meta": "",
   "video": "/media/ex/arm_circles.mp4"
+ },
+ "menton_rentre": {
+  "slug": "isometric-neck-hold-front-and-back",
+  "match": "proche",
+  "name": "Isometric Neck Hold (Front and Back)",
+  "meta": "",
+  "video": "/media/ex/isometric_neck_exercise_front_and_back.mp4"
+ },
+ "etirement_trapezes": {
+  "slug": "isometric-neck-hold-sides",
+  "match": "proche",
+  "name": "Isometric Neck Hold (Sides)",
+  "meta": "",
+  "video": "/media/ex/isometric_neck_exercise_sides.mp4"
+ },
+ "anges_mur": {
+  "slug": "cable-y-raise",
+  "match": "proche",
+  "name": "Cable Y Raise",
+  "meta": "",
+  "video": "/media/ex/cable_y_raise.mp4"
+ },
+ "ytw_sol": {
+  "slug": "dumbbell-chest-supported-y-raise",
+  "match": "proche",
+  "name": "Dumbbell Chest Supported Y Raise",
+  "meta": "",
+  "video": "/media/ex/dumbbell_chest_supported_y_raise.mp4"
+ },
+ "serrer_omoplates": {
+  "slug": "band-pull-apart",
+  "match": "proche",
+  "name": "Band Pull Apart",
+  "meta": "",
+  "video": "/media/ex/band_pull_apart.mp4"
+ },
+ "planche_inversee": {
+  "slug": "reverse-plank",
+  "match": "proche",
+  "name": "Reverse Plank",
+  "meta": "",
+  "video": "/media/ex/reverse_plank.mp4"
+ },
+ "chien_tete_bas": {
+  "slug": "yoga",
+  "match": "proche",
+  "name": "Yoga",
+  "meta": "",
+  "video": "/media/ex/yoga.mp4"
+ },
+ "livre_ouvert": {
+  "slug": "dumbbell-side-lying-external-rotation",
+  "match": "proche",
+  "name": "Dumbbell Side Lying External Rotation",
+  "meta": "",
+  "video": "/media/ex/external_rotation.mp4"
+ },
+ "bascule_bassin": {
+  "slug": "glute-bridge",
+  "match": "proche",
+  "name": "Glute Bridge",
+  "meta": "",
+  "video": "/media/ex/glute_bridge.mp4"
  }
 }
