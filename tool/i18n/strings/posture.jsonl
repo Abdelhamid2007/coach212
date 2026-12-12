@@ -10,10 +10,6 @@
 {"fr": "Sur le ventre, front sur une serviette : lève les bras en Y, puis en T, puis en W en serrant les omoplates, 2 s en haut.", "ar": "على البطن والجبهة على منشفة: ارفع الذراعين على شكل Y ثم T ثم W مع ضم لوحي الكتف، 2 ث في الأعلى.", "en": "Face down, forehead on a towel: lift your arms in a Y, then a T, then a W, squeezing your shoulder blades, 2 s at the top."}
 {"fr": "Serrer les omoplates", "ar": "ضم لوحي الكتف", "en": "Shoulder blade squeeze"}
 {"fr": "Assis ou debout bien droit : tire les omoplates en arrière et vers le bas, tiens 5 s, sans hausser les épaules.", "ar": "جالساً أو واقفاً باستقامة: اسحب لوحي الكتف للخلف وللأسفل، اثبت 5 ث، دون رفع الكتفين.", "en": "Sitting or standing tall: pull your shoulder blades back and down, hold 5 s, without shrugging."}
-{"fr": "Étirement des pectoraux contre une porte", "ar": "تمطيط الصدر على إطار الباب", "en": "Doorway chest stretch"}
-{"fr": "Avant-bras sur l'encadrement, coude à hauteur d'épaule : avance doucement le buste jusqu'à sentir l'étirement.", "ar": "الساعد على إطار الباب والمرفق بمستوى الكتف: تقدّم بالجذع ببطء حتى تشعر بالتمدد.", "en": "Forearm on the door frame, elbow at shoulder height: gently lean your chest forward until you feel the stretch."}
-{"fr": "Extension du haut du dos sur une chaise", "ar": "بسط أعلى الظهر على كرسي", "en": "Upper back extension over a chair"}
-{"fr": "Assis, haut du dos contre le dossier, mains derrière la tête : penche-toi en arrière au-dessus du dossier, puis reviens.", "ar": "جالساً وأعلى الظهر على مسند الكرسي واليدان خلف الرأس: مِل للخلف فوق المسند ثم عُد.", "en": "Seated, upper back against the backrest, hands behind your head: lean back over the backrest, then return."}
 {"fr": "Livre ouvert (rotation du haut du dos)", "ar": "الكتاب المفتوح (تدوير أعلى الظهر)", "en": "Open book (upper back rotation)"}
 {"fr": "Couché sur le côté, genoux pliés : ouvre le bras du dessus vers l'arrière en suivant la main du regard.", "ar": "مستلقياً على جنبك والركبتان مثنيتان: افتح الذراع العلوية للخلف وتابع اليد بنظرك.", "en": "Lying on your side, knees bent: open your top arm behind you, following your hand with your eyes."}
 {"fr": "Chat-vache", "ar": "القطة والبقرة", "en": "Cat-cow"}
@@ -74,3 +70,9 @@
 {"fr": "Aucune série cochée. Même 5 minutes comptent : reviens quand tu veux.", "ar": "لم تُحدَّد أي مجموعة. حتى 5 دقائق مهمة: عُد متى شئت.", "en": "No sets checked. Even 5 minutes count: come back whenever you like."}
 {"fr": "Séance de posture complète, bravo ! Fais-la 3 à 5 fois par semaine : les effets se voient en 4 à 6 semaines.", "ar": "حصة القوام كاملة، أحسنت! كرّرها 3 إلى 5 مرات في الأسبوع: تظهر النتائج بعد 4 إلى 6 أسابيع.", "en": "Full posture session, well done! Do it 3 to 5 times a week: results show in 4 to 6 weeks."}
 {"fr": "Bien joué : {} séries sur {}. La régularité compte plus que la durée.", "ar": "أحسنت: {0} مجموعات من {1}. الانتظام أهم من المدة.", "en": "Well done: {0} of {1} sets. Consistency matters more than duration."}
+{"fr": "Planche inversée", "ar": "البلانك المعكوس", "en": "Reverse plank"}
+{"fr": "Assis, mains au sol derrière les hanches, doigts vers les pieds : monte le bassin, ouvre la poitrine et serre les omoplates.", "ar": "جالساً واليدان على الأرض خلف الوركين والأصابع نحو القدمين: ارفع الحوض وافتح الصدر واضمم لوحي الكتف.", "en": "Seated, hands on the floor behind your hips, fingers toward your feet: lift your hips, open your chest and squeeze your shoulder blades."}
+{"fr": "Chien tête en bas", "ar": "وضعية الكلب المقلوب", "en": "Downward dog"}
+{"fr": "Mains et pieds au sol, bassin haut : pousse le sol, allonge le dos et laisse la tête entre les bras.", "ar": "اليدان والقدمان على الأرض والحوض مرتفع: ادفع الأرض ومدّد ظهرك واترك الرأس بين الذراعين.", "en": "Hands and feet on the floor, hips high: push the floor away, lengthen your back and let your head hang between your arms."}
+{"fr": "Pousse le sol, dos long", "ar": "ادفع الأرض والظهر ممدود", "en": "Push the floor away, long back"}
+{"fr": "Poitrine ouverte, omoplates serrées", "ar": "صدر مفتوح ولوحا الكتف مضمومان", "en": "Chest open, shoulder blades squeezed"}

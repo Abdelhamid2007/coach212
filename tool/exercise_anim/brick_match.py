@@ -74,6 +74,16 @@ WANTED = {
     'coquillage': ['Clamshell'],
     'gainage_lateral': ['Side Plank'],
     'cercles_bras': ['Arm Circles'],
+    # Posture, mouvement proche (pas de fiche exacte chez Brick).
+    'menton_rentre': ['Isometric Neck Hold Front and Back'],
+    'etirement_trapezes': ['Isometric Neck Hold Sides'],
+    'anges_mur': ['Cable Y Raise'],
+    'ytw_sol': ['Dumbbell Chest Supported Y Raise'],
+    'serrer_omoplates': ['Band Pull Apart'],
+    'planche_inversee': ['Reverse Plank'],
+    'chien_tete_bas': ['Yoga'],
+    'livre_ouvert': ['Dumbbell Side Lying External Rotation'],
+    'bascule_bassin': ['Glute Bridge'],
 }
 
 

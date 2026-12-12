@@ -101,10 +101,10 @@ const exercises = <Exercise>[
       howTo: 'Sur le ventre, front sur une serviette : lève les bras en Y, puis en T, puis en W en serrant les omoplates, 2 s en haut.'),
   Exercise('serrer_omoplates', 'Serrer les omoplates', Muscle.posture, {},
       howTo: 'Assis ou debout bien droit : tire les omoplates en arrière et vers le bas, tiens 5 s, sans hausser les épaules.'),
-  Exercise('etirement_pecs_porte', 'Étirement des pectoraux contre une porte', Muscle.posture, {},
-      howTo: 'Avant-bras sur l\'encadrement, coude à hauteur d\'épaule : avance doucement le buste jusqu\'à sentir l\'étirement.'),
-  Exercise('extension_thoracique', 'Extension du haut du dos sur une chaise', Muscle.posture, {},
-      howTo: 'Assis, haut du dos contre le dossier, mains derrière la tête : penche-toi en arrière au-dessus du dossier, puis reviens.'),
+  Exercise('planche_inversee', 'Planche inversée', Muscle.posture, {},
+      howTo: 'Assis, mains au sol derrière les hanches, doigts vers les pieds : monte le bassin, ouvre la poitrine et serre les omoplates.'),
+  Exercise('chien_tete_bas', 'Chien tête en bas', Muscle.posture, {},
+      howTo: 'Mains et pieds au sol, bassin haut : pousse le sol, allonge le dos et laisse la tête entre les bras.'),
   Exercise('livre_ouvert', 'Livre ouvert (rotation du haut du dos)', Muscle.posture, {},
       howTo: 'Couché sur le côté, genoux pliés : ouvre le bras du dessus vers l\'arrière en suivant la main du regard.'),
   Exercise('chat_vache', 'Chat-vache', Muscle.posture, {},
@@ -180,13 +180,13 @@ const exerciseVideos = <String, String>{
 const exercisesAwaitingVideo = {
   'oiseau', 'leg_curl_glisse',
   // Posture : vidéos à chercher avec le workflow « Shorts anatomiques ».
-  'menton_rentre', 'nuque_isometrique', 'etirement_trapezes', 'anges_mur', 'ytw_sol', 'serrer_omoplates', 'etirement_pecs_porte',
-  'extension_thoracique', 'livre_ouvert', 'chat_vache', 'posture_enfant', 'etirement_psoas', 'bascule_bassin', 'etirement_ischios',
+  'menton_rentre', 'nuque_isometrique', 'etirement_trapezes', 'anges_mur', 'ytw_sol', 'serrer_omoplates', 'planche_inversee',
+  'chien_tete_bas', 'livre_ouvert', 'chat_vache', 'posture_enfant', 'etirement_psoas', 'bascule_bassin', 'etirement_ischios',
   'coquillage', 'gainage_lateral', 'cercles_bras',
 };
 
 /// Anciens exercices retirés du catalogue, remplacés par un équivalent (programmes déjà enregistrés).
-const retiredExercises = {'pike_sureleve': 'pike_pushup'};
+const retiredExercises = {'pike_sureleve': 'pike_pushup', 'etirement_pecs_porte': 'planche_inversee', 'extension_thoracique': 'chien_tete_bas'};
 
 final exerciseById = {for (final e in exercises) e.id: e};
 

@@ -66,14 +66,20 @@ const exercisesWithAnimation = <String>{
   'coquillage',
   'gainage_lateral',
   'cercles_bras',
+  // Posture, mouvement proche : même position ou mêmes muscles (pas de fiche exacte chez Brick).
+  'menton_rentre',
+  'etirement_trapezes',
+  'anges_mur',
+  'ytw_sol',
+  'serrer_omoplates',
+  'planche_inversee',
+  'chien_tete_bas',
+  'livre_ouvert',
+  'bascule_bassin',
 };
 
 /// Exercices sans animation (on garde la vidéo YouTube).
-const exercisesWithoutAnimation = <String>{
-  // Posture : pas de fiche Brick pour ces mouvements.
-  'menton_rentre', 'etirement_trapezes', 'anges_mur', 'ytw_sol', 'serrer_omoplates', 'etirement_pecs_porte',
-  'extension_thoracique', 'livre_ouvert', 'bascule_bassin',
-};
+const exercisesWithoutAnimation = <String>{};
 
 bool hasAnimation(String exerciseId) => exercisesWithAnimation.contains(exerciseId);
 
