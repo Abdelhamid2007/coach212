@@ -1,6 +1,7 @@
 // Bibliothèque d'exercices et génération de programmes selon l'objectif, le niveau et le matériel.
 import 'package:coach212/l10n/l10n.dart';
 import 'exercise_shorts.dart';
+import 'lifestyle.dart';
 import 'models.dart';
 
 export 'exercise_shorts.dart' show exerciseShorts;
@@ -477,6 +478,8 @@ ProgramExercise _prescribe(Exercise ex, Profile p) {
   return ProgramExercise(ex.id, ex.muscle == Muscle.cardio ? 1 : s.sets, reps, s.rest);
 }
 
+const _postureNote = 'Posture : 2 exercices courts en début de séance (dos, épaules, nuque ou bassin selon la séance).';
+
 bool _addsCardio(Profile p) => p.goal == Goal.perteGras || p.goal == Goal.seche || p.goal == Goal.endurance;
 
 ProgramExercise _finisher(Set<Equipment> eq) =>
@@ -513,6 +516,31 @@ List<ProgramExercise> _withCardio(List<ProgramExercise> list, Profile p, Set<Equ
         : ProgramExercise(home, rounds, '20 s', 40, note: 'Fractionné : 20 s à fond, puis 40 s de récupération (temps de repos)');
   }
   return [warmup, ...strength, finish];
+}
+
+/// Exercices de posture placés en début de séance (après l'échauffement cardio), 2 par séance :
+/// bassin et hanches les jours de jambes, sinon nuque et omoplates pour qui travaille assis, sinon haut du dos.
+List<String> posturePicks(List<ProgramExercise> list, Profile p) {
+  const lowerBody = {Muscle.quadriceps, Muscle.ischios, Muscle.fessiers, Muscle.mollets};
+  final strength = list.where((e) => e.exercise.muscle != Muscle.cardio && e.exercise.muscle != Muscle.posture).toList();
+  final lower = strength.where((e) => lowerBody.contains(e.exercise.muscle)).length * 2 > strength.length;
+  if (lower) return const ['etirement_psoas', 'bascule_bassin'];
+  if (p.lifestyle?.workType == WorkType.assis) return const ['menton_rentre', 'serrer_omoplates'];
+  return const ['anges_mur', 'chat_vache'];
+}
+
+const _postureReps = {'etirement_psoas': '30 s', 'chat_vache': '8'};
+
+/// Ajoute la posture au début de la séance, juste après l'échauffement cardio s'il y en a un.
+List<ProgramExercise> _withPosture(List<ProgramExercise> list, Profile p) {
+  final posture = [
+    for (final id in posturePicks(list, p))
+      if (!list.any((e) => e.exerciseId == id))
+        ProgramExercise(id, 2, _postureReps[id] ?? '10', 20,
+            note: id == 'etirement_psoas' ? 'Posture : un côté puis l\'autre' : 'Posture : avant la muscu'),
+  ];
+  final at = list.isNotEmpty && list.first.exercise.muscle == Muscle.cardio ? 1 : 0;
+  return [...list.take(at), ...posture, ...list.skip(at)];
 }
 
 /// Notes du programme sur le cardio choisi.
@@ -563,12 +591,13 @@ Program _generateSplit(Profile p, TrainingSplit split) {
       }
     }
     earlier.addAll(used);
-    workouts.add(Workout(name, _withCardio(list, p, eq)));
+    workouts.add(Workout(name, _withPosture(_withCardio(list, p, eq), p)));
   }
   final notes = [
     if (plan.length > days)
       'Cycle de ${plan.length} séances pour $days séance${days > 1 ? 's' : ''} par semaine : les séances s\'enchaînent dans l\'ordre, d\'une semaine à l\'autre.',
     if (limited) 'Matériel limité : certaines séances sont complétées par du gainage et du poids du corps.',
+    _postureNote,
     ..._profileNotes(p),
     ..._cardioNotes(p),
   ].join('\n');
@@ -617,10 +646,10 @@ Program _generateAuto(Profile p) {
       final reps = ex.id == 'gainage' ? '30-45 s' : (ex.muscle == Muscle.cardio ? '10 min' : s.reps);
       list.add(ProgramExercise(ex.id, ex.muscle == Muscle.cardio ? 1 : s.sets, reps, s.rest));
     }
-    workouts.add(Workout(name, _withCardio(list, p, eq)));
+    workouts.add(Workout(name, _withPosture(_withCardio(list, p, eq), p)));
   }
   return Program('Programme ${p.goal.labelFr.toLowerCase()} · $days j/sem.', workouts,
-      notes: [..._profileNotes(p), ..._cardioNotes(p)].join('\n'), split: TrainingSplit.auto);
+      notes: [..._profileNotes(p), ..._cardioNotes(p), _postureNote].join('\n'), split: TrainingSplit.auto);
 }
 
 /// Adapte une séance au jour : jeûne = volume réduit d'environ 30 %, pas de séries lourdes.
