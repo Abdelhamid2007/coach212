@@ -57,10 +57,23 @@ const exercisesWithAnimation = <String>{
   'mountain_climbers',
   'velo',
   'tapis',
+  // Posture
+  'nuque_isometrique',
+  'chat_vache',
+  'posture_enfant',
+  'etirement_psoas',
+  'etirement_ischios',
+  'coquillage',
+  'gainage_lateral',
+  'cercles_bras',
 };
 
 /// Exercices sans animation (on garde la vidéo YouTube).
-const exercisesWithoutAnimation = <String>{};
+const exercisesWithoutAnimation = <String>{
+  // Posture : pas de fiche Brick pour ces mouvements.
+  'menton_rentre', 'etirement_trapezes', 'anges_mur', 'ytw_sol', 'serrer_omoplates', 'etirement_pecs_porte',
+  'extension_thoracique', 'livre_ouvert', 'bascule_bassin',
+};
 
 bool hasAnimation(String exerciseId) => exercisesWithAnimation.contains(exerciseId);
 

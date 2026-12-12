@@ -65,6 +65,15 @@ WANTED = {
     'mountain_climbers': ['Mountain Climber', 'Mountain Climbers'],
     'velo': ['Stationary Bike', 'Exercise Bike', 'Elliptical'],
     'tapis': ['Treadmill', 'Incline Treadmill Walk', 'Treadmill Walk'],
+    # Posture
+    'nuque_isometrique': ['Isometric Neck Hold Front and Back'],
+    'chat_vache': ['Cat Stretch', 'Cat Cow'],
+    'posture_enfant': ["Child's Pose", 'Childs Pose'],
+    'etirement_psoas': ['Kneeling Hip Flexor Stretch'],
+    'etirement_ischios': ['Hamstring Stretch'],
+    'coquillage': ['Clamshell'],
+    'gainage_lateral': ['Side Plank'],
+    'cercles_bras': ['Arm Circles'],
 }
 
 

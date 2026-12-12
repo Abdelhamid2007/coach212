@@ -5,7 +5,8 @@ import 'models.dart';
 
 export 'exercise_shorts.dart' show exerciseShorts;
 
-enum Muscle { pectoraux, dos, epaules, biceps, triceps, quadriceps, ischios, fessiers, mollets, abdos, cardio, corpsEntier }
+/// [posture] : exercices de la rubrique Posture (mobilité, étirements, renforcement postural), jamais placés dans les séances générées.
+enum Muscle { pectoraux, dos, epaules, biceps, triceps, quadriceps, ischios, fessiers, mollets, abdos, cardio, corpsEntier, posture }
 
 class Exercise {
   const Exercise(this.id, this.nameFr, this.muscle, this.equipment, {this.compound = false, String howTo = ''}) : howToFr = howTo;
@@ -87,6 +88,41 @@ const exercises = <Exercise>[
   Exercise('mountain_climbers', 'Mountain climbers', Muscle.cardio, {}),
   Exercise('velo', 'Vélo / elliptique', Muscle.cardio, _gym),
   Exercise('tapis', 'Tapis de course (inclinaison)', Muscle.cardio, _gym),
+  // Posture (rubrique « Posture » de l'onglet Séance, voir posture.dart)
+  Exercise('menton_rentre', 'Rentrer le menton (chin tuck)', Muscle.posture, {},
+      howTo: 'Dos et tête contre un mur, regard droit : recule la tête sans la pencher (double menton), tiens 5 s, relâche.'),
+  Exercise('nuque_isometrique', 'Nuque contre les mains (isométrique)', Muscle.posture, {},
+      howTo: 'Assis droit, mains derrière la tête : pousse la tête en arrière contre les mains sans bouger, menton rentré.'),
+  Exercise('etirement_trapezes', 'Étirement du haut des trapèzes', Muscle.posture, {},
+      howTo: 'Assis, une main tient la chaise : penche l\'oreille opposée vers l\'épaule, menton légèrement rentré.'),
+  Exercise('anges_mur', 'Anges au mur (wall angels)', Muscle.posture, {},
+      howTo: 'Dos, tête et bras contre le mur, coudes à 90° : monte et descends les bras sans décoller le bas du dos.'),
+  Exercise('ytw_sol', 'Y-T-W allongé sur le ventre', Muscle.posture, {},
+      howTo: 'Sur le ventre, front sur une serviette : lève les bras en Y, puis en T, puis en W en serrant les omoplates, 2 s en haut.'),
+  Exercise('serrer_omoplates', 'Serrer les omoplates', Muscle.posture, {},
+      howTo: 'Assis ou debout bien droit : tire les omoplates en arrière et vers le bas, tiens 5 s, sans hausser les épaules.'),
+  Exercise('etirement_pecs_porte', 'Étirement des pectoraux contre une porte', Muscle.posture, {},
+      howTo: 'Avant-bras sur l\'encadrement, coude à hauteur d\'épaule : avance doucement le buste jusqu\'à sentir l\'étirement.'),
+  Exercise('extension_thoracique', 'Extension du haut du dos sur une chaise', Muscle.posture, {},
+      howTo: 'Assis, haut du dos contre le dossier, mains derrière la tête : penche-toi en arrière au-dessus du dossier, puis reviens.'),
+  Exercise('livre_ouvert', 'Livre ouvert (rotation du haut du dos)', Muscle.posture, {},
+      howTo: 'Couché sur le côté, genoux pliés : ouvre le bras du dessus vers l\'arrière en suivant la main du regard.'),
+  Exercise('chat_vache', 'Chat-vache', Muscle.posture, {},
+      howTo: 'À quatre pattes : arrondis le dos en rentrant le menton, puis creuse-le en regardant devant, lentement, avec la respiration.'),
+  Exercise('posture_enfant', 'Posture de l\'enfant', Muscle.posture, {},
+      howTo: 'À genoux, fesses sur les talons : allonge les bras devant toi, front au sol, et respire dans le dos.'),
+  Exercise('etirement_psoas', 'Étirement des fléchisseurs de hanche', Muscle.posture, {},
+      howTo: 'Un genou au sol, l\'autre pied devant : serre la fesse du côté du genou au sol et avance le bassin, buste droit.'),
+  Exercise('bascule_bassin', 'Bascule du bassin au sol', Muscle.posture, {},
+      howTo: 'Sur le dos, genoux pliés : plaque le bas du dos au sol en rentrant le ventre, tiens 3 s, relâche.'),
+  Exercise('etirement_ischios', 'Étirement des ischio-jambiers', Muscle.posture, {},
+      howTo: 'Sur le dos, une serviette sous le pied : monte la jambe tendue jusqu\'à sentir l\'arrière de la cuisse.'),
+  Exercise('coquillage', 'Coquillage (clamshell)', Muscle.posture, {},
+      howTo: 'Couché sur le côté, genoux pliés, pieds joints : ouvre le genou du dessus sans bouger le bassin.'),
+  Exercise('gainage_lateral', 'Gainage latéral', Muscle.posture, {},
+      howTo: 'Sur un avant-bras, corps aligné de la tête aux pieds : tiens sans laisser tomber la hanche.'),
+  Exercise('cercles_bras', 'Cercles de bras', Muscle.posture, {},
+      howTo: 'Bras tendus sur les côtés : petits cercles vers l\'arrière, épaules basses.'),
 ];
 
 /// Vidéo YouTube de démonstration par défaut de chaque exercice (identifiant de 11 caractères).
@@ -141,7 +177,13 @@ const exerciseVideos = <String, String>{
 
 /// Exercices sans vidéo vérifiée pour l'instant (aucun Short convenable trouvé) : le bouton vidéo ouvre
 /// une recherche YouTube de l'exercice. À vider en relançant le workflow « Shorts anatomiques » pour ces ids.
-const exercisesAwaitingVideo = {'oiseau', 'leg_curl_glisse'};
+const exercisesAwaitingVideo = {
+  'oiseau', 'leg_curl_glisse',
+  // Posture : vidéos à chercher avec le workflow « Shorts anatomiques ».
+  'menton_rentre', 'nuque_isometrique', 'etirement_trapezes', 'anges_mur', 'ytw_sol', 'serrer_omoplates', 'etirement_pecs_porte',
+  'extension_thoracique', 'livre_ouvert', 'chat_vache', 'posture_enfant', 'etirement_psoas', 'bascule_bassin', 'etirement_ischios',
+  'coquillage', 'gainage_lateral', 'cercles_bras',
+};
 
 /// Anciens exercices retirés du catalogue, remplacés par un équivalent (programmes déjà enregistrés).
 const retiredExercises = {'pike_sureleve': 'pike_pushup'};

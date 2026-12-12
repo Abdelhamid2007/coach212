@@ -29,6 +29,8 @@ import 'week_plan.dart';
 import '../exercise_animation.dart';
 import '../../core/exercise_anim.dart';
 import '../../core/heart_rate.dart';
+import '../../core/posture.dart' show postureNote, repCount;
+import '../posture/posture_screen.dart' show PostureCard;
 import '../../services/heart_rate_sensor.dart';
 import 'heart_rate_screen.dart';
 
@@ -141,6 +143,7 @@ class TrainingTab extends StatelessWidget {
           ),
         ),
       ],
+      PostureCard(client: client, date: date),
       SectionTitle(tr(program.name)),
       if (client.program == null)
         Padding(padding: EdgeInsets.only(bottom: 8), child: Text(tr('Programme créé pour toi selon ton profil, ton matériel et tes jours.'))),
@@ -270,10 +273,12 @@ class TrainingTab extends StatelessWidget {
 }
 
 class LiveSession extends StatefulWidget {
-  const LiveSession({super.key, required this.client, required this.date, required this.workout, this.heartRate});
+  const LiveSession({super.key, required this.client, required this.date, required this.workout, this.heartRate, this.postureProgram});
   final ClientData client;
   final DateTime date;
   final Workout workout;
+  /// Séance de la rubrique Posture (id du programme) : sans charges ni records, notée à part dans le journal du jour.
+  final String? postureProgram;
   /// Capteur cardio (fourni par les tests ; sinon créé par la séance).
   final HeartRateMonitor? heartRate;
   @override
@@ -309,10 +314,16 @@ class _LiveSessionState extends State<LiveSession> {
   late final List<ProgramExercise> items = [...widget.workout.exercises];
   late final List<List<_SetEntry>> sets = [for (final e in items) _entries(e)];
   /// Historique de chaque exercice avant cette séance (charges et records suivis par exercice réellement fait).
-  late final List<List<ExercisePerf>> history = [for (final e in items) exerciseHistory(widget.client.sessions, e.exerciseId)];
+  late final List<List<ExercisePerf>> history = [for (final e in items) _history(e.exerciseId)];
   late final List<Suggestion?> suggestions = [for (var i = 0; i < items.length; i++) _suggest(i)];
 
+  bool get posture => widget.postureProgram != null;
+
+  /// Posture : ni dernière perf ni records (mouvements de mobilité, pas de charge).
+  List<ExercisePerf> _history(String exerciseId) => posture ? <ExercisePerf>[] : exerciseHistory(widget.client.sessions, exerciseId);
+
   Suggestion? _suggest(int i) {
+    if (posture) return null;
     final s = suggestForSession(items[i], history[i].lastOrNull, widget.client.aiLoads[items[i].exerciseId]);
     // Mauvaise nuit : charge proposée allégée (-10 % ou -20 %).
     final factor = widget.client.appliedRecovery(widget.date)?.loadFactor ?? 1;
@@ -423,11 +434,12 @@ class _LiveSessionState extends State<LiveSession> {
   }
 
   String get _draftKey => '${widget.client.uid}|${isoDate(widget.date)}|${widget.workout.name}';
+  String get _draftPref => posture ? ClientData.kPostureDraftPref : kSessionDraft;
 
   /// Écrit la séance en cours sur le téléphone (à chaque série cochée, charge tapée ou exercice remplacé).
   Future<void> _saveDraft() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kSessionDraft, jsonEncode({
+    await prefs.setString(_draftPref, jsonEncode({
       'key': _draftKey,
       ...chrono.toJson(),
       if (hr.stats.toJson() != null) 'hr': hr.stats.toJson(),
@@ -438,11 +450,11 @@ class _LiveSessionState extends State<LiveSession> {
     }));
   }
 
-  Future<void> _clearDraft() async => (await SharedPreferences.getInstance()).remove(kSessionDraft);
+  Future<void> _clearDraft() async => (await SharedPreferences.getInstance()).remove(_draftPref);
 
   /// Reprend la séance laissée en cours (même jour, même séance).
   Future<void> _restoreDraft() async {
-    final raw = (await SharedPreferences.getInstance()).getString(kSessionDraft);
+    final raw = (await SharedPreferences.getInstance()).getString(_draftPref);
     if (raw == null || !mounted) return;
     final d = jsonDecode(raw) as Map<String, dynamic>;
     if (d['key'] != _draftKey) return;
@@ -458,7 +470,7 @@ class _LiveSessionState extends State<LiveSession> {
         if (id != null && id != items[i].exerciseId) {
           items[i] = swapExercise(items[i], id);
           sets[i] = _entries(items[i]);
-          history[i] = exerciseHistory(widget.client.sessions, id);
+          history[i] = _history(id);
           suggestions[i] = _suggest(i);
         }
         final l = savedSets[i].cast<Map>();
@@ -481,6 +493,12 @@ class _LiveSessionState extends State<LiveSession> {
   /// Pré-remplit chaque série avec la proposition (ou la dernière performance) : il suffit de cocher.
   void _prefill(int i) {
     if (items[i].duration != null) return;
+    if (posture) {
+      for (final s in sets[i]) {
+        s.reps.text = s.lastReps = '${repCount(items[i].reps)}';
+      }
+      return;
+    }
     final last = history[i].lastOrNull?.sets;
     for (var j = 0; j < sets[i].length; j++) {
       final sug = suggestions[i];
@@ -517,7 +535,7 @@ class _LiveSessionState extends State<LiveSession> {
       setState(() {
         items[i] = swapExercise(pe, choice.exerciseId);
         sets[i] = _entries(items[i]);
-        history[i] = exerciseHistory(client.sessions, items[i].exerciseId);
+        history[i] = _history(items[i].exerciseId);
         suggestions[i] = _suggest(i);
         _prefill(i);
       });
@@ -548,10 +566,10 @@ class _LiveSessionState extends State<LiveSession> {
     if (countdown != null && phase == _Phase.work && timerItem == i && timerSet == j) _stopTimer();
     setState(() {
       entry.done = v;
-      entry.record = v && timed == null ? _recordsBefore(i, j).beatenBy(entry.log) : null;
+      entry.record = v && timed == null && !posture ? _recordsBefore(i, j).beatenBy(entry.log) : null;
       // Les séries suivantes se comparent au nouveau record.
       for (var k = j + 1; k < sets[i].length; k++) {
-        if (sets[i][k].done && timed == null) sets[i][k].record = _recordsBefore(i, k).beatenBy(sets[i][k].log);
+        if (sets[i][k].done && timed == null && !posture) sets[i][k].record = _recordsBefore(i, k).beatenBy(sets[i][k].log);
       }
     });
     if (v && entry.record != null) {
@@ -753,7 +771,30 @@ class _LiveSessionState extends State<LiveSession> {
     _saveDraft();
   }
 
+  /// Séance de posture : notée dans le journal du jour, puis écran de fin.
+  Future<void> _finishPosture() async {
+    final stats = _stats();
+    var ok = false;
+    await guard(context, () async {
+      await widget.client.savePosture(widget.date, widget.postureProgram!, minutes: (stats.duration.inSeconds / 60).round(), sets: stats.setsDone);
+      ok = true;
+    });
+    if (!ok) return;
+    _stopTimer();
+    await _clearDraft();
+    if (!mounted) return;
+    Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+            builder: (_) => SessionSummaryScreen(
+                workout: widget.workout.name,
+                stats: stats,
+                status: widget.client.offline ? tr('Pas de réseau : séance gardée sur le téléphone, envoyée dès le retour du réseau.') : tr('Séance de posture enregistrée'),
+                note: postureNote(stats.setsDone, stats.setsPlanned))));
+  }
+
   Future<void> finish() async {
+    if (posture) return _finishPosture();
     final data = {
       'workout': widget.workout.name,
       'durationMin': chrono.elapsed().inMinutes,
@@ -1037,6 +1078,7 @@ class _LiveSessionState extends State<LiveSession> {
               if (items[i].duration != null)
                 Expanded(child: _timedCell(i, j))
               else ...[
+                if (!posture) ...[
                 Expanded(
                   child: TextField(
                     key: ValueKey('kg_${i}_$j'),
@@ -1047,6 +1089,7 @@ class _LiveSessionState extends State<LiveSession> {
                   ),
                 ),
                 const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: TextField(
                     key: ValueKey('reps_${i}_$j'),
@@ -1110,7 +1153,7 @@ class _LiveSessionState extends State<LiveSession> {
               trailing: FilledButton(onPressed: _togglePause, child: Text(tr('Reprendre'))),
             ),
           ),
-        if (heartRateSupported || widget.heartRate != null) _heartRateCard(context),
+        if (!posture && (heartRateSupported || widget.heartRate != null)) _heartRateCard(context),
         if (focus) ..._focusView(context) else for (var i = 0; i < items.length; i++) _exerciseCard(context, i),
         const SizedBox(height: 120),
       ]),

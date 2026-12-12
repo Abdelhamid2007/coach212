@@ -7,11 +7,13 @@ import '../../core/session_summary.dart';
 import '../../services/sounds.dart';
 
 class SessionSummaryScreen extends StatefulWidget {
-  const SessionSummaryScreen({super.key, required this.workout, required this.stats, required this.status});
+  const SessionSummaryScreen({super.key, required this.workout, required this.stats, required this.status, this.note});
   final String workout;
   final SessionStats stats;
   /// « Séance enregistrée » ou « gardée sur le téléphone » (sans réseau).
   final String status;
+  /// Mot de fin à la place de celui de la musculation (séance de posture).
+  final String? note;
 
   @override
   State<SessionSummaryScreen> createState() => _SessionSummaryScreenState();
@@ -77,7 +79,7 @@ class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
           child: ListTile(
             leading: const Icon(Icons.smart_toy_outlined),
             title: Text(tr('Le mot du Coach IA')),
-            subtitle: Text(coachNote(s)),
+            subtitle: Text(widget.note ?? coachNote(s)),
           ),
         ),
       ]),

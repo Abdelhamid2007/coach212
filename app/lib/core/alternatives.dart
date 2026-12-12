@@ -11,6 +11,8 @@ enum Movement {
   curl, extensionTriceps,
   squat, fente, charniere, flexionJambe, fessiers, mollets,
   gainage, cardio,
+  // Posture
+  cou, omoplates, ouverture, bassin,
 }
 
 const exerciseMovement = <String, Movement>{
@@ -67,6 +69,24 @@ const exerciseMovement = <String, Movement>{
   'mountain_climbers': Movement.cardio,
   'velo': Movement.cardio,
   'tapis': Movement.cardio,
+  // Posture
+  'menton_rentre': Movement.cou,
+  'nuque_isometrique': Movement.cou,
+  'etirement_trapezes': Movement.cou,
+  'anges_mur': Movement.omoplates,
+  'ytw_sol': Movement.omoplates,
+  'serrer_omoplates': Movement.omoplates,
+  'cercles_bras': Movement.omoplates,
+  'etirement_pecs_porte': Movement.ouverture,
+  'extension_thoracique': Movement.ouverture,
+  'livre_ouvert': Movement.ouverture,
+  'chat_vache': Movement.ouverture,
+  'posture_enfant': Movement.ouverture,
+  'etirement_psoas': Movement.bassin,
+  'bascule_bassin': Movement.bassin,
+  'etirement_ischios': Movement.bassin,
+  'coquillage': Movement.bassin,
+  'gainage_lateral': Movement.gainage,
 };
 
 /// Gestes proches (mêmes muscles principaux, autre façon de les travailler).
@@ -84,6 +104,9 @@ const _close = <Movement, Set<Movement>>{
   Movement.charniere: {Movement.flexionJambe, Movement.fessiers},
   Movement.flexionJambe: {Movement.charniere},
   Movement.fessiers: {Movement.charniere},
+  Movement.cou: {Movement.omoplates},
+  Movement.omoplates: {Movement.cou, Movement.ouverture},
+  Movement.ouverture: {Movement.omoplates},
 };
 
 Map<Muscle, String> get muscleLabels => <Muscle, String>{
@@ -99,6 +122,7 @@ Map<Muscle, String> get muscleLabels => <Muscle, String>{
   Muscle.abdos: 'abdos',
   Muscle.cardio: 'cardio',
   Muscle.corpsEntier: tr('corps entier'),
+  Muscle.posture: 'posture',
 };
 
 /// Un exercice de remplacement proposé, avec la raison affichée au client.
