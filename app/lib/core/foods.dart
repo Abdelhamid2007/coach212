@@ -2,6 +2,7 @@
 // moyennes issues des tables de composition (CIQUAL / USDA), arrondies.
 import 'package:coach212/l10n/l10n.dart';
 import 'models.dart';
+import 'supplements.dart';
 
 enum GI { bas, moyen, haut }
 
@@ -180,4 +181,5 @@ const commercialProducts = {
   'beurre_cacahuete', 'graines_chia', 'graines_lin', 'graines_courge', 'amlou',
 };
 
-final Map<String, Food> foodById = {for (final f in foods) f.id: f};
+/// Aliments de la base et compléments alimentaires (voir supplements.dart), par identifiant.
+final Map<String, Food> foodById = {for (final f in foods) f.id: f, for (final f in supplementFoods) f.id: f};

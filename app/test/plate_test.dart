@@ -5,6 +5,7 @@ import 'package:coach212/core/models.dart';
 import 'package:coach212/core/nutrition.dart';
 import 'package:coach212/core/plate.dart';
 import 'package:coach212/core/prices.dart';
+import 'package:coach212/core/supplements.dart';
 import 'package:coach212/ui/client/plate_widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -91,5 +92,46 @@ void main() {
     expect(s[0].$2, 'Blanc de poulet');
     expect(s[0].$3, 165);
     expect(s[1], (Slot.diner, 'à composer', 500));
+  });
+
+  test('compléments alimentaires : image, rayon et apports par dose', () {
+    for (final s in supplements) {
+      expect(foods.any((f) => f.id == s.id), isFalse, reason: '${s.id} : pas dans la base des plats');
+      expect(foodById[s.id], isNotNull, reason: s.id);
+      expect(lookOf(s.id).pantry, Pantry.complements, reason: s.id);
+      expect(lookOf(s.id).portion, s.doseG, reason: s.id);
+      expect(File(foodImageAsset(s.id)).existsSync(), isTrue, reason: s.id);
+      for (final k in s.micros.keys) {
+        expect(Micro.values.map((m) => m.name), contains(k), reason: '${s.id} : $k');
+      }
+    }
+    // Whey : 2 dosettes de 30 g = 48 g de protéines et 236 kcal.
+    final whey = plateMacros(const [PlateItem('whey', 60)]);
+    expect(whey.protein, closeTo(48, 0.01));
+    expect(whey.kcal, closeTo(236, 0.5));
+    // Gélules et comprimés : comptés à l'unité, vitamines et minéraux par dose.
+    expect(plateAmount('omega3', 2), '2 capsules');
+    expect(plateAmount('multivitamines', 1.5), '1 comprimé');
+    expect(plateAmount('whey', 30), '30 g');
+    expect(plateAmount('riz_cru', 70), '70 g');
+    expect(microsOf('vitamine_c', 1)[Micro.vitC], 500);
+    expect(microsOf('omega3', 2)[Micro.omega3], 600);
+    expect(microsOf('multivitamines', 1.5)[Micro.fer], 14);
+    expect(microsOf('psyllium', 5)[Micro.fibres], closeTo(4, 0.01));
+    // Les poissons gras apportent aussi des oméga 3.
+    expect(microsOf('sardine', 100)[Micro.omega3], greaterThan(1000));
+    // Totaux de l'assiette : aliments + compléments.
+    final day = plateMicros(const [PlateItem('orange', 150), PlateItem('vitamine_c', 1)]);
+    expect(day[Micro.vitC], closeTo(53 * 1.5 + 500, 0.01));
+    // Prix par dose et alerte au-delà de la dose conseillée.
+    expect(ingredientCostDh('whey', 30), closeTo(10, 0.01));
+    expect(supplementById['multivitamines']!.warning(1.5), isNull);
+    expect(supplementById['multivitamines']!.warning(3), contains('1 comprimé par jour'));
+    // Allergies : whey (lactose), oméga 3 (poisson).
+    expect(foodAllowed('whey', Profile()..allergies = [Allergen.lactose]), isFalse);
+    expect(foodAllowed('omega3', Profile()..allergies = [Allergen.poisson]), isFalse);
+    // Jamais proposés dans les idées pour compléter.
+    const goal = MealGoal(Slot.dejeuner, 0.4, 800, 50, 80, 25, null);
+    expect(plateIdeas(const [], goal, Profile()).any((i) => isSupplement(i.foodId)), isFalse);
   });
 }
