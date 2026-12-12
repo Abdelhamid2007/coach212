@@ -221,7 +221,8 @@ void main() {
   testWidgets('client : les ajouts du coach IA apparaissent dans ses repas', (tester) async {
     final fake = FakeBackend()..addUser('coach1', 'coach');
     fake.addUser('client1', 'client', coachId: 'coach1');
-    fake.profiles['client1'] = Profile().toJson();
+    // Structure avec snack fixée : sinon elle dépend du jour (séance, bureau) où le test tourne.
+    fake.profiles['client1'] = (Profile()..mealStructure = MealStructure.troisPlusSnack).toJson();
     fake.plans['client1/targets'] = {
       'overrides': {'proteinG': 180},
       'aiAdditions': [{'foodId': 'yaourt_grec', 'grams': 150, 'slot': 'snack', 'nutrient': 'proteines', 'reason': 'Pour atteindre tes protéines.'}],

@@ -78,7 +78,9 @@ void main() {
   });
 
   testWidgets('choisir la course, suivre temps et pas, pause, puis enregistrer', (tester) async {
-    var now = DateTime(2026, 12, 10, 8);
+    // L'écran Jour s'ouvre sur la vraie date du jour : l'horloge simulée part du même jour.
+    final today = DateTime.now();
+    var now = DateTime(today.year, today.month, today.day, 8);
     final steps = FakeSteps();
     LiveStepCounter.create = () => steps;
     addTearDown(() => LiveStepCounter.create = PhoneStepCounter.new);
@@ -129,7 +131,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
 
-      final log = s.client!.dayLog('2026-12-10');
+      final log = s.client!.dayLog(isoDate(today));
       final saved = dayActivities(log).single;
       expect(saved.kind, 'course');
       expect(saved.seconds, 600);

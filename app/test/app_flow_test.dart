@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coach212/core/models.dart';
 import 'package:coach212/main.dart';
 import 'package:coach212/services/api.dart';
@@ -131,6 +133,9 @@ void main() {
 
     // Eau +1 verre
     await tester.scrollUntilVisible(find.byTooltip('+1 verre (250 ml)'), 300, scrollable: _vertical());
+    // Au milieu de l'écran : selon le jour (séance ou pas), le bouton peut finir sous la barre du bas.
+    unawaited(Scrollable.ensureVisible(tester.element(find.byTooltip('+1 verre (250 ml)')), alignment: 0.5));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('+1 verre (250 ml)'));
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 20)));
     await tester.pumpAndSettle();
@@ -222,6 +227,44 @@ void main() {
     final items = (plates().values.first as List).map((e) => (e as Map)['f']).toList();
     expect(items, containsAll(['dinde', 'riz_cru']));
     expect(items, isNot(contains('poulet_blanc')));
+  });
+
+  testWidgets('client : ajoute des compléments alimentaires à son repas', (tester) async {
+    final fake = FakeBackend()..addUser('coach1', 'coach');
+    fake.addUser('client1', 'client', coachId: 'coach1');
+    fake.profiles['client1'] = Profile().toJson();
+    await startAs(tester, fake, 'client1');
+    await tapText(tester, 'Repas');
+    final search = find.byKey(const Key('pantry-search'));
+    await tester.scrollUntilVisible(search, 300, scrollable: _vertical());
+    await tester.pumpAndSettle();
+    for (final (q, id) in [('whey', 'whey'), ('oméga 3', 'omega3')]) {
+      await tester.enterText(search, q);
+      await tester.pumpAndSettle();
+      final tile = find.byKey(ValueKey('pantry-$id'));
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+      await tester.pumpAndSettle();
+    }
+    final today = isoDate(DateTime.now());
+    final plate = (fake.records['client1/daylog']![today]!['data']['plates'] as Map).values.first;
+    expect(plate, [{'f': 'whey', 'g': 30.0}, {'f': 'omega3', 'g': 1.0}]);
+    // Gélules comptées à l'unité, alerte au-delà de la dose conseillée.
+    final caps = find.byKey(const ValueKey('plate-item-omega3'));
+    await tester.scrollUntilVisible(caps, -300, scrollable: _vertical());
+    await tester.pumpAndSettle();
+    expect(find.text('1 capsule'), findsWidgets);
+    await tester.tap(caps);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byKey(const Key('portion-plus')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('5 capsules'), findsWidgets);
+    expect(find.byKey(const Key('supplement-warning')), findsOneWidget);
   });
 
   testWidgets('client : jour de jeûne', (tester) async {

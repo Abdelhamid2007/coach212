@@ -2,6 +2,7 @@
 // Pour un aliment pesé cuit, le prix tient compte de la perte à la cuisson.
 // Ce sont des ESTIMATIONS (fin 2026) : les prix varient selon la ville et la saison.
 import 'dishes.dart';
+import 'supplements.dart';
 
 const pricePerKgDh = <String, double>{
   // Protéines animales
@@ -36,7 +37,7 @@ const pricePerKgDh = <String, double>{
 };
 
 /// Prix d'un aliment pour la quantité donnée (DH).
-double ingredientCostDh(String foodId, double grams) => (pricePerKgDh[foodId] ?? 30) * grams / 1000;
+double ingredientCostDh(String foodId, double grams) => (pricePerKgDh[foodId] ?? supplementById[foodId]?.pricePerKgDh ?? 30) * grams / 1000;
 
 /// Coût estimé d'un repas (DH).
 double mealCostDh(List<Ingredient> ingredients) => ingredients.fold(0.0, (s, i) => s + ingredientCostDh(i.foodId, i.grams));

@@ -12,6 +12,9 @@ const { chromium } = require('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const src = readFileSync(join(root, 'app/lib/core/plate.dart'), 'utf8');
 const looks = [...src.matchAll(/'([a-z0-9_]+)': FoodLook\('([^']+)'/g)].map((m) => [m[1], m[2]]);
+// Compléments alimentaires : Supplement('id', 'emoji', …) dans supplements.dart.
+const sup = readFileSync(join(root, 'app/lib/core/supplements.dart'), 'utf8');
+looks.push(...[...sup.matchAll(/Supplement\('([a-z0-9_]+)', '([^']+)'/g)].map((m) => [m[1], m[2]]));
 looks.push(['_default', '🍽️']);
 
 const browser = await chromium.launch();

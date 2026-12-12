@@ -11,6 +11,7 @@ import 'foods.dart';
 import 'models.dart';
 import 'nutrition.dart';
 import 'prices.dart';
+import 'supplements.dart';
 
 /// Rayons du garde-manger.
 enum Pantry {
@@ -21,7 +22,8 @@ enum Pantry {
   legumes('Légumes', 0xFFA8E6A1),
   fruits('Fruits', 0xFFFFA8C5),
   gras('Graines & huiles', 0xFFC3A6FF),
-  extras('Extras', 0xFFD9D9D9);
+  extras('Extras', 0xFFD9D9D9),
+  complements('Compléments', 0xFF9EE6DD);
 
   const Pantry(this.labelFr, this.color);
   final String labelFr;
@@ -158,7 +160,20 @@ const foodLooks = <String, FoodLook>{
   'cafe': FoodLook('☕', _x, 150, 50),
 };
 
-FoodLook lookOf(String foodId) => foodLooks[foodId] ?? const FoodLook('🍽️', Pantry.extras, 100, 10);
+/// Compléments alimentaires : une dose au premier ajout, réglage par dose (ou par grammes pour les poudres).
+final Map<String, FoodLook> supplementLooks = {
+  for (final s in supplements) s.id: FoodLook(s.emoji, Pantry.complements, s.doseG, s.step),
+};
+
+/// Tout ce qu'on peut mettre dans l'assiette : aliments de la base puis compléments.
+final Map<String, FoodLook> plateLooks = {...foodLooks, ...supplementLooks};
+final List<Food> plateFoods = [...foods, ...supplementFoods];
+
+FoodLook lookOf(String foodId) => plateLooks[foodId] ?? const FoodLook('🍽️', Pantry.extras, 100, 10);
+
+/// Quantité lisible d'un élément de l'assiette : « 2 capsules » pour un complément en gélules, sinon « 120 g ».
+String plateAmount(String foodId, double grams) => supplementById[foodId]?.amount(grams) ??
+    '${grams >= 10 ? grams.round() : grams.toStringAsFixed(grams == grams.roundToDouble() ? 0 : 1)} g';
 
 /// Image de l'aliment (autocollant rendu depuis Noto Color Emoji, voir tool/foods/render.mjs).
 String foodImageAsset(String foodId) => 'assets/foods/$foodId.png';
@@ -176,7 +191,8 @@ enum Micro {
   zinc('Zinc', 'mg'),
   vitC('Vitamine C', 'mg'),
   vitD('Vitamine D', 'µg'),
-  b12('Vitamine B12', 'µg');
+  b12('Vitamine B12', 'µg'),
+  omega3('Oméga 3 (EPA+DHA)', 'mg');
 
   const Micro(this.labelFr, this.unit);
   final String labelFr;
@@ -299,14 +315,29 @@ const _micros = <String, List<double>>{
   'cafe': [2, 0, 3, 50, 0, 0, 0, 0],
 };
 
-/// Apports en vitamines et minéraux d'une quantité d'aliment.
+/// Oméga 3 à longue chaîne (EPA + DHA), mg pour 100 g : surtout les poissons gras.
+const _omega3 = <String, double>{
+  'sardine': 1500, 'sardines_boite': 1000, 'dorade': 600, 'merlan': 250, 'thon_naturel': 250, 'thon_huile': 200,
+  'crevettes': 300, 'oeuf': 50,
+};
+
+/// Apports en vitamines et minéraux d'une quantité d'aliment ou de complément.
 Map<Micro, double> microsOf(String foodId, double grams) {
   final f = foodById[foodId];
-  final v = _micros[foodId] ?? const [0, 0, 0, 0, 0, 0, 0, 0];
   final k = grams / 100;
+  final s = supplementById[foodId];
+  if (s != null) {
+    final doses = grams / s.doseG;
+    return {
+      Micro.fibres: (f?.fiber ?? 0) * k,
+      for (final m in Micro.values.skip(1)) m: (s.micros[m.name] ?? 0) * doses,
+    };
+  }
+  final v = _micros[foodId] ?? const [0, 0, 0, 0, 0, 0, 0, 0];
   return {
     Micro.fibres: (f?.fiber ?? 0) * k,
     for (var i = 0; i < 8; i++) Micro.values[i + 1]: v[i] * k,
+    Micro.omega3: (_omega3[foodId] ?? 0) * k,
   };
 }
 
@@ -324,6 +355,8 @@ Map<Micro, double> microTargets(Profile p) {
     Micro.vitC: 110,
     Micro.vitD: 15,
     Micro.b12: pregnant ? 4.5 : 4,
+    // ANSES : 250 mg d'EPA + 250 mg de DHA par jour.
+    Micro.omega3: 500,
   };
 }
 

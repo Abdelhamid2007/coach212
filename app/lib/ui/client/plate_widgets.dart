@@ -12,6 +12,7 @@ import '../../core/models.dart';
 import '../../core/nutrition.dart';
 import '../../core/plate.dart';
 import '../../core/prices.dart';
+import '../../core/supplements.dart';
 import '../common.dart';
 
 String _g(double v) => v >= 10 ? '${v.round()}' : v.toStringAsFixed(v == v.roundToDouble() ? 0 : 1);
@@ -178,7 +179,7 @@ class _MicroDot extends StatelessWidget {
   final double ratio;
   static const _short = {
     Micro.fibres: 'Fib', Micro.calcium: 'Ca', Micro.fer: 'Fe', Micro.magnesium: 'Mg', Micro.potassium: 'K',
-    Micro.zinc: 'Zn', Micro.vitC: 'C', Micro.vitD: 'D', Micro.b12: 'B12',
+    Micro.zinc: 'Zn', Micro.vitC: 'C', Micro.vitD: 'D', Micro.b12: 'B12', Micro.omega3: 'ω3',
   };
   @override
   Widget build(BuildContext context) {
@@ -188,7 +189,7 @@ class _MicroDot extends StatelessWidget {
       child: Column(children: [
         RingProgress(
           value: ratio,
-          size: 32,
+          size: 30,
           stroke: 3.5,
           color: done ? lime : Colors.white.withValues(alpha: 0.85),
           track: Colors.white.withValues(alpha: 0.12),
@@ -475,7 +476,7 @@ class PlateStage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(99),
                   boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1))],
                 ),
-                child: Text('${_g(it.grams)} g', style: const TextStyle(color: ink, fontSize: 10.5, fontWeight: FontWeight.w900)),
+                child: Text(plateAmount(it.foodId, it.grams), style: const TextStyle(color: ink, fontSize: 10.5, fontWeight: FontWeight.w900)),
               ),
             ),
           ]),
@@ -580,6 +581,8 @@ class PantryTile extends StatelessWidget {
 
   String _key() {
     final f = food;
+    final s = supplementById[f.id];
+    if (s != null) return s.tag;
     if (f.kcal <= 0) return '';
     if (f.protein * 4 >= 0.3 * f.kcal) return tr('P ${_g(f.protein)} g');
     if (f.fat * 9 >= 0.6 * f.kcal) return tr('L ${_g(f.fat)} g');
@@ -610,7 +613,7 @@ class PantryTile extends StatelessWidget {
             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.15),
           ),
           const Spacer(),
-          Text(_key(), style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+          Text(_key(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
         ]),
         if (inPlateGrams != null)
           Positioned(
@@ -619,7 +622,7 @@ class PantryTile extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(99)),
-              child: Text('${_g(inPlateGrams!)} g', style: const TextStyle(color: lime, fontSize: 9.5, fontWeight: FontWeight.w900)),
+              child: Text(plateAmount(food.id, inPlateGrams!), style: const TextStyle(color: lime, fontSize: 9.5, fontWeight: FontWeight.w900)),
             ),
           ),
         if (warning != null)
@@ -681,6 +684,8 @@ class _PortionSheetState extends State<_PortionSheet> {
       ..sort((a, b) => (micros[b]! / widget.microGoals[b]!).compareTo(micros[a]! / widget.microGoals[a]!));
     final alts = hasAlternatives(f.id) ? alternativesFor(f.id, grams, widget.profile).take(8).toList() : const <FoodAlternative>[];
     final t = Theme.of(context).textTheme;
+    final sup = supplementById[f.id];
+    final tooMuch = sup?.warning(grams);
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -696,6 +701,7 @@ class _PortionSheetState extends State<_PortionSheet> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(f.name, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 if (f.unit != null) Text(f.unit!, style: t.bodySmall),
+                if (sup != null) Text(tr('Complément alimentaire · ${sup.tag}'), style: t.bodySmall),
                 Text('≈ ${fmtDh(ingredientCostDh(f.id, grams) * cityPriceFactor(widget.profile.city))}', style: t.bodySmall),
               ]),
             ),
@@ -709,7 +715,7 @@ class _PortionSheetState extends State<_PortionSheet> {
             ),
             Expanded(
               child: Center(
-                child: Text('${_g(grams)} g', key: const Key('portion-grams'), style: const TextStyle(fontFamily: 'Anton', fontSize: 40)),
+                child: Text(plateAmount(f.id, grams), key: const Key('portion-grams'), style: const TextStyle(fontFamily: 'Anton', fontSize: 40)),
               ),
             ),
             IconButton.filledTonal(key: const Key('portion-plus'), onPressed: () => setState(() => grams = grams + look.step), icon: const Icon(Icons.add)),
@@ -723,6 +729,15 @@ class _PortionSheetState extends State<_PortionSheet> {
             onChanged: (v) => setState(() => grams = (v / look.step).round() * look.step),
           ),
           MacroPills(kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat),
+          if (tooMuch != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(children: [
+                const Icon(Icons.warning_amber_rounded, size: 18, color: saffron),
+                const SizedBox(width: 6),
+                Expanded(child: Text(tooMuch, key: const Key('supplement-warning'), style: t.bodySmall)),
+              ]),
+            ),
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 4, children: [
             for (final x in best.take(3))

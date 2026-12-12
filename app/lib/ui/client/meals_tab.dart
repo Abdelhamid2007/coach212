@@ -13,6 +13,7 @@ import '../../core/models.dart';
 import '../../core/plate.dart';
 import '../../core/planner.dart';
 import '../../core/prices.dart';
+import '../../core/supplements.dart';
 import '../../core/recipes.dart';
 import '../../services/session.dart';
 import '../common.dart';
@@ -341,8 +342,8 @@ class _MealsTabState extends State<MealsTab> {
     final p = client.profile!;
     final inPlate = {for (final i in plates[sel] ?? const <PlateItem>[]) i.foodId: i.grams};
     final q = _q.trim().toLowerCase();
-    final shown = foods.where((f) {
-      if (!foodLooks.containsKey(f.id)) return false;
+    final shown = plateFoods.where((f) {
+      if (!plateLooks.containsKey(f.id)) return false;
       if (q.isNotEmpty) return f.name.toLowerCase().contains(q) || f.nameFr.toLowerCase().contains(q);
       return lookOf(f.id).pantry == _pantry;
     }).toList()
@@ -369,7 +370,7 @@ class _MealsTabState extends State<MealsTab> {
                   key: ValueKey('pantry-tab-${c.name}'),
                   label: Text(c.label),
                   selected: c == _pantry,
-                  avatar: FoodSticker(foodLooks.entries.firstWhere((e) => e.value.pantry == c).key, size: 20),
+                  avatar: FoodSticker(plateLooks.entries.firstWhere((e) => e.value.pantry == c).key, size: 20),
                   selectedColor: Color(c.color),
                   labelStyle: TextStyle(fontWeight: FontWeight.w700, color: c == _pantry ? ink : null),
                   showCheckmark: false,
@@ -377,6 +378,15 @@ class _MealsTabState extends State<MealsTab> {
                 ),
               ),
           ]),
+        ),
+      if (q.isEmpty && _pantry == Pantry.complements)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            tr('Whey, oméga 3, vitamines… : ajoute ce que tu prends, leurs calories, protéines, vitamines et minéraux comptent dans ton repas. Un complément ne remplace pas une assiette variée.'),
+            key: const Key('supplements-note'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
       const SizedBox(height: 10),
       LayoutBuilder(builder: (context, c) {
@@ -444,7 +454,8 @@ class _MealsTabState extends State<MealsTab> {
           final ideas = _ideas(day);
           return [
             for (var i = 0; i < ideas.length; i++)
-              plates[i]?.isNotEmpty == true ? [for (final x in plates[i]!) Ingredient(x.foodId, x.grams)] : ideas[i].ingredients,
+              // Les compléments ne vont pas dans la liste de courses.
+              plates[i]?.isNotEmpty == true ? [for (final x in plates[i]!) if (!isSupplement(x.foodId)) Ingredient(x.foodId, x.grams)] : ideas[i].ingredients,
           ];
         },
       ),
