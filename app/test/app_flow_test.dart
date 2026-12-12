@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coach212/core/models.dart';
 import 'package:coach212/main.dart';
 import 'package:coach212/services/api.dart';
@@ -131,6 +133,9 @@ void main() {
 
     // Eau +1 verre
     await tester.scrollUntilVisible(find.byTooltip('+1 verre (250 ml)'), 300, scrollable: _vertical());
+    // Au milieu de l'écran : selon le jour (séance ou pas), le bouton peut finir sous la barre du bas.
+    unawaited(Scrollable.ensureVisible(tester.element(find.byTooltip('+1 verre (250 ml)')), alignment: 0.5));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('+1 verre (250 ml)'));
     await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 20)));
     await tester.pumpAndSettle();
