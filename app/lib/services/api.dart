@@ -500,4 +500,11 @@ class Api {
 
   Future<List<Map<String, dynamic>>> searchImages(String q) async =>
       (await get('/images/search?q=${Uri.encodeQueryComponent(q)}') as List).cast<Map<String, dynamic>>();
+
+  /// Salles de sport trouvées sur Google Maps (`week` : horaires de la fiche) ou OpenStreetMap (`openingHours` bruts).
+  Future<List<Map<String, dynamic>>> searchGyms(String q, String city) async =>
+      (await get('/places/gyms?q=${Uri.encodeQueryComponent(q)}&city=${Uri.encodeQueryComponent(city)}') as List).cast<Map<String, dynamic>>();
+  /// Fiche Google Maps à jour d'une salle déjà choisie (id « google:… »).
+  Future<Map<String, dynamic>> gymDetails(String id) async =>
+      await get('/places/gyms/${Uri.encodeComponent(id.replaceFirst('google:', ''))}') as Map<String, dynamic>;
 }

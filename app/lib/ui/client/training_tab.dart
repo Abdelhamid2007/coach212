@@ -33,6 +33,7 @@ import '../../core/posture.dart' show postureNote, repCount;
 import '../posture/posture_screen.dart' show PostureCard;
 import '../../services/heart_rate_sensor.dart';
 import 'heart_rate_screen.dart';
+import 'gym_screen.dart';
 
 class TrainingTab extends StatelessWidget {
   const TrainingTab({super.key, required this.client, required this.date});
@@ -55,7 +56,20 @@ class TrainingTab extends StatelessWidget {
     final done = client.dayLog(isoDate(date))['workoutDone'] == true;
     final t = Theme.of(context).textTheme;
 
+    // Séance à la salle prévue aujourd'hui : créneau du planning, sinon heure conseillée + durée.
+    final slot = plannedSession(p, date, fasting: ctx.fasting)?.slot;
+    final gymSession = workout != null && !done && ctx.place == TrainingPlace.salle;
+    final sessionStart = slot?.start ?? parseMinutes(suggestedTrainingTime(p, ctx, date: date));
+    final sessionEnd = slot?.end ?? sessionStart + (p.weekPlan?.sessionMinutes ?? 60);
+
     return ListView(padding: const EdgeInsets.all(16), children: [
+      if (p.place == TrainingPlace.salle || p.gym != null)
+        GymCard(
+          client: client,
+          date: date,
+          sessionStart: gymSession ? sessionStart : null,
+          sessionEnd: gymSession ? sessionEnd : null,
+        ),
       if (workout == null)
         Card(
           child: ListTile(

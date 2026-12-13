@@ -111,6 +111,10 @@ class FakeBackend {
   Map<String, dynamic> addUser(String id, String role, {String? coachId}) =>
       users[id] = {'id': id, 'role': role, 'name': role == 'coach' ? 'Coach Test' : 'Client Test', 'email': '$id@test.ma', 'coachId': coachId};
 
+  /// Résultats de la recherche de salle de sport (« Ma salle ») et recherches reçues (« nom|ville »).
+  List<Map<String, dynamic>> gyms = [];
+  final List<String> gymQueries = [];
+
   /// Pas de réseau : chaque requête échoue comme sans connexion.
   bool offline = false;
 
@@ -210,6 +214,11 @@ class FakeBackend {
           users[currentUser]!['lang'] = body?['lang'];
           return json({'ok': true});
         }
+        if (path == '/places/gyms') {
+          gymQueries.add('${req.url.queryParameters['q']}|${req.url.queryParameters['city']}');
+          return json(gyms);
+        }
+        if (path.startsWith('/places/gyms/')) return json(gyms.firstWhere((g) => g['id'] == 'google:${seg.last}', orElse: () => {}));
         if (path == '/me/ai-plan') return json(aiPlan);
         if (path == '/me/ai-plan/checkout') {
           aiCheckoutMonths = (body as Map)['months'] as int;

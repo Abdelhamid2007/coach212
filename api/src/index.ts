@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { hashPassword, verifyPassword, signJwt, verifyJwt, randomCode, hmac, type Claims } from './crypto';
 import { searchImages } from './images';
+import { googleGymDetails, searchGyms } from './gyms';
 import { allowedWhileSuspended, billingRoutes, isClientSuspended, sendReminders } from './billing';
 import { VOICE_MAX_BYTES, VOICE_MAX_MS, VOICE_TYPES, voiceLabel } from './voice';
 import { cleanPage, parseLead, renderNotice, renderPage, slugify, validSlug, type PageData } from './vitrine';
@@ -43,6 +44,8 @@ export interface Env extends UpdateEnv {
   JWT_SECRET: string;
   COACH_SIGNUP_CODE: string;
   PEXELS_KEY?: string;
+  /** Google Maps Places API (New) : horaires des salles de sport (« Ma salle »). Sans clé : OpenStreetMap. */
+  GOOGLE_PLACES_KEY?: string;
   /** Clé de l'API Limpide (analyse de produits par code-barres). */
   LIMPIDE_API_KEY?: string;
   LIMPIDE_URL?: string;
@@ -1804,6 +1807,36 @@ app.get('/images/search', async (c) => {
   const q = (c.req.query('q') || '').trim();
   if (!q) return c.json([]);
   return c.json(await searchImages(q, c.env.PEXELS_KEY));
+});
+
+// ---------- Ma salle de sport : recherche par nom et ville (Google Maps, sinon OpenStreetMap) ----------
+app.get('/places/gyms', async (c) => {
+  const q = (c.req.query('q') || '').trim();
+  const city = (c.req.query('city') || '').trim();
+  if (q.length < 2) return c.json([]);
+  // Cache d'un jour par recherche (Nominatim limite à 1 requête par seconde).
+  const cache = typeof caches !== 'undefined' ? (caches as any).default as Cache | undefined : undefined;
+  const key = new Request(`https://cache.coach212/places/gyms?q=${encodeURIComponent(q.toLowerCase())}&city=${encodeURIComponent(city.toLowerCase())}`);
+  const hit = await cache?.match(key).catch(() => undefined);
+  if (hit) return c.json(await hit.json());
+  try {
+    const results = await searchGyms(q, city, fetch, c.env.GOOGLE_PLACES_KEY);
+    await cache?.put(key, new Response(JSON.stringify(results), { headers: { 'Cache-Control': 'max-age=86400', 'Content-Type': 'application/json' } })).catch(() => {});
+    return c.json(results);
+  } catch {
+    return c.json({ error: 'Recherche indisponible pour le moment : saisis les horaires à la main.' }, 502);
+  }
+});
+
+// Horaires à jour d'une salle Google déjà choisie (l'app les relit une fois par semaine).
+app.get('/places/gyms/:id', async (c) => {
+  if (!c.env.GOOGLE_PLACES_KEY) return c.json({ error: 'Horaires Google indisponibles' }, 404);
+  try {
+    const gym = await googleGymDetails(c.req.param('id'), c.env.GOOGLE_PLACES_KEY);
+    return gym ? c.json(gym) : c.json({ error: 'Salle introuvable' }, 404);
+  } catch {
+    return c.json({ error: 'Horaires indisponibles pour le moment' }, 502);
+  }
 });
 
 export default {
