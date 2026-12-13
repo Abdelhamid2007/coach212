@@ -10,7 +10,9 @@ import '../../core/models.dart';
 import '../../core/nutrition.dart';
 import '../../core/schedule.dart';
 import '../../services/session.dart';
+import '../../core/gym.dart';
 import '../client/food_budget.dart';
+import '../client/gym_screen.dart';
 import '../common.dart';
 import 'pickers.dart';
 
@@ -30,7 +32,7 @@ const goalEmojis = {
 /// Objectifs pour lesquels un poids cible a du sens.
 const _weightGoals = {Goal.perteGras, Goal.priseMuscle, Goal.seche, Goal.prisePoids, Goal.recomposition};
 
-enum _Step { sexe, age, taille, poids, objectif, cible, sommeil, energie, travail, eau, sport, sante, resume }
+enum _Step { sexe, age, taille, poids, objectif, cible, sommeil, energie, travail, eau, sport, sante, salle, resume }
 
 class WelcomeFlow extends StatefulWidget {
   const WelcomeFlow({super.key, required this.client, this.initialProfile, this.initialLifestyle, this.initialIndex = 0});
@@ -53,7 +55,7 @@ class _WelcomeFlowState extends State<WelcomeFlow> {
 
   List<_Step> get steps => [
         for (final s in _Step.values)
-          if (s != _Step.cible || _weightGoals.contains(p.goal)) s,
+          if ((s != _Step.cible || _weightGoals.contains(p.goal)) && (s != _Step.salle || p.place == TrainingPlace.salle)) s,
       ];
   _Step get step => steps[index];
 
@@ -432,6 +434,43 @@ class _WelcomeFlowState extends State<WelcomeFlow> {
           const SizedBox(height: 10),
           Text(tr('Ces adaptations ne remplacent pas l\'avis d\'un médecin.'), style: t.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
         ]);
+      case _Step.salle:
+        final gym = p.gym;
+        return screen(
+          over: tr('Ton sport'),
+          title: tr('Ta salle de sport'),
+          subtitle: tr('Indique ta salle exacte (nom et quartier, ex. « Fitness Park Maarif ») : l\'app récupère ses horaires sur Google Maps et te dit avant chaque séance si elle est ouverte.'),
+          children: [
+            if (gym != null)
+              Card(
+                child: ListTile(
+                  key: const Key('welcome-gym'),
+                  leading: const Icon(Icons.fitness_center),
+                  title: Text(gym.name),
+                  subtitle: Text([
+                    if (gym.address.isNotEmpty) gym.address,
+                    gym.hoursKnown ? tr('Horaires : ${dayHoursLabel(gym.on(DateTime.now().weekday))} aujourd\'hui') : tr('Horaires à renseigner'),
+                  ].join('\n')),
+                  trailing: IconButton(tooltip: tr('Retirer'), icon: const Icon(Icons.close), onPressed: () => setState(() => p.gym = null)),
+                ),
+              ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('welcome-gym-search'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              icon: Icon(gym == null ? Icons.search : Icons.edit_outlined),
+              label: Text(gym == null ? tr('Chercher ma salle') : tr('Changer de salle')),
+              onPressed: () async {
+                final g = await Navigator.of(context).push<Gym>(
+                  MaterialPageRoute(builder: (_) => GymScreen(client: widget.client, city: p.city, initial: p.gym, pickOnly: true)),
+                );
+                if (g != null && mounted) setState(() => p.gym = g);
+              },
+            ),
+            const SizedBox(height: 10),
+            Text(tr('Tu changes de salle ? Tu pourras la modifier dans l\'onglet Séance.'), style: t.bodySmall),
+          ],
+        );
       case _Step.resume:
         return _Summary(p: p..activity = activityFor(l, p.trainingDaysPerWeek)..sleepHours = sleepGoalFor(l)..lifestyle = l, l: l);
     }

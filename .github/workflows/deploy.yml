@@ -92,6 +92,16 @@ jobs:
             exit 0
           fi
           printf '%s' "$RELEASES_TOKEN" | npx wrangler secret put GITHUB_RELEASES_TOKEN
+      # « Ma salle de sport » : horaires lus sur la fiche Google Maps de la salle (Places API New).
+      - name: Clé Google Maps pour les horaires des salles
+        env:
+          GOOGLE_PLACES_KEY: ${{ secrets.GOOGLE_PLACES_KEY }}
+        run: |
+          if [ -z "$GOOGLE_PLACES_KEY" ]; then
+            echo "::notice::Secret GOOGLE_PLACES_KEY absent : la recherche de salle utilise OpenStreetMap (sauf si la clé est déjà dans Cloudflare)."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_PLACES_KEY" | npx wrangler secret put GOOGLE_PLACES_KEY
 
   web:
     runs-on: ubuntu-latest

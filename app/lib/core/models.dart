@@ -2,6 +2,7 @@ import 'package:coach212/l10n/l10n.dart';
 // Modèles de données partagés par l'espace client et l'espace coach.
 
 import 'schedule.dart';
+import 'gym.dart';
 import 'lifestyle.dart';
 
 enum Sex { homme, femme }
@@ -193,6 +194,7 @@ class Profile {
     this.weekPlan,
     this.bodyFat,
     this.lifestyle,
+    this.gym,
   })  : foodSwaps = foodSwaps ?? {},
         equipment = equipment ?? [Equipment.aucun],
         allergies = allergies ?? [],
@@ -264,6 +266,8 @@ class Profile {
   MeasuredBodyFat? bodyFat;
   /// Hygiène de vie déclarée au questionnaire d'accueil (sommeil, énergie, stress, travail, eau, signes).
   Lifestyle? lifestyle;
+  /// Salle de sport du client et ses horaires (onglet Séance : ouverte ou fermée).
+  Gym? gym;
 
   bool has(Condition c) => conditions.contains(c);
 
@@ -311,6 +315,7 @@ class Profile {
         if (weekPlan != null) 'weekPlan': weekPlan!.toJson(),
         if (bodyFat != null) 'bodyFat': bodyFat!.toJson(),
         if (lifestyle != null) 'lifestyle': lifestyle!.toJson(),
+        if (gym != null) 'gym': gym!.toJson(),
       };
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
@@ -360,6 +365,7 @@ class Profile {
         weekPlan: WeekPlan.fromJson(j['weekPlan']),
         bodyFat: MeasuredBodyFat.fromJson(j['bodyFat']),
         lifestyle: j['lifestyle'] is Map ? Lifestyle.fromJson((j['lifestyle'] as Map).cast<String, dynamic>()) : null,
+        gym: Gym.fromJson(j['gym']),
       );
 }
 
