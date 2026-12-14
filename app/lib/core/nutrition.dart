@@ -33,6 +33,52 @@ double bmr(Profile p) {
 /// Dépense énergétique totale estimée (kcal/jour).
 double tdee(Profile p) => bmr(p) * p.activity.factor;
 
+/// Calories de maintien, de déficit (perte de poids) et de surplus (prise de poids).
+class CalorieLevels {
+  const CalorieLevels({required this.maintenance, required this.deficit, required this.surplus, required this.weightKg});
+  /// Calories pour garder le même poids (dépense totale estimée).
+  final int maintenance;
+  /// Calories pour perdre du poids (déficit de 20 %, jamais sous le minimum de sécurité).
+  final int deficit;
+  /// Calories pour prendre du poids (surplus de 10 %).
+  final int surplus;
+  /// Poids utilisé pour le calcul.
+  final double weightKg;
+
+  /// Variation de poids attendue par semaine (1 kg de graisse ≈ 7700 kcal).
+  double get weeklyLossKg => (maintenance - deficit) * 7 / 7700;
+  double get weeklyGainKg => (surplus - maintenance) * 7 / 7700;
+}
+
+/// Niveau de calories qui correspond à l'objectif du client.
+enum CalorieLevel { deficit, maintenance, surplus }
+
+CalorieLevel levelForGoal(Goal g) {
+  final a = goalRules[g]!.kcalAdjust;
+  if (a <= -0.10) return CalorieLevel.deficit;
+  if (a >= 0.08) return CalorieLevel.surplus;
+  return CalorieLevel.maintenance;
+}
+
+int _round10(double v) => (v / 10).round() * 10;
+
+/// Calcule les trois niveaux à partir du profil (taille, âge, sexe, activité, masse grasse mesurée).
+/// [weightKg] : dernière pesée si elle existe, pour rester à jour sans modifier le profil.
+CalorieLevels calorieLevels(Profile p, {double? weightKg}) {
+  final w = weightKg ?? p.weightKg;
+  final q = w == p.weightKg ? p : (Profile.fromJson(p.toJson())..weightKg = w);
+  final maintenance = tdee(q);
+  final floor = q.sex == Sex.homme ? 1500.0 : 1200.0;
+  var deficit = math.max(maintenance * 0.80, floor);
+  if (deficit > maintenance) deficit = maintenance;
+  return CalorieLevels(
+    maintenance: _round10(maintenance),
+    deficit: _round10(deficit),
+    surplus: _round10(maintenance * 1.10),
+    weightKg: w,
+  );
+}
+
 class GoalRule {
   const GoalRule(this.kcalAdjust, this.proteinPerKg, this.fatPerKg);
   /// Ajustement des calories par rapport à la dépense (-0.20 = déficit de 20 %).

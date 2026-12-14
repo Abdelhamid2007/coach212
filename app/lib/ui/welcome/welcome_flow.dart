@@ -11,6 +11,7 @@ import '../../core/nutrition.dart';
 import '../../core/schedule.dart';
 import '../../services/session.dart';
 import '../../core/gym.dart';
+import '../client/calorie_levels.dart';
 import '../client/food_budget.dart';
 import '../client/gym_screen.dart';
 import '../common.dart';
@@ -697,6 +698,8 @@ class _Summary extends StatelessWidget {
           macro(tr('Lipides'), targets.fatG, fatColor, targets.fatG / totalG),
         ]),
       ),
+      const SizedBox(height: 14),
+      CalorieLevelsCard(profile: p, background: card),
       const SizedBox(height: 14),
       Container(
         key: const Key('lifestyle-score'),

@@ -487,8 +487,16 @@ class ClientData extends ChangeNotifier {
   /// Occasion notée pour ce jour (mariage, Aïd, invités…), ou null.
   Occasion? occasionOn(DateTime date) => Occasion.parse(dayLog(isoDate(date))['occasion']);
 
+  /// Profil avec la dernière pesée : les calories (objectif, maintien, déficit, prise) suivent le poids.
+  Profile get profileWithLatestWeight {
+    final p = profile!;
+    final w = weightPoints.isEmpty ? null : weightPoints.last.kg;
+    if (w == null || w == p.weightKg || w < 30 || w > 300) return p;
+    return Profile.fromJson(p.toJson())..weightKg = w;
+  }
+
   Targets targets(DateTime date) => occasionDayTargets(
-        computeTargets(profile!, day: dayContext(date), overrides: overrides, date: date),
+        computeTargets(profileWithLatestWeight, day: dayContext(date), overrides: overrides, date: date),
         profile!,
         today: occasionOn(date),
         yesterday: occasionOn(date.subtract(const Duration(days: 1))),
