@@ -22,6 +22,7 @@ import '../watch_widgets.dart';
 import 'meals_tab.dart' show FoodPicker;
 import 'scan_food.dart';
 import 'cycle_card.dart';
+import 'calorie_levels.dart';
 import '../../core/energy.dart';
 import 'food_budget.dart';
 import 'ramadan_card.dart';
@@ -298,6 +299,10 @@ class TodayTab extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 9),
+
+          // ---------- Mes calories : maintien, perdre, prendre (suit la dernière pesée) ----------
+          CalorieLevelsCard(profile: p, weightKg: client.currentWeight, weightDate: client.weightPoints.isEmpty ? null : client.weightPoints.last.date),
           const SizedBox(height: 9),
 
           // ---------- Tuiles : eau, pas, sommeil, séance ----------

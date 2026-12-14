@@ -3970,4 +3970,12 @@ const arStrings = <String, String>{
   'Chercher ma salle': 'ابحث عن قاعتي',
   'Changer de salle': 'تغيير القاعة',
   'Tu changes de salle ? Tu pourras la modifier dans l\'onglet Séance.': 'ستغيّر القاعة؟ يمكنك تعديلها في تبويب الحصة.',
+  'Mes calories': 'سعراتي',
+  'Perdre': 'خسارة الوزن',
+  'Prendre': 'زيادة الوزن',
+  'Même poids': 'نفس الوزن',
+  '≈ −{} kg / sem.': '≈ −{0} كغ / أسبوع',
+  '≈ +{} kg / sem.': '≈ +{0} كغ / أسبوع',
+  'Calculé avec ton poids de {} kg, ta taille, ton âge et ton activité.': 'محسوب بوزنك {0} كغ وطولك وعمرك ونشاطك.',
+  'Mis à jour avec ta pesée du {}/{} : {} kg.': 'محدّث بوزنك يوم {0}/{1}: {2} كغ.',
 };

@@ -95,6 +95,9 @@ void main() {
       await tester.tap(find.byKey(const Key('welcome-next')));
       await tester.pumpAndSettle();
     }
+    // Calories de maintien, de déficit et de prise, juste sous le plan.
+    expect(find.byKey(const Key('calorie-levels')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('lifestyle-score')), 200, scrollable: _vertical());
     expect(find.byKey(const Key('lifestyle-score')), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Vitamine D'), 200, scrollable: _vertical());
     expect(find.text('Vitamine D'), findsOneWidget);

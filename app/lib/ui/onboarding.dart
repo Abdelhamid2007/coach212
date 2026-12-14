@@ -6,6 +6,7 @@ import '../core/daily.dart';
 import '../core/models.dart';
 import '../core/training.dart';
 import '../core/nutrition.dart';
+import 'client/calorie_levels.dart';
 import '../services/session.dart';
 import 'common.dart';
 import 'guides.dart';
@@ -400,6 +401,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: 8),
           Text(tr('Dépense estimée : ${targets.tdee} kcal/jour (métabolisme de base ${bmr(p).round()} kcal).'), style: t.bodySmall),
           for (final n in targets.notes) Text('• $n', style: t.bodySmall),
+          const SizedBox(height: 12),
+          CalorieLevelsCard(profile: p),
         ]),
       ),
     ];

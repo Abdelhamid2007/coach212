@@ -3970,4 +3970,12 @@ const enStrings = <String, String>{
   'Chercher ma salle': 'Find my gym',
   'Changer de salle': 'Change gym',
   'Tu changes de salle ? Tu pourras la modifier dans l\'onglet Séance.': 'Changing gyms? You can update it in the Workout tab.',
+  'Mes calories': 'My calories',
+  'Perdre': 'Lose',
+  'Prendre': 'Gain',
+  'Même poids': 'Same weight',
+  '≈ −{} kg / sem.': '≈ −{0} kg / week',
+  '≈ +{} kg / sem.': '≈ +{0} kg / week',
+  'Calculé avec ton poids de {} kg, ta taille, ton âge et ton activité.': 'Based on your weight of {0} kg, your height, age and activity.',
+  'Mis à jour avec ta pesée du {}/{} : {} kg.': 'Updated with your weigh-in on {0}/{1}: {2} kg.',
 };
