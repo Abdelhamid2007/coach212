@@ -135,6 +135,11 @@ void main() {
     expect(log['workoutDone'], isNull);
     expect(fake.records['client1/session'], anyOf(isNull, isEmpty));
 
+    // Fête plein écran de fin de séance, fermée avant l'écran de fin.
+    expect(find.text('Séance terminée !'), findsOneWidget);
+    expect(find.text('Bravo, tu as tout donné !'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('session-victory-ok')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('summary_close')));
     await tester.pumpAndSettle();
     // Retour sur le programme, puis sur la liste : programme fait aujourd'hui et bilan de la semaine.

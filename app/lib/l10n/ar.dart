@@ -3995,4 +3995,7 @@ const arStrings = <String, String>{
   'Objectif de pas atteint !': 'حققت هدف الخطوات!',
   '{} pas aujourd\'hui': '{0} خطوة اليوم',
   'Cible de {} pas dépassée. Bravo, continue comme ça !': 'تجاوزت هدف {0} خطوة. أحسنت، واصل هكذا!',
+  'Séance terminée !': 'انتهت الحصة!',
+  'Records battus : {}. Bravo, tu progresses !': 'أرقام قياسية محطمة: {0}. أحسنت، أنت تتقدم!',
+  'Bravo, tu as tout donné !': 'أحسنت، لقد بذلت كل ما لديك!',
 };
