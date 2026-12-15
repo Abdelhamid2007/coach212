@@ -12,3 +12,6 @@
 {"fr": "Lecture des pas de Samsung Health…", "en": "Reading steps from Samsung Health…", "ar": "جارٍ قراءة الخطوات من Samsung Health…"}
 {"fr": "Pas de Samsung Health, mis à jour à {}.", "en": "Steps from Samsung Health, updated at {0}.", "ar": "الخطوات من Samsung Health، محدّثة على {0}."}
 {"fr": "Relier Samsung Health", "en": "Link Samsung Health", "ar": "اربط Samsung Health"}
+{"fr": "Pas · {} km", "en": "Steps · {0} km", "ar": "الخطوات · {0} كم"}
+{"fr": "{} km parcourus", "en": "{0} km walked", "ar": "{0} كم مقطوعة"}
+{"fr": "Afficher les km parcourus", "en": "Show distance walked", "ar": "عرض الكيلومترات المقطوعة"}

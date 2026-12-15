@@ -12,6 +12,7 @@ class HealthSync {
 
   static const _types = [
     HealthDataType.STEPS,
+    HealthDataType.DISTANCE_DELTA,
     HealthDataType.ACTIVE_ENERGY_BURNED,
     HealthDataType.TOTAL_CALORIES_BURNED,
     HealthDataType.SLEEP_SESSION,
@@ -68,6 +69,46 @@ class HealthSync {
     }
   }
 
+  /// Kilomètres marchés ou courus dans la journée (distance de Health Connect, comme Samsung Health),
+  /// null si la distance n'a pas pu être lue (autorisation pas encore donnée, par exemple).
+  Future<double?> readDistanceKm(DateTime day) async {
+    if (!supported) return null;
+    try {
+      await _configure();
+      final start = DateTime(day.year, day.month, day.day);
+      return await _readDistanceKm(start, start.add(const Duration(days: 1)));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Même logique que les pas : total de Health Connect, sinon l'app qui en a enregistré le plus.
+  Future<double?> _readDistanceKm(DateTime start, DateTime end) async {
+    double? total;
+    try {
+      final days = await _health.getHealthIntervalDataFromTypes(
+        startDate: start,
+        endDate: end,
+        types: const [HealthDataType.DISTANCE_DELTA],
+        interval: end.difference(start).inSeconds,
+      );
+      total = days.fold<double>(0, (a, p) => a + ((p.value as NumericHealthValue?)?.numericValue.toDouble() ?? 0)) / 1000;
+    } catch (_) {}
+    if (total != null && total > 0) return total;
+    try {
+      final points = await _health.getHealthDataFromTypes(types: const [HealthDataType.DISTANCE_DELTA], startTime: start, endTime: end);
+      final best = bestSourceTotal([
+        for (final p in points)
+          if (p.type == HealthDataType.DISTANCE_DELTA && !p.dateFrom.isBefore(start))
+            (p.sourceName.isEmpty ? p.sourceId : p.sourceName, (p.value as NumericHealthValue?)?.numericValue ?? 0),
+      ]);
+      if (best != null && best > 0) return best / 1000;
+      return total ?? (best == null ? null : best / 1000);
+    } catch (_) {
+      return total;
+    }
+  }
+
   /// Total de Health Connect (apps de la liste de priorité, sans doublon montre + téléphone).
   /// S'il donne 0 ou échoue, on additionne les relevés de pas de l'app qui en a le plus
   /// (Samsung Health hors liste de priorité, par exemple). null si rien n'a pu être lu.
@@ -102,7 +143,8 @@ class HealthSync {
       final steps = await _readSteps(start, end);
       var partial = steps == null;
       final points = <HealthDataPoint>[];
-      for (final t in _types.where((t) => t != HealthDataType.STEPS)) {
+      final distanceKm = await _readDistanceKm(start, end);
+      for (final t in _types.where((t) => t != HealthDataType.STEPS && t != HealthDataType.DISTANCE_DELTA)) {
         try {
           points.addAll(await _health.getHealthDataFromTypes(
             types: [t],
@@ -162,6 +204,7 @@ class HealthSync {
 
       return HealthDay(
         steps: steps,
+        distanceKm: distanceKm,
         activeKcal: active > 0 ? active : null,
         totalKcal: total > 0 ? total : null,
         sleepHours: sleepMin > 0 ? sleepMin / 60 : null,

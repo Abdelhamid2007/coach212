@@ -25,11 +25,13 @@ class HealthWorkout {
 
 class HealthDay {
   HealthDay({
-    this.steps, this.activeKcal, this.totalKcal, this.sleepHours, this.sleepStart, this.sleepEnd,
+    this.steps, this.distanceKm, this.activeKcal, this.totalKcal, this.sleepHours, this.sleepStart, this.sleepEnd,
     this.sleepDeepMin, this.sleepRemMin, this.sleepLightMin, this.sleepAwakeMin,
     this.weightKg, this.workoutMinutes, this.restingHr, this.maxHr, this.workouts = const [], this.device, this.partial = false,
   });
   final int? steps;
+  /// Kilomètres parcourus dans la journée (marche et course), comme dans Samsung Health.
+  final double? distanceKm;
   final double? activeKcal;
   final double? totalKcal;
   /// Nuit qui se termine ce jour-là : durée, coucher et réveil.
@@ -56,6 +58,7 @@ class HealthDay {
 
   Map<String, dynamic> toJson() => {
         if (steps != null) 'steps': steps,
+        if (distanceKm != null) 'distanceKm': double.parse(distanceKm!.toStringAsFixed(2)),
         if (activeKcal != null) 'activeKcal': activeKcal!.round(),
         if (totalKcal != null) 'totalKcal': totalKcal!.round(),
         if (sleepHours != null) ...{
@@ -81,13 +84,16 @@ String _localIso(DateTime d) => d.toLocal().toIso8601String().split('.').first;
 
 /// Pas de la journée d'après les relevés bruts (source, pas) : total de l'app qui en compte le plus.
 /// On n'additionne pas deux apps, qui comptent souvent les mêmes pas (téléphone et montre).
-int? bestSourceSteps(Iterable<(String, num)> records) {
+int? bestSourceSteps(Iterable<(String, num)> records) => bestSourceTotal(records)?.round();
+
+/// Somme des relevés (source, valeur) de l'app qui en a le plus (pas, distance), null sans relevé.
+num? bestSourceTotal(Iterable<(String, num)> records) {
   final bySource = <String, num>{};
   for (final (source, n) in records) {
     bySource[source] = (bySource[source] ?? 0) + n;
   }
   if (bySource.isEmpty) return null;
-  return bySource.values.reduce((a, b) => a > b ? a : b).round();
+  return bySource.values.reduce((a, b) => a > b ? a : b);
 }
 
 /// Clés du sommeil écrites par la synchro (le client garde la main sur une saisie manuelle).
