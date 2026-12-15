@@ -3990,4 +3990,6 @@ const arStrings = <String, String>{
   'Pas · {} km': 'الخطوات · {0} كم',
   '{} km parcourus': '{0} كم مقطوعة',
   'Afficher les km parcourus': 'عرض الكيلومترات المقطوعة',
+  '{} kcal d\'activité': '{0} سعرة من النشاط',
+  '{} kcal brûlées au total': '{0} سعرة محروقة في المجموع',
 };

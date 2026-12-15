@@ -1635,8 +1635,15 @@ class AppSession extends ChangeNotifier {
       if (stepsOnly) {
         final steps = await health.readSteps(today);
         final km = await health.readDistanceKm(today);
+        final kcal = await health.readKcal(today);
         _markHealthRead(now, steps != null);
-        if (steps != null || km != null) await applyHealthDay(c, today, HealthDay(steps: steps, distanceKm: km));
+        final d = HealthDay(
+          steps: steps,
+          distanceKm: km,
+          activeKcal: kcal.active != null && kcal.active! > 0 ? kcal.active : null,
+          totalKcal: kcal.total != null && kcal.total! > 0 ? kcal.total : null,
+        );
+        if (!d.isEmpty) await applyHealthDay(c, today, d);
         return;
       }
       final prefs = await SharedPreferences.getInstance();
