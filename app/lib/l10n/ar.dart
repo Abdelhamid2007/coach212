@@ -3982,4 +3982,5 @@ const arStrings = <String, String>{
   'Relier': 'ربط',
   'Lecture des pas de Samsung Health…': 'جارٍ قراءة الخطوات من Samsung Health…',
   'Pas de Samsung Health, mis à jour à {}.': 'الخطوات من Samsung Health، محدّثة على {0}.',
+  'Relier Samsung Health': 'اربط Samsung Health',
 };

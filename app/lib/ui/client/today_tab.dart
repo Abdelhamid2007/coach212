@@ -339,7 +339,18 @@ class TodayTab extends StatelessWidget {
                   unit: '/ ${(t.steps / 1000).toStringAsFixed(t.steps % 1000 == 0 ? 0 : 1)}k',
                   label: tr('Pas'),
                   ratio: t.steps == 0 ? 0 : steps / t.steps,
-                  actions: [_MiniButton(icon: Icons.flag_outlined, tooltip: tr('Ma cible de pas'), onTap: () => _editStepsGoal(context, t.steps))],
+                  actions: [
+                    // Synchro Samsung Health coupée ou en échec : le bouton est sur la tuile, pas caché dans « Ma journée en détail ».
+                    if (s.health.supported && (!s.autoHealthSync || s.healthFailed))
+                      _MiniButton(
+                        key: const ValueKey('steps_tile_connect_health'),
+                        icon: Icons.sync,
+                        tooltip: tr('Relier Samsung Health'),
+                        filled: true,
+                        onTap: () => _connectHealth(context, date),
+                      ),
+                    _MiniButton(icon: Icons.flag_outlined, tooltip: tr('Ma cible de pas'), onTap: () => _editStepsGoal(context, t.steps)),
+                  ],
                 ),
               ),
             ],
