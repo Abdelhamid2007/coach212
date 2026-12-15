@@ -3990,4 +3990,6 @@ const enStrings = <String, String>{
   'Pas · {} km': 'Steps · {0} km',
   '{} km parcourus': '{0} km walked',
   'Afficher les km parcourus': 'Show distance walked',
+  '{} kcal d\'activité': '{0} kcal of activity',
+  '{} kcal brûlées au total': '{0} kcal burned in total',
 };

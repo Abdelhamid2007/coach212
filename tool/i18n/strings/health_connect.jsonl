@@ -15,3 +15,5 @@
 {"fr": "Pas · {} km", "en": "Steps · {0} km", "ar": "الخطوات · {0} كم"}
 {"fr": "{} km parcourus", "en": "{0} km walked", "ar": "{0} كم مقطوعة"}
 {"fr": "Afficher les km parcourus", "en": "Show distance walked", "ar": "عرض الكيلومترات المقطوعة"}
+{"fr": "{} kcal d'activité", "en": "{0} kcal of activity", "ar": "{0} سعرة من النشاط"}
+{"fr": "{} kcal brûlées au total", "en": "{0} kcal burned in total", "ar": "{0} سعرة محروقة في المجموع"}

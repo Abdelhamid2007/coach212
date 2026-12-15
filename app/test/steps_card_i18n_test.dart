@@ -16,4 +16,10 @@ void main() {
     expect(tr('2.9 km parcourus'), '2.9 km walked');
     expect(tr('Pas · 2.9 km'), 'Steps · 2.9 km');
   });
+
+  test('calories de Samsung Health en anglais', () {
+    appLang = AppLang.en;
+    expect(tr("166 kcal d'activité"), '166 kcal of activity');
+    expect(tr('801 kcal brûlées au total'), '801 kcal burned in total');
+  });
 }

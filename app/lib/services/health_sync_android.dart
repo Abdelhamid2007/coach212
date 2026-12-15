@@ -72,38 +72,50 @@ class HealthSync {
   /// Kilomètres marchés ou courus dans la journée (distance de Health Connect, comme Samsung Health),
   /// null si la distance n'a pas pu être lue (autorisation pas encore donnée, par exemple).
   Future<double?> readDistanceKm(DateTime day) async {
+    final m = await _readDaySum(day, HealthDataType.DISTANCE_DELTA);
+    return m == null ? null : m / 1000;
+  }
+
+  /// Calories d'activité et calories totales de la journée (kcal), comme dans Samsung Health.
+  Future<({double? active, double? total})> readKcal(DateTime day) async => (
+        active: await _readDaySum(day, HealthDataType.ACTIVE_ENERGY_BURNED),
+        total: await _readDaySum(day, HealthDataType.TOTAL_CALORIES_BURNED),
+      );
+
+  Future<double?> _readDaySum(DateTime day, HealthDataType type) async {
     if (!supported) return null;
     try {
       await _configure();
       final start = DateTime(day.year, day.month, day.day);
-      return await _readDistanceKm(start, start.add(const Duration(days: 1)));
+      return await _readSum(type, start, start.add(const Duration(days: 1)));
     } catch (_) {
       return null;
     }
   }
 
-  /// Même logique que les pas : total de Health Connect, sinon l'app qui en a enregistré le plus.
-  Future<double?> _readDistanceKm(DateTime start, DateTime end) async {
+  /// Somme d'un type d'activité (distance, calories), même logique que les pas : total de Health
+  /// Connect (sans doublon montre + téléphone), sinon l'app qui en a enregistré le plus.
+  Future<double?> _readSum(HealthDataType type, DateTime start, DateTime end) async {
     double? total;
     try {
       final days = await _health.getHealthIntervalDataFromTypes(
         startDate: start,
         endDate: end,
-        types: const [HealthDataType.DISTANCE_DELTA],
+        types: [type],
         interval: end.difference(start).inSeconds,
       );
-      total = days.fold<double>(0, (a, p) => a + ((p.value as NumericHealthValue?)?.numericValue.toDouble() ?? 0)) / 1000;
+      total = days.fold<double>(0, (a, p) => a + ((p.value as NumericHealthValue?)?.numericValue.toDouble() ?? 0));
     } catch (_) {}
     if (total != null && total > 0) return total;
     try {
-      final points = await _health.getHealthDataFromTypes(types: const [HealthDataType.DISTANCE_DELTA], startTime: start, endTime: end);
+      final points = await _health.getHealthDataFromTypes(types: [type], startTime: start, endTime: end);
       final best = bestSourceTotal([
         for (final p in points)
-          if (p.type == HealthDataType.DISTANCE_DELTA && !p.dateFrom.isBefore(start))
+          if (p.type == type && !p.dateFrom.isBefore(start))
             (p.sourceName.isEmpty ? p.sourceId : p.sourceName, (p.value as NumericHealthValue?)?.numericValue ?? 0),
       ]);
-      if (best != null && best > 0) return best / 1000;
-      return total ?? (best == null ? null : best / 1000);
+      if (best != null && best > 0) return best.toDouble();
+      return total ?? best?.toDouble();
     } catch (_) {
       return total;
     }
@@ -143,8 +155,13 @@ class HealthSync {
       final steps = await _readSteps(start, end);
       var partial = steps == null;
       final points = <HealthDataPoint>[];
-      final distanceKm = await _readDistanceKm(start, end);
-      for (final t in _types.where((t) => t != HealthDataType.STEPS && t != HealthDataType.DISTANCE_DELTA)) {
+      final meters = await _readSum(HealthDataType.DISTANCE_DELTA, start, end);
+      final distanceKm = meters == null ? null : meters / 1000;
+      // Calories : totaux de Health Connect, sans compter deux fois montre et téléphone.
+      final active = await _readSum(HealthDataType.ACTIVE_ENERGY_BURNED, start, end);
+      final total = await _readSum(HealthDataType.TOTAL_CALORIES_BURNED, start, end);
+      const summed = {HealthDataType.STEPS, HealthDataType.DISTANCE_DELTA, HealthDataType.ACTIVE_ENERGY_BURNED, HealthDataType.TOTAL_CALORIES_BURNED};
+      for (final t in _types.where((t) => !summed.contains(t))) {
         try {
           points.addAll(await _health.getHealthDataFromTypes(
             types: [t],
@@ -155,9 +172,6 @@ class HealthSync {
           partial = true;
         }
       }
-      double sum(HealthDataType t) => points
-          .where((p) => p.type == t && !p.dateFrom.isBefore(start))
-          .fold(0.0, (a, p) => a + ((p.value as NumericHealthValue?)?.numericValue.toDouble() ?? 0));
       // Nuit du jour : sessions de sommeil qui se terminent entre minuit et 14 h.
       final nights = points
           .where((p) => p.type == HealthDataType.SLEEP_SESSION && p.dateTo.isAfter(start) && p.dateTo.isBefore(start.add(const Duration(hours: 14))))
@@ -175,8 +189,6 @@ class HealthSync {
       final workoutMin = points
           .where((p) => p.type == HealthDataType.WORKOUT && !p.dateFrom.isBefore(start))
           .fold(0, (a, p) => a + p.dateTo.difference(p.dateFrom).inMinutes);
-      final active = sum(HealthDataType.ACTIVE_ENERGY_BURNED);
-      final total = sum(HealthDataType.TOTAL_CALORIES_BURNED);
       double num0(HealthDataPoint p) => (p.value as NumericHealthValue?)?.numericValue.toDouble() ?? 0;
 
       // Rythme cardiaque : repos (dernière mesure du jour) et maximum.
@@ -205,8 +217,8 @@ class HealthSync {
       return HealthDay(
         steps: steps,
         distanceKm: distanceKm,
-        activeKcal: active > 0 ? active : null,
-        totalKcal: total > 0 ? total : null,
+        activeKcal: active != null && active > 0 ? active : null,
+        totalKcal: total != null && total > 0 ? total : null,
         sleepHours: sleepMin > 0 ? sleepMin / 60 : null,
         sleepStart: nights.isEmpty ? null : nights.first.dateFrom,
         sleepEnd: nights.isEmpty ? null : nights.last.dateTo,
