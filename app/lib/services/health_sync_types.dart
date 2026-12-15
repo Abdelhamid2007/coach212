@@ -27,7 +27,7 @@ class HealthDay {
   HealthDay({
     this.steps, this.activeKcal, this.totalKcal, this.sleepHours, this.sleepStart, this.sleepEnd,
     this.sleepDeepMin, this.sleepRemMin, this.sleepLightMin, this.sleepAwakeMin,
-    this.weightKg, this.workoutMinutes, this.restingHr, this.maxHr, this.workouts = const [], this.device,
+    this.weightKg, this.workoutMinutes, this.restingHr, this.maxHr, this.workouts = const [], this.device, this.partial = false,
   });
   final int? steps;
   final double? activeKcal;
@@ -49,6 +49,8 @@ class HealthDay {
   final List<HealthWorkout> workouts;
   /// Modèle de l'appareil qui a mesuré (ex. « Galaxy Watch6 »), si l'app source l'indique.
   final String? device;
+  /// Une partie des données n'a pas pu être lue (autorisation, quota) : la journée sera relue.
+  final bool partial;
 
   bool get isEmpty => toJson().isEmpty;
 
@@ -76,6 +78,17 @@ class HealthDay {
 }
 
 String _localIso(DateTime d) => d.toLocal().toIso8601String().split('.').first;
+
+/// Pas de la journée d'après les relevés bruts (source, pas) : total de l'app qui en compte le plus.
+/// On n'additionne pas deux apps, qui comptent souvent les mêmes pas (téléphone et montre).
+int? bestSourceSteps(Iterable<(String, num)> records) {
+  final bySource = <String, num>{};
+  for (final (source, n) in records) {
+    bySource[source] = (bySource[source] ?? 0) + n;
+  }
+  if (bySource.isEmpty) return null;
+  return bySource.values.reduce((a, b) => a > b ? a : b).round();
+}
 
 /// Clés du sommeil écrites par la synchro (le client garde la main sur une saisie manuelle).
 const sleepKeys = ['sleepHours', 'sleepSource', 'sleepStart', 'sleepEnd', 'sleepDeepMin', 'sleepRemMin', 'sleepLightMin', 'sleepAwakeMin'];

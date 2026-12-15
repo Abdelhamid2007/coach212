@@ -100,4 +100,19 @@ void main() {
       expect(healthDaysToSync(now, DateTime(2026, 11, 1)).length, 7);
     });
   });
+
+  group('bestSourceSteps', () {
+    test('aucun relevé : null', () => expect(bestSourceSteps(const []), isNull));
+
+    test('additionne les relevés d\'une app, garde l\'app qui compte le plus', () {
+      expect(
+        bestSourceSteps(const [('Samsung Health', 1200), ('Samsung Health', 2070), ('Google Fit', 3000)]),
+        3270,
+      );
+    });
+  });
+
+  test('une lecture partielle ne change pas les données écrites', () {
+    expect(HealthDay(steps: 3270, partial: true).toJson(), {'steps': 3270});
+  });
 }

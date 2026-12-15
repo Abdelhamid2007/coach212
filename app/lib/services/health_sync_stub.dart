@@ -6,5 +6,6 @@ class HealthSync {
   bool get supported => false;
   Future<bool> connect() async => false;
   Future<int?> stepsBetween(DateTime start, DateTime end) async => null;
+  Future<int?> readSteps(DateTime day) async => null;
   Future<HealthDay?> readDay(DateTime day) async => null;
 }
