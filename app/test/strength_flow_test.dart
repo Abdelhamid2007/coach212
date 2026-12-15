@@ -1,6 +1,7 @@
 import 'package:coach212/core/training.dart';
 import 'package:coach212/services/api.dart';
 import 'package:coach212/services/session.dart';
+import 'package:coach212/services/sounds.dart';
 import 'package:coach212/ui/client/training_tab.dart';
 import 'package:coach212/ui/exercise_video.dart';
 import 'package:coach212/ui/strength_widgets.dart';
@@ -72,6 +73,13 @@ void main() {
     expect(find.textContaining('1 record battu'), findsWidgets);
     // Calories estimées (chrono à zéro : ~2 min 30 par série) : affichées et ajoutées au « Dépensé » du jour.
     expect(find.byKey(const ValueKey('summary_kcal')), findsOneWidget);
+    // Fête plein écran de fin de séance (confettis, trophée, fanfare), à fermer d'abord.
+    expect(find.text('Séance terminée !'), findsOneWidget);
+    expect(find.text('Records battus : 1. Bravo, tu progresses !'), findsOneWidget);
+    expect(Sounds.last, Sfx.victory);
+    await tester.tap(find.byKey(const Key('session-victory-ok')));
+    await tester.pumpAndSettle();
+    expect(find.text('Séance terminée !'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('summary_close')));
     await tester.pumpAndSettle();
     expect(find.text('Accueil'), findsOneWidget);

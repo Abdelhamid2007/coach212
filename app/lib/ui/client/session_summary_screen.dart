@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/countdown.dart';
 import '../../core/session_summary.dart';
-import '../../services/sounds.dart';
+import 'steps_victory.dart' show showVictory;
 
 class SessionSummaryScreen extends StatefulWidget {
   const SessionSummaryScreen({super.key, required this.workout, required this.stats, required this.status, this.note});
@@ -23,7 +23,19 @@ class _SessionSummaryScreenState extends State<SessionSummaryScreen> {
   @override
   void initState() {
     super.initState();
-    Sounds.play(widget.stats.records.isNotEmpty ? Sfx.celebrate : Sfx.success);
+    // Fin de séance : la même fête que l'objectif de pas (confettis, trophée, vibration, fanfare).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final s = widget.stats;
+      showVictory(
+        context,
+        title: tr('Séance terminée !'),
+        headline: '${tr(widget.workout)} · ${formatClock(s.duration)}',
+        detail: s.records.isNotEmpty ? tr('Records battus : ${s.records.length}. Bravo, tu progresses !') : tr('Bravo, tu as tout donné !'),
+        trophyKey: const Key('session-victory'),
+        okKey: const Key('session-victory-ok'),
+      );
+    });
   }
 
   @override

@@ -3995,4 +3995,7 @@ const enStrings = <String, String>{
   'Objectif de pas atteint !': 'Step goal reached!',
   '{} pas aujourd\'hui': '{0} steps today',
   'Cible de {} pas dépassée. Bravo, continue comme ça !': '{0}-step target beaten. Well done, keep it up!',
+  'Séance terminée !': 'Workout complete!',
+  'Records battus : {}. Bravo, tu progresses !': 'Records beaten: {0}. Well done, you\'re progressing!',
+  'Bravo, tu as tout donné !': 'Well done, you gave it everything!',
 };

@@ -1,6 +1,7 @@
 // Fête de l'objectif de pas : dès que les pas du jour (Samsung Health via Health Connect,
 // ou saisis à la main) atteignent la cible, animation plein écran + fanfare de victoire.
 // Une seule fois par jour et par compte (date gardée sur l'appareil).
+// La même fête (showVictory) salue aussi la fin d'une séance d'entraînement.
 import 'dart:math' as math;
 
 import 'package:coach212/l10n/l10n.dart';
@@ -76,8 +77,26 @@ class _StepsVictoryWatcherState extends State<StepsVictoryWatcher> {
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
-/// Affiche la fête plein écran (confettis, trophée, fanfare).
-Future<void> showStepsVictory(BuildContext context, {required int steps, required int goal}) {
+/// Affiche la fête de l'objectif de pas (confettis, trophée, fanfare).
+Future<void> showStepsVictory(BuildContext context, {required int steps, required int goal}) => showVictory(
+      context,
+      title: tr('Objectif de pas atteint !'),
+      headline: tr('${_fmt(steps)} pas aujourd\'hui'),
+      detail: tr('Cible de ${_fmt(goal)} pas dépassée. Bravo, continue comme ça !'),
+      trophyKey: const Key('steps-victory'),
+      okKey: const Key('steps-victory-ok'),
+    );
+
+/// Fête plein écran réutilisable (objectif de pas, fin de séance) : confettis, trophée,
+/// vibration et fanfare.
+Future<void> showVictory(
+  BuildContext context, {
+  required String title,
+  required String headline,
+  required String detail,
+  Key trophyKey = const Key('victory'),
+  Key okKey = const Key('victory-ok'),
+}) {
   Sounds.play(Sfx.victory);
   HapticFeedback.heavyImpact();
   return showGeneralDialog<void>(
@@ -86,20 +105,20 @@ Future<void> showStepsVictory(BuildContext context, {required int steps, require
     barrierLabel: tr('Fermer'),
     barrierColor: Colors.black.withValues(alpha: 0.72),
     transitionDuration: const Duration(milliseconds: 280),
-    pageBuilder: (ctx, _, _) => _StepsVictoryView(steps: steps, goal: goal),
+    pageBuilder: (ctx, _, _) => _VictoryView(title: title, headline: headline, detail: detail, trophyKey: trophyKey, okKey: okKey),
     transitionBuilder: (ctx, anim, _, child) => FadeTransition(opacity: anim, child: child),
   );
 }
 
-class _StepsVictoryView extends StatefulWidget {
-  const _StepsVictoryView({required this.steps, required this.goal});
-  final int steps;
-  final int goal;
+class _VictoryView extends StatefulWidget {
+  const _VictoryView({required this.title, required this.headline, required this.detail, required this.trophyKey, required this.okKey});
+  final String title, headline, detail;
+  final Key trophyKey, okKey;
   @override
-  State<_StepsVictoryView> createState() => _StepsVictoryViewState();
+  State<_VictoryView> createState() => _VictoryViewState();
 }
 
-class _StepsVictoryViewState extends State<_StepsVictoryView> with SingleTickerProviderStateMixin {
+class _VictoryViewState extends State<_VictoryView> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600))..forward();
   late final List<_Confetto> _confetti = _Confetto.burst(90);
 
@@ -129,7 +148,7 @@ class _StepsVictoryViewState extends State<_StepsVictoryView> with SingleTickerP
                     ScaleTransition(
                       scale: trophy,
                       child: Container(
-                        key: const Key('steps-victory'),
+                        key: widget.trophyKey,
                         width: 132,
                         height: 132,
                         decoration: BoxDecoration(
@@ -148,20 +167,20 @@ class _StepsVictoryViewState extends State<_StepsVictoryView> with SingleTickerP
                         position: Tween(begin: const Offset(0, 0.3), end: Offset.zero).animate(text),
                         child: Column(
                           children: [
-                            Text(tr('Objectif de pas atteint !'),
+                            Text(widget.title,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(fontFamily: 'Anton', color: lime, fontSize: 34, height: 1.1)),
                             const SizedBox(height: 10),
-                            Text(tr('${_fmt(widget.steps)} pas aujourd\'hui'),
+                            Text(widget.headline,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
                             const SizedBox(height: 6),
-                            Text(tr('Cible de ${_fmt(widget.goal)} pas dépassée. Bravo, continue comme ça !'),
+                            Text(widget.detail,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(color: Colors.white70, fontSize: 15)),
                             const SizedBox(height: 28),
                             FilledButton(
-                              key: const Key('steps-victory-ok'),
+                              key: widget.okKey,
                               style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 14)),
                               onPressed: () => Navigator.of(context).pop(),
                               child: Text(tr('Super !'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),

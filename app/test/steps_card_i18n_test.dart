@@ -30,4 +30,12 @@ void main() {
     appLang = AppLang.ar;
     expect(tr('Objectif de pas atteint !'), 'حققت هدف الخطوات!');
   });
+
+  test('fête de fin de séance traduite', () {
+    appLang = AppLang.en;
+    expect(tr('Séance terminée !'), 'Workout complete!');
+    expect(tr('Records battus : 2. Bravo, tu progresses !'), 'Records beaten: 2. Well done, you\'re progressing!');
+    appLang = AppLang.ar;
+    expect(tr('Bravo, tu as tout donné !'), 'أحسنت، لقد بذلت كل ما لديك!');
+  });
 }
