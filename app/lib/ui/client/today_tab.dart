@@ -542,7 +542,7 @@ class TodayTab extends StatelessWidget {
                 _StepsProgress(
                   steps: steps.round(),
                   goal: t.steps,
-                  source: client.overrides.steps != null ? tr('fixée pour toi') : (p.stepsGoal != null ? tr('ta cible') : tr('calculée selon ton objectif et ta journée')),
+                  source: client.overrides.steps != null ? tr('Cible fixée pour toi') : (p.stepsGoal != null ? tr('Ta cible') : tr('Cible calculée selon ton objectif et ta journée')),
                   onEdit: () => _editStepsGoal(context, t.steps),
                   supported: s.health.supported,
                   autoSync: s.autoHealthSync,
@@ -882,8 +882,8 @@ class _StepsProgress extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${_fmt(steps)} / ${_fmt(goal)} pas', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                      Text(tr('Cible $source'), style: Theme.of(context).textTheme.bodySmall),
+                      Text(tr('${_fmt(steps)} / ${_fmt(goal)} pas'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      Text(source, style: Theme.of(context).textTheme.bodySmall),
                     ],
                   ),
                 ),

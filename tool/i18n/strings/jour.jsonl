@@ -210,3 +210,7 @@
 {"fr":"Sel : {} / {} g max.","ar":"الملح: {0} / {1} غ كحد أقصى","en":"Salt: {0} / {1} g max."}
 {"fr":"Repas, séance et rappels s'adaptent à ta journée.","ar":"الوجبات والحصة والتذكيرات تتكيف مع يومك.","en":"Meals, workout and reminders adapt to your day."}
 {"fr":"OK","ar":"حسنا","en":"OK"}
+{"fr": "Cible fixée pour toi", "en": "Target set for you", "ar": "هدف محدد ليك"}
+{"fr": "Ta cible", "en": "Your target", "ar": "هدفك"}
+{"fr": "Cible calculée selon ton objectif et ta journée", "en": "Target calculated from your goal and your day", "ar": "هدف محسوب حسب هدفك ويومك"}
+{"fr": "{} / {} pas", "en": "{0} / {1} steps", "ar": "{0} / {1} خطوة"}
