@@ -6,3 +6,8 @@
 {"fr": "Health Connect synchronisé", "en": "Health Connect synced", "ar": "تمت المزامنة مع Health Connect"}
 {"fr": "Synchroniser Health Connect", "en": "Sync Health Connect", "ar": "مزامنة Health Connect"}
 {"fr": "Health Connect synchronisé · synchro auto activée", "en": "Health Connect synced · auto sync on", "ar": "تمت المزامنة مع Health Connect · المزامنة التلقائية مفعلة"}
+{"fr": "Samsung Health ne répond pas : vérifie dans Health Connect que Coach212 peut lire les pas.", "en": "Samsung Health isn't responding: check in Health Connect that Coach212 can read your steps.", "ar": "Samsung Health لا يستجيب: تأكد في Health Connect أن Coach212 يمكنه قراءة الخطوات."}
+{"fr": "Relie Samsung Health pour que tes pas se remplissent tout seuls.", "en": "Link Samsung Health so your steps fill in by themselves.", "ar": "اربط Samsung Health لتُملأ خطواتك تلقائيًا."}
+{"fr": "Relier", "en": "Link", "ar": "ربط"}
+{"fr": "Lecture des pas de Samsung Health…", "en": "Reading steps from Samsung Health…", "ar": "جارٍ قراءة الخطوات من Samsung Health…"}
+{"fr": "Pas de Samsung Health, mis à jour à {}.", "en": "Steps from Samsung Health, updated at {0}.", "ar": "الخطوات من Samsung Health، محدّثة على {0}."}

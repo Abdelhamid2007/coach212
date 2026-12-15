@@ -49,9 +49,45 @@ class HealthSync {
     if (!supported) return null;
     try {
       await _configure();
-      return await _health.getTotalStepsInInterval(start, end);
+      return await _readSteps(start, end);
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Pas du jour seuls : un seul appel à Health Connect, pour la synchro fréquente.
+  Future<int?> readSteps(DateTime day) async {
+    if (!supported) return null;
+    try {
+      await _configure();
+      if (!await _health.isHealthConnectAvailable()) return null;
+      final start = DateTime(day.year, day.month, day.day);
+      return await _readSteps(start, start.add(const Duration(days: 1)));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Total de Health Connect (apps de la liste de priorité, sans doublon montre + téléphone).
+  /// S'il donne 0 ou échoue, on additionne les relevés de pas de l'app qui en a le plus
+  /// (Samsung Health hors liste de priorité, par exemple). null si rien n'a pu être lu.
+  Future<int?> _readSteps(DateTime start, DateTime end) async {
+    int? total;
+    try {
+      total = await _health.getTotalStepsInInterval(start, end);
+    } catch (_) {}
+    if (total != null && total > 0) return total;
+    try {
+      final points = await _health.getHealthDataFromTypes(types: const [HealthDataType.STEPS], startTime: start, endTime: end);
+      final best = bestSourceSteps([
+        for (final p in points)
+          if (p.type == HealthDataType.STEPS && !p.dateFrom.isBefore(start))
+            (p.sourceName.isEmpty ? p.sourceId : p.sourceName, (p.value as NumericHealthValue?)?.numericValue ?? 0),
+      ]);
+      if (best != null && best > 0) return best;
+      return total ?? best;
+    } catch (_) {
+      return total;
     }
   }
 
@@ -62,12 +98,21 @@ class HealthSync {
     final start = DateTime(day.year, day.month, day.day);
     final end = start.add(const Duration(days: 1));
     try {
-      final steps = await _health.getTotalStepsInInterval(start, end);
-      final points = await _health.getHealthDataFromTypes(
-        types: _types.where((t) => t != HealthDataType.STEPS).toList(),
-        startTime: start.subtract(const Duration(hours: 6)), // le sommeil commence souvent la veille
-        endTime: end,
-      );
+      // Les pas d'abord et à part : un autre type refusé ou en panne ne les fait plus perdre.
+      final steps = await _readSteps(start, end);
+      var partial = steps == null;
+      final points = <HealthDataPoint>[];
+      for (final t in _types.where((t) => t != HealthDataType.STEPS)) {
+        try {
+          points.addAll(await _health.getHealthDataFromTypes(
+            types: [t],
+            startTime: start.subtract(const Duration(hours: 6)), // le sommeil commence souvent la veille
+            endTime: end,
+          ));
+        } catch (_) {
+          partial = true;
+        }
+      }
       double sum(HealthDataType t) => points
           .where((p) => p.type == t && !p.dateFrom.isBefore(start))
           .fold(0.0, (a, p) => a + ((p.value as NumericHealthValue?)?.numericValue.toDouble() ?? 0));
@@ -132,6 +177,7 @@ class HealthSync {
         maxHr: maxHr,
         workouts: workouts,
         device: device,
+        partial: partial,
       );
     } catch (_) {
       return null;

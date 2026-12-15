@@ -1598,15 +1598,23 @@ class AppSession extends ChangeNotifier {
   Timer? _healthTimer;
   bool _syncing = false;
   final _healthPending = <String>{};
-  /// Dernière lecture réussie de Health Connect (affichée dans Mon compte).
+  /// Dernière lecture réussie des pas du jour dans Health Connect (affichée sous les pas et dans Mon compte).
   DateTime? lastHealthSync;
+  /// true quand la dernière lecture des pas du jour a échoué (autorisation retirée, Health Connect absent…).
+  bool healthFailed = false;
+  DateTime? _lastFullHealthRead;
   static const _kHealthFull = 'coach212_health_full_sync';
 
   void startHealthAutoSync() {
     _healthTimer?.cancel();
     if (!health.supported || !autoHealthSync || client == null) return;
     syncHealthNow();
-    _healthTimer = Timer.periodic(const Duration(seconds: 30), (_) => syncHealthNow());
+    // Toutes les minutes, seulement les pas du jour (1 appel) ; tout le reste toutes les 15 min :
+    // relire cœur, sommeil et séances toutes les 30 s épuisait le quota de Health Connect.
+    _healthTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      final last = _lastFullHealthRead;
+      syncHealthNow(stepsOnly: last != null && DateTime.now().difference(last) < const Duration(minutes: 15));
+    });
   }
 
   void stopHealthAutoSync() {
@@ -1616,36 +1624,47 @@ class AppSession extends ChangeNotifier {
 
   /// Lit dans Health Connect les pas, calories, sommeil, poids et séances du jour (et des jours
   /// manqués, 7 au plus, au premier passage de la journée) et les écrit si ça a changé.
-  /// Sans réseau, l'envoi échoue en silence et sera refait au prochain passage.
-  Future<void> syncHealthNow({bool lastWeek = false}) async {
+  /// [stepsOnly] : seulement les pas du jour. Sans réseau, l'envoi échoue en silence et sera refait.
+  Future<void> syncHealthNow({bool lastWeek = false, bool stepsOnly = false}) async {
     final c = client;
     if (c == null || _syncing) return;
     _syncing = true;
     try {
-      final prefs = await SharedPreferences.getInstance();
       final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      if (stepsOnly) {
+        final steps = await health.readSteps(today);
+        _markHealthRead(now, steps != null);
+        if (steps != null) await applyHealthDay(c, today, HealthDay(steps: steps));
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
       final lastFull = lastWeek ? null : DateTime.tryParse(prefs.getString(_kHealthFull) ?? '');
       var allOk = true;
       for (final day in healthDaysToSync(now, lastFull)) {
         final d = await health.readDay(day);
-        if (d == null) {
-          allOk = false;
-          continue;
-        }
+        if (day == today) _markHealthRead(now, d?.steps != null);
+        if (d == null || d.partial) allOk = false;
+        if (d == null) continue;
         try {
           await applyHealthDay(c, day, d);
         } catch (_) {
           allOk = false;
         }
       }
-      if (allOk) {
-        await prefs.setString(_kHealthFull, isoDate(now));
-        lastHealthSync = now;
-        notifyListeners();
-      }
+      _lastFullHealthRead = now;
+      if (allOk) await prefs.setString(_kHealthFull, isoDate(now));
     } catch (_) {
     } finally {
       _syncing = false;
+    }
+  }
+
+  void _markHealthRead(DateTime now, bool ok) {
+    if (ok) lastHealthSync = now;
+    if (ok || healthFailed != !ok) {
+      healthFailed = !ok;
+      notifyListeners();
     }
   }
 

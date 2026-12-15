@@ -2226,7 +2226,6 @@ const arStrings = <String, String>{
   'Pas estimés : corrige-les à la fin': 'خطوات تقديرية: صحّحها في النهاية',
   'Pas lus dans Health Connect': 'الخطوات مقروءة من Health Connect',
   'Pas maintenant': 'ليس الآن',
-  'Pas mis à jour automatiquement par Samsung Health.': 'الخطوات محدّثة تلقائيا من Samsung Health.',
   'Pas par jour': 'خطوات في اليوم',
   'Pas reçu': 'لم يُستلم',
   'Pas trouvé ? Même apport avec :': 'لم تجده؟ نفس القيمة مع:',
@@ -3978,4 +3977,9 @@ const arStrings = <String, String>{
   '≈ +{} kg / sem.': '≈ +{0} كغ / أسبوع',
   'Calculé avec ton poids de {} kg, ta taille, ton âge et ton activité.': 'محسوب بوزنك {0} كغ وطولك وعمرك ونشاطك.',
   'Mis à jour avec ta pesée du {}/{} : {} kg.': 'محدّث بوزنك يوم {0}/{1}: {2} كغ.',
+  'Samsung Health ne répond pas : vérifie dans Health Connect que Coach212 peut lire les pas.': 'Samsung Health لا يستجيب: تأكد في Health Connect أن Coach212 يمكنه قراءة الخطوات.',
+  'Relie Samsung Health pour que tes pas se remplissent tout seuls.': 'اربط Samsung Health لتُملأ خطواتك تلقائيًا.',
+  'Relier': 'ربط',
+  'Lecture des pas de Samsung Health…': 'جارٍ قراءة الخطوات من Samsung Health…',
+  'Pas de Samsung Health, mis à jour à {}.': 'الخطوات من Samsung Health، محدّثة على {0}.',
 };

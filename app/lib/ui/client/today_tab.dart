@@ -533,7 +533,11 @@ class TodayTab extends StatelessWidget {
                   goal: t.steps,
                   source: client.overrides.steps != null ? tr('fixée pour toi') : (p.stepsGoal != null ? tr('ta cible') : tr('calculée selon ton objectif et ta journée')),
                   onEdit: () => _editStepsGoal(context, t.steps),
-                  synced: s.health.supported,
+                  supported: s.health.supported,
+                  autoSync: s.autoHealthSync,
+                  lastSync: s.lastHealthSync,
+                  failed: s.healthFailed,
+                  onConnect: () => _connectHealth(context, date),
                 ),
                 Card(
                   child: ListTile(
@@ -544,17 +548,7 @@ class TodayTab extends StatelessWidget {
                         ? IconButton(
                             tooltip: tr('Synchroniser Health Connect'),
                             icon: Icon(s.autoHealthSync ? Icons.sync : Icons.sync_disabled, color: s.autoHealthSync ? stepsColor : null),
-                            onPressed: () => guard(context, () async {
-                              final ok = await s.health.connect();
-                              if (!ok) throw Exception(tr('Autorise Coach212 dans Health Connect (Samsung Health > Paramètres > Health Connect).'));
-                              final d = await s.health.readDay(date);
-                              if (d == null || d.isEmpty) throw Exception(tr('Aucune donnée trouvée pour ce jour.'));
-                              await s.applyHealthDay(client, date, d);
-                              if (!s.autoHealthSync) {
-                                await s.setAutoHealthSync(true);
-                                s.startHealthAutoSync();
-                              }
-                            }, success: tr('Health Connect synchronisé · synchro auto activée')),
+                            onPressed: () => _connectHealth(context, date),
                           )
                         : null,
                   ),
@@ -822,14 +816,39 @@ class _MiniButton extends StatelessWidget {
   }
 }
 
+/// Relie Samsung Health (via Health Connect), lit la journée et active la synchro automatique.
+Future<void> _connectHealth(BuildContext context, DateTime date) {
+  final s = AppScope.of(context);
+  return guard(context, () async {
+    final client = s.client!;
+    final ok = await s.health.connect();
+    if (!ok) throw Exception(tr('Autorise Coach212 dans Health Connect (Samsung Health > Paramètres > Health Connect).'));
+    final d = await s.health.readDay(date);
+    if (d == null || d.isEmpty) throw Exception(tr('Aucune donnée trouvée pour ce jour.'));
+    await s.applyHealthDay(client, date, d);
+    if (!s.autoHealthSync) {
+      await s.setAutoHealthSync(true);
+      s.startHealthAutoSync();
+    }
+  }, success: tr('Health Connect synchronisé · synchro auto activée'));
+}
+
 /// Progression des pas vers la cible du jour.
 class _StepsProgress extends StatelessWidget {
-  const _StepsProgress({required this.steps, required this.goal, required this.source, required this.onEdit, required this.synced});
+  const _StepsProgress({
+    required this.steps, required this.goal, required this.source, required this.onEdit,
+    required this.supported, this.autoSync = false, this.lastSync, this.failed = false, this.onConnect,
+  });
   final int steps;
   final int goal;
   final String source;
   final VoidCallback onEdit;
-  final bool synced;
+  /// Téléphone Android : Health Connect peut être lu.
+  final bool supported;
+  final bool autoSync;
+  final DateTime? lastSync;
+  final bool failed;
+  final VoidCallback? onConnect;
 
   String _fmt(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ');
 
@@ -877,10 +896,34 @@ class _StepsProgress extends StatelessWidget {
                 TextButton.icon(onPressed: onEdit, icon: const Icon(Icons.flag, size: 18), label: Text(tr('Ma cible'))),
               ],
             ),
-            Text(
-              synced ? tr('Pas mis à jour automatiquement par Samsung Health.') : tr('Les pas sont mis à jour automatiquement depuis l\'app Android (Samsung Health).'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            if (!supported)
+              Text(tr('Les pas sont mis à jour automatiquement depuis l\'app Android (Samsung Health).'), style: Theme.of(context).textTheme.bodySmall)
+            else if (!autoSync || failed)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      autoSync
+                          ? tr('Samsung Health ne répond pas : vérifie dans Health Connect que Coach212 peut lire les pas.')
+                          : tr('Relie Samsung Health pour que tes pas se remplissent tout seuls.'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const ValueKey('steps_connect_health'),
+                    onPressed: onConnect,
+                    icon: const Icon(Icons.sync, size: 18),
+                    label: Text(autoSync ? tr('Réessayer') : tr('Relier')),
+                  ),
+                ],
+              )
+            else
+              Text(
+                lastSync == null
+                    ? tr('Lecture des pas de Samsung Health…')
+                    : tr('Pas de Samsung Health, mis à jour à ${formatMinutes(lastSync!.hour * 60 + lastSync!.minute)}.'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
           ],
         ),
       ),

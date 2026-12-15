@@ -2226,7 +2226,6 @@ const enStrings = <String, String>{
   'Pas estimés : corrige-les à la fin': 'Estimated steps: correct them at the end',
   'Pas lus dans Health Connect': 'Steps read from Health Connect',
   'Pas maintenant': 'Not now',
-  'Pas mis à jour automatiquement par Samsung Health.': 'Steps updated automatically by Samsung Health.',
   'Pas par jour': 'Steps per day',
   'Pas reçu': 'Not received',
   'Pas trouvé ? Même apport avec :': 'Can\'t find it? Same intake with:',
@@ -3978,4 +3977,9 @@ const enStrings = <String, String>{
   '≈ +{} kg / sem.': '≈ +{0} kg / week',
   'Calculé avec ton poids de {} kg, ta taille, ton âge et ton activité.': 'Based on your weight of {0} kg, your height, age and activity.',
   'Mis à jour avec ta pesée du {}/{} : {} kg.': 'Updated with your weigh-in on {0}/{1}: {2} kg.',
+  'Samsung Health ne répond pas : vérifie dans Health Connect que Coach212 peut lire les pas.': 'Samsung Health isn\'t responding: check in Health Connect that Coach212 can read your steps.',
+  'Relie Samsung Health pour que tes pas se remplissent tout seuls.': 'Link Samsung Health so your steps fill in by themselves.',
+  'Relier': 'Link',
+  'Lecture des pas de Samsung Health…': 'Reading steps from Samsung Health…',
+  'Pas de Samsung Health, mis à jour à {}.': 'Steps from Samsung Health, updated at {0}.',
 };
