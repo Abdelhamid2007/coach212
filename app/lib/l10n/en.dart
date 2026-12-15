@@ -3982,4 +3982,9 @@ const enStrings = <String, String>{
   'Relier': 'Link',
   'Lecture des pas de Samsung Health…': 'Reading steps from Samsung Health…',
   'Pas de Samsung Health, mis à jour à {}.': 'Steps from Samsung Health, updated at {0}.',
+  'Relier Samsung Health': 'Link Samsung Health',
+  'Cible fixée pour toi': 'Target set for you',
+  'Ta cible': 'Your target',
+  'Cible calculée selon ton objectif et ta journée': 'Target calculated from your goal and your day',
+  '{} / {} pas': '{0} / {1} steps',
 };
