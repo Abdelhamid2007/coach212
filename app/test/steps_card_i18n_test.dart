@@ -22,4 +22,12 @@ void main() {
     expect(tr("166 kcal d'activité"), '166 kcal of activity');
     expect(tr('801 kcal brûlées au total'), '801 kcal burned in total');
   });
+
+  test('fête de l\'objectif de pas traduite', () {
+    appLang = AppLang.en;
+    expect(tr('Objectif de pas atteint !'), 'Step goal reached!');
+    expect(tr('10 050 pas aujourd\'hui'), '10 050 steps today');
+    appLang = AppLang.ar;
+    expect(tr('Objectif de pas atteint !'), 'حققت هدف الخطوات!');
+  });
 }

@@ -79,6 +79,19 @@ SOUNDS = {
     # Objectif atteint, badge, série : petite fanfare.
     'celebrate': seq((0, note(C5, 0.14, 0.4)), (0.09, note(E5, 0.14, 0.4)), (0.18, note(G5, 0.14, 0.4)),
                      (0.27, note(C6, 0.45, 0.5)), (0.3, note(E6, 0.4, 0.25)), (0.36, note(C7, 0.3, 0.12, wave_='tri'))),
+    # Objectif de pas atteint : vraie fanfare de victoire (~3 s), jouée une fois par jour.
+    'victory': seq(
+        # Appel de trompette : sol-sol-sol, do aigu tenu.
+        (0.00, note(G5, 0.13, 0.42, wave_='tri')), (0.14, note(G5, 0.13, 0.42, wave_='tri')), (0.28, note(G5, 0.13, 0.42, wave_='tri')),
+        (0.42, note(C6, 0.55, 0.5, wave_='tri', decay=0.9)), (0.42, note(E5, 0.55, 0.25, decay=0.9)), (0.42, note(G5, 0.55, 0.2, decay=0.9)),
+        # Montée : la, si (≈ 987,8 Hz), do, ré.
+        (1.00, note(A5, 0.16, 0.42, wave_='tri')), (1.16, note(987.77, 0.16, 0.42, wave_='tri')),
+        (1.32, note(C6, 0.16, 0.45, wave_='tri')), (1.48, note(1174.66, 0.2, 0.45, wave_='tri')),
+        # Accord final de do majeur, tenu, avec scintillement.
+        (1.70, note(E6, 1.3, 0.45, wave_='tri', decay=2.2)), (1.70, note(C6, 1.3, 0.35, decay=2.2)),
+        (1.70, note(G5, 1.3, 0.3, decay=2.2)), (1.70, note(C5, 1.3, 0.3, decay=2.2)), (1.70, note(261.63, 1.3, 0.25, decay=2.2)),
+        (1.78, note(G6, 0.4, 0.1, decay=0.3)), (1.90, note(C7, 0.4, 0.08, decay=0.3)), (2.02, note(E6 * 2, 0.4, 0.06, decay=0.3)),
+    ),
     # Message envoyé : glissé vers le haut.
     'send': seq((0, note(500, 0.12, 0.4, sweep_to=1300, decay=0.09)), (0, noise(0.08, 0.05))),
     # Réponse du coach IA : clochette douce.
@@ -102,7 +115,12 @@ SOUNDS = {
 }
 
 if __name__ == '__main__':
+    import sys
     os.makedirs(OUT, exist_ok=True)
+    # « python3 tool/sounds/gen.py victory » : ne régénère que les sons nommés.
+    only = set(sys.argv[1:])
     for name, s in SOUNDS.items():
+        if only and name not in only:
+            continue
         save(name, s)
         print(name, len(s) / RATE, 's')
