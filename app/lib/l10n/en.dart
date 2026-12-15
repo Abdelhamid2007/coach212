@@ -3992,4 +3992,7 @@ const enStrings = <String, String>{
   'Afficher les km parcourus': 'Show distance walked',
   '{} kcal d\'activité': '{0} kcal of activity',
   '{} kcal brûlées au total': '{0} kcal burned in total',
+  'Objectif de pas atteint !': 'Step goal reached!',
+  '{} pas aujourd\'hui': '{0} steps today',
+  'Cible de {} pas dépassée. Bravo, continue comme ça !': '{0}-step target beaten. Well done, keep it up!',
 };

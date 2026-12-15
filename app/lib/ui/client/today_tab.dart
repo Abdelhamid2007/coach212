@@ -31,6 +31,7 @@ import 'sleep_sheet.dart';
 import 'activity_screen.dart' show MoveTodayCard;
 import 'wellbeing_card.dart';
 import '../../services/sounds.dart';
+import 'steps_victory.dart';
 
 class TodayTab extends StatelessWidget {
   const TodayTab({super.key, required this.client, required this.date, this.onMessageCoach, this.onOpenTab});
@@ -147,6 +148,8 @@ class TodayTab extends StatelessWidget {
 
           // ---------- Nouvelle victoire (badge pas encore vu) ----------
           VictoryBanner(uid: client.uid, badges: badges),
+          // Objectif de pas atteint : fête plein écran avec fanfare, une fois par jour.
+          StepsVictoryWatcher(uid: client.uid, date: date, steps: steps.round(), goal: t.steps),
 
           // ---------- Questionnaire express : compléter le profil plus tard ----------
           if (!p.detailsDone)

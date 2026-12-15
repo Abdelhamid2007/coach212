@@ -3992,4 +3992,7 @@ const arStrings = <String, String>{
   'Afficher les km parcourus': 'عرض الكيلومترات المقطوعة',
   '{} kcal d\'activité': '{0} سعرة من النشاط',
   '{} kcal brûlées au total': '{0} سعرة محروقة في المجموع',
+  'Objectif de pas atteint !': 'حققت هدف الخطوات!',
+  '{} pas aujourd\'hui': '{0} خطوة اليوم',
+  'Cible de {} pas dépassée. Bravo, continue comme ça !': 'تجاوزت هدف {0} خطوة. أحسنت، واصل هكذا!',
 };
