@@ -3987,4 +3987,7 @@ const enStrings = <String, String>{
   'Ta cible': 'Your target',
   'Cible calculée selon ton objectif et ta journée': 'Target calculated from your goal and your day',
   '{} / {} pas': '{0} / {1} steps',
+  'Pas · {} km': 'Steps · {0} km',
+  '{} km parcourus': '{0} km walked',
+  'Afficher les km parcourus': 'Show distance walked',
 };

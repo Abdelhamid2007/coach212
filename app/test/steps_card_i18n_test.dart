@@ -10,4 +10,10 @@ void main() {
     expect(tr('Ta cible'), 'Your target');
     expect(tr('Cible fixée pour toi'), 'Target set for you');
   });
+
+  test('distance en anglais', () {
+    appLang = AppLang.en;
+    expect(tr('2.9 km parcourus'), '2.9 km walked');
+    expect(tr('Pas · 2.9 km'), 'Steps · 2.9 km');
+  });
 }

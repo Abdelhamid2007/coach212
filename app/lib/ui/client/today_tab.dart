@@ -52,6 +52,7 @@ class TodayTab extends StatelessWidget {
     final eaten = client.eatenOn(key);
     final water = (log['waterMl'] as num?)?.toDouble() ?? 0;
     final steps = (log['steps'] as num?)?.toDouble() ?? 0;
+    final km = (log['distanceKm'] as num?)?.toDouble();
     final sleep = (log['sleepHours'] as num?)?.toDouble();
     final workout = client.workoutFor(date);
     final reminders = remindersForDay(p, ctx, t.waterMl, date: date, drunkMl: client.waterDrunk(date), fromMinutes: client.waterRemindersFrom(date, DateTime.now()),
@@ -337,7 +338,7 @@ class TodayTab extends StatelessWidget {
                   icon: Icons.directions_walk,
                   value: _thousands(steps.round()),
                   unit: '/ ${(t.steps / 1000).toStringAsFixed(t.steps % 1000 == 0 ? 0 : 1)}k',
-                  label: tr('Pas'),
+                  label: km != null && km > 0 ? tr('Pas · ${km.toStringAsFixed(1)} km') : tr('Pas'),
                   ratio: t.steps == 0 ? 0 : steps / t.steps,
                   actions: [
                     // Synchro Samsung Health coupée ou en échec : le bouton est sur la tuile, pas caché dans « Ma journée en détail ».
@@ -541,6 +542,7 @@ class TodayTab extends StatelessWidget {
                 ),
                 _StepsProgress(
                   steps: steps.round(),
+                  km: km,
                   goal: t.steps,
                   source: client.overrides.steps != null ? tr('Cible fixée pour toi') : (p.stepsGoal != null ? tr('Ta cible') : tr('Cible calculée selon ton objectif et ta journée')),
                   onEdit: () => _editStepsGoal(context, t.steps),
@@ -847,10 +849,12 @@ Future<void> _connectHealth(BuildContext context, DateTime date) {
 /// Progression des pas vers la cible du jour.
 class _StepsProgress extends StatelessWidget {
   const _StepsProgress({
-    required this.steps, required this.goal, required this.source, required this.onEdit,
+    required this.steps, this.km, required this.goal, required this.source, required this.onEdit,
     required this.supported, this.autoSync = false, this.lastSync, this.failed = false, this.onConnect,
   });
   final int steps;
+  /// Kilomètres parcourus (Health Connect), null tant que la distance n'est pas lue.
+  final double? km;
   final int goal;
   final String source;
   final VoidCallback onEdit;
@@ -884,6 +888,8 @@ class _StepsProgress extends StatelessWidget {
                     children: [
                       Text(tr('${_fmt(steps)} / ${_fmt(goal)} pas'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                       Text(source, style: Theme.of(context).textTheme.bodySmall),
+                      if (km != null && km! > 0)
+                        Text(tr('${km!.toStringAsFixed(1)} km parcourus'), style: const TextStyle(fontWeight: FontWeight.w700, color: stepsColor)),
                     ],
                   ),
                 ),
@@ -928,13 +934,25 @@ class _StepsProgress extends StatelessWidget {
                   ),
                 ],
               )
-            else
+            else ...[
+              if (km == null)
+                // La distance demande une autorisation de plus : ceux qui avaient déjà relié Samsung Health la donnent ici.
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: const ValueKey('steps_allow_distance'),
+                    onPressed: onConnect,
+                    icon: const Icon(Icons.route, size: 18),
+                    label: Text(tr('Afficher les km parcourus')),
+                  ),
+                ),
               Text(
                 lastSync == null
                     ? tr('Lecture des pas de Samsung Health…')
                     : tr('Pas de Samsung Health, mis à jour à ${formatMinutes(lastSync!.hour * 60 + lastSync!.minute)}.'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+            ],
           ],
         ),
       ),

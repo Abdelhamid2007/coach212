@@ -115,4 +115,9 @@ void main() {
   test('une lecture partielle ne change pas les données écrites', () {
     expect(HealthDay(steps: 3270, partial: true).toJson(), {'steps': 3270});
   });
+
+  test('distance du jour : en km, arrondie, gardée par la synchro', () {
+    expect(HealthDay(steps: 4109, distanceKm: 2.9461).toJson(), {'steps': 4109, 'distanceKm': 2.95});
+    expect(bestSourceTotal(const [('Samsung Health', 1200.5), ('Samsung Health', 800), ('Google Fit', 1500)]), 2000.5);
+  });
 }

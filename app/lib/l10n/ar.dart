@@ -3987,4 +3987,7 @@ const arStrings = <String, String>{
   'Ta cible': 'هدفك',
   'Cible calculée selon ton objectif et ta journée': 'هدف محسوب حسب هدفك ويومك',
   '{} / {} pas': '{0} / {1} خطوة',
+  'Pas · {} km': 'الخطوات · {0} كم',
+  '{} km parcourus': '{0} كم مقطوعة',
+  'Afficher les km parcourus': 'عرض الكيلومترات المقطوعة',
 };
