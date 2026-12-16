@@ -57,6 +57,7 @@ class MusicPlayer extends ChangeNotifier {
 
   AudioPlayer? _player;
   bool _serviceStarted = false;
+  bool _switching = false;
 
   /// Change à chaque saut dans le morceau (pour la notification).
   int seekCount = 0;
@@ -176,6 +177,8 @@ class MusicPlayer extends ChangeNotifier {
     });
     p.onPlayerStateChanged.listen((s) {
       // Pause venue d'ailleurs (appel, autre app de musique, casque débranché).
+      // L'arrêt entre deux morceaux n'est pas une pause.
+      if (_switching && s == PlayerState.stopped) return;
       final now = s == PlayerState.playing;
       if (now != playing) {
         playing = now;
@@ -216,6 +219,7 @@ class MusicPlayer extends ChangeNotifier {
     notifyListeners();
     if (!_canPlay) return;
     _startService();
+    _switching = true;
     try {
       final p = _ensurePlayer();
       await p.stop();
@@ -223,24 +227,30 @@ class MusicPlayer extends ChangeNotifier {
     } catch (_) {
       playing = false;
       notifyListeners();
+    } finally {
+      _switching = false;
     }
   }
 
-  Future<void> toggle() async {
+  Future<void> toggle() => playing ? pause() : resume();
+
+  /// Met en pause, quel que soit l'état connu (commande de la notification ou du casque).
+  Future<void> pause() async {
+    playing = false;
+    notifyListeners();
+    if (_canPlay) await _player?.pause();
+  }
+
+  /// Reprend le morceau en cours, ou lance la liste.
+  Future<void> resume() async {
     if (tracks.isEmpty) return;
     if (current == null) return playAt(shuffle ? _random.nextInt(tracks.length) : 0);
-    if (playing) {
-      playing = false;
-      notifyListeners();
-      if (_canPlay) await _player?.pause();
-    } else {
-      playing = true;
-      notifyListeners();
-      if (!_canPlay) return;
-      final p = _player;
-      if (p == null || p.source == null) return playAt(current!);
-      await p.resume();
-    }
+    playing = true;
+    notifyListeners();
+    if (!_canPlay) return;
+    final p = _player;
+    if (p == null || p.source == null) return playAt(current!);
+    await p.resume();
   }
 
   /// Morceau suivant (aléatoire si activé). La liste repart au début à la fin.
@@ -258,16 +268,9 @@ class MusicPlayer extends ChangeNotifier {
     await playAt(i);
   }
 
-  /// Revient au début du morceau s'il a déjà joué plus de 3 s, sinon au morceau précédent.
+  /// Morceau précédent (celui joué juste avant en aléatoire).
   Future<void> previous() async {
     if (tracks.isEmpty) return;
-    if (position > const Duration(seconds: 3) && current != null) {
-      position = Duration.zero;
-      seekCount++;
-      notifyListeners();
-      if (_canPlay) await _player?.seek(Duration.zero);
-      return;
-    }
     final c = current ?? 0;
     final i = _history.isNotEmpty ? _history.removeLast() : (c - 1 + tracks.length) % tracks.length;
     await playAt(i);
@@ -343,6 +346,7 @@ class MusicSessionHandler extends BaseAudioHandler with SeekHandler {
           MediaControl.skipToPrevious,
           music.playing ? MediaControl.pause : MediaControl.play,
           MediaControl.skipToNext,
+          MediaControl.stop,
         ],
         systemActions: const {MediaAction.seek},
         androidCompactActionIndices: const [0, 1, 2],
@@ -358,14 +362,10 @@ class MusicSessionHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> play() async {
-    if (!music.playing) await music.toggle();
-  }
+  Future<void> play() => music.resume();
 
   @override
-  Future<void> pause() async {
-    if (music.playing) await music.toggle();
-  }
+  Future<void> pause() => music.pause();
 
   @override
   Future<void> skipToNext() => music.next();
