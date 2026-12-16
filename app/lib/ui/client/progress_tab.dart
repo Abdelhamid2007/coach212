@@ -20,6 +20,7 @@ import '../common.dart';
 import '../guides.dart';
 import '../../core/health_import.dart';
 import 'health_docs.dart';
+import 'burn_chart.dart';
 
 class ProgressTab extends StatelessWidget {
   const ProgressTab({super.key, required this.client, this.coachView = false, this.clientName = ''});
@@ -128,6 +129,8 @@ class ProgressTab extends StatelessWidget {
         if (first != null && last != null && first['waist'] is num && last['waist'] is num)
           InfoChip(Icons.straighten, tr('Taille ${((last['waist'] as num) - (first['waist'] as num)).toStringAsFixed(1)} cm')),
       ]),
+      // Calories brûlées par la marche et l'entraînement, par jour, semaine ou mois.
+      Padding(padding: const EdgeInsets.only(top: 12), child: BurnChartCard(client: client)),
       SectionTitle(tr('Poids'), trailing: FilledButton.tonalIcon(icon: const Icon(Icons.add), label: Text(tr('Mesures')), onPressed: () => _addMeasurement(context))),
       Card(
         child: Padding(

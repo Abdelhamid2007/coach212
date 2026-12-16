@@ -81,3 +81,83 @@ DayBurn? dayBurn(Profile p, Map log, Iterable<Map> daySessions) {
   }
   return DayBurn(total: base + walk + sessions + moves, sessionKcal: sessions, stepsKcal: walk, activityKcal: moves);
 }
+
+// ---------- Historique des calories brûlées (graphe de l'onglet Progrès) ----------
+
+/// Calories brûlées en bougeant sur une journée (ou un regroupement de jours), en plus du repos.
+class BurnDay {
+  const BurnDay(this.date, {this.walkKcal = 0, this.trainingKcal = 0, this.days = 1});
+  /// Premier jour de la barre.
+  final DateTime date;
+  /// Marche : estimée depuis les pas du jour.
+  final double walkKcal;
+  /// Entraînement : séances et activités faites dans l'app, ou séances de la montre si elles comptent plus.
+  final double trainingKcal;
+  /// Nombre de jours regroupés dans la barre (1 = un jour).
+  final int days;
+  double get total => walkKcal + trainingKcal;
+}
+
+/// Calories brûlées par la marche et l'entraînement le jour de [log].
+/// Les séances de la montre (Health Connect) ne s'ajoutent pas à celles de l'app : on garde la plus grande valeur,
+/// sinon la même séance serait comptée deux fois.
+BurnDay burnOfDay(DateTime date, double weightKg, Map log, Iterable<Map> daySessions) {
+  final walk = stepsKcal((log['steps'] as num?) ?? 0, weightKg);
+  final app = daySessions.fold(0.0, (a, s) => a + sessionKcal((s['data'] as Map?) ?? const {}, weightKg)) +
+      activitiesExtraKcal(log, weightKg, stepsKcal);
+  final watch = ((log['watchWorkouts'] as List?) ?? const []).whereType<Map>().fold(0.0, (a, w) => a + ((w['kcal'] as num?) ?? 0));
+  return BurnDay(DateTime(date.year, date.month, date.day), walkKcal: walk, trainingKcal: app > watch ? app : watch);
+}
+
+/// Périodes proposées au-dessus du graphe.
+enum BurnPeriod {
+  week(7, 1),
+  twoWeeks(15, 1),
+  month(30, 1),
+  quarter(91, 7),
+  year(365, 0);
+
+  const BurnPeriod(this.days, this.groupDays);
+  /// Jours affichés, aujourd'hui compris.
+  final int days;
+  /// Jours par barre (1 = par jour, 7 = par semaine, 0 = par mois du calendrier).
+  final int groupDays;
+}
+
+/// Calories brûlées sur [period] jusqu'à [today] compris, une barre par jour, semaine ou mois.
+List<BurnDay> burnHistory({
+  required double weightKg,
+  required Map<String, Map> logs,
+  required Iterable<Map> sessions,
+  required DateTime today,
+  required BurnPeriod period,
+}) {
+  final byDate = <String, List<Map>>{};
+  for (final s in sessions) {
+    final d = s['date'];
+    if (d is String) (byDate[d] ??= []).add(s);
+  }
+  final end = DateTime(today.year, today.month, today.day);
+  final days = [
+    for (var i = period.days - 1; i >= 0; i--)
+      () {
+        final d = DateTime(end.year, end.month, end.day - i);
+        final k = isoDate(d);
+        return burnOfDay(d, weightKg, logs[k] ?? const {}, byDate[k] ?? const []);
+      }(),
+  ];
+  if (period.groupDays == 1) return days;
+  final groups = <BurnDay>[];
+  for (final d in days) {
+    final last = groups.isEmpty ? null : groups.last;
+    final same = last != null &&
+        (period.groupDays == 0 ? last.date.month == d.date.month && last.date.year == d.date.year : last.days < period.groupDays);
+    if (same) {
+      groups[groups.length - 1] =
+          BurnDay(last.date, walkKcal: last.walkKcal + d.walkKcal, trainingKcal: last.trainingKcal + d.trainingKcal, days: last.days + 1);
+    } else {
+      groups.add(d);
+    }
+  }
+  return groups;
+}

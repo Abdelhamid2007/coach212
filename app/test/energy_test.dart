@@ -54,4 +54,47 @@ void main() {
     final a = dayBurn(p, {'activeKcal': 400}, [])!;
     expect(a.total, closeTo(bmr(p) * 1.1 + 400, 0.1));
   });
+
+  group('historique des calories brûlées', () {
+    final today = DateTime(2026, 12, 16);
+
+    test('un point par jour : marche estimée depuis les pas + séance', () {
+      final h = burnHistory(
+        weightKg: 80,
+        logs: {'2026-12-16': {'steps': 10000}, '2026-12-14': {'steps': 5000}},
+        sessions: [{'date': '2026-12-16', 'data': seance()['data']}],
+        today: today,
+        period: BurnPeriod.week,
+      );
+      expect(h, hasLength(7));
+      expect(h.first.date, DateTime(2026, 12, 10));
+      expect(h.last.walkKcal, closeTo(stepsKcal(10000, 80), 0.1));
+      expect(h.last.trainingKcal, closeTo(320, 0.1));
+      expect(h[4].total, closeTo(stepsKcal(5000, 80), 0.1));
+      expect(h[5].total, 0);
+    });
+
+    test('séance de la montre : pas comptée deux fois avec celle de l\'app', () {
+      final watchOnly = burnOfDay(today, 80, {'watchWorkouts': [{'type': 'run', 'minutes': 30, 'kcal': 400}]}, const []);
+      expect(watchOnly.trainingKcal, 400);
+      final both = burnOfDay(today, 80, {'watchWorkouts': [{'type': 'strength', 'minutes': 60, 'kcal': 250}]}, [seance()]);
+      expect(both.trainingKcal, closeTo(320, 0.1));
+    });
+
+    test('15 et 30 jours par jour, 3 mois par semaine, 1 an par mois', () {
+      List<BurnDay> h(BurnPeriod p) => burnHistory(weightKg: 80, logs: {'2026-12-16': {'steps': 7000}}, sessions: const [], today: today, period: p);
+      expect(h(BurnPeriod.twoWeeks), hasLength(15));
+      expect(h(BurnPeriod.month), hasLength(30));
+      final q = h(BurnPeriod.quarter);
+      expect(q, hasLength(13));
+      expect(q.every((g) => g.days == 7), isTrue);
+      expect(q.last.total, closeTo(stepsKcal(7000, 80), 0.1));
+      final y = h(BurnPeriod.year);
+      expect(y.first.date.month, 12); // 17 décembre 2025
+      expect(y.last.date, DateTime(2026, 12, 1));
+      expect(y.last.days, 16);
+      expect(y, hasLength(13));
+      expect(y.fold(0.0, (a, g) => a + g.total), closeTo(stepsKcal(7000, 80), 0.1));
+    });
+  });
 }
