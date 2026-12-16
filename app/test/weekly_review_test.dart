@@ -133,6 +133,9 @@ void main() {
     expect(find.textContaining('Dans la bonne direction'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Répondre (brouillon prêt)'), 300, scrollable: find.byType(Scrollable).last);
+    // Construit ne veut pas dire à l'écran (liste paresseuse) : on l'amène bien à l'écran avant de taper.
+    await tester.ensureVisible(find.text('Répondre (brouillon prêt)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Répondre (brouillon prêt)'));
     await tester.pumpAndSettle();
     final field = tester.widget<TextField>(find.byKey(const Key('review-reply')));
