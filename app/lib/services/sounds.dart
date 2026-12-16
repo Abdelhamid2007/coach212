@@ -56,6 +56,8 @@ class Sounds {
     () async {
       try {
         final p = _players[s] ??= AudioPlayer()
+          // Se mélange à la musique (lecteur de la séance ou autre app) sans la mettre en pause.
+          ..setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build())
           ..setPlayerMode(PlayerMode.lowLatency)
           ..setReleaseMode(ReleaseMode.stop);
         await p.stop();

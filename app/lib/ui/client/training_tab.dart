@@ -34,6 +34,7 @@ import '../posture/posture_screen.dart' show PostureCard;
 import '../../services/heart_rate_sensor.dart';
 import 'heart_rate_screen.dart';
 import 'gym_screen.dart';
+import '../music_player.dart';
 
 class TrainingTab extends StatelessWidget {
   const TrainingTab({super.key, required this.client, required this.date});
@@ -63,6 +64,7 @@ class TrainingTab extends StatelessWidget {
     final sessionEnd = slot?.end ?? sessionStart + (p.weekPlan?.sessionMinutes ?? 60);
 
     return ListView(padding: const EdgeInsets.all(16), children: [
+      const MusicCard(),
       if (p.place == TrainingPlace.salle || p.gym != null)
         GymCard(
           client: client,
@@ -1170,6 +1172,7 @@ class _LiveSessionState extends State<LiveSession> {
               trailing: FilledButton(onPressed: _togglePause, child: Text(tr('Reprendre'))),
             ),
           ),
+        const MusicCard(),
         if (!posture && (heartRateSupported || widget.heartRate != null)) _heartRateCard(context),
         if (focus) ..._focusView(context) else for (var i = 0; i < items.length; i++) _exerciseCard(context, i),
         const SizedBox(height: 120),
