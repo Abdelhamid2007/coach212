@@ -107,6 +107,16 @@ void main() {
     expect(h.playbackState.value.controls[1], MediaControl.play);
     await h.seek(const Duration(seconds: 30));
     expect(h.playbackState.value.updatePosition, const Duration(seconds: 30));
+    // Pause et précédent depuis la notification, même au milieu d'un morceau.
+    await h.play();
+    music.position = const Duration(minutes: 1);
+    await h.skipToPrevious();
+    expect(h.mediaItem.value?.title, 'Un');
+    await h.pause();
+    expect(music.playing, isFalse);
+    await h.pause(); // déjà en pause : sans effet
+    expect(music.playing, isFalse);
+    expect(h.playbackState.value.controls, contains(MediaControl.stop));
     await h.stop();
     expect(music.track, isNull);
     expect(h.playbackState.value.processingState, AudioProcessingState.idle);
