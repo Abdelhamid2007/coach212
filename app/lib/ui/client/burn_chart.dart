@@ -84,21 +84,16 @@ class _BurnChartCardState extends State<BurnChartCard> {
               ),
             ]),
             const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                for (final p in BurnPeriod.values)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 6),
-                    child: ChoiceChip(
-                      key: Key('burn-period-${p.name}'),
-                      label: Text(_periodLabel(p)),
-                      selected: p == _period,
-                      onSelected: (_) => setState(() => _period = p),
-                    ),
-                  ),
-              ]),
-            ),
+            // Wrap plutôt qu'une ligne défilante : la carte vit dans la liste de l'onglet Progrès.
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final p in BurnPeriod.values)
+                ChoiceChip(
+                  key: Key('burn-period-${p.name}'),
+                  label: Text(_periodLabel(p)),
+                  selected: p == _period,
+                  onSelected: (_) => setState(() => _period = p),
+                ),
+            ]),
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
               InfoChip(Icons.local_fire_department, tr('${_fmt(total)} kcal au total'), color: trainingBurnColor),
