@@ -1,3 +1,4 @@
+import 'package:audio_service/audio_service.dart';
 import 'package:coach212/services/music.dart';
 import 'package:coach212/ui/music_player.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,6 +90,27 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('music_track_2')));
     await tester.pump();
     expect(music.track?.title, 'Trois');
+  });
+
+  test('notification et écran verrouillé suivent le lecteur', () async {
+    await music.addTracks(songs);
+    final h = MusicSessionHandler(music);
+    expect(h.playbackState.value.processingState, AudioProcessingState.idle);
+    await h.play();
+    expect(h.mediaItem.value?.title, 'Un');
+    expect(h.playbackState.value.playing, isTrue);
+    expect(h.playbackState.value.controls[1], MediaControl.pause);
+    await h.skipToNext();
+    expect(h.mediaItem.value?.title, 'Deux');
+    await h.pause();
+    expect(music.playing, isFalse);
+    expect(h.playbackState.value.controls[1], MediaControl.play);
+    await h.seek(const Duration(seconds: 30));
+    expect(h.playbackState.value.updatePosition, const Duration(seconds: 30));
+    await h.stop();
+    expect(music.track, isNull);
+    expect(h.playbackState.value.processingState, AudioProcessingState.idle);
+    music.removeListener(h.sync);
   });
 
   testWidgets('pas de lecteur hors téléphone', (tester) async {
