@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -55,6 +56,10 @@ class MusicPlayer extends ChangeNotifier {
   bool _loaded = false;
 
   AudioPlayer? _player;
+  bool _serviceStarted = false;
+
+  /// Change à chaque saut dans le morceau (pour la notification).
+  int seekCount = 0;
   final _random = Random();
   final List<int> _history = [];
 
@@ -180,6 +185,27 @@ class MusicPlayer extends ChangeNotifier {
     return p;
   }
 
+  /// Commandes du lecteur dans la notification, sur l'écran verrouillé et au casque (Android).
+  void _startService() {
+    if (_serviceStarted || kIsWeb || !Platform.isAndroid) return;
+    _serviceStarted = true;
+    () async {
+      try {
+        await AudioService.init(
+          builder: () => MusicSessionHandler(this),
+          config: const AudioServiceConfig(
+            androidNotificationChannelId: 'ma.coach212.music',
+            androidNotificationChannelName: 'Musique de la séance',
+            androidNotificationIcon: 'drawable/ic_stat_coach212',
+            androidStopForegroundOnPause: true,
+          ),
+        );
+      } catch (_) {
+        // Sans service, la musique joue quand même, sans commandes dans la notification.
+      }
+    }();
+  }
+
   Future<void> playAt(int i) async {
     if (i < 0 || i >= tracks.length) return;
     if (current != null && current != i) _history.add(current!);
@@ -189,6 +215,7 @@ class MusicPlayer extends ChangeNotifier {
     duration = Duration.zero;
     notifyListeners();
     if (!_canPlay) return;
+    _startService();
     try {
       final p = _ensurePlayer();
       await p.stop();
@@ -236,6 +263,7 @@ class MusicPlayer extends ChangeNotifier {
     if (tracks.isEmpty) return;
     if (position > const Duration(seconds: 3) && current != null) {
       position = Duration.zero;
+      seekCount++;
       notifyListeners();
       if (_canPlay) await _player?.seek(Duration.zero);
       return;
@@ -248,6 +276,7 @@ class MusicPlayer extends ChangeNotifier {
 
   Future<void> seek(Duration d) async {
     position = d;
+    seekCount++;
     notifyListeners();
     if (_canPlay) await _player?.seek(d);
   }
@@ -272,5 +301,84 @@ class MusicPlayer extends ChangeNotifier {
     duration = Duration.zero;
     _history.clear();
     _loaded = false;
+  }
+}
+
+/// Relie le lecteur aux commandes système : notification, écran verrouillé, boutons du casque.
+class MusicSessionHandler extends BaseAudioHandler with SeekHandler {
+  MusicSessionHandler(this.music) {
+    music.addListener(sync);
+    sync();
+  }
+
+  final MusicPlayer music;
+  String? _id;
+  bool? _playing;
+  Duration? _duration;
+  int _seeks = -1;
+
+  /// Publie le morceau et l'état de lecture quand ils changent (pas à chaque seconde :
+  /// Android avance la barre de progression tout seul).
+  void sync() {
+    final t = music.track;
+    if (t == null) {
+      if (_id != null) {
+        _id = null;
+        _playing = null;
+        playbackState.add(PlaybackState(processingState: AudioProcessingState.idle, playing: false));
+      }
+      return;
+    }
+    if (t.path != _id || music.duration != _duration) {
+      mediaItem.add(MediaItem(
+        id: t.path,
+        title: t.title,
+        album: 'Coach212',
+        duration: music.duration > Duration.zero ? music.duration : null,
+      ));
+    }
+    if (t.path != _id || music.playing != _playing || music.duration != _duration || music.seekCount != _seeks) {
+      playbackState.add(PlaybackState(
+        controls: [
+          MediaControl.skipToPrevious,
+          music.playing ? MediaControl.pause : MediaControl.play,
+          MediaControl.skipToNext,
+        ],
+        systemActions: const {MediaAction.seek},
+        androidCompactActionIndices: const [0, 1, 2],
+        processingState: AudioProcessingState.ready,
+        playing: music.playing,
+        updatePosition: music.position,
+      ));
+    }
+    _id = t.path;
+    _playing = music.playing;
+    _duration = music.duration;
+    _seeks = music.seekCount;
+  }
+
+  @override
+  Future<void> play() async {
+    if (!music.playing) await music.toggle();
+  }
+
+  @override
+  Future<void> pause() async {
+    if (music.playing) await music.toggle();
+  }
+
+  @override
+  Future<void> skipToNext() => music.next();
+
+  @override
+  Future<void> skipToPrevious() => music.previous();
+
+  @override
+  Future<void> seek(Duration position) => music.seek(position);
+
+  @override
+  Future<void> stop() async {
+    await music.stop();
+    await super.stop();
   }
 }

@@ -10,14 +10,15 @@ import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import io.flutter.embedding.android.FlutterFragmentActivity
+import com.ryanheise.audioservice.AudioServiceFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
-// FlutterFragmentActivity est requis par Health Connect (plugin health).
-class MainActivity : FlutterFragmentActivity() {
+// FlutterFragmentActivity est requis par Health Connect (plugin health) ; sa variante audio_service
+// partage le moteur Flutter avec le service du lecteur de musique (notification, écran verrouillé).
+class MainActivity : AudioServiceFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         launchTab = takeTab(intent)
         super.onCreate(savedInstanceState)
@@ -86,6 +87,9 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        // Le moteur Flutter survit à l'écran (lecteur de musique) : si l'app tourne déjà,
+        // l'onglet demandé par le widget lui est envoyé directement.
+        launchTab?.let { ch.invokeMethod("openTab", it) }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
